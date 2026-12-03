@@ -28,8 +28,11 @@ export const BOX_MAX_W = 520
 const BOX_EDGES = 39
 /** A box's width for mocks this wide. */
 export const boxWidth = (mockW: number) => Math.min(mockW, BOX_MAX_W)
-/** Components is the exception: wide enough to show a component at its real size, a mock's width inside its edges. */
-export const componentsWidth = (mockW: number) => mockW + BOX_EDGES
+/** Room inside Components' page around a component's card for its 7 px frame, which the page would clip. */
+const FRAME_ROOM = 8
+/** Components is the exception: wide enough to show a component at its real size, a mock's width inside its edges
+ *  and its frame's room. */
+export const componentsWidth = (mockW: number) => mockW + BOX_EDGES + 2 * FRAME_ROOM
 const SVG_NS = 'http://www.w3.org/2000/svg'
 /** Zoom levels, as the bar shows them: 100% is the current mock fitted (`hundred`). */
 const MIN_ZOOM = 0.1

@@ -36,3 +36,5 @@ all work. Three new points, all fixed here.
   `box-sizing: border-box`. Same test.
 - A component's card is only as wide as the component: the frame's `scroll` message carries `w`.
   No line inside its frame. The wordmark's letters are centred on the name's.
+- **Bill's card was cut on the left and at the bottom**: Components' page clips, and the card's
+  7 px frame lay outside it. The page keeps 8 px of room around its cards.
