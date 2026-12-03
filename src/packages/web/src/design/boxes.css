@@ -40,7 +40,7 @@
 .box .card .name { color: var(--text); }
 .box .card .idea { color: var(--muted); font-size: .8em; }
 /* A component's ID over its line (where it belongs), both cut at the card's width. */
-.box-components .card .head { flex-direction: column; align-items: flex-start; }
+.box-components .card .head { flex-direction: column; align-items: flex-start; font-size: 15px; }
 .box .card.current .name { font-weight: 700; }
 .box .card .head.open { background: var(--surface-2); }
 .box .card :is(.more, .note) { color: var(--mark); }
@@ -49,9 +49,10 @@
 .box.flipped { background: var(--surface); }
 .box.flipped > :not(.flip, .box-acts) { visibility: hidden; }
 .box-components .box-body { display: flex; flex-direction: column; }
-/* A component card: room above for its name; far out, its name is shorter. */
-.box-components .card { position: relative; flex: none; margin-top: calc(62px / var(--z) + 8px); min-height: 190px; }
-.surface.far .box-components .card { margin-top: calc(26px / var(--z) + 8px); }
+/* A component card is box text: it zooms with the box (--z 1), unlike a mock's name, which stays readable far out. No
+   line inside its frame; its screen is as wide as the component (canvas.ts). */
+.box-components .card { --z: 1; position: relative; flex: none; margin-top: 70px; min-height: 190px; }
+.box-components .card .screen { border: 0; }
 .rule { display: flex; gap: 6px; align-items: baseline; padding: 4px 0; border-top: 1px dashed var(--border); }
 .rule:first-child { border-top: 0; }
 .rule-text { flex: 1; min-width: 0; }

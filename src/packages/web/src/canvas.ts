@@ -802,6 +802,8 @@ export class Canvas {
       // An edge with more beyond it: flat corners, and it fades into the sky.
       c.el.classList.toggle('above', !!d.above)
       c.el.classList.toggle('below', !!d.below)
+      // A component's screen is as wide as the component, its name and line keep the card's width.
+      if (c.view?.component) c.screen.style.width = `${d.w > 0 && d.w < c.w ? Math.max(40, d.w) : c.w}px`
       if (this.pinTarget(c.key)) pinHook.size(c.key)
     } else if (d.uxwoz === 'located' && this.pinTarget(c.key)) {
       pinHook.located(c.key, d)

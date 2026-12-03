@@ -209,13 +209,23 @@ const bootstrap = (final: boolean) => `(() => {
   window.addEventListener('submit', (e) => e.preventDefault())
   // The page scrolls inside the frame: the app learns, at load and as it scrolls or grows, whether content lies
   // beyond the top or bottom edge (at most once a frame).
+  // With them, \`w\`: how wide the content is, its right edge plus as much room as it has on the left (a component's
+  // card is that wide).
   const page = () => document.scrollingElement || document.documentElement
+  const widthNow = () => {
+    let l = Infinity, r = 0
+    for (const el of document.querySelectorAll('body > main > *')) {
+      const b = el.getBoundingClientRect()
+      if (b.width) { l = Math.min(l, b.left); r = Math.max(r, b.right) }
+    }
+    return r ? Math.ceil(r + Math.max(0, l)) : 0
+  }
   let edges = '', queued = false
   const edgesNow = () => {
     queued = false
-    const p = page(), above = p.scrollTop > 1, below = p.scrollTop + p.clientHeight < p.scrollHeight - 1
-    const key = above + ',' + below + ',' + Math.round(p.scrollTop) + ',' + p.scrollHeight
-    if (key !== edges) { edges = key; parent.postMessage({ uxwoz: 'scroll', above, below }, '*') }
+    const p = page(), above = p.scrollTop > 1, below = p.scrollTop + p.clientHeight < p.scrollHeight - 1, w = widthNow()
+    const key = above + ',' + below + ',' + Math.round(p.scrollTop) + ',' + p.scrollHeight + ',' + w
+    if (key !== edges) { edges = key; parent.postMessage({ uxwoz: 'scroll', above, below, w }, '*') }
   }
   const edgesSoon = () => { if (!queued) { queued = true; requestAnimationFrame(edgesNow) } }
   addEventListener('scroll', edgesSoon, { passive: true })

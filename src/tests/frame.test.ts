@@ -199,15 +199,15 @@ describe('a mock scrolls inside its frame', () => {
   test('scroll says, at load and as it scrolls, whether content lies above or below the frame', () => {
     const f = fakeFrame({ page: { scrollHeight: 1200, clientHeight: 500 } })
     f.fire('load')
-    expect(f.of('scroll')).toEqual([{ uxwoz: 'scroll', above: false, below: true }])
+    expect(f.of('scroll')).toEqual([{ uxwoz: 'scroll', above: false, below: true, w: 0 }])
     f.fire('load')
     expect(f.of('scroll')).toHaveLength(1) // nothing changed: nothing sent
     f.page.scrollTop = 300; f.fire('scroll')
     f.page.scrollTop = 700; f.fire('scroll')
-    expect(f.of('scroll').slice(1)).toEqual([{ uxwoz: 'scroll', above: true, below: true }, { uxwoz: 'scroll', above: true, below: false }])
+    expect(f.of('scroll').slice(1)).toEqual([{ uxwoz: 'scroll', above: true, below: true, w: 0 }, { uxwoz: 'scroll', above: true, below: false, w: 0 }])
     const short = fakeFrame()
     short.fire('load')
-    expect(short.of('scroll')).toEqual([{ uxwoz: 'scroll', above: false, below: false }])
+    expect(short.of('scroll')).toEqual([{ uxwoz: 'scroll', above: false, below: false, w: 0 }])
   })
 
   test('the wheel scrolls the page while it can; only then does it go to the canvas', () => {

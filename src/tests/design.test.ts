@@ -18,6 +18,13 @@ const RUNTIME_VARS = ['--z', '--depth', '--box-w', '--comp-w', '--bar-h', '--glo
 const COLOUR = /#[0-9a-f]{3,8}\b|\b(rgba?|hsla?)\(/i
 
 describe('design/', () => {
+  test('box text zooms with its box: a component card, which shares a mock card\'s parts, resets --z', () => {
+    // A mock's name divides by --z so it stays readable far out; inside a box that made the words 9 times too big.
+    expect(css['boxes.css']).toMatch(/\.box-components \.card \{[^}]*--z: 1;/)
+    // A pseudo-element is not matched by *, so a bordered one needs its own box-sizing (the bar's groove was 6 px).
+    expect(css['bar.css']).toMatch(/::before \{[^}]*box-sizing: border-box/)
+  })
+
   test('all its CSS stays under 700 lines and 52 KB, and no file is over 130 lines', () => {
     const all = Object.values(css).join('')
     expect(lineCount(all)).toBeLessThan(700)

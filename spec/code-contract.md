@@ -236,8 +236,9 @@ only from a card's own frame.
 { uxwoz: 'touch' }                   // any press in the screen: it becomes the current screen
 { uxwoz: 'key', key, code, shift, mod } // a zoom key (⌘/Ctrl with + − 0), ⌘[ ⌘], ⇧1 outside a text field,
                                      // or Esc: the app handles it as if pressed outside the screen
-{ uxwoz: 'scroll', above, below }    // whether content lies beyond the frame's top and bottom edge, at load and
-                                     // as it changes: the card's scroll corners, and the pins asked for again
+{ uxwoz: 'scroll', above, below, w } // whether content lies beyond the frame's top and bottom edge, at load and
+                                     // as it changes: the card's scroll corners, and the pins asked for again;
+                                     // w, the content's width: a component's card is that wide
 { uxwoz: 'wheel', dx, dy }           // a scroll over the screen that nothing in it can take: the canvas pans;
                                      // also the rest of a one-finger swipe once the page under it is at its
                                      // end, its steps measured on the device's screen (swipeStep)

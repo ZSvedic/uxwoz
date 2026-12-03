@@ -12,7 +12,7 @@
 .logo { padding: 0 6px; --sparkle: var(--bar-sparkle); }
 .burger { flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
 /* Grooves between the bar's parts: the menu, the steps, the boxes, the zoom. */
-.sep, .bar-boxes::before { flex: none; align-self: center; width: 3px; height: 28px; border-left: 2px solid var(--wood-line);
+.sep, .bar-boxes::before { flex: none; box-sizing: border-box; align-self: center; width: 3px; height: 28px; border-left: 2px solid var(--wood-line);
   border-right: 1px solid var(--wood-hover); }
 .bar-boxes::before { content: ''; margin-right: 6px; }
 .logo .wm { display: none; }

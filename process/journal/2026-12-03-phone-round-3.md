@@ -23,3 +23,16 @@ all work. Three new points, all fixed here.
   seems dead. Next time, look at whether the field fills with words by itself.
 - From the first round's Hacker News critic, still Zel's call: a rule added by hand not followed by
   the next Another; jargon (*filed*, *Link ID*); → in the tour; Share needing an account.
+
+## Later the same day
+
+- Tour → goes on to the next mock; 🔒 on Share, Feedback and Export when sign-in comes first; a
+  closed sign-in card opens at the email next time; ☰ on the logo, grooves between the bar's parts.
+- **The Components box's words were still huge far out.** Not the phone's text boost: a component
+  card shares a mock card's parts, and a mock's name grows as the canvas zooms out so it stays
+  readable. The card now sets `--z: 1`. Missed the first time because the cause was named without
+  zooming to the spot. `design.test.ts` checks it.
+- **The groove before Rules was 6 px.** A `::before` is not matched by `*`, so it had no
+  `box-sizing: border-box`. Same test.
+- A component's card is only as wide as the component: the frame's `scroll` message carries `w`.
+  No line inside its frame. The wordmark's letters are centred on the name's.
