@@ -205,9 +205,25 @@ export const isPublicMe = () => shows(me, isPublic)
 /** The owner: always in the private app; in public mode when /api/me says so. */
 export const isOwnerMe = () => !isPublic || me?.role === 'owner'
 
+/** Whether this person must sign in before `what`: the menu's items for it carry a 🔒. */
+export const locked = (what: 'share' | 'export') => shows(me, isPublic) && !(what === 'share' ? me!.may?.share : me!.may?.exportZip)
+const LOCKS: [string, 'share' | 'export'][] = [['shareMenu', 'share'], ['feedbackMenu', 'share'], ['exportProject', 'export']]
+
+/** A 🔒 after each menu item that needs signing in first. */
+function renderLocks() {
+  for (const [id, what] of LOCKS) {
+    const b = document.getElementById(id), on = locked(what)
+    if (!b) continue
+    b.querySelector('.lock')?.remove()
+    if (on) b.append(Object.assign(document.createElement('span'), { className: 'lock', textContent: ' 🔒', title: 'Sign in first' }))
+    b.setAttribute('aria-label', `${b.getAttribute('aria-label')!.replace(' (sign in first)', '')}${on ? ' (sign in first)' : ''}`)
+  }
+}
+
 function setMe(m: Me) {
   me = m
   renderAccountLine()
+  renderLocks()
   if (shows(me, isPublic) && !$('account').hidden) renderCard()
 }
 
@@ -258,7 +274,7 @@ export function sideAct(message: string): { text: string; run: () => void } | un
 
 /** A thing that needs an account: true (and the card opens) when this person may not do it yet. */
 export function needsAccount(what: 'share' | 'export'): boolean {
-  if (!shows(me, isPublic) || (what === 'share' ? me!.may?.share : me!.may?.exportZip)) return false
+  if (!locked(what)) return false
   openCard(what)
   return true
 }
@@ -292,8 +308,10 @@ export const closeCard = () => {
   if (card.step === 'delete') card.step = 'email'
 }
 
-/** Closed by the person, not by a sign-up. */
+/** Closed by ✕, Esc or a press outside: closed for good, so a code asked for is forgotten and the card starts again
+ *  at the email (still filled in) next time. */
 function dismiss() {
+  if (card.step === 'code') { card.step = 'email'; card.code = ''; keep() }
   closeCard()
   deps!.dismissed()
 }

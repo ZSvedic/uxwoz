@@ -1,4 +1,4 @@
-/* The top bar: wood, 52 px, along the top of the window: the logo, ← the name →, the boxes while they fit (bar.ts),
+/* The top bar: wood, 52 px, along the top of the window: ☰ and the logo, ← the name →, the boxes while they fit (bar.ts),
    the zoom. No transform here: it would trap the menus. Every button is at least 36 px high. */
 .toolbar { position: fixed; left: 0; right: 0; top: 0; z-index: 20; height: var(--bar-h); color: var(--bar-text); font-size: 15px;
   font-weight: 500; background: linear-gradient(var(--wood1), var(--wood2)); box-shadow: var(--wood-shadow); }
@@ -10,6 +10,11 @@
 .bar .trail { width: 38px; padding: 0; justify-content: center; font-size: 19px; line-height: 1; }
 /* The logo: the mark on a phone, the wordmark from 720 px. */
 .logo { padding: 0 6px; --sparkle: var(--bar-sparkle); }
+.burger { flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+/* Grooves between the bar's parts: the menu, the steps, the boxes, the zoom. */
+.sep, .bar-boxes::before { flex: none; align-self: center; width: 3px; height: 28px; border-left: 2px solid var(--wood-line);
+  border-right: 1px solid var(--wood-hover); }
+.bar-boxes::before { content: ''; margin-right: 6px; }
 .logo .wm { display: none; }
 .pop { position: relative; flex: none; display: flex; align-items: center; min-width: 0; }
 /* The name takes the room the others leave, cut short with …. */
@@ -33,7 +38,7 @@
   .bar { gap: 6px; padding: 0 12px; }
   .bar .wide-only, .bar.has-boxes:not(.no-boxes) .bar-boxes { display: inline-flex; }
   .name-pop { flex: 0 1 auto; position: relative; } #nameButton { max-width: 32ch; }
-  .bar-boxes { margin-left: auto; } .bar.no-boxes [data-zoom="out"] { margin-left: auto; }
+  .bar-boxes { margin-left: auto; } .bar.no-boxes .zoom-sep { margin-left: auto; }
 }
 
 /* Menus open downward under their button and scroll inside; on a phone the dropdown is as wide as the window. */

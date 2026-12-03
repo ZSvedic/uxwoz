@@ -12,7 +12,7 @@ import { Canvas } from './canvas.ts'
 import { focusBox, focusComponent, onTool, unseen } from './cards.ts'
 import { hint, mapOf, post, showError, themeCss } from './net.ts'
 import { landing, readAddress } from './address.ts'
-import { address, applyMap, boxShown, currentKey, followAddress, goTo, notHere, resetTrail, setCurrent, showBox, syncAddress, trailStep, walkTrail } from './nav.ts'
+import { address, applyMap, boxShown, currentKey, followAddress, goTo, notHere, resetTrail, setCurrent, showBox, syncAddress, tourNext, trailStep, walkTrail } from './nav.ts'
 import { again, all, cardClosed, components, draw, labelOf, onAction, openScreen, stopMaking, treeParent } from './screens.ts'
 import { closeMenus, initBar } from './bar.ts'
 import { closeMenu, initMenu, loadRecent, openMenu, recent, warmUp } from './menu.ts'
@@ -169,8 +169,8 @@ async function init() {
   if (cfg.warning) showError(cfg.warning)
   initBar({
     canvas,
-    canStep: (dir) => trailStep(dir) != null,
-    walk: walkTrail,
+    canStep: (dir) => trailStep(dir) != null || (dir === 1 && tourNext() != null),
+    walk: (dir) => { const next = dir === 1 && trailStep(1) == null ? tourNext() : null; if (next) goTo(next); else walkTrail(dir) },
     look: showBox,
     go: goTo,
     make: (e) => { if (state.tour) return; if (state.busy) return hint(); openScreen(`@${e.name}`, e.parent!.key, e.parent!.label) },

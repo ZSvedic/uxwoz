@@ -44,9 +44,9 @@ mock at a time fills the view, and a larger window shows more of the same canvas
 
 One bar at the top of the window, 52 px tall, five buttons on a phone: the logo, **←**, the name,
 **→**, the zoom. The name takes the room the others leave. Every button is inside the window and at
-least 36 px high.
+least 36 px high. A thin groove parts the menu, the steps (← the name →), the boxes and the zoom.
 
-- **The logo** is *W* with a yellow sparkle above its last stroke. A tap opens the menu (below). In a
+- **The logo** is ☰ and *W* with a yellow sparkle above its last stroke. A tap opens the menu (below). In a
   window 720 px or wider it is the wordmark *UXWoz* with the same W.
 - **The name** is the current mock's or box's name (*Camera ▾*, *📐 Rules ▾*), cut short with *…*
   when it must be. A tap opens the dropdown, as wide as the window on a phone:
@@ -63,6 +63,7 @@ least 36 px high.
   mock or box that becomes current is a step, and reaching one any other way drops the steps ahead.
   Mocks deleted since are skipped. ⌘[ and ⌘] do the same, and so do the mouse's back and forward
   buttons and the browser's own (see The address).
+  In the tour, → on a mock with no step ahead goes on to the next mock, as the mock's button does.
 - **The zoom** shows the level. Its menu: Zoom in ⌘+, Zoom out ⌘−, 50%, 100% ⌘0, 200%, Fit all ⇧1.
   The keys work anywhere outside a text field (Ctrl in place of ⌘ off a Mac), also while a mock has
   the focus. Where the device cannot hover, menus leave out their keys.
@@ -87,6 +88,8 @@ the bar has no room for. Esc, ✕ (on the same disc as a card's) or a press outs
     Sharing).
   - **⇩ Export project…** (a zip, see Export) and **⇩ Export the boxes** (a markdown file of
     Components, Rules and Data).
+  - For a person who must sign in first (see The public), Share…, Feedback and Export project…
+    end in 🔒; a click opens the account card.
   - **↺ Start over** deletes every mock and the boxes, and draws Home again. **✕ Delete** deletes
     the project, then opens the newest other project, or the tour when there is none. Both ask
     first.
@@ -639,7 +642,8 @@ page before it, so the app teaches itself. Shapes and limits: [public.md](public
   mocks, or from **Register**. After a sign-up the request that was refused is sent again: a
   first Home, a click into a new mock, Another, Draw again or an Edit. If the person closes the
   card instead of a refused first Home, New project opens with the sentence still in it. Esc or a
-  press outside closes it. What was typed and the step stay while it is closed; Enter sends; a
+  press outside closes it, for good: what was typed stays, but a card closed while it waits for a
+  code opens at the email next time (still filled in), not at the code. Enter sends; a
   refusal (*Sign-ups are full for today.*) shows in the card in the server's words.
   - A visitor: *You have used your free mocks. Register to get about 37 more.* (from
     **Register**: *Register to get about 37 more free mocks.*; for the network's day: *This

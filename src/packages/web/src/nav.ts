@@ -55,6 +55,13 @@ const there = (s: string) => (s.startsWith('box:') ? !!state.boxes && !side.el.h
 /** The index of the nearest step in a direction that is still there (mocks deleted since are skipped). */
 export const trailStep = (dir: 1 | -1) => stepTo(trail, dir, stepNow(), there)
 
+/** In the tour, → with no step ahead goes on to the next mock, the one the current mock's button leads to. */
+export function tourNext(): string | null {
+  if (!state.tour || state.box || !state.current) return null
+  for (const [key, n] of state.tree) if (n.parent === state.current && state.entries.get(key)?.versions.length) return key
+  return null
+}
+
 /** ← and →: the mock or box looked at before, or after. The browser's history moves along, so its Back and Forward
  *  stay the same steps (an edit link writes no address, so it goes there at once). */
 export function walkTrail(dir: 1 | -1) {
