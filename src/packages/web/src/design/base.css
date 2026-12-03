@@ -2,11 +2,12 @@
 /* The reset, plain buttons and fields, and every rule whose selectors reach into more than one part. */
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-/* The night sky fills the window, behind the canvas and the bar's strip; the workspace ends above the strip. */
+/* The night sky fills the window, behind the canvas and the bar's strip; the workspace ends above the strip. No glow in
+   its corners: it would stay put while the stars move. Phones keep the page's text sizes (no text autosizing). */
 body { margin: 0; color: var(--text); font: 14px/1.4 system-ui, -apple-system, sans-serif;
   height: 100vh; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; padding-top: var(--bar-h);
-  --bar-h: 52px; background: radial-gradient(40% 40% at 85% 5%, var(--violet-glow), transparent),
-  radial-gradient(40% 35% at 5% 95%, var(--green-glow), transparent), linear-gradient(var(--sky1), var(--sky2)); }
+  --bar-h: 52px; background: linear-gradient(var(--sky1), var(--sky2));
+  -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 input, select, button, textarea { font: inherit; color: inherit; }
 button, select { padding: 5px 10px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); cursor: pointer; }
 button:disabled { color: var(--disabled); cursor: default; }
