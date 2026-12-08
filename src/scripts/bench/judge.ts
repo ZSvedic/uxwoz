@@ -15,17 +15,17 @@ export interface Judge {
   family: string
   reasoning: Record<string, unknown>
   providerOrder?: string[]
-  /** The worst a call can cost: five pictures and the text in, max_tokens out, at a generous price. */
+  /** Thinking cannot be switched off on any of the three: max_tokens leaves room for it. Doubled once on a cut reply. */
+  maxTokens: number
+  /** The worst a call at `maxTokens` can cost: five pictures and the text in, max_tokens out, at a generous price. */
   reserveUsd: number
 }
 
-/** Thinking cannot be switched off on any of the three: max_tokens leaves room for it. */
-export const MAX_TOKENS = 1000
-
 export const JUDGES: Record<string, Judge> = {
-  sonnet: { id: 'sonnet', model: 'anthropic/claude-sonnet-5.5', family: 'claude', reasoning: { effort: 'minimal' }, providerOrder: ['anthropic'], reserveUsd: 0.06 },
-  hydrogen: { id: 'hydrogen', model: 'google/gemini-4-hydrogen', family: 'gemini', reasoning: { effort: 'minimal' }, reserveUsd: 0.06 },
-  sol: { id: 'sol', model: 'openai/gpt-6.2-sol', family: 'gpt', reasoning: { effort: 'low' }, providerOrder: ['openai'], reserveUsd: 0.06 },
+  sonnet: { id: 'sonnet', model: 'anthropic/claude-sonnet-5.5', family: 'claude', reasoning: { effort: 'minimal' }, providerOrder: ['anthropic'], maxTokens: 1000, reserveUsd: 0.06 },
+  // Its thinking ate 1,000 tokens twice in the pilot's 34 votes.
+  hydrogen: { id: 'hydrogen', model: 'google/gemini-4-hydrogen', family: 'gemini', reasoning: { effort: 'minimal' }, maxTokens: 3000, reserveUsd: 0.1 },
+  sol: { id: 'sol', model: 'openai/gpt-6.2-sol', family: 'gpt', reasoning: { effort: 'low' }, providerOrder: ['openai'], maxTokens: 1000, reserveUsd: 0.06 },
 }
 
 const DEVICE_WORDS: Record<string, string> = {
@@ -48,12 +48,12 @@ export function instructions(o: { product: string; device: string; follow?: { na
   if (!device) throw new Error(`no words for the device ${o.device}`)
   const mock = o.follow
     ? `This mock: ${o.follow.name}, "${o.follow.line}", opened from "${o.follow.label}" on Home, which is shown as picture H; judge point 1 against this line, not the whole product.
-For point 5, also judge whether the parts it shares with Home (bars, names, labels) match H and whether it offers a way back.`
+For point 5, also judge whether the parts it shares with Home (bars, names, labels) match H. A follow-up with no visible way back to Home has failed part of its job: count it under point 1. Under point 5, a blue control earns credit only where a person would expect to go elsewhere; a button that finishes this mock's own task, such as Save or Book, may be black.`
     : 'This mock: Home, the first screen a person sees.'
   return `You are a senior product designer comparing two low-fidelity wireframes, A and B, drawn for the same brief.
 
 Product: ${o.product}
-Device: ${device}. For each side you get two pictures: the first view, then the scrolling page with a line where the first view ends.
+Device: ${device}. For each side you get two pictures: the first view, then the scrolling page with a line where the first view ends. The line marks only where the first view ends; content just below it is one short scroll away.
 ${mock}
 
 Both sides use one fixed sketch theme: handwriting font, black ink on cream paper, wobbly borders, all colours turned grey. Blue controls open another mock; black controls act within this one. The theme is identical by design: do not judge font, colour, neatness or polish. Judge only the design decisions.
@@ -72,7 +72,8 @@ Answer "same" only if you can name no difference a designer would act on. The ve
 ${SEVEN}`
 }
 
-const VERDICT = /^(a|b|same)\b/i
+// The word counts only when the line ends there or punctuation follows: "a clear win for B" is no A.
+const VERDICT = /^(a|b|same)\s*(?:$|[.,;:!?()[\]—–-])/i
 const asVerdict = (s: string): Verdict | null => {
   const m = VERDICT.exec(s.trim().replace(/^[*_`"']+/, ''))
   return m ? (m[1]!.toLowerCase() === 'same' ? 'same' : (m[1]!.toUpperCase() as Verdict)) : null
@@ -84,7 +85,8 @@ export function parseReply(text: string): { marks: Verdict[]; verdict: Verdict; 
   let verdict: Verdict | null = null, why = ''
   for (const raw of text.split('\n')) {
     const line = raw.replace(/[*_`]/g, '').trim()
-    const mark = /^([1-5])\s*[:.)]\s*(.*)$/.exec(line)
+    // "1: A", and "1. Job: A" with the point's name.
+    const mark = /^([1-5])\s*[:.)]\s*(?:[a-z][a-z &/-]*:\s*)?(.*)$/i.exec(line)
     if (mark) { marks[Number(mark[1]) - 1] ??= asVerdict(mark[2]!); continue }
     const v = /^verdict\s*:\s*(.*)$/i.exec(line)
     if (v) { verdict ??= asVerdict(v[1]!); continue }
@@ -138,17 +140,19 @@ export interface CallIo {
 export const RETRY_MS = [5_000, 20_000, 60_000]
 
 /** One chat completion, retried on 429, 5xx or no answer; the ledger reserves before each send. */
-async function complete(judge: Judge, messages: unknown[], io: CallIo): Promise<{ text: string; usd: number | null }> {
+async function complete(judge: Judge, messages: unknown[], io: CallIo, maxTokens = judge.maxTokens): Promise<{ text: string; usd: number | null; finish: string | null }> {
   const f = io.fetch ?? fetch
   const sleep = io.sleep ?? ((ms: number) => Bun.sleep(ms))
   const apiKey = io.apiKey ?? process.env.OPENROUTER_API_KEY
   if (!apiKey) throw new Error('OPENROUTER_API_KEY is not set')
   const body = JSON.stringify({
-    model: judge.model, messages, max_tokens: MAX_TOKENS, reasoning: judge.reasoning, usage: { include: true },
+    model: judge.model, messages, max_tokens: maxTokens, reasoning: judge.reasoning, usage: { include: true },
     ...(judge.providerOrder ? { provider: { order: judge.providerOrder, allow_fallbacks: false } } : {}),
   })
+  // The worst case grows with the tokens allowed.
+  const worst = judge.reserveUsd * Math.max(1, maxTokens / judge.maxTokens)
   for (let attempt = 0; ; attempt++) {
-    const id = await io.ledger?.reserve('vote', judge.id, judge.reserveUsd)
+    const id = await io.ledger?.reserve('vote', judge.id, worst)
     let res: Response
     try {
       res = await f('https://openrouter.ai/api/v1/chat/completions', {
@@ -157,13 +161,13 @@ async function complete(judge: Judge, messages: unknown[], io: CallIo): Promise<
       })
     } catch (err) {
       // Nothing came back: the call may have run, so its reservation stays.
-      if (id) io.ledger!.settle(id, 'vote', judge.id, judge.reserveUsd, null)
+      if (id) io.ledger!.settle(id, 'vote', judge.id, worst, null)
       if (attempt >= RETRY_MS.length) throw new Throttled(`${judge.id}: no answer (${(err as Error).message})`)
       await sleep(RETRY_MS[attempt]!)
       continue
     }
     if (res.status === 429 || res.status >= 500) {
-      if (id) io.ledger!.settle(id, 'vote', judge.id, judge.reserveUsd, 0)
+      if (id) io.ledger!.settle(id, 'vote', judge.id, worst, 0)
       if (attempt >= RETRY_MS.length) throw new Throttled(`${judge.id}: HTTP ${res.status} after ${RETRY_MS.length} retries`)
       io.log?.(`${judge.id}: HTTP ${res.status}, again in ${RETRY_MS[attempt]! / 1000} s`)
       await sleep(RETRY_MS[attempt]!)
@@ -171,30 +175,43 @@ async function complete(judge: Judge, messages: unknown[], io: CallIo): Promise<
     }
     const raw = await res.text()
     if (!res.ok) {
-      if (id) io.ledger!.settle(id, 'vote', judge.id, judge.reserveUsd, 0)
+      if (id) io.ledger!.settle(id, 'vote', judge.id, worst, 0)
       throw new Error(`${judge.id}: HTTP ${res.status}: ${raw.slice(0, 300)}`)
     }
-    let json: { choices?: { message?: { content?: string | null } }[]; usage?: { cost?: number } }
+    let json: { choices?: { message?: { content?: string | null }; finish_reason?: string | null }[]; usage?: { cost?: number } }
     try { json = JSON.parse(raw) } catch { json = {} }
     const usd = typeof json.usage?.cost === 'number' ? json.usage.cost : null
-    if (id) io.ledger!.settle(id, 'vote', judge.id, judge.reserveUsd, usd)
-    return { text: json.choices?.[0]?.message?.content ?? '', usd }
+    if (id) io.ledger!.settle(id, 'vote', judge.id, worst, usd)
+    return { text: json.choices?.[0]?.message?.content ?? '', usd, finish: json.choices?.[0]?.finish_reason ?? null }
   }
 }
 
-/** One vote: asks, asks once more if the reply does not parse, and returns the vote line (with `error` if it never parsed). */
+const NUDGE = 'Reply with exactly the seven lines asked for, nothing else.'
+
+/**
+ * One vote. A reply cut by the token limit (finish_reason `length`) is asked once more with double the tokens; a
+ * reply that does not parse is asked once more to keep to the seven lines. Returns the vote line, with `error` if it
+ * never parsed.
+ */
 export async function judgePair(dir: string, judge: Judge, p: Pair, io: CallIo = {}): Promise<Vote> {
   const t0 = Date.now()
   const content = message(dir, p)
   const messages: unknown[] = [{ role: 'user', content }]
   let usd: number | null = 0
   const add = (x: number | null) => { usd = usd == null || x == null ? null : usd + x }
-  const first = await complete(judge, messages, io)
-  add(first.usd)
-  let parsed = parseReply(first.text), text = first.text
-  if (!parsed) {
-    messages.push({ role: 'assistant', content: first.text || '(empty)' }, { role: 'user', content: 'Reply with exactly the seven lines asked for, nothing else.' })
-    const again = await complete(judge, messages, io)
+  let tokens = judge.maxTokens
+  let reply = await complete(judge, messages, io, tokens)
+  add(reply.usd)
+  if (reply.finish === 'length') {
+    tokens *= 2
+    io.log?.(`${judge.id} ${voteId(p, judge.id)}: cut at the token limit, again with ${tokens}`)
+    reply = await complete(judge, messages, io, tokens)
+    add(reply.usd)
+  }
+  let parsed = parseReply(reply.text), text = reply.text
+  if (!parsed && reply.finish !== 'length') {
+    messages.push({ role: 'assistant', content: reply.text || '(empty)' }, { role: 'user', content: NUDGE })
+    const again = await complete(judge, messages, io, tokens)
     add(again.usd)
     parsed = parseReply(again.text)
     text = again.text

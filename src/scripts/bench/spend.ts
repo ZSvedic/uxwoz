@@ -17,7 +17,10 @@ export const KEY_EVERY = 100
 
 export type What = 'draw' | 'vote' | 'probe'
 
-/** One ledger line. A line with `pending` is a reservation; a later line with the same id settles it. */
+/**
+ * One ledger line. With an id (this file's lines): a line with `pending` is a reservation, a later line with the
+ * same id settles it. Without an id (draw.ts's lines): each line adds `reserved + usd`.
+ */
 export interface SpendLine {
   at: string
   run: string
@@ -36,7 +39,8 @@ export function ledgerTotal(lines: SpendLine[]): number {
   const byId = new Map<string, SpendLine>()
   let total = 0
   for (const l of lines) {
-    if (!l.id) { total += l.usd ?? l.reserved; continue }
+    // A line of draw.ts: a reservation (`reserved: x`), then its settlement (`reserved: -x, usd`).
+    if (!l.id) { total += (l.reserved ?? 0) + (l.usd ?? 0); continue }
     const had = byId.get(l.id)
     // A settled line wins over the reservation, whatever order they were written in.
     if (!had || had.pending || !l.pending) byId.set(l.id, l)
