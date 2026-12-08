@@ -5,7 +5,9 @@ reply lengths can be compared on one chart of quality, time and cost, and how th
 for five hours with nobody at the computer. It changes nothing a visitor sees: no new model on
 offer, no prompt byte, no look.
 
-Status: a plan, written 2026-12-08, nothing built. What was decided is at the end. The run starts
+Status: running since 2026-12-08, 18:00. Three critics read the plan; their fixes are in
+**After the critics** at the end, and that section wins where it differs from the text above it.
+What was decided is at the end. The run starts
 in a session of its own and asks nothing after that: the lead decides what comes up and writes each decision down.
 
 ## In one picture
@@ -217,3 +219,133 @@ before the run starts. The limit counts all the key ever spent.
 - The reply length.
 - Hand-drawn chrome: if mocks rate well alone and still feel crude inside the app, the contrast is
   the cause, and that is the time to test a change to the chrome or to the mock's paper.
+
+## After the critics
+
+Three critics read the plan before the build. The measurement holds; these rules make its gaps mean
+design and keep the money counted. The lead decided each one.
+
+### What changed
+
+- **The frozen Home** is the recording's design 0 with its filing 0, loaded settled, so a follow-up
+  starts no filing. The two follow-ups are the first two names design 0 links to, in page order,
+  with the recorded action and label. Each follow-up is drawn on a fresh copy of the frozen cache.
+- **Two pictures a mock.** `first`: the first view (phone at 2x, laptop at 1x). `page`: the page
+  at 1x, cut at 3 views on a phone and 2 on a laptop, a line where the first view ends, *continues*
+  where it was cut. A long page is cut, never shrunk.
+- **The judge gets more.** The size in words, the theme in words (blue opens another mock), and
+  for a follow-up its brief line, the control it opens from and Home's first view as picture H.
+- **The judge marks the five points first**, then the verdict, then one sentence. The points are
+  Job, Hierarchy, Device and components, Content, Ways on. *More is not better* is in the text.
+- **Planted pairs**, 40 a judge: 10 identical (*same*), 10 with half the parts removed and 10 with
+  labels turned into *Item 1* (the original), 10 padded with doubled sections (the original or
+  *same*). Each damaged pair is shown original first on half and damaged first on half.
+- **Length.** The result says how often the longer reply wins, per judge. Haiku at 2,500 against
+  6,000 measures the length effect.
+- **Families.** Both judges vote on every pair, as planned. Dropping a judge's votes on its own
+  family would leave Sonnet 10 of 45 pairs. The result shows each judge's rating of each family
+  next to the other judge's.
+- **Votes.** *same* is half a win each. A pair asked in both orders is one vote: a win if both
+  orders agree, else *same*. A judge that flips on more than 30% of swapped pairs is reported.
+- **Spread.** 1,000 refits, each on 7 projects drawn with replacement, a project's votes kept
+  together. A is better than B when the 95% range of their gap excludes zero and A wins on 5 of
+  the 7 projects.
+- **Three ratings.** *Design*: a failed mock loses, as planned. *Design only*: pairs with a failed
+  mock are left out. *In 20 s*: a mock slower than 20 s loses too. Two failed mocks tie.
+- **Deadlines.** 60 s for every setting, 180 s for the ceiling; a mock over 20 s is marked late.
+- **Every setting is an OpenRouter entry** of its own, with no speed tier, and a draw fails if its
+  cost does not come back. The bench server gets no OpenAI key.
+- **Money.** A ledger, `temp/bench/spend.jsonl`: a call reserves its worst case before it is sent
+  and writes its real cost after; a call whose cost never came keeps its reservation. The scripts
+  stop at $115 of reserved plus spent. Every 100 calls they ask OpenRouter for the key's usage and
+  stop when it is $115 over `temp/bench/baseline.json` (201.45).
+- **Retries.** Only on HTTP 429 or 5xx before the first byte, after 5, 20 and 60 s.
+- **A setting stops** after 3 failed draws in its first 10, and is named.
+- **Resume.** A mock, a picture and a vote that exist are skipped.
+
+### The contract between the steps
+
+Each step is a script in `src/scripts/bench/`, run from `src/` with
+`bun --env-file=../.env scripts/bench/<step>.ts --dir ../temp/bench/<run>`. The steps share file
+formats only.
+
+```
+<run>/mocks/<setting>/<project>.<device>.<slot>.json        slot: home, f1, f2
+  { setting, project, device, slot, brief, ok, error?, reply, html, chars, firstChunkMs, totalMs,
+    late, costUsd, servedModel, at }
+  brief: null for home, else { name, line, label, action }   html: what the app puts in the frame
+<run>/frozen/<project>.<device>.json                         the same record, setting "frozen", slot "home"
+<run>/shots/<setting>/<project>.<device>.<slot>.first.png, .page.png, .json
+  { scriptErrors: [], overflowX, cutOffText, pageHeight, cut, failed, why }
+<run>/votes/<judge>.jsonl                                    one vote a line
+  { id, judge, brief, a, b, swap, planted?, marks: [5], verdict: "A"|"B"|"same", why, usd, ms, at }
+  A is setting a's mock. id: brief|a|b|judge|swap
+<run>/ratings.json                                           what rate.ts writes, what page.ts reads
+temp/bench/spend.jsonl    { at, run, what: "draw"|"vote"|"probe", who, reserved, usd }
+```
+
+Planted mocks are settings named `_orig`, `_half`, `_items`, `_padded`, written by `plant.ts` from
+the recordings at no cost, and shot like any other.
+
+| Script | Owner | Does |
+|---|---|---|
+| `settings.ts`, `draw.ts` | step 1 | the settings; `--probe` (one tiny call a setting); the frozen Homes; the draws, 6 at once a setting |
+| `shoot.ts` | step 2 | one Chrome, 4 tabs, the mock in a sandboxed frame at its size, the pictures and the checks |
+| `spend.ts`, `plant.ts`, `pairs.ts`, `judge.ts`, `vote.ts`, `rate.ts` | step 3 | the ledger, planted pairs, pairing by a seeded shuffle, judge calls 10 at once a judge, the fit |
+| `page.ts` | step 4 | `result.html`, the gallery, `vote.html` for your 40 pairs |
+
+### The settings of round 1
+
+| Id | OpenRouter model | Thinking | Characters |
+|---|---|---|---:|
+| `haiku` | anthropic/claude-haiku-5.5 | off | 2,500 |
+| `haiku-6k` | the same | off | 6,000 |
+| `haiku-think` | the same | low | 2,500 |
+| `luna` | openai/gpt-6-luna | none | 2,500 |
+| `sol61` | openai/gpt-6.1-sol | low | 2,500 |
+| `sol62` | openai/gpt-6.2-sol | low | 2,500 |
+| `hydrogen` | google/gemini-4-hydrogen | the lowest it accepts | 2,500 |
+| `sonnet` | anthropic/claude-sonnet-5.5 | the lowest it accepts | 2,500 |
+| `flash` | google/gemini-3.8-flash | the lowest it accepts | 2,500 |
+| `ceiling` | anthropic/claude-sonnet-5.5 | high, 20,000 tokens | 8,000 |
+
+### The judge's instructions
+
+Home's version. `{…}` is filled by the script.
+
+```
+You are a senior product designer comparing two low-fidelity wireframes, A and B, drawn for the same brief.
+
+Product: {product prompt}
+Device: {a phone screen, 360 × 500 px | a laptop browser window, 1280 × 560 px}. For each side you get two pictures: the first view, then the scrolling page with a line where the first view ends.
+This mock: Home, the first screen a person sees.
+
+Both sides use one fixed sketch theme: handwriting font, black ink on cream paper, wobbly borders, all colours turned grey. Blue controls open another mock; black controls act within this one. The theme is identical by design: do not judge font, colour, neatness or polish. Judge only the design decisions.
+
+Compare on five points; earlier points weigh more.
+1. Job: the parts this mock needs are there, and its main task is reachable in the first view.
+2. Hierarchy: the most important thing reads first, one main action stands out, related things sit together.
+3. Device and components: layout and controls suit this device, and each input uses a fitting control.
+4. Content: believable data and labels a real product would use, as dense as the task needs.
+5. Ways on: the controls a person expects to lead elsewhere are blue; nothing important is a dead end.
+
+More is not better. A longer page, more sections, more components or more text earn nothing unless they serve the job; a short page that does the job clearly beats a long one that buries it. Which side comes first means nothing.
+
+Answer "same" only if you can name no difference a designer would act on. The verdict weighs the points in order; it need not follow their count.
+
+Reply with exactly these seven lines, nothing else:
+1: A|B|same
+2: A|B|same
+3: A|B|same
+4: A|B|same
+5: A|B|same
+verdict: A|B|same
+why: one sentence naming the deciding difference
+```
+
+For a follow-up, these two lines replace the *This mock* line:
+
+```
+This mock: {name}, "{its line}", opened from "{control label}" on Home, which is shown as picture H; judge point 1 against this line, not the whole product.
+For point 5, also judge whether the parts it shares with Home (bars, names, labels) match H and whether it offers a way back.
+```
