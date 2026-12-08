@@ -41,8 +41,9 @@ src/packages/core/src/       engine; frame.ts, keys.ts and tree.ts also run in t
   models.ts      the 3 screen models and Terra (filing, the fixer), call settings, prices
   prompt.ts      the system prompt and the user messages (the paper, then Draw, Edit, File, Visit); a copy of
                  spec/prompt-screen.md, kept equal by a test
-  providers.ts   streaming clients (OpenRouter, OpenAI); `allow` before a live call, `spent` after, record and replay
-  generate.ts    one design: stream, 20 s deadline, cost, name and idea, refuse cut-off replies
+  providers.ts   streaming clients (OpenRouter, OpenAI); `allow` before a live call, `spent` after, record and replay;
+                 `bench`, the benchmark's option (extra models, length, deadline, max tokens), never set by the app
+  generate.ts    one design: stream, 20 s deadline, cost, name and idea, refuse cut-off replies; `lengthPrompt`
   starters.ts    the seven examples: id, label, prompt (data only)
   recordings.ts  recordings/<id>.<device>.json: a recorded mock's two designs, Home's filing, promptHash
   filing.ts      filing: number a screen's parts, ask Terra, parse its lines, apply them to the boxes
@@ -97,6 +98,8 @@ src/tests/                   bun tests; cassette.ts replays cassettes/, no-netwo
 src/scripts/                 demo.ts (`bun run demo`), make-demo-cache.ts, record-starters.ts
                              (`bun run starters:record [id…] [--device <id>]`), backup.sh, touch-check.ts
                              (`bun run touch:check`: two fingers in headless Chrome, PASS or FAIL)
+src/scripts/bench/           the design benchmark (process/plans/2026-12-08-design-benchmark.md): settings.ts (the ten
+                             settings), draw.ts (--probe; frozen Homes; 42 mocks a setting; spend.jsonl, the $115 cap)
 recordings/                  the examples' recordings, 28 files; copied into the image
 tour/                        the tour's four mocks and boxes, edited by hand; copied into the image
 ```

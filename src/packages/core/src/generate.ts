@@ -3,12 +3,22 @@
 import type { Version } from './cache.ts'
 import { extractFragment, screenIdea, screenName } from './frame.ts'
 import type { Device } from './frame.ts'
-import { MODELS, type ModelId } from './models.ts'
+import type { ModelId } from './models.ts'
 import { SYSTEM_PROMPT, WARMUP_REQUEST } from './prompt.ts'
-import { ProviderError, ioOf, streamModel, type Io, type Recorded } from './providers.ts'
+import { ProviderError, configOf, ioOf, streamModel, type Io, type Recorded } from './providers.ts'
 
 /** A slower screen is useless, and keep-alive comments can stall a stream, so this is an overall deadline. */
 const DEADLINE_MS = 20_000
+
+/** The words of the system prompt that set the reply's length. */
+export const LENGTH_WORDS = 'keep the whole reply under about 2,500 characters'
+
+/** The system prompt asking for a reply under about `chars` characters (the benchmark's option); 2,500 is the prompt as it is. */
+export function lengthPrompt(chars: number, system = SYSTEM_PROMPT): string {
+  if (!system.includes(LENGTH_WORDS)) throw new Error(`the system prompt has no "${LENGTH_WORDS}" to change`)
+  if (!Number.isInteger(chars) || chars < 100) throw new Error(`no reply length ${chars}`)
+  return system.replace(LENGTH_WORDS, `keep the whole reply under about ${chars.toLocaleString('en-US')} characters`)
+}
 
 interface GenerateOptions extends Io {
   /** The user message: the paper and the job (drawRequest or editRequest). */
@@ -24,15 +34,17 @@ interface GenerateOptions extends Io {
 export type GenerateEvent = { type: 'chunk'; text: string } | { type: 'done'; version: Version }
 
 export async function* generateScreen(o: GenerateOptions): AsyncGenerator<GenerateEvent> {
-  const cfg = MODELS[o.model]
-  const deadline = AbortSignal.timeout(DEADLINE_MS)
+  const cfg = configOf(o.model, o.bench)
+  const deadlineMs = o.bench?.deadlineMs ?? DEADLINE_MS
+  const system = o.bench?.chars ? lengthPrompt(o.bench.chars) : SYSTEM_PROMPT
+  const deadline = AbortSignal.timeout(deadlineMs)
   const signal = o.signal ? AbortSignal.any([o.signal, deadline]) : deadline
   const t0 = performance.now()
   let raw = ''
   let firstChunkMs: number | null = null
   try {
     for await (const ev of streamModel({
-      model: o.model, system: SYSTEM_PROMPT, user: o.user, signal, ...ioOf(o), recorded: o.recorded,
+      model: o.model, system, user: o.user, maxTokens: o.bench?.maxTokens, signal, ...ioOf(o), recorded: o.recorded,
     })) {
       if (ev.type === 'text') {
         firstChunkMs ??= performance.now() - t0
@@ -58,7 +70,7 @@ export async function* generateScreen(o: GenerateOptions): AsyncGenerator<Genera
     }
     throw new ProviderError('the stream ended without a final event')
   } catch (err) {
-    if (deadline.aborted) throw new ProviderError(`no complete screen within ${DEADLINE_MS / 1000} s`)
+    if (deadline.aborted) throw new ProviderError(`no complete screen within ${deadlineMs / 1000} s`)
     throw err
   }
 }

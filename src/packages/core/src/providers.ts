@@ -22,10 +22,31 @@ export interface Io {
   allow?: () => void
   /** The clock a replay waits on: real time unless a test speeds it up. */
   sleep?: (ms: number, signal?: AbortSignal) => Promise<void>
+  /** The design benchmark's settings for screen calls (src/scripts/bench/); the app never sets it. */
+  bench?: Bench
+}
+
+/** A script's settings for screen calls. Without it every screen call is the app's own. */
+export interface Bench {
+  /** More screen models, OpenRouter only, by an id no app model has: a request may name one. */
+  models?: Record<string, ModelConfig>
+  /** The reply length the system prompt asks for, in characters, instead of 2,500 (`lengthPrompt`). */
+  chars?: number
+  /** A screen's overall deadline, instead of 20 s. */
+  deadlineMs?: number
+  /** A screen call's max tokens, instead of 8,000. */
+  maxTokens?: number
+}
+
+/** A model's settings: the app's, else one of the benchmark's extra models. */
+export const configOf = (model: string, bench?: Bench): ModelConfig => {
+  const cfg = Object.hasOwn(MODELS, model) ? MODELS[model as ModelId] : bench?.models && Object.hasOwn(bench.models, model) ? bench.models[model] : undefined
+  if (!cfg) throw new ProviderError(`no model ${model}`)
+  return cfg
 }
 
 /** The parts of an Io a call passes on. */
-export const ioOf = (o: Io): Io => ({ fetch: o.fetch, env: o.env, log: o.log, record: o.record, spent: o.spent, allow: o.allow, sleep: o.sleep })
+export const ioOf = (o: Io): Io => ({ fetch: o.fetch, env: o.env, log: o.log, record: o.record, spent: o.spent, allow: o.allow, sleep: o.sleep, bench: o.bench })
 
 export interface FinalEvent {
   type: 'final'
@@ -169,7 +190,7 @@ function estimateCost(cfg: ModelConfig, f: FinalEvent): number | null {
 
 export function streamModel(o: StreamOptions): AsyncGenerator<StreamEvent> {
   if (o.recorded) return replay(o.recorded, o.sleep ?? sleep, o.signal)
-  const cfg = MODELS[o.model]
+  const cfg = configOf(o.model, o.bench)
   const f = o.fetch ?? fetch
   const env = o.env ?? process.env
   const state = { sent: false }
