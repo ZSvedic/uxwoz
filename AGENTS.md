@@ -97,7 +97,14 @@ src/tests/                   bun tests; cassette.ts replays cassettes/, no-netwo
 src/scripts/                 demo.ts (`bun run demo`), make-demo-cache.ts, record-starters.ts
                              (`bun run starters:record [id…] [--device <id>]`), backup.sh, touch-check.ts
                              (`bun run touch:check`: two fingers in headless Chrome, PASS or FAIL)
-src/scripts/bench/           the design benchmark: shoot.ts, each mock's two pictures and checks in headless Chrome
+src/scripts/bench/           the design benchmark (process/plans/2026-12-08-design-benchmark.md), run into temp/bench/
+  spend.ts       the ledger (temp/bench/spend.jsonl), the $115 stops (reserved plus spent; the key's usage), a pid lock
+  plant.ts       the planted mocks _orig, _half, _items, _padded from the recordings; the damage functions
+  pairs.ts       the run's file formats and readers, the seeded pairing, the 40 planted pairs, a pair's outcome
+  judge.ts       the three judges, their instructions, one vote through OpenRouter, the seven lines parsed
+  vote.ts        --planted, --round, --referee <n>: votes into <run>/votes/, 10 at once a judge, resumed
+  rate.ts        Bradley-Terry, the three ratings with spread, agreement, flips, time and cost: <run>/ratings.json
+  shoot.ts       each mock's two pictures (first view, page) and checks, in one headless Chrome
 recordings/                  the examples' recordings, 28 files; copied into the image
 tour/                        the tour's four mocks and boxes, edited by hand; copied into the image
 ```
