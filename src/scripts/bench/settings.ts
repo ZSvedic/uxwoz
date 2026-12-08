@@ -21,6 +21,8 @@ export interface Setting {
   maxTokens: number
   /** USD per 1M tokens, at or above the list price: a call's worst case is reserved with it. */
   usdPerMTok: { input: number; output: number }
+  /** Round 2's rows are drawn only when `--settings` names them; no round is round 1. */
+  round?: 2
 }
 
 // prettier-ignore
@@ -36,7 +38,15 @@ export const SETTINGS: Setting[] = [
   { id: 'flash',       family: 'google',    model: 'google/gemini-3.8-flash',                                   reasoning: { effort: 'minimal' }, chars: 2500, deadlineMs: 60_000,  maxTokens: 16000,  usdPerMTok: { input: 0.5, output: 3 } },
   // High thinking takes 80% of max_tokens at OpenRouter: 25,000 leaves 20,000 to think and 5,000 for the reply.
   { id: 'ceiling',     family: 'anthropic', model: 'anthropic/claude-sonnet-5.5', providerOrder: ['anthropic'], reasoning: { effort: 'high' },   chars: 8000, deadlineMs: 180_000, maxTokens: 25_000, usdPerMTok: { input: 2, output: 10 } },
+  // Round 2: other thinking levels of the same models, and Terra; accepted by OpenRouter with require_parameters on 2026-12-08.
+  { id: 'sol62-min',   family: 'openai',    model: 'openai/gpt-6.2-sol',          providerOrder: ['openai'],    reasoning: { effort: 'minimal' }, chars: 2500, deadlineMs: 60_000,  maxTokens: 16000,  usdPerMTok: { input: 3, output: 15 }, round: 2 },
+  { id: 'sol62-med',   family: 'openai',    model: 'openai/gpt-6.2-sol',          providerOrder: ['openai'],    reasoning: { effort: 'medium' }, chars: 2500, deadlineMs: 60_000,  maxTokens: 16000,  usdPerMTok: { input: 3, output: 15 }, round: 2 },
+  { id: 'haiku-high',  family: 'anthropic', model: 'anthropic/claude-haiku-5.5',  providerOrder: ['anthropic'], reasoning: { effort: 'high' },   chars: 2500, deadlineMs: 60_000,  maxTokens: 20_000, usdPerMTok: { input: 1, output: 5 }, round: 2 },
+  { id: 'terra',       family: 'openai',    model: 'openai/gpt-6.1-terra',        providerOrder: ['openai'],    reasoning: { effort: 'low' },    chars: 2500, deadlineMs: 60_000,  maxTokens: 16000,  usdPerMTok: { input: 1, output: 5 }, round: 2 },
 ]
+
+/** Round 1's ten: what draw.ts draws and probes when `--settings` names none. */
+export const ROUND1 = SETTINGS.filter((s) => !s.round)
 
 /** A setting as the engine's model: its id stands where a ModelId does (see `Bench` in core's providers.ts). */
 export const configFor = (s: Setting): ModelConfig => ({

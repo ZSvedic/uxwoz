@@ -7,7 +7,8 @@ import { join } from 'node:path'
 import { LENGTH_WORDS, SYSTEM_PROMPT, ScreenCache, generateScreen, lengthPrompt, type Fetch } from '@uxwoz/core'
 import { createServer } from '@uxwoz/web/src/server.ts'
 import { run, type MockRecord } from '../scripts/bench/draw.ts'
-import { SETTINGS, configFor, settingOf } from '../scripts/bench/settings.ts'
+import { FAMILY } from '../scripts/bench/rate.ts'
+import { ROUND1, SETTINGS, configFor, settingOf } from '../scripts/bench/settings.ts'
 import { ledgerTotal, readLedger } from '../scripts/bench/spend.ts'
 
 /** The key's usage as OpenRouter would say it: the baseline spend.ts writes, nothing spent since. */
@@ -139,10 +140,13 @@ test('draw: frozen Homes, then each setting\'s Home and two follow-ups, a record
 }, 30_000)
 
 test('every setting is an OpenRouter entry with no speed tier and a deadline of 60 s, the ceiling 180 s', () => {
-  expect(SETTINGS.length).toBeGreaterThanOrEqual(10)
+  // Round 1's ten are the default; round 2's four are drawn only by name.
+  expect(ROUND1.map((s) => s.id)).toEqual(['haiku', 'haiku-6k', 'haiku-think', 'luna', 'sol61', 'sol62', 'hydrogen', 'sonnet', 'flash', 'ceiling'])
+  expect(SETTINGS.filter((s) => s.round === 2).map((s) => s.id)).toEqual(['sol62-min', 'sol62-med', 'haiku-high', 'terra'])
   expect(new Set(SETTINGS.map((s) => s.id)).size).toBe(SETTINGS.length)
   for (const s of SETTINGS) {
     expect(['anthropic', 'openai', 'google']).toContain(s.family)
+    expect(FAMILY[s.id]).toBe(s.model.split('/')[1]!.split('-')[0]!)
     expect(s.model).not.toMatch(/fast|turbo/)
     expect(s.deadlineMs).toBe(s.id === 'ceiling' ? 180_000 : 60_000)
   }

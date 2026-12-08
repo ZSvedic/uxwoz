@@ -22,7 +22,7 @@ import {
   type Bench, type CacheEntry, type Device, type Fetch, type ModelId, type Recording, type Version,
 } from '@uxwoz/core'
 import { createServer, type DrawEvent } from '@uxwoz/web/src/server.ts'
-import { SETTINGS, configFor, worstUsd, type Setting } from './settings.ts'
+import { ROUND1, SETTINGS, configFor, worstUsd, type Setting } from './settings.ts'
 import { Ledger, SpendStop, keyUsage, takeLock, type What } from './spend.ts'
 
 /** A mock slower than this is marked late: a visitor would have had an error. */
@@ -281,7 +281,7 @@ async function probe(o: RunOptions, settings: Setting[], money: Ledger, log: (m:
 /** The whole step: the probe, or the frozen Homes then every setting's draws. */
 export async function run(o: RunOptions & { probe?: boolean }) {
   const log = o.log ?? ((m: string) => console.log(m))
-  const settings = o.settings ?? SETTINGS, projects = o.projects ?? STARTERS.map((s) => s.id), devices = o.devices ?? DEVICES
+  const settings = o.settings ?? ROUND1, projects = o.projects ?? STARTERS.map((s) => s.id), devices = o.devices ?? DEVICES
   projects.forEach(projectOf)
   const release = takeLock(o.root)
   try {
