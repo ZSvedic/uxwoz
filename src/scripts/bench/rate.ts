@@ -2,6 +2,8 @@
 // with *same* as half a win, three ratings (Design, Design only, In 20 s) per judge and pooled, the spread from
 // refits on projects drawn with replacement, the better-than rule, the judges' agreement, flips on swapped pairs,
 // how often the longer reply wins, each judge's rating by family, and time, cost and failures per setting.
+// *Outside*: the Design rating fitted only on votes where the judge's family is neither side's (pooled, and per judge);
+// `ownFamily`: how far each judge rates and votes its own family above what the other judges do.
 // A judge's games come only from the pairs it was asked (<run>/asked/<judge>.jsonl, written by vote.ts): the pairing
 // is never rebuilt here. Writes <run>/ratings.json and prints a table. Makes no call.
 //
@@ -203,8 +205,14 @@ export function rate(dir: string, o: { settings?: string[]; judges?: string[]; r
   // Each judge's pairs are the ones it was really asked (<run>/asked/), and any it has a vote on; one a pair of settings.
   const pairsOf = Object.fromEntries(judges.map((j) => [j, askedPairs(readAsked(dir, j), judged[j]!, settings)]))
 
+  const stats = Object.fromEntries(settings.map((s) => [s, settingStats(dir, s, briefs)]))
+  const familyOfSetting = (s: string) => stats[s]?.family ?? familyOf(s)
+  const judgeFamily = (j: string) => JUDGES[j]?.family ?? 'other'
+
   const refits = o.refits ?? 1000
-  const ratings = {} as Record<Kind, Record<string, Rated>>
+  const ratings = {} as Record<Kind, Record<string, Rated>> & { outside: Record<string, Rated> }
+  const outsideAll: Game[] = []
+  ratings.outside = {}
   for (const kind of KINDS) {
     ratings[kind] = {}
     const all: Game[] = []
@@ -212,9 +220,16 @@ export function rate(dir: string, o: { settings?: string[]; judges?: string[]; r
       const games = gamesFor(kind, pairsOf[j]!, judged[j]!, state)
       all.push(...games)
       ratings[kind][j] = rateWithSpread(settings, games, refits, `${kind}|${j}`)
+      if (kind === 'design') {
+        const outside = outsideGames(games, judgeFamily(j), familyOfSetting)
+        outsideAll.push(...outside)
+        ratings.outside[j] = rateWithSpread(settings, outside, refits, `outside|${j}`)
+      }
     }
     ratings[kind].pooled = rateWithSpread(settings, all, refits, `${kind}|pooled`)
   }
+  ratings.outside.pooled = rateWithSpread(settings, outsideAll, refits, 'outside|pooled')
+  const ownFamily = Object.fromEntries(judges.map((j) => [j, ownFamilyBias(j, judges, judgeFamily, familyOfSetting, settings, ratings.design, judged)]))
 
   const agreement: Record<string, { pairs: number; agree: number; rate: number | null }> = {}
   for (let i = 0; i < judges.length; i++) for (let j = i + 1; j < judges.length; j++) {
@@ -230,7 +245,6 @@ export function rate(dir: string, o: { settings?: string[]; judges?: string[]; r
   const families: Record<string, Record<string, number>> = {}
   const planted: Record<string, ReturnType<typeof plantedScore>> = {}
   const voteCounts: Record<string, { counted: number; errors: number; planted: number; usd: number }> = {}
-  const stats = Object.fromEntries(settings.map((s) => [s, settingStats(dir, s, briefs)]))
   for (const j of judges) {
     const out = [...judged[j]!.values()]
     const swapped = out.filter((x) => x.asked > 1), flipped = swapped.filter((x) => x.flipped).length
@@ -249,30 +263,67 @@ export function rate(dir: string, o: { settings?: string[]; judges?: string[]; r
   return {
     at: new Date().toISOString(), dir, settings, judges, judgeFamilies: Object.fromEntries(judges.map((j) => [j, JUDGES[j]?.family ?? 'other'])),
     projects: [...new Set(briefs.map(projectOf))], briefs: briefs.length, pairs: Object.fromEntries(judges.map((j) => [j, pairsOf[j]!.length])), refits,
-    ratings, agreement, flips, longerWins, families, planted, votes: voteCounts, stats,
+    ratings, agreement, flips, longerWins, families, ownFamily, planted, votes: voteCounts, stats,
+  }
+}
+
+/** A judge's games on pairs where neither side is of its own family: the *Outside* rating's games. */
+export const outsideGames = (games: Game[], judgeFamily: string, familyOfSetting: (s: string) => string) =>
+  games.filter((g) => familyOfSetting(g.x) !== judgeFamily && familyOfSetting(g.y) !== judgeFamily)
+
+const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null)
+
+/**
+ * How much a judge favours its own family. `ratingGap`: the mean Design rating it gives its family's settings minus
+ * the mean the other judges give them. `votesOwn`: on pairs of its family against another, how often it votes for
+ * its family's side; `othersVoteOwn`: how often the other judges do, on the same pairs. *Same* counts as no vote for it.
+ */
+export function ownFamilyBias(j: string, judges: string[], judgeFamily: (j: string) => string, familyOfSetting: (s: string) => string,
+  settings: string[], design: Record<string, Rated>, judged: Record<string, Map<string, Outcome>>) {
+  const family = judgeFamily(j)
+  const own = settings.filter((s) => familyOfSetting(s) === family)
+  const others = judges.filter((o) => o !== j)
+  const ownMean = mean(own.map((s) => design[j]!.ratings[s]!.rating))
+  const othersMean = mean(others.flatMap((o) => own.map((s) => design[o]!.ratings[s]!.rating)))
+  const mixed = [...judged[j]!.entries()].filter(([, v]) => (familyOfSetting(v.x) === family) !== (familyOfSetting(v.y) === family))
+  const ownSide = (v: Outcome) => (familyOfSetting(v.x) === family ? v.x : v.y)
+  const votesOwn = mixed.filter(([, v]) => v.winner === ownSide(v)).length
+  const theirs = others.flatMap((o) => mixed.map(([k]) => judged[o]!.get(k)).filter((v): v is Outcome => !!v))
+  const othersOwn = theirs.filter((v) => v.winner === ownSide(v)).length
+  return {
+    family, settings: own,
+    ownMean: round(ownMean), othersMean: round(othersMean),
+    ratingGap: ownMean == null || othersMean == null ? null : round(ownMean - othersMean, 1),
+    pairs: mixed.length, votesOwn: mixed.length ? round(votesOwn / mixed.length, 3) : null,
+    othersVotes: theirs.length, othersVoteOwn: theirs.length ? round(othersOwn / theirs.length, 3) : null,
   }
 }
 
 export type Ratings = ReturnType<typeof rate>
 
-/** The table for the terminal: Design per judge and pooled, then the other two ratings, time, cost, failures. */
+/** The table for the terminal: Design per judge and pooled, Outside, the other two ratings, time, cost, failures; each judge on its own family. */
 export function table(r: Ratings): string {
   const pad = (s: unknown, n: number) => String(s ?? '-').padStart(n)
   const cell = (x: { rating: number; lo: number; hi: number } | undefined) => (x ? `${x.rating} (${x.lo}-${x.hi})` : '-')
   const order = [...r.settings].sort((a, b) => r.ratings.design.pooled!.ratings[b]!.rating - r.ratings.design.pooled!.ratings[a]!.rating)
-  const head = ['setting'.padEnd(12), ...r.judges.map((j) => pad(`design ${j}`, 22)), pad('design pooled', 22), pad('only', 6), pad('in 20s', 7), pad('first s', 10), pad('done s', 10), pad('$/mock', 8), pad('failed', 7)]
+  const head = ['setting'.padEnd(12), ...r.judges.map((j) => pad(`design ${j}`, 22)), pad('design pooled', 22), pad('outside', 22), pad('only', 6), pad('in 20s', 7), pad('first s', 10), pad('done s', 10), pad('$/mock', 8), pad('failed', 7)]
   const s = (ms: number | null) => (ms == null ? '-' : (ms / 1000).toFixed(1))
   const lines = [head.join(' ')]
   for (const set of order) {
     const st = r.stats[set]!
     lines.push([
-      set.padEnd(12), ...r.judges.map((j) => pad(cell(r.ratings.design[j]!.ratings[set]), 22)), pad(cell(r.ratings.design.pooled!.ratings[set]), 22),
+      set.padEnd(12), ...r.judges.map((j) => pad(cell(r.ratings.design[j]!.ratings[set]), 22)), pad(cell(r.ratings.design.pooled!.ratings[set]), 22), pad(cell(r.ratings.outside.pooled!.ratings[set]), 22),
       pad(r.ratings.designOnly.pooled!.ratings[set]!.rating, 6), pad(r.ratings.in20s.pooled!.ratings[set]!.rating, 7),
       pad(`${s(st.firstMs.median)}/${s(st.firstMs.p90)}`, 10), pad(`${s(st.doneMs.median)}/${s(st.doneMs.p90)}`, 10),
       pad(st.costPerMock?.toFixed(4), 8), pad(`${st.failed}/${st.mocks}`, 7),
     ].join(' '))
   }
   lines.push('', `better (design, pooled): ${r.ratings.design.pooled!.better.map(([a, b]) => `${a} > ${b}`).join(', ') || 'none'}`)
+  lines.push(`better (outside, pooled): ${r.ratings.outside.pooled!.better.map(([a, b]) => `${a} > ${b}`).join(', ') || 'none'}`)
+  for (const j of r.judges) {
+    const o = r.ownFamily[j]!
+    lines.push(`${j} on its own family (${o.family}: ${o.settings.join(', ') || 'none'}): rates it ${o.ratingGap ?? '-'} over the others; votes for it on ${o.votesOwn ?? '-'} of ${o.pairs} mixed pairs, the others on ${o.othersVoteOwn ?? '-'} of ${o.othersVotes}`)
+  }
   for (const [k, a] of Object.entries(r.agreement)) lines.push(`agreement ${k}: ${a.agree}/${a.pairs}`)
   for (const j of r.judges) {
     const f = r.flips[j]!, l = r.longerWins[j]!, p = r.planted[j]!

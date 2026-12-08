@@ -204,3 +204,45 @@ describe('7, 8, 11. the judge call and the run', () => {
     expect(outcomes(readVotes(dir, 'sonnet')).get(pairKey(p.brief, 'x', 'y'))!.winner).toBe('x')
   })
 })
+
+describe('outside: votes where the judge is neither side\'s family', () => {
+  const SETTINGS = ['haiku', 'sonnet', 'luna', 'sol62', 'hydrogen', 'flash'] // claude, claude, gpt, gpt, gemini, gemini
+  const STRENGTH: Record<string, number> = { haiku: 1, sonnet: 3, luna: 2, sol62: 4, hydrogen: 1.5, flash: 2.5 }
+  const FAM: Record<string, string> = { haiku: 'claude', sonnet: 'claude', luna: 'gpt', sol62: 'gpt', hydrogen: 'gemini', flash: 'gemini' }
+
+  /** A run where all three judges vote by the same strengths; sonnet for its own family whenever it can if `biased`. */
+  function run(biased: boolean) {
+    const dir = temp()
+    const briefs = BRIEFS.slice(0, 12)
+    for (const s of SETTINGS) for (const b of briefs) put(dir, s, b)
+    const pairs = roundPairs(briefs, SETTINGS, 5, 'fam')
+    mkdirSync(join(dir, 'asked'), { recursive: true }); mkdirSync(join(dir, 'votes'), { recursive: true })
+    for (const j of ['sonnet', 'sol', 'hydrogen']) {
+      let n = 0
+      const lines = pairs.map((p) => {
+        const r = (n++ * 0.6180339887) % 1 // the same draws for every judge, and for both runs
+        const pa = STRENGTH[p.a]! / (STRENGTH[p.a]! + STRENGTH[p.b]!)
+        let v: 'A' | 'B' = r < pa ? 'A' : 'B'
+        if (biased && j === 'sonnet' && (FAM[p.a] === 'claude') !== (FAM[p.b] === 'claude')) v = FAM[p.a] === 'claude' ? 'A' : 'B'
+        return JSON.stringify(vote(j, p, v))
+      })
+      writeFileSync(join(dir, 'votes', `${j}.jsonl`), lines.join('\n') + '\n')
+      writeFileSync(join(dir, 'asked', `${j}.jsonl`), pairs.map((p) => JSON.stringify(p)).join('\n') + '\n')
+    }
+    return rate(dir, { refits: 30 })
+  }
+
+  test('a judge that always votes for its family moves design and leaves outside unmoved', () => {
+    const honest = run(false), biased = run(true)
+    const claude = (r: ReturnType<typeof rate>, k: 'design' | 'outside') => r.ratings[k].pooled!.ratings.haiku!.rating + r.ratings[k].pooled!.ratings.sonnet!.rating
+    expect(claude(biased, 'design')).toBeGreaterThan(claude(honest, 'design') + 20)
+    expect(biased.ratings.outside.pooled).toEqual(honest.ratings.outside.pooled)
+    // Sonnet's own Outside rating has no claude pair in it at all.
+    expect(biased.ratings.outside.sonnet!.ratings.haiku!.games).toBe(0)
+    expect(biased.ownFamily.sonnet).toMatchObject({ family: 'claude', settings: ['haiku', 'sonnet'], votesOwn: 1 })
+    expect(biased.ownFamily.sonnet!.othersVoteOwn!).toBeLessThan(0.8)
+    expect(biased.ownFamily.sonnet!.ratingGap!).toBeGreaterThan(50)
+    expect(Math.abs(honest.ownFamily.sonnet!.ratingGap!)).toBeLessThan(5)
+    expect(honest.ownFamily.sonnet!.votesOwn).toBe(honest.ownFamily.sonnet!.othersVoteOwn)
+  })
+})
