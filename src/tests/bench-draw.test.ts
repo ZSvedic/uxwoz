@@ -1,13 +1,17 @@
 // The design benchmark's option (Bench in core's providers.ts) and its draw step (scripts/bench/draw.ts), with a fake
 // provider: no cassette, no network.
 import { afterAll, expect, test } from 'bun:test'
-import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { LENGTH_WORDS, SYSTEM_PROMPT, ScreenCache, generateScreen, lengthPrompt, type Fetch } from '@uxwoz/core'
 import { createServer } from '@uxwoz/web/src/server.ts'
 import { run, type MockRecord } from '../scripts/bench/draw.ts'
-import { SETTINGS, configFor, settingOf, worstUsd } from '../scripts/bench/settings.ts'
+import { SETTINGS, configFor, settingOf } from '../scripts/bench/settings.ts'
+import { ledgerTotal, readLedger } from '../scripts/bench/spend.ts'
+
+/** The key's usage as OpenRouter would say it: the baseline spend.ts writes, nothing spent since. */
+const usage = async () => 201.45
 
 const sse = (...events: object[]) => events.map((e) => `data: ${JSON.stringify(e)}\n\n`).join('')
 const env = { OPENROUTER_API_KEY: 'fake' }
@@ -81,7 +85,7 @@ test('the server takes a bench model only with the option, and refuses one that 
 })
 
 test('draw: frozen Homes, then each setting\'s Home and two follow-ups, a record each; money counted; resumes', async () => {
-  const dir = tmp(), spendFile = join(dir, 'spend.jsonl'), baselineFile = join(dir, 'none.json')
+  const dir = tmp()
   let throttled = 0
   const p = provider((b) => {
     if (b.model === 'google/gemini-3.8-flash') return new Response('bad request', { status: 400 })
@@ -90,7 +94,7 @@ test('draw: frozen Homes, then each setting\'s Home and two follow-ups, a record
     return ok(b.messages[0].content[0].text.includes('6,000') ? 'Six' : 'Two')
   })
   const settings = ['haiku', 'haiku-6k', 'flash'].map((id) => settingOf(id)!)
-  const opts = { dir, settings, projects: ['plants'], devices: ['small-phone' as const], fetch: p.f, env, spendFile, baselineFile, sleep: async () => {}, log: () => {} }
+  const opts = { dir, settings, projects: ['plants'], devices: ['small-phone' as const], fetch: p.f, env, root: dir, usage, sleep: async () => {}, log: () => {} }
   await run(opts)
 
   const frozen = JSON.parse(readFileSync(join(dir, 'frozen/plants.small-phone.json'), 'utf8')) as MockRecord
@@ -116,14 +120,17 @@ test('draw: frozen Homes, then each setting\'s Home and two follow-ups, a record
   expect(read('flash', 'home')).toMatchObject({ ok: false, error: expect.stringContaining('HTTP 400') })
   expect(p.bodies.filter((b) => b.messages[0].content[0].text.includes('6,000')).length).toBe(4)
 
-  // The ledger: every paid call's reservation is taken back, so what is left is the 6 draws' cost and the refused
-  // and throttled calls' reservations (their cost never came).
-  const lines = readFileSync(spendFile, 'utf8').trim().split('\n').map((l) => JSON.parse(l))
-  const paid = lines.filter((l) => l.usd != null)
-  expect(paid.length).toBe(6)
-  const total = lines.reduce((n, l) => n + l.reserved + (l.usd ?? 0), 0)
-  expect(total).toBeCloseTo(6 * 0.002 + 3 * worstUsd(settingOf('flash')!) + worstUsd(settingOf('haiku-6k')!), 9)
+  // The ledger (spend.ts's): 10 calls reserved and settled; the 6 drawn cost $0.002 each, the 3 refused and the
+  // throttled one settle at $0, as the provider billed nothing before its first byte.
+  const lines = readLedger(join(dir, 'spend.jsonl'))
+  expect(lines.filter((l) => l.pending).length).toBe(10)
+  expect(lines.filter((l) => !l.pending).map((l) => l.usd).sort()).toEqual([0, 0, 0, 0, 0.002, 0.002, 0.002, 0.002, 0.002, 0.002])
+  expect(ledgerTotal(lines)).toBeCloseTo(6 * 0.002, 9)
   expect(lines.every((l) => l.run === dir.split('/').at(-1) && l.what === 'draw')).toBe(true)
+
+  // One setting at a time within a family: haiku's draws all ended before haiku-6k's began; flash (google) ran beside them.
+  const ats = (s: string) => readdirSync(join(dir, `mocks/${s}`)).map((f) => JSON.parse(readFileSync(join(dir, `mocks/${s}`, f), 'utf8')).at as string).sort()
+  expect(ats('haiku').at(-1)! <= ats('haiku-6k')[0]!).toBe(true)
 
   // Again: everything exists, so no call is made.
   const before = p.bodies.length
@@ -132,24 +139,40 @@ test('draw: frozen Homes, then each setting\'s Home and two follow-ups, a record
 }, 30_000)
 
 test('every setting is an OpenRouter entry with no speed tier and a deadline of 60 s, the ceiling 180 s', () => {
-  expect(SETTINGS.length).toBe(10)
+  expect(SETTINGS.length).toBeGreaterThanOrEqual(10)
+  expect(new Set(SETTINGS.map((s) => s.id)).size).toBe(SETTINGS.length)
   for (const s of SETTINGS) {
+    expect(['anthropic', 'openai', 'google']).toContain(s.family)
     expect(s.model).not.toMatch(/fast|turbo/)
     expect(s.deadlineMs).toBe(s.id === 'ceiling' ? 180_000 : 60_000)
   }
 })
 
+test('draw: a setting stopped by its early failures stays stopped on a rerun', async () => {
+  const dir = tmp(), p = provider(() => ok())
+  mkdirSync(join(dir, 'mocks/flash'), { recursive: true })
+  for (const slot of ['home', 'f1', 'f2']) {
+    writeFileSync(join(dir, 'mocks/flash', `plants.small-phone.${slot}.json`),
+      JSON.stringify({ setting: 'flash', project: 'plants', device: 'small-phone', slot, ok: false, error: 'HTTP 400', at: `2026-12-08T10:00:0${slot.length}Z` }))
+  }
+  const out = await run({ dir, settings: [settingOf('flash')!], projects: ['plants'], devices: ['small-phone', 'laptop'], fetch: p.f, env, root: dir, usage, log: () => {} })
+  expect(out).toMatchObject({ results: [{ setting: 'flash', stopped: true }] })
+  expect(p.bodies.length).toBe(0)
+  expect(existsSync(join(dir, 'mocks/flash/plants.laptop.home.json'))).toBe(false)
+})
+
 test('draw: at $115 reserved and spent nothing is sent and no record is written; the probe says what was accepted', async () => {
-  const dir = tmp(), spendFile = join(dir, 'spend.jsonl')
-  writeFileSync(spendFile, JSON.stringify({ at: 'x', run: 'old', what: 'vote', who: 'judge', reserved: 0, usd: 114.99 }) + '\n')
+  const dir = tmp()
+  writeFileSync(join(dir, 'spend.jsonl'), JSON.stringify({ at: 'x', run: 'old', what: 'vote', who: 'judge', reserved: 0, usd: 114.99 }) + '\n')
   const p = provider(() => ok())
-  const out = await run({ dir, settings: [settingOf('haiku')!], projects: ['plants'], devices: ['small-phone'], fetch: p.f, env, spendFile, baselineFile: join(dir, 'none.json'), log: () => {} })
-  expect(out).toMatchObject({ stopped: expect.stringContaining('spend cap') })
+  const out = await run({ dir, settings: [settingOf('haiku')!], projects: ['plants'], devices: ['small-phone'], fetch: p.f, env, root: dir, usage, log: () => {} })
+  expect(out).toMatchObject({ stopped: expect.stringContaining('would pass $115') })
   expect(p.bodies.length).toBe(0)
   expect(existsSync(join(dir, 'mocks/haiku'))).toBe(false)
 
   const q = provider((b) => (b.model === 'google/gemini-3.8-flash' ? new Response('no', { status: 400 }) : ok('OK')))
-  const probed = await run({ dir, probe: true, settings: ['luna', 'flash'].map((id) => settingOf(id)!), fetch: q.f, env, spendFile: join(dir, 'probe.jsonl'), log: () => {} })
+  const fresh = tmp()
+  const probed = await run({ dir, probe: true, settings: ['luna', 'flash'].map((id) => settingOf(id)!), fetch: q.f, env, root: fresh, usage, log: () => {} })
   expect(probed).toMatchObject({ probe: { luna: { accepted: true, reasoning: { effort: 'none' } }, flash: { accepted: false } } })
   expect(JSON.parse(readFileSync(join(dir, 'probe.json'), 'utf8')).flash.error).toContain('HTTP 400')
 })

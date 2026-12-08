@@ -99,8 +99,8 @@ src/scripts/                 demo.ts (`bun run demo`), make-demo-cache.ts, recor
                              (`bun run starters:record [id…] [--device <id>]`), backup.sh, touch-check.ts
                              (`bun run touch:check`: two fingers in headless Chrome, PASS or FAIL)
 src/scripts/bench/           the design benchmark (process/plans/2026-12-08-design-benchmark.md), run into temp/bench/
-  settings.ts    the ten settings of round 1: model, thinking, characters, deadline, max tokens
-  draw.ts        --probe; the frozen Homes; 42 mocks a setting through the real server; its lines in the ledger
+  settings.ts    the settings, one row each (a new row is a new setting): family, model, thinking, length, deadline
+  draw.ts        --probe; the frozen Homes; 42 mocks a setting, one setting a family at a time; spend.ts pays
   spend.ts       the ledger (temp/bench/spend.jsonl), the $115 stops (reserved plus spent; the key's usage), a pid lock
   plant.ts       the planted mocks _orig, _half, _items, _padded from the recordings; the damage functions
   pairs.ts       the run's file formats and readers, the seeded pairing, the 40 planted pairs, a pair's outcome

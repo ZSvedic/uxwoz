@@ -1,6 +1,9 @@
 // The design benchmark's settings (process/plans/2026-12-08-design-benchmark.md, The settings of round 1): one
 // OpenRouter entry each, no speed tier. The thinking values are the ones OpenRouter accepted with
 // require_parameters on 2026-12-08; `bun scripts/bench/draw.ts --probe` checks them again.
+//
+// A new setting is a new row: a new id, its family (settings of one family draw one after another), and the rest.
+// `--settings id,id` picks rows by id. Probe a new row before drawing with it.
 
 import type { ModelConfig, ModelId } from '@uxwoz/core'
 
@@ -20,28 +23,19 @@ export interface Setting {
   usdPerMTok: { input: number; output: number }
 }
 
-const DEADLINE = 60_000
-type Family = Pick<Setting, 'family' | 'model' | 'providerOrder' | 'usdPerMTok'>
-const haiku: Family = { family: 'anthropic', model: 'anthropic/claude-haiku-5.5', providerOrder: ['anthropic'], usdPerMTok: { input: 1, output: 5 } }
-const sonnet: Family = { family: 'anthropic', model: 'anthropic/claude-sonnet-5.5', providerOrder: ['anthropic'], usdPerMTok: { input: 2, output: 10 } }
-
+// prettier-ignore
 export const SETTINGS: Setting[] = [
-  { id: 'haiku', ...haiku, reasoning: { enabled: false }, chars: 2500, deadlineMs: DEADLINE, maxTokens: 8000 },
-  { id: 'haiku-6k', ...haiku, reasoning: { enabled: false }, chars: 6000, deadlineMs: DEADLINE, maxTokens: 8000 },
-  { id: 'haiku-think', ...haiku, reasoning: { effort: 'low' }, chars: 2500, deadlineMs: DEADLINE, maxTokens: 16000 },
-  { id: 'luna', family: 'openai', model: 'openai/gpt-6-luna', providerOrder: ['openai'], reasoning: { effort: 'none' }, chars: 2500, deadlineMs: DEADLINE, maxTokens: 8000,
-    usdPerMTok: { input: 0.2, output: 1 } },
-  { id: 'sol61', family: 'openai', model: 'openai/gpt-6.1-sol', providerOrder: ['openai'], reasoning: { effort: 'low' }, chars: 2500, deadlineMs: DEADLINE, maxTokens: 16000,
-    usdPerMTok: { input: 2, output: 10 } },
-  { id: 'sol62', family: 'openai', model: 'openai/gpt-6.2-sol', providerOrder: ['openai'], reasoning: { effort: 'low' }, chars: 2500, deadlineMs: DEADLINE, maxTokens: 16000,
-    usdPerMTok: { input: 3, output: 15 } },
-  { id: 'hydrogen', family: 'google', model: 'google/gemini-4-hydrogen', reasoning: { effort: 'minimal' }, chars: 2500, deadlineMs: DEADLINE, maxTokens: 16000,
-    usdPerMTok: { input: 2, output: 10 } },
-  { id: 'sonnet', ...sonnet, reasoning: { effort: 'minimal' }, chars: 2500, deadlineMs: DEADLINE, maxTokens: 16000 },
-  { id: 'flash', family: 'google', model: 'google/gemini-3.8-flash', reasoning: { effort: 'minimal' }, chars: 2500, deadlineMs: DEADLINE, maxTokens: 16000,
-    usdPerMTok: { input: 0.5, output: 3 } },
+  { id: 'haiku',       family: 'anthropic', model: 'anthropic/claude-haiku-5.5',  providerOrder: ['anthropic'], reasoning: { enabled: false },   chars: 2500, deadlineMs: 60_000,  maxTokens: 8000,   usdPerMTok: { input: 1, output: 5 } },
+  { id: 'haiku-6k',    family: 'anthropic', model: 'anthropic/claude-haiku-5.5',  providerOrder: ['anthropic'], reasoning: { enabled: false },   chars: 6000, deadlineMs: 60_000,  maxTokens: 8000,   usdPerMTok: { input: 1, output: 5 } },
+  { id: 'haiku-think', family: 'anthropic', model: 'anthropic/claude-haiku-5.5',  providerOrder: ['anthropic'], reasoning: { effort: 'low' },    chars: 2500, deadlineMs: 60_000,  maxTokens: 16000,  usdPerMTok: { input: 1, output: 5 } },
+  { id: 'luna',        family: 'openai',    model: 'openai/gpt-6-luna',           providerOrder: ['openai'],    reasoning: { effort: 'none' },   chars: 2500, deadlineMs: 60_000,  maxTokens: 8000,   usdPerMTok: { input: 0.2, output: 1 } },
+  { id: 'sol61',       family: 'openai',    model: 'openai/gpt-6.1-sol',          providerOrder: ['openai'],    reasoning: { effort: 'low' },    chars: 2500, deadlineMs: 60_000,  maxTokens: 16000,  usdPerMTok: { input: 2, output: 10 } },
+  { id: 'sol62',       family: 'openai',    model: 'openai/gpt-6.2-sol',          providerOrder: ['openai'],    reasoning: { effort: 'low' },    chars: 2500, deadlineMs: 60_000,  maxTokens: 16000,  usdPerMTok: { input: 3, output: 15 } },
+  { id: 'hydrogen',    family: 'google',    model: 'google/gemini-4-hydrogen',                                  reasoning: { effort: 'minimal' }, chars: 2500, deadlineMs: 60_000,  maxTokens: 16000,  usdPerMTok: { input: 2, output: 10 } },
+  { id: 'sonnet',      family: 'anthropic', model: 'anthropic/claude-sonnet-5.5', providerOrder: ['anthropic'], reasoning: { effort: 'minimal' }, chars: 2500, deadlineMs: 60_000,  maxTokens: 16000,  usdPerMTok: { input: 2, output: 10 } },
+  { id: 'flash',       family: 'google',    model: 'google/gemini-3.8-flash',                                   reasoning: { effort: 'minimal' }, chars: 2500, deadlineMs: 60_000,  maxTokens: 16000,  usdPerMTok: { input: 0.5, output: 3 } },
   // High thinking takes 80% of max_tokens at OpenRouter: 25,000 leaves 20,000 to think and 5,000 for the reply.
-  { id: 'ceiling', ...sonnet, reasoning: { effort: 'high' }, chars: 8000, deadlineMs: 180_000, maxTokens: 25_000 },
+  { id: 'ceiling',     family: 'anthropic', model: 'anthropic/claude-sonnet-5.5', providerOrder: ['anthropic'], reasoning: { effort: 'high' },   chars: 8000, deadlineMs: 180_000, maxTokens: 25_000, usdPerMTok: { input: 2, output: 10 } },
 ]
 
 /** A setting as the engine's model: its id stands where a ModelId does (see `Bench` in core's providers.ts). */
