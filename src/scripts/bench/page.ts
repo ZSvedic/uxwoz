@@ -1,6 +1,7 @@
 // Step 4 of the design benchmark (process/plans/2026-12-08-design-benchmark.md, Rating and result, After the critics):
 // static pages in <run>/ from ratings.json, the votes and the shots, pictures by relative path, no server, no network.
-//   result.html            the table, the better-than pairs, the judges' numbers, the chart, why settings lost
+//   result.html            notes.md as "Read this first", the table, the chart, the better-than pairs, share of wins
+//                          by project, size and mock, the judges' agreement and splits, why settings lost
 //   gallery-<project>.html every voted pair of a project, both pictures, each judge's verdict and why
 //   vote.html              40 pairs for a person, settings hidden; A, B or same; agreement with each judge
 // Every part reads what is there: a missing judge, a missing section of ratings.json or a missing picture shows '-'.
@@ -12,9 +13,10 @@ import { basename, join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { STARTERS } from '../../packages/core/src/starters.ts'
 import {
-  isPlanted, listSettings, outcomes, pairKey, projectOf, readMock, readVotes, rng, shuffle, type Mock, type Verdict, type Vote,
+  failedWhy, isPlanted, listSettings, outcomes, pairKey, projectOf, readAsked, readMock, readShot, readVotes, rng, shuffle,
+  type Mock, type Verdict, type Vote,
 } from './pairs.ts'
-import type { Kind, Ratings } from './rate.ts'
+import { askedPairs, gamesFor, type Game, type Kind, type MockState, type Ratings } from './rate.ts'
 
 /** ratings.json as read: any section may be missing. */
 type R = Partial<Ratings>
@@ -81,6 +83,8 @@ small, .muted { color: #777 } code { background: #f3f3f3; padding: 0 3px }
 .side img { max-width: 100%; border: 1px solid #ccc; display: block } .h img { max-width: 240px; border: 1px solid #ccc }
 .verdicts li { margin: 2px 0 } .won { color: #070; font-weight: 600 } .err { color: #a00 }
 svg text { font: 12px system-ui, sans-serif; fill: #333 }
+.notes { background: #fff7d6; border: 1px solid #e6d58a; border-radius: 6px; padding: 4px 14px } .notes h2 { border: 0; margin-top: 8px }
+.heat td { text-align: center; min-width: 54px }
 `
 const page = (title: string, body: string, script = '') =>
   `<!DOCTYPE html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">` +
@@ -107,23 +111,54 @@ function betterHtml(r: R, judges: string[]): string {
   const line = (who: string, kind: Kind) => {
     const b = r.ratings?.[kind]?.[who]?.better
     if (!b) return null
-    return `<li>${KIND_WORDS[kind]}, ${esc(who === 'pooled' ? 'both judges pooled' : who)}: ${b.length ? b.map(([x, y]) => `<b>${esc(x)}</b> is better than ${esc(y)}`).join('; ') : 'no gap is larger than the spread'}.</li>`
+    const by = new Map<string, string[]>()
+    for (const [x, y] of b) (by.get(x) ?? by.set(x, []).get(x)!).push(y)
+    const said = [...by.entries()].sort((p, q) => q[1].length - p[1].length || p[0].localeCompare(q[0])).map(([x, ys]) => `<b>${esc(x)}</b> is better than ${esc(ys.join(', '))}`)
+    return `<li>${KIND_WORDS[kind]}, ${esc(who === 'pooled' ? 'all judges pooled' : who)}: ${said.length ? said.join('; ') : 'no gap is larger than the spread'}.</li>`
   }
   const lines = [...(['design', 'designOnly', 'in20s'] as Kind[]).map((k) => line('pooled', k)), ...judges.map((j) => line(j, 'design'))].filter(Boolean)
   return `<h2>Better than</h2><p class="muted">A is better than B when the 95% range of their gap excludes zero and A wins on 5 of 7 projects.</p>
 <ul>${lines.join('') || '<li>No ratings yet.</li>'}</ul>`
 }
 
-function judgesHtml(r: R, judges: string[]): string {
+/**
+ * Per pair every judge voted on, how the answers split (a setting or *same* each): "3-0", "2-1", "1-1-1" with three
+ * judges. Keys are the splits, values the pair counts, largest agreement first.
+ */
+export function splits(judges: string[], votes: Record<string, Vote[]>): Map<string, number> {
+  const plain = (j: string) => (votes[j] ?? []).filter((v) => v.verdict && !v.planted && !isPlanted(v.a) && !isPlanted(v.b))
+  const judged = judges.map((j) => outcomes(plain(j)))
+  const out = new Map<string, number>()
+  if (judges.length < 2) return out
+  for (const k of judged[0]!.keys()) {
+    if (!judged.every((m) => m.has(k))) continue
+    const count = new Map<string, number>()
+    for (const m of judged) { const w = m.get(k)!.winner; count.set(w, (count.get(w) ?? 0) + 1) }
+    const sizes = [...count.values()].sort((a, b) => b - a)
+    const key = sizes.length === 1 ? `${judges.length}-0` : sizes.join('-')
+    out.set(key, (out.get(key) ?? 0) + 1)
+  }
+  return new Map([...out.entries()].sort(([a], [b]) => Number(b.split('-')[0]) - Number(a.split('-')[0]) || a.split('-').length - b.split('-').length))
+}
+
+function judgesHtml(r: R, judges: string[], votes: Record<string, Vote[]>): string {
   const out: string[] = ['<h2>The judges</h2>']
   const agree = Object.entries(r.agreement ?? {})
-  out.push(`<h3>Agreement</h3><ul>${agree.map(([k, a]) => `<li>${esc(k.replace('|', ' and '))} agree on ${a.agree} of ${a.pairs} pairs (${pct(a.rate)}).</li>`).join('') || '<li>-</li>'}</ul>`)
+  out.push(`<h3>Agreement, judge by judge</h3><p class="muted">On the pairs both judges voted on; <i>same</i> counts as an answer of its own.</p>
+<table><tr><th>Judges</th><th>Pairs both voted on</th><th>Agree</th><th>Rate</th></tr>${agree.map(([k, a]) => `<tr><td>${esc(k.split('|').join(' and '))}</td><td>${a.pairs}</td><td>${a.agree}</td><td>${pct(a.rate)}</td></tr>`).join('') || '<tr><td colspan="4">-</td></tr>'}</table>`)
+  const withVotes = judges.filter((j) => (votes[j] ?? []).length)
+  if (withVotes.length >= 3) {
+    const sp = splits(withVotes, votes), all = [...sp.values()].reduce((a, b) => a + b, 0)
+    const word = (k: string) => (k === `${withVotes.length}-0` ? 'all agree' : k.split('-').every((x) => x === '1') ? `split ${withVotes.length} ways` : 'a majority')
+    out.push(`<h3>All ${withVotes.length} judges together</h3><p class="muted">On the ${all} pairs every judge voted on (${esc(withVotes.join(', '))}); <i>same</i> counts as an answer of its own.</p>
+<table><tr><th>Split</th><th></th><th>Pairs</th><th>Share</th></tr>${[...sp.entries()].map(([k, n]) => `<tr><td>${k}</td><td>${word(k)}</td><td>${n}</td><td>${pct(all ? n / all : null)}</td></tr>`).join('') || '<tr><td colspan="4">-</td></tr>'}</table>`)
+  }
   const row = (j: string) => {
     const f = r.flips?.[j], l = r.longerWins?.[j], p = r.planted?.[j], v = r.votes?.[j]
     return `<tr><td>${esc(j)} <small>${esc(r.judgeFamilies?.[j] ?? '')}</small></td><td>${v ? `${v.counted}` : '-'}</td><td>${v ? `${v.errors}` : '-'}</td><td>${usd(v?.usd, 2)}</td>` +
       `<td>${f ? `${f.flipped} of ${f.swapped} (${pct(f.rate)})${f.flagged ? ' <b class="err">over 30%</b>' : ''}` : '-'}</td>` +
       `<td>${l ? `${l.longer} of ${l.decisive} (${pct(l.rate)})` : '-'}</td>` +
-      `<td>${p ? `${p.right} of ${p.asked} ${p.asked ? (p.pass ? '<b class="won">pass</b>' : '<b class="err">fail</b>') : ''}<br><small>${esc(Object.entries(p.byKind ?? {}).map(([k, x]) => `${k} ${x}`).join(', '))}</small>` : '-'}</td></tr>`
+      `<td>${p ? `${p.right} of ${p.of ?? p.asked} ${p.asked ? (p.pass ? '<b class="won">pass</b>' : '<b class="err">fail</b>') : ''}<br><small>${esc([`${p.asked} asked`, p.errors ? `${p.errors} errors` : '', ...Object.entries(p.byKind ?? {}).map(([k, x]) => `${k} ${x}`)].filter(Boolean).join(', '))}</small>` : '-'}</td></tr>`
   }
   out.push(`<div class="scroll"><table><tr><th>Judge</th><th>Votes</th><th>Errors</th><th>Spent</th><th>Flips on swapped pairs</th><th>Longer reply wins</th><th>Planted pairs</th></tr>${judges.map(row).join('')}</table></div>`)
   const fams = [...new Set(judges.flatMap((j) => Object.keys(r.families?.[j] ?? {})))].sort()
@@ -158,11 +193,18 @@ export function chartSvg(r: R, order: string[]): string {
   out.push(`<line x1="${X(20)}" y1="${T}" x2="${X(20)}" y2="${H - B}" stroke="#c55" stroke-dasharray="5 4"/><text x="${X(20) + 4}" y="${T + 12}" style="fill:#c55">20 s</text>`)
   out.push(`<text x="${(L + W - Rm) / 2}" y="${H - 8}" text-anchor="middle">done, seconds (median, log scale)</text>`)
   out.push(`<text transform="translate(16 ${(T + H - B) / 2}) rotate(-90)" text-anchor="middle">Design rating, pooled</text>`)
-  for (const p of pts) {
+  // Labels to the right of their dot, pushed down past any label they would overlap, with a thin leader when moved.
+  const placed: { x0: number; x1: number; y: number }[] = []
+  for (const p of [...pts].sort((a, b) => b.rt.rating - a.rt.rating)) {
     const cx = X(p.x), cy = Y(p.rt.rating), rad = p.cost == null ? 4 : 4 + 16 * Math.sqrt(p.cost / maxCost)
     out.push(`<line x1="${cx}" y1="${Y(p.rt.lo)}" x2="${cx}" y2="${Y(p.rt.hi)}" stroke="#36c" stroke-width="2" opacity="0.5"/>`)
     out.push(`<circle cx="${cx}" cy="${cy}" r="${rad.toFixed(1)}" fill="${p.cost == null ? 'none' : '#36c'}" fill-opacity="0.35" stroke="#36c"><title>${esc(p.s)}: ${p.rt.rating} (${p.rt.lo}–${p.rt.hi}), ${p.x.toFixed(1)} s, ${usd(p.cost)}</title></circle>`)
-    out.push(`<text x="${cx + rad + 3}" y="${cy + 4}">${esc(p.s)}</text>`)
+    const x0 = cx + rad + 3, x1 = x0 + 7 * p.s.length
+    let y = cy + 4
+    while (placed.some((l) => l.x0 < x1 && x0 < l.x1 && Math.abs(l.y - y) < 13)) y += 13
+    placed.push({ x0, x1, y })
+    if (y !== cy + 4) out.push(`<line x1="${cx + rad * 0.7}" y1="${cy + rad * 0.7}" x2="${x0}" y2="${y - 4}" stroke="#999" stroke-width="0.7"/>`)
+    out.push(`<text x="${x0}" y="${y}">${esc(p.s)}</text>`)
   }
   out.push('</svg>')
   return out.join('')
@@ -197,20 +239,73 @@ function lossesHtml(order: string[], votes: Vote[]): string {
   return `<h2>Why a setting lost</h2><p class="muted">Per setting, every judge's votes: how often it lost each of the five points, and up to 8 reasons for its losses, picked evenly across projects.</p>${parts.join('\n')}`
 }
 
+/** Every judge's Design games as rate.ts counts them: the pairs it was asked, a failed mock losing, pooled. */
+export function designGames(dir: string, settings: string[], judges: string[], votes: Record<string, Vote[]>): Game[] {
+  const states = new Map<string, MockState>()
+  const state = (s: string, b: string) => {
+    const k = `${s}|${b}`
+    if (!states.has(k)) { const m = readMock(dir, s, b); states.set(k, { failed: failedWhy(m, readShot(dir, s, b)), late: !!m && (m.late || (m.totalMs ?? 0) > 20_000) }) }
+    return states.get(k)!
+  }
+  return judges.flatMap((j) => {
+    const judged = outcomes((votes[j] ?? []).filter((v) => settings.includes(v.a) && settings.includes(v.b)))
+    return gamesFor('design', askedPairs(readAsked(dir, j), judged, settings), judged, state)
+  })
+}
+
+const SIZE_WORDS: Record<string, string> = { 'small-phone': 'small phone', laptop: 'laptop' }
+
+/** Per setting and group, its share of wins (ties half) in the Design games, as a heat table. */
+export function heatHtml(order: string[], games: Game[], groupOf: (brief: string) => string, groups: [string, string][]): string {
+  const cell = (s: string, g: string | null) => {
+    let w = 0, n = 0
+    for (const x of games) {
+      if ((x.x !== s && x.y !== s) || (g !== null && groupOf(x.brief) !== g)) continue
+      n++; w += x.winner === s ? 1 : x.winner === 'same' ? 0.5 : 0
+    }
+    if (!n) return '<td class="muted">-</td>'
+    const share = w / n
+    return `<td style="background:hsl(${Math.round(share * 120)} 60% 85%)">${Math.round(share * 100)}%<br><small>${n}</small></td>`
+  }
+  return `<div class="scroll"><table class="heat"><tr><th>Setting</th>${groups.map(([, l]) => `<th>${esc(l)}</th>`).join('')}<th>All</th></tr>${order.map((s) =>
+    `<tr><td><b>${esc(s)}</b></td>${groups.map(([g]) => cell(s, g)).join('')}${cell(s, null)}</tr>`).join('')}</table></div>`
+}
+
+function heatsHtml(dir: string, order: string[], judges: string[], votes: Record<string, Vote[]>): string {
+  const games = designGames(dir, order, judges, votes)
+  if (!games.length) return '<h2>Where a setting wins</h2><p class="muted">No games yet.</p>'
+  const seen = (f: (b: string) => string) => [...new Set(games.map((g) => f(g.brief)))].sort()
+  const project = (b: string) => projectOf(b), size = (b: string) => b.split('.')[1]!, slot = (b: string) => (b.endsWith('.home') ? 'home' : 'follow')
+  return `<h2>Where a setting wins</h2><p class="muted">Share of its Design games won (a tie is half, a failed mock loses), every judge pooled; the small number is the games. A setting that wins on one project only shows here.</p>
+<h3>By project</h3>${heatHtml(order, games, project, seen(project).map((p) => [p, STARTERS.find((s) => s.id === p)?.label ?? p]))}
+<h3>By size</h3>${heatHtml(order, games, size, seen(size).map((d) => [d, SIZE_WORDS[d] ?? d]))}
+<h3>By mock</h3>${heatHtml(order, games, slot, seen(slot).map((x) => [x, x === 'home' ? 'Home' : 'follow-ups']))}`
+}
+
+/** The lead's caveats, <run>/notes.md, one item a non-empty line. */
+function notesHtml(dir: string): string {
+  const file = join(dir, 'notes.md')
+  if (!existsSync(file)) return ''
+  const lines = readFileSync(file, 'utf8').split('\n').map((l) => l.trim().replace(/^[-*]\s+/, '')).filter((l) => l && !l.startsWith('#'))
+  return lines.length ? `<div class="notes"><h2>Read this first</h2><ul>${lines.map((l) => `<li>${esc(l)}</li>`).join('')}</ul></div>` : ''
+}
+
 export function resultHtml(dir: string, r: R, judges: string[], votes: Record<string, Vote[]>, projects: string[]): string {
   const settings = r.settings ?? listSettings(dir)
   const score = (s: string) => ratingOf(r, 'design', 'pooled', s)?.rating ?? -Infinity
   const order = [...settings].sort((a, b) => score(b) - score(a) || a.localeCompare(b))
   const run = basename(dir)
+  const pairs = r.pairs == null ? '-' : typeof r.pairs === 'number' ? `${r.pairs}` : Object.entries(r.pairs).map(([j, n]) => `${esc(j)} ${n}`).join(', ')
   const head = `<h1>Design benchmark: ${esc(run)}</h1>
-<p class="muted">${esc(r.at ?? 'no ratings.json yet: run rate.ts')} · ${settings.length} settings · judges ${esc(judges.join(', ') || 'none')} · ${r.projects?.length ?? projects.length} projects · ${r.briefs ?? '-'} briefs · ${r.pairs ?? '-'} pairs · ${r.refits ?? '-'} refits</p>
+<p class="muted">${esc(r.at ?? 'no ratings.json yet: run rate.ts')} · ${settings.length} settings · judges ${esc(judges.join(', ') || 'none')} · ${r.projects?.length ?? projects.length} projects · ${r.briefs ?? '-'} briefs · pairs asked: ${pairs} · ${r.refits ?? '-'} refits</p>
+${notesHtml(dir)}
 <p><a href="vote.html">Vote on 40 pairs yourself</a> · galleries: ${projects.map((p) => `<a href="gallery-${encodeURIComponent(p)}.html">${esc(STARTERS.find((s) => s.id === p)?.label ?? p)}</a>`).join(' · ') || 'none'}</p>`
   return page(`Design benchmark ${run}`, [
     head,
     '<h2>The table</h2>', tableHtml(r, order, judges),
     '<h2>Rating, time and cost</h2>', chartSvg(r, order),
     '<p class="muted">Each dot: a setting. Up is a better Design rating, the bar its 95% range; right is slower to finish a mock; a larger dot costs more per mock (an empty dot: no cost known). The dashed line is the app’s 20 s deadline. Luna and Sol ran without their paid speed tiers, so their times are slower than what a visitor gets today.</p>',
-    betterHtml(r, judges), judgesHtml(r, judges),
+    betterHtml(r, judges), heatsHtml(dir, order, judges, votes), judgesHtml(r, judges, votes),
     lossesHtml(order, judges.flatMap((j) => votes[j] ?? [])),
   ].join('\n'))
 }
@@ -259,13 +354,13 @@ ${follow ? `<p class="h">H, Home it opens from: <img loading="lazy" src="${homeP
 export interface PersonPair { id: string; brief: string; words: string; product: string; a: string; b: string; follow: boolean; judges: Record<string, Verdict | null>; whys: Record<string, string> }
 
 /**
- * Up to 40 pairs every judge (two at most needed) voted on, by a seeded shuffle spread across projects and sizes, a
+ * Up to 40 pairs every judge with votes voted on, by a seeded shuffle spread across projects and sizes, a
  * pair whose settings have shown up least taken first. Sides as the judges' first unswapped vote showed them.
  */
 export function personPairs(dir: string, judges: string[], votes: Record<string, Vote[]>, n = VOTE_PAIRS, seed = 'person'): PersonPair[] {
   const withVotes = judges.filter((j) => (votes[j] ?? []).length)
   if (!withVotes.length) return []
-  const need = Math.min(2, withVotes.length)
+  const need = withVotes.length
   const plain = (j: string) => (votes[j] ?? []).filter((v) => v.verdict && !v.planted && !isPlanted(v.a) && !isPlanted(v.b))
   const judged = Object.fromEntries(withVotes.map((j) => [j, outcomes(plain(j))]))
   const first = new Map<string, Vote>()
