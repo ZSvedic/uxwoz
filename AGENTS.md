@@ -108,6 +108,7 @@ src/scripts/bench/           the design benchmark (process/plans/2026-12-08-desi
   vote.ts        --planted, --round, --referee <n>: votes into <run>/votes/, 10 at once a judge, resumed
   rate.ts        Bradley-Terry, the three ratings with spread, agreement, flips, time and cost: <run>/ratings.json
   shoot.ts       each mock's two pictures (first view, page) and checks, in one headless Chrome
+  page.ts        static pages in the run: result.html (table, chart, why settings lost), gallery-<project>.html, vote.html
 recordings/                  the examples' recordings, 28 files; copied into the image
 tour/                        the tour's four mocks and boxes, edited by hand; copied into the image
 ```
