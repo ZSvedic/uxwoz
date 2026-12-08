@@ -5,7 +5,7 @@ reply lengths can be compared on one chart of quality, time and cost, and how th
 for five hours with nobody at the computer. It changes nothing a visitor sees: no new model on
 offer, no prompt byte, no look.
 
-Status: a plan, written 2026-12-08, nothing built. The open points are at the end. The run starts
+Status: a plan, written 2026-12-08, nothing built. What was decided is at the end. The run starts
 on "go" and asks nothing after that: the lead decides what comes up and writes each decision down.
 
 ## In one picture
@@ -17,7 +17,7 @@ votes: a judge sees two settings' mocks of the same brief and picks the better w
 result: a rating per setting, its time (first stroke, done) and its cost per mock, on one chart
 
 hour 0 to 1.5   critics on this plan, build, pilot          overview 1: the chain works, a vote's price
-hour 1.5 to 3   round 1: 12 settings                        overview 2: the table and the chart
+hour 1.5 to 3   round 1: 10 settings                        overview 2: the table and the chart
 hour 3 to 5     critics on the result, round 2              overview 3: the recommendation
 ```
 
@@ -59,7 +59,10 @@ out of it.
 Each setting draws 84 mocks through the real server on a temporary cache, the way
 `record-starters.ts` does, so the canvas manual, the paper and the filing are the app's own.
 
-- **Projects**: the seven examples, plus seven fresh ones the prompt was never tuned on (open point 4).
+- **Projects**: the seven examples, plus seven fresh ones (listed under Decided). A visitor who
+  picks an example gets a recording, so every live draw a visitor sees is a project the prompt was
+  never tuned on. The examples say which model should re-record them; the fresh ones say what a
+  visitor's own project gets.
 - **Sizes**: small phone and laptop.
 - **Home**: each setting draws its own Home from the product prompt (28 mocks).
 - **Two follow-ups**: every setting draws the same two mocks from one frozen Home and its paper, so
@@ -77,7 +80,7 @@ that is what a visitor would get.
 
 ## The settings
 
-Round 1 has twelve, named from OpenRouter's list of 2026-12-08. Round 2 takes the three or four near
+Round 1 has ten, named from OpenRouter's list of 2026-12-08. Round 2 takes the three or four near
 the best line and varies thinking and length around them; the lead picks them.
 
 | Setting | Why |
@@ -85,12 +88,18 @@ the best line and varies thinking and length around them; the lead picks them.
 | Haiku 5.5, no thinking, 2,500 characters | today's default, the baseline |
 | Haiku 5.5 at 6,000 characters | does the length cap hold design back? |
 | Haiku 5.5 with low thinking | does thinking help a small model? |
-| Luna fast, Sol 6.1 Ultrafast | the two other models on offer |
-| GPT-6.2 Sol (17 Nov), low thinking | new |
-| Gemini 4 Hydrogen (12 Nov) and Gemini 4 Neon (18 Nov), lowest thinking they accept | new, from Google |
+| Luna and Sol 6.1, normal speed | the two other models on offer, without their paid speed tiers |
+| GPT-6.2 Sol (17 Nov), low thinking | new, second tier |
+| Gemini 4 Hydrogen (12 Nov), lowest thinking it accepts | new, from Google, cheaper than Sonnet |
 | Sonnet 5.5 (minimal thinking), Gemini 3.8 Flash (minimal) | dropped in October on correctness alone |
-| Opus 5.5, low thinking | a strong model inside the deadline? |
-| Ceiling: Fable 5.2, high thinking, no deadline, 8,000 characters | the best our format allows |
+| Ceiling: Sonnet 5.5, high thinking, no deadline, 8,000 characters | the best a second-tier model does in our format, given time |
+
+Left out on price: Fable 5.2 ($8 and $40 a million tokens), Opus 5.5 ($4 and $20), Gemini 4 Neon
+($3 and $15, above Sonnet's $2 and $10) and the fast and ultrafast tiers. Luna's and Sol's times
+are therefore slower than what a visitor gets from them today, and the chart says so.
+
+Every screen model goes through OpenRouter, so one bill and one cap cover the run. The OpenAI key
+pays only for Terra's filing of the fourteen frozen Homes, under a dollar.
 
 The length is one sentence of the prompt. The benchmark swaps it at run time through an option only
 the script sets. `spec/prompt-screen.md` keeps its bytes, and the cassettes stay valid. The same
@@ -121,7 +130,7 @@ judge agreed with you, and whether you like the fresh projects more (then it was
 
 ## Rating and result
 
-Each brief pairs every setting with four others: about 2,400 votes a judge for twelve settings. A
+Each brief pairs every setting with four others: about 2,000 votes a judge for ten settings. A
 rating is fitted from the wins (Bradley-Terry, the model behind chess ratings). Its spread comes
 from refitting on random picks of the 14 projects.
 
@@ -150,8 +159,8 @@ Rules for a run with nobody there:
 - **Awake.** The lead's first call is `mcp__ccd_host__request_keep_awake`. The Mac stays on mains
   power with the lid open.
 - **No questions.** The lead decides, and lists each decision in the overview.
-- **Money.** The scripts add up what the providers bill and stop at the cap (open point 3). The
-  bench key has the same limit at OpenRouter, so a bug cannot overspend.
+- **Money.** The scripts add up what OpenRouter bills and stop at $120. The key's own limit at
+  OpenRouter is the second lock.
 - **Git.** All work is on the branch `design-bench`. Nothing is merged to `main`, nothing is pushed.
 - **Files.** Everything a run writes is under `temp/bench/`, inside the repo, so no permission is
   needed for another folder. Moving the data to the sibling benchmark folder waits for you.
@@ -173,49 +182,48 @@ Then the runs: the pilot (2 settings, 3 projects, the planted pairs), round 1, r
 
 ## Money
 
-Guesses from today's prices; the pilot measures them. My two earlier guesses were too low.
+Guesses from today's prices; the pilot measures them. The cap is $120, all on OpenRouter.
 
-| What | OpenRouter | OpenAI |
-|---|---:|---:|
-| Pilot | $5 | $1 |
-| Round 1, drawing (the ceiling alone is about $35) | $45 | $9 |
-| Round 1, votes: 2 judges at about 1 cent a vote, the referee | $60 | |
-| Round 2 | $35 | $2 |
-| **Sum** | **$145** | **$12** |
+| What | Guess |
+|---|---:|
+| Pilot | $4 |
+| Round 1, drawing (the ceiling is about $7 of it) | $13 |
+| Round 1, votes: 2 judges at about 1 cent a vote, the referee | $45 |
+| Round 2 | $30 |
+| **Sum** | **$92** |
 
-On 2026-12-08 the OpenRouter account holds $14.51, and the key in `.env` stops after $48.55 more
-(its limit is $250, $201 used). So the run needs a top-up and a key with room (open point 1).
+If the pilot shows a vote costs more than a cent and a half, the lead cuts in this order: round 2
+gets one judge (when the two agreed on four pairs in five), the fresh projects go from seven to
+four, round 2 gets fewer settings.
 
-## Open points
+On 2026-12-08 at 17:50 the account held $14.51 of credits. The key in `.env` (it ends in `8f3`)
+had spent $201.45 of a $250 limit, so it stops after $48.55 more. Both must have room for $120
+before the run starts. The limit counts all the key ever spent: a limit of $200 would stop the key.
 
-Only you can do the first two. The rest have my answer; skip one and I run it as written.
+## Decided on 2026-12-08
 
-1. **OpenRouter.** Put $200 on the account. Make a key with a $175 limit and add it to `.env` as
-   `OPENROUTER_BENCH_KEY`. The live site's key and balance stay out of the run's reach.
-2. **No pop-ups.** Start the run's session in a permission mode that does not ask. It runs `bun`,
-   `git` (no push) and headless Chrome, calls OpenRouter and OpenAI, and writes inside the repo.
-3. **The cap**: the run stops at $175 on OpenRouter and $20 on OpenAI.
-4. **The OpenAI key** in `.env` may be used for Luna fast, Sol Ultrafast and Terra's filing: their
-   speed tiers exist only there. If no, the two are measured through OpenRouter at normal speed.
-5. **The ceiling is Fable 5.2** at about $35. Opus 5.5 would cost about $14 and reach less high.
-6. **The seven fresh projects**: four phone apps and three for a laptop, each drawn at both sizes.
-   - *Gym classes*: this week's classes by day, a class with its coach and free spots, my bookings
-     with a cancel button, and a membership page.
-   - *Expense approvals* (web): a queue of reports waiting for me, a report with its receipts and
-     totals, a reject dialog with a reason, and a monthly summary by person.
-   - *Spanish flashcards*: my decks with cards due today, a study session that flips a card and
-     rates it, a deck editor, and progress by week.
-   - *Apartment hunt*: saved listings with rent and status, a listing with notes and a viewing
-     time, a side by side comparison, and a map of the saved ones.
-   - *Shop stock* (web): products with the amount left and a low-stock mark, a product with its
-     sales history, receiving a delivery, and a reorder list by supplier.
-   - *Birthday party page*: the invitation with date and place, an RSVP form with a plus-one and a
-     food choice, the guest list for the host, and who brings what.
-   - *Photo tagging* (desktop): a grid of photos with filters, a photo with its tags and details, a
-     batch rename dialog, and import settings.
-7. **Pictures in the Mockup theme only**, the theme a visitor sees first.
-8. **A second ceiling with free CSS** (what the Pico format itself costs) is left out of this run:
-   a judge would reward its polish.
+- **The cap** is $120.
+- **No paid speed tiers**, no Fable 5.2, no first-tier model; Neon only if cheaper than Sonnet, and it costs more.
+- **The run's session** is in bypass permissions mode. It runs `bun`, `git` (no push) and headless
+  Chrome, calls OpenRouter and OpenAI, and writes inside the repo.
+- **Pictures in the Mockup theme only**, the theme a visitor sees first.
+- **No second ceiling with free CSS** in this run: a judge would reward its polish.
+- **The lead picks round 2** and decides whatever else comes up, and lists each decision in the overview.
+- **The seven fresh projects**: four phone apps and three for a laptop, each drawn at both sizes.
+  - *Gym classes*: this week's classes by day, a class with its coach and free spots, my bookings
+    with a cancel button, and a membership page.
+  - *Expense approvals* (web): a queue of reports waiting for me, a report with its receipts and
+    totals, a reject dialog with a reason, and a monthly summary by person.
+  - *Spanish flashcards*: my decks with cards due today, a study session that flips a card and
+    rates it, a deck editor, and progress by week.
+  - *Apartment hunt*: saved listings with rent and status, a listing with notes and a viewing
+    time, a side by side comparison, and a map of the saved ones.
+  - *Shop stock* (web): products with the amount left and a low-stock mark, a product with its
+    sales history, receiving a delivery, and a reorder list by supplier.
+  - *Birthday party page*: the invitation with date and place, an RSVP form with a plus-one and a
+    food choice, the guest list for the host, and who brings what.
+  - *Photo tagging* (desktop): a grid of photos with filters, a photo with its tags and details, a
+    batch rename dialog, and import settings.
 
 ## Decided after the result, by you
 
