@@ -3,17 +3,17 @@
 //
 // --probe: one tiny live call a setting, with its thinking value: accepted or the provider's refusal (<dir>/probe.json).
 // Else: the frozen Homes first (a recording's design 0 replayed through the real server, settled, its filing 0
-// replayed: frozen/<project>.<device>.json and the cache in frozen/caches/), then per setting, 6 draws at once:
-// 14 Homes on fresh caches and 28 follow-ups (the first two names the recorded design 0 links to, in page order),
-// each on a fresh copy of the frozen cache, through createServer as scripts/record-starters.ts does. One record a
-// mock in mocks/<setting>/<project>.<device>.<slot>.json; a file that exists is skipped, a failed draw writes one too.
+// replayed: frozen/<project>.<device>.json and the cache in frozen/caches/), then the settings: one at a time within
+// a family (anthropic, openai, google side by side), 6 draws at once inside a setting: 14 Homes on fresh caches and
+// 28 follow-ups (the first two names the recorded design 0 links to, in page order), each on a fresh copy of the
+// frozen cache, through createServer as scripts/record-starters.ts does. One record a mock in
+// mocks/<setting>/<project>.<device>.<slot>.json; a file that exists is skipped, a failed draw writes one too.
+// A setting with 3 failed draws in its first 10 (counted from the records on disk too) stops, and stays stopped.
 //
-// Money: temp/bench/spend.jsonl. A call reserves its worst case right before it is sent (a line with `reserved`),
-// and when its cost comes writes a line taking the reservation back with the cost (`reserved: -x, usd`); a call
-// whose cost never came keeps it. Spent so far = the sum of `reserved` and `usd` over all lines. Nothing is sent
-// past $115, nor once OpenRouter says the key spent $115 over temp/bench/baseline.json (asked every 100 calls).
+// Money: spend.ts's Ledger and lock. A call reserves its worst case before it is sent and settles at its real cost;
+// one refused with an HTTP status before its first byte settles at $0; one whose cost never came keeps its reservation.
 
-import { appendFileSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { basename, join, resolve } from 'node:path'
 import {
@@ -23,10 +23,8 @@ import {
 } from '@uxwoz/core'
 import { createServer, type DrawEvent } from '@uxwoz/web/src/server.ts'
 import { SETTINGS, configFor, worstUsd, type Setting } from './settings.ts'
+import { Ledger, SpendStop, keyUsage, takeLock, type What } from './spend.ts'
 
-export const CAP_USD = 115
-export const SPEND_FILE = resolve(import.meta.dir, '../../../temp/bench/spend.jsonl')
-export const BASELINE_FILE = resolve(import.meta.dir, '../../../temp/bench/baseline.json')
 /** A mock slower than this is marked late: a visitor would have had an error. */
 const LATE_MS = 20_000
 const AT_ONCE = 6
@@ -51,8 +49,10 @@ export interface RunOptions {
   env?: Record<string, string | undefined>
   /** The waits between retries (tests). */
   sleep?: (ms: number) => Promise<void>
-  spendFile?: string
-  baselineFile?: string
+  /** The ledger's folder (spend.jsonl, baseline.json, the lock); else temp/bench. */
+  root?: string
+  /** The key's usage at OpenRouter (tests); else asked of OpenRouter. */
+  usage?: () => Promise<number>
   log?: (m: string) => void
 }
 
@@ -63,45 +63,27 @@ function writeAtomic(file: string, text: string) {
   renameSync(`${file}.part`, file)
 }
 
-/** The ledger and the key's usage, shared by every draw of a run. */
-function ledger(o: Required<Pick<RunOptions, 'spendFile' | 'baselineFile' | 'log'>> & { run: string; fetch: Fetch; env: RunOptions['env'] }) {
-  let calls = 0, checkedAt = -1, stopped: string | null = null
-  const spent = () => existsSync(o.spendFile)
-    ? readFileSync(o.spendFile, 'utf8').split('\n').filter(Boolean).reduce((n, l) => { const x = JSON.parse(l); return n + (x.reserved ?? 0) + (x.usd ?? 0) }, 0)
-    : 0
-  const line = (x: object) => { mkdirSync(resolve(o.spendFile, '..'), { recursive: true }); appendFileSync(o.spendFile, JSON.stringify({ at: new Date().toISOString(), run: o.run, ...x }) + '\n') }
-  return {
-    get stopped() { return stopped },
-    spent,
-    /** Reserve a call's worst case; throws, and stops the run, past the cap. */
-    reserve(what: 'draw' | 'probe', who: string, usd: number) {
-      if (stopped) throw new Error(stopped)
-      const now = spent()
-      if (now + usd > CAP_USD) throw new Error((stopped = `spend cap: $${now.toFixed(2)} reserved and spent, $${CAP_USD} at most`))
-      calls++
-      line({ what, who, reserved: usd, usd: null })
-    },
-    /** A call's real cost: its reservation back. A cost that never came keeps the reservation. */
-    paid(what: 'draw' | 'probe', who: string, reserved: number, usd: number | null) {
-      if (usd != null) line({ what, who, reserved: -reserved, usd })
-    },
-    /** Every 100 calls (and at the start): the key's usage at OpenRouter against the baseline. */
-    async check() {
-      if (stopped || (checkedAt >= 0 && calls - checkedAt < 100)) return
-      checkedAt = calls
-      const key = (o.env ?? process.env).OPENROUTER_API_KEY
-      if (!existsSync(o.baselineFile)) return o.log(`no ${o.baselineFile}: the key's usage is not checked`)
-      const b = JSON.parse(readFileSync(o.baselineFile, 'utf8')), base = typeof b === 'number' ? b : b.usage
-      const res = await o.fetch('https://openrouter.ai/api/v1/key', { headers: { Authorization: `Bearer ${key}` } })
-      if (!res.ok) return o.log(`the key's usage: HTTP ${res.status}, not checked`)
-      const usage = (await res.json() as { data?: { usage?: number } }).data?.usage
-      if (typeof usage !== 'number' || typeof base !== 'number') return o.log('the key\'s usage or the baseline is not a number: not checked')
-      if (usage - base >= CAP_USD) stopped = `the key spent $${(usage - base).toFixed(2)} since the baseline: $${CAP_USD} at most`
-      else o.log(`the key spent $${(usage - base).toFixed(2)} since the baseline`)
-    },
+/** A provider's refusal before its first byte: nothing was billed. */
+const refused = (error: string | undefined) => !!error && /openrouter\.ai HTTP \d{3}\b/.test(error)
+
+/**
+ * One live call under the ledger: reserve its worst case, make it (`call` gets the `spent` hook), settle at its cost.
+ * A call never sent, or refused before its first byte (`error` says), settles at $0.
+ */
+async function metered<T>(money: Ledger, what: What, who: string, worst: number, call: (spent: (usd: number | null) => void) => Promise<T>,
+  error: (r: T | undefined, err: unknown) => string | undefined): Promise<T> {
+  const id = await money.reserve(what, who, worst)
+  let usd: number | null | undefined, out: T | undefined, thrown: unknown
+  try {
+    out = await call((u) => { usd = u })
+    return out
+  } catch (err) {
+    thrown = err
+    throw err
+  } finally {
+    money.settle(id, what, who, worst, usd === undefined || refused(error(out, thrown)) ? 0 : usd)
   }
 }
-type Ledger = ReturnType<typeof ledger>
 
 /** A stored mock as the app puts it in the frame: its components pasted, links to itself marked current. */
 const framed = (cache: ScreenCache, entry: CacheEntry) =>
@@ -176,7 +158,7 @@ async function freeze(o: RunOptions, project: string, device: Device, recs: Map<
 
 interface Job { setting: Setting; project: string; device: Device; slot: Slot; brief: Brief | null; file: string }
 
-/** One mock of a setting, on its own server and cache; its record. Throws only when the run must stop. */
+/** One mock of a setting, on its own server and cache; its record, or null when spending stopped. Throws only when the run must stop. */
 async function drawOne(o: RunOptions, job: Job, money: Ledger, scratch: string, log: (m: string) => void): Promise<MockRecord | null> {
   const { setting: st, project, device, slot, brief } = job
   const s = projectOf(project), who = `${st.id} ${project}.${device}.${slot}`
@@ -190,9 +172,11 @@ async function drawOne(o: RunOptions, job: Job, money: Ledger, scratch: string, 
   const lines: string[] = []
   const bench: Bench = { models: { [st.id]: configFor(st) }, chars: st.chars, deadlineMs: st.deadlineMs, maxTokens: st.maxTokens }
   const env = o.env ?? { OPENROUTER_API_KEY: process.env.OPENROUTER_API_KEY }
+  // One call at a time on this server: each attempt's own `spent`.
+  let spent: (usd: number | null) => void = () => {}
   const server = createServer({
     port: 0, cache, public: false, bench, fetch: o.fetch, env: { OPENROUTER_API_KEY: env.OPENROUTER_API_KEY }, fileWaitMs: 0, log: (m) => lines.push(m),
-    allow: () => money.reserve('draw', who, worst), spent: (usd) => money.paid('draw', who, worst, usd),
+    spent: (usd) => spent(usd),
   })
   const fail = (error: string): MockRecord => ({
     setting: st.id, project, device, slot, brief, ok: false, error, reply: '', html: '', chars: 0, firstChunkMs: null, totalMs: null, late: false,
@@ -202,16 +186,21 @@ async function drawOne(o: RunOptions, job: Job, money: Ledger, scratch: string, 
     const body = { app: s.prompt, model: st.id, device, ...(brief && { action: brief.action, from: screenKey(s.prompt, null), label: brief.label }) }
     let d: Drawn
     for (let i = 0; ; i++) {
-      d = await post(server.url, '/api/screen', body)
+      try {
+        d = await metered(money, 'draw', who, worst, (hook) => { spent = hook; return post(server.url, '/api/screen', body) }, (r) => (r?.chunks ? undefined : r?.error))
+      } catch (err) {
+        if (err instanceof SpendStop) return null
+        throw err
+      }
       // Throttled or the provider down before its first byte: again after 5, 20 and 60 s.
-      if (!d.error || d.chunks || !/HTTP (429|5\d\d)\b/.test(d.error) || i >= RETRY_S.length || money.stopped) break
+      if (!d.error || d.chunks || !/HTTP (429|5\d\d)\b/.test(d.error) || i >= RETRY_S.length || money.stop) break
       log(`${who}: ${d.error.slice(0, 80)}; again in ${RETRY_S[i]} s`)
       await (o.sleep ?? Bun.sleep)(RETRY_S[i]! * 1000)
     }
     // A filing or a visit means the frozen cache is not what the follow-up needs: the whole run is wrong.
     const filing = lines.find((l) => /^fil|^visit/.test(l))
     if (filing) throw new Error(`${who}: a filing or visit started (${filing}); the frozen cache is wrong`)
-    if (money.stopped && d.error) return null
+    if (money.stop && d.error) return null
     if (d.error || !d.version || !d.entry) return fail(d.error ?? 'no design')
     const v = d.version
     if (v.costUsd === 0) throw new Error(`${who}: a recording answered (cost 0)`)
@@ -236,13 +225,16 @@ async function runSetting(o: RunOptions, st: Setting, projects: string[], device
     briefsOf(rec, new ScreenCache(cacheFile)).forEach((brief, i) => jobs.push({ setting: st, project, device, slot: i ? 'f2' : 'f1', brief, file: '' }))
   }
   for (const j of jobs) j.file = join(o.dir, 'mocks', st.id, `${j.project}.${j.device}.${j.slot}.json`)
+  // A rerun counts the records it has, oldest first: a setting stopped once stays stopped.
+  const had = jobs.filter((j) => existsSync(j.file)).map((j) => JSON.parse(readFileSync(j.file, 'utf8')) as MockRecord).sort((a, b) => a.at.localeCompare(b.at))
+  let finished = had.length, failedEarly = had.slice(0, 10).filter((r) => !r.ok).length, stopped = failedEarly >= 3
+  if (stopped) { log(`${st.id} STOPPED: 3 failed draws in its first 10 (on disk)`); return { setting: st.id, stopped } }
   const todo = jobs.filter((j) => !existsSync(j.file))
+  if (!todo.length) return { setting: st.id, stopped }
   const scratch = mkdtempSync(join(tmpdir(), `uxwoz-bench-${st.id}-`))
-  let finished = 0, failedEarly = 0, stopped = false
   const worker = async () => {
     for (let j = todo.shift(); j; j = todo.shift()) {
-      if (stopped || money.stopped) return
-      await money.check()
+      if (stopped || money.stop) return
       const r = await drawOne(o, j, money, scratch, log)
       if (!r) return
       writeAtomic(j.file, JSON.stringify(r, null, 1) + '\n')
@@ -265,14 +257,15 @@ async function probe(o: RunOptions, settings: Setting[], money: Ledger, log: (m:
     const t0 = performance.now(), maxTokens = 4096, worst = worstUsd(st, maxTokens), who = `probe ${st.id}`
     let served: string | null = null, cost: number | null = null, text = ''
     try {
-      for await (const ev of streamModel({
-        model: st.id as ModelId, system: 'Reply with OK.', user: 'OK?', maxTokens, signal: AbortSignal.timeout(st.deadlineMs),
-        fetch: o.fetch, env: { OPENROUTER_API_KEY: (o.env ?? process.env).OPENROUTER_API_KEY }, bench: { models: { [st.id]: configFor(st) } },
-        allow: () => money.reserve('probe', who, worst), spent: (usd) => money.paid('probe', who, worst, usd),
-      })) {
-        if (ev.type === 'text') text += ev.text
-        else { served = ev.servedModel; cost = ev.costUsd }
-      }
+      await metered(money, 'probe', who, worst, async (spent) => {
+        for await (const ev of streamModel({
+          model: st.id as ModelId, system: 'Reply with OK.', user: 'OK?', maxTokens, signal: AbortSignal.timeout(st.deadlineMs),
+          fetch: o.fetch, env: { OPENROUTER_API_KEY: (o.env ?? process.env).OPENROUTER_API_KEY }, bench: { models: { [st.id]: configFor(st) } }, spent,
+        })) {
+          if (ev.type === 'text') text += ev.text
+          else { served = ev.servedModel; cost = ev.costUsd }
+        }
+      }, (_r, err) => (err instanceof Error ? err.message : undefined))
       out[st.id] = { accepted: true, model: st.model, reasoning: st.reasoning, servedModel: served, costUsd: cost, ms: Math.round(performance.now() - t0), reply: text.slice(0, 40) }
       log(`${st.id}: accepted ${JSON.stringify(st.reasoning)} (${served}, $${cost ?? '?'}, ${Math.round(performance.now() - t0)} ms)`)
     } catch (err) {
@@ -290,20 +283,32 @@ export async function run(o: RunOptions & { probe?: boolean }) {
   const log = o.log ?? ((m: string) => console.log(m))
   const settings = o.settings ?? SETTINGS, projects = o.projects ?? STARTERS.map((s) => s.id), devices = o.devices ?? DEVICES
   projects.forEach(projectOf)
-  const money = ledger({ run: basename(resolve(o.dir)), spendFile: o.spendFile ?? SPEND_FILE, baselineFile: o.baselineFile ?? BASELINE_FILE, log, fetch: o.fetch ?? fetch, env: o.env })
-  if (o.probe) return { probe: await probe(o, settings, money, log) }
-  // No recording answers a setting's draw; the recordings the process had come back at the end.
-  const before = recordings(), recs = loadRecordings(undefined, log)
-  setRecordings(new Map())
+  const release = takeLock(o.root)
   try {
-    for (const p of projects) for (const d of devices) {
-      try { await freeze(o, p, d, recs, log) } catch (err) { log(`frozen ${p} (${d}) FAILED: ${err instanceof Error ? err.message : err}`) }
+    const key = (o.env ?? process.env).OPENROUTER_API_KEY
+    const money = new Ledger({ root: o.root, run: basename(resolve(o.dir)), log, usage: o.usage ?? (() => keyUsage((o.fetch ?? fetch) as typeof fetch, key)) })
+    if (o.probe) return { probe: await probe(o, settings, money, log) }
+    // No recording answers a setting's draw; the recordings the process had come back at the end.
+    const before = recordings(), recs = loadRecordings(undefined, log)
+    setRecordings(new Map())
+    try {
+      for (const p of projects) for (const d of devices) {
+        try { await freeze(o, p, d, recs, log) } catch (err) { log(`frozen ${p} (${d}) FAILED: ${err instanceof Error ? err.message : err}`) }
+      }
+      // One setting at a time within a family, the families side by side: no more than 3 × 6 streams at once.
+      const families = [...new Set(settings.map((s) => s.family))]
+      const results = (await Promise.all(families.map(async (f) => {
+        const out: { setting: string; stopped: boolean }[] = []
+        for (const st of settings.filter((s) => s.family === f)) if (!money.stop) out.push(await runSetting(o, st, projects, devices, recs, money, log))
+        return out
+      }))).flat()
+      log(`spent so far (reserved and paid, all runs): $${money.spent.toFixed(4)}${money.stop ? `; STOPPED: ${money.stop}` : ''}`)
+      return { results, stopped: money.stop }
+    } finally {
+      setRecordings(before)
     }
-    const results = await Promise.all(settings.map((st) => runSetting(o, st, projects, devices, recs, money, log)))
-    log(`spent so far (reserved and paid, all runs): $${money.spent().toFixed(4)}${money.stopped ? `; STOPPED: ${money.stopped}` : ''}`)
-    return { results, stopped: money.stopped }
   } finally {
-    setRecordings(before)
+    release()
   }
 }
 
