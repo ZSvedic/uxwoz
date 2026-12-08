@@ -18,6 +18,7 @@ You need [bun](https://bun.sh). Every `bun` command runs from `src/`.
 | Check two-finger pan and pinch | `bun run touch:check` (with `bun run demo` running) | Google Chrome; prints PASS or FAIL |
 | Re-record after a prompt change | `bun run test:record` | the keys, a few cents |
 | Re-record the examples after a prompt change | `bun run starters:record` (or `… plants --device laptop` for some) | the keys, about 20 cents for all 28 files |
+| Rate how well models draw (the design benchmark) | the scripts in `src/scripts/bench/`, in the order of [the run's journal](process/journal/2026-12-08-design-benchmark.md#run-it-again) | the keys, Google Chrome; the run of 8 December cost $109 |
 
 Your mockups are saved in `temp/screen-cache.json`. `PORT=3001` picks another port. Restart `bun run dev`
 after adding a frontend file: live reload cannot add one.

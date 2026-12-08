@@ -2,22 +2,21 @@
 
 ## Overview
 
-Milestone 2 of 3, at 18:50. The run started at 18:00. Round 1 is done; round 2 is drawing.
+Milestone 3 of 3: finished at 19:10, 70 minutes after the start. Nothing is merged or pushed.
 
-- **Round 1's result.** GPT-6.2 Sol, GPT-6.1 Sol and Gemini 4 Hydrogen draw clearly better
-  wireframes than Haiku, today's default. They win 4 pairs in 5 against it, on every project, on
-  both sizes, with each of the three judges. Sonnet sits between. The run cannot rank the top three.
-- **The table**: rating by judges outside both sides' families, seconds to a finished mock, cents a
-  mock. hydrogen 1147, 9.1 s, 1.4 · sol62 1142, 6.2 s, 0.7 · sol61 1115, 10.2 s, 0.8 ·
-  flash 1064, 9.3 s, 0.6 · ceiling 1008, 8.6 s, 1.6 · sonnet 986, 4.2 s, 1.0 ·
-  haiku-think 949, 5.7 s, 0.09 · haiku 905, 3.4 s, 0.06 · haiku-6k 883, 3.3 s, 0.06 · luna 801, 4.2 s, 0.04.
-- **The chart, the table with spreads and every pair**: `temp/bench/r1/result.html`. Your 40 pairs:
-  `vote.html` beside it. Serve the folder (`python3 -m http.server` in it) so the pictures load.
-- **What it does not say.** Sol 6.2 is first only with the Sol judge, who rates its own family 62
-  points up. The 6,000-character cap was never reached, so length is untested. High thinking on
-  Sonnet (the ceiling) bought nothing. Part of Haiku's loss is a missing Back on 7 of 28 follow-ups.
-- **Spent**: $64.58 of $120 by OpenRouter's count. Round 2 may use about $35.
-- **Decisions**: 19, numbered in the log. New: round 2's four settings (17), each meets 4 others (18).
+- **Recommendation: make GPT-6.2 Sol at low thinking the default.** It beat Haiku on 86% of their
+  pairs, on all 7 projects, with every judge. A mock costs 0.73 cents and takes 6.2 s, against 0.06
+  and 3.4 s; both start drawing after 0.8 s. And add a Back rule to the prompt. Details in the log.
+- **Rating** (by judges outside both families), **seconds, cents a mock**: hydrogen 1133, 9.1, 1.4 ·
+  sol62 1125, 6.2, 0.7 · sol61 1093, 10.2, 0.8 · terra 1005, 7.1, 0.35 · haiku-high 979, 12.4, 0.17 ·
+  sonnet 960, 4.2, 1.0 · haiku with 3 prompt lines 942, 3.3, 0.06 · haiku 869, 3.4, 0.06 · luna 786.
+- **Not worth it**: Sonnet, Hydrogen, more thinking, a stronger model for Home only. Length: untested.
+- **How sure**: three LLM judges that each passed 38 or 39 of 40 planted pairs and agree on 7 pairs
+  in 10; seven examples, one drawing a brief, so a gap under 130 points is a tie. Your 40 votes
+  check the judges: `temp/bench/r1/vote.html`, ten minutes.
+- **The page**: `temp/bench/r1/result.html` (serve the folder so the pictures load). The code is on `design-bench`.
+- **Spent**: $109.35 of $120 by OpenRouter's count. The key may spend $39.20 more.
+- **Decisions**: 22, numbered in the log. The last: a third round on prompt lines (20), stop at $109 (22).
 
 ## Log
 
@@ -131,3 +130,100 @@ its last section holds what the critics changed.
 21. **The hints come from what these judges said, so the same judges will like them.** The test
     can show that the prompt moves the rating, and how far. Your own 40 votes are the check that
     the rating means what a person sees.
+
+### Round 3, 18:55 to 18:59
+
+- 84 mocks, 5 cents; 402 new votes a judge, $15.85.
+- Haiku with the three lines: a way back on every follow-up (24 by a Back, 4 by a Cancel; 21 of 28
+  before), every judge prefers it to plain Haiku (+37, +82, +80 points). The gain is on follow-ups
+  (+102) and on the laptop (+102); Home does not change. Overall +65, range -26 to +153: not proven
+  by the plan's rule. No cost in time or money.
+- Sol 6.2 with the three lines: no change (-18, range -89 to +58).
+- Haiku with the lines still sits 206 points under Sol 6.2 (range 118 to 307).
+
+22. **The run stops at $109.35**, with four hours unused. The scripts stop at $115 and nothing
+    that would change the recommendation fits in $5. A critic checked the claims of rounds 2 and 3
+    before I wrote them; two were worded down (the prompt lines, Terra).
+
+### The recommendation in full
+
+1. **The default: GPT-6.2 Sol, low thinking.** Against Haiku directly it won 86% (27 briefs a
+   judge: 0.91, 0.78, 0.89), on 7 of 7 projects, on both sizes, on Home and on follow-ups. What
+   the judges named most: the main action is in the first view, follow-ups have a way back, the
+   laptop's width is used. None of its 84 mocks failed or was late; the slowest tenth took 8.6 s.
+   - The price: 12 times Haiku's. Ten mocks cost 7 cents where they cost 0.6. Check it against the
+     public meter's caps.
+   - The time: 2.8 s more to a finished mock, measured at normal speed through OpenRouter. A paid
+     speed tier was not measured: measure before you pay for one.
+   - Minimal thinking saves 30% of the cost and no time, and rated a little lower. Medium adds
+     4.5 s and rated no higher. Stay at low.
+2. **Add the way back to the prompt whatever the model.** *Every screen except Home has a control
+   that goes back, near its top.* Haiku left 7 of 28 follow-ups without one. The other two lines
+   (main action in the first view, use the laptop's width) came with it in the test and cannot be
+   told apart from it. A prompt change means `bun run test:record` and `bun run starters:record`.
+3. **If Haiku stays the default for its price**, the three lines are the free gain, and that is all
+   this run found: thinking makes Haiku slow (low: first stroke after 3.7 s; high: after 10.5 s).
+4. **Home with a stronger model than the rest: no.** Sol's lead is as large on follow-ups (0.70 of
+   pairs won) as on Home (0.71). The run did not try a strong Home with Haiku's follow-ups.
+5. **The recorded examples**: re-record them with the default you choose. With Sol 6.2 the 28
+   files cost about $3. If Haiku stays the default, examples from Sol 6.2 would show a visitor
+   better mocks than their own project gets: your call.
+6. **The reply length: leave it.** No model came near the cap: medians are 1,200 to 2,900
+   characters, and Haiku wrote 1,800 whether told 2,500 or 6,000.
+7. **The models on offer.** GPT-6.2 Sol rated at least as high as 6.1 Sol and was faster (6.2 s
+   against 10.2 s) and cheaper: it can take 6.1's place. Luna rated last.
+8. **Not worth their price for drawing**: Sonnet 5.5 (dearer than Sol 6.2 and 165 points lower; its
+   high thinking added nothing), Gemini 4 Hydrogen (ties Sol 6.2 at twice the price, 9.1 s, first
+   stroke after 5 s), Gemini 3.8 Flash (its lead over Haiku is mostly Haiku's missing Back).
+   GPT-6.1 Terra is at least as good as Sonnet at a third of its price, and 110 under Sol 6.2.
+
+Before you change the default, vote your 40 pairs. If you agree with the judges on fewer than
+about 7 pairs in 10, trust the ratings less than this text does.
+
+### What the run did not measure
+
+- A person's taste. All votes are from models; they agree with each other on 67 to 75% of pairs.
+- Projects the prompt was never tuned on. The prompt was tuned with Haiku on these seven
+  examples, and Haiku still lost on them.
+- Whether a mock works, beyond a script error at load. October's benchmark did that; Sol 6.2
+  was not in it.
+- The paid speed tiers, a first-tier model, any theme but Mockup.
+- An order inside the top group (Hydrogen, the Sol 6.2 settings, Sol 6.1).
+- A longer reply. The cap changes nothing, so a test of length needs another lever.
+
+### Found on the way
+
+- `recordings/podcast.small-phone.json`: one follow-up's script throws at load
+  (`name.addEventListener is not a function`), another is 256 px too wide. A visitor sees both.
+- Luna through OpenRouter: OpenAI's prompt filter refused 11 of 53 calls at random.
+- Each judge leans to its own family: Sol by 67 points, Sonnet by 46, Hydrogen by -9. The
+  rating in the overview counts only judges from outside both sides' families.
+- The Sonnet judge rewards length (the longer reply wins 57% of its decisive votes); Sol and
+  Hydrogen do not.
+- The ceiling's high thinking ran on only half its calls (first stroke under 1 s or over 5 s).
+
+### Run it again
+
+From `src/`, with `R=../temp/bench/<run>`; each step skips what exists. `temp/` is not in git.
+
+```
+bun --env-file=../.env scripts/bench/draw.ts --dir $R --probe          # each setting accepted?
+bun --env-file=../.env scripts/bench/draw.ts --dir $R                  # round 1's ten; --settings a,b for others
+bun scripts/bench/plant.ts --dir $R                                    # planted mocks, no cost
+bun scripts/bench/shoot.ts --dir $R                                    # pictures and checks
+bun --env-file=../.env scripts/bench/vote.ts --dir $R --planted --judges sonnet,sol,hydrogen
+bun --env-file=../.env scripts/bench/vote.ts --dir $R --round --opponents 6 --judges sonnet,sol,hydrogen --at-once sonnet=10,sol=10,hydrogen=24
+bun scripts/bench/rate.ts --dir $R && bun scripts/bench/page.ts --dir $R
+```
+
+- The money: `temp/bench/spend.jsonl` and `temp/bench/baseline.json` (the key's usage at the
+  start). Set a new baseline before a new run, or the scripts stop at once.
+- This run's data: `temp/bench/r1` (all three rounds, 103 MB) and `temp/bench/pilot`. Moving it
+  to the sibling benchmark folder waits for you.
+- A setting is a row in `src/scripts/bench/settings.ts`. A setting added later meets the old
+  ones without any old pair being asked again.
+
+### Who did the work
+
+Opus agents, three at once at most: 3 critics on the plan, 4 builders (each called back for
+fixes), 2 critics on the code, 2 on the pilot, 2 on the result. The lead wrote no bench code.

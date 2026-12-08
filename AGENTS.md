@@ -185,7 +185,7 @@ neighbours only when the change crosses into them.
 
 ## Parts
 
-Seven parts. A change inside one part reads that part's files and no others; two builders work at the
+Eight parts. A change inside one part reads that part's files and no others; two builders work at the
 same time only in different parts.
 
 | Part | Files | Tests | Spec |
@@ -197,6 +197,7 @@ same time only in different parts.
 | Boxes and cards | web: `boxes`, `cards`, `flip`, `voice` | `boxes`, `cards`, `voice` | behavior: The buttons under a mock, Voice, Boxes |
 | Sharing | web: `share`, `sharing`, `comments`, `pins`, `player.*` | `share`, `comments`, `pins` | behavior: Sharing |
 | Design | web: `design/` | `design`, `fx` | **Design** above |
+| Bench | scripts: `bench/`; the `bench` option in core's `providers`, `generate` and web's `server` | `bench`, `bench-draw`, `bench-shoot`, `bench-vote`, `bench-page` | `process/plans/2026-12-08-design-benchmark.md` |
 
 Facts that cost builders a search:
 
