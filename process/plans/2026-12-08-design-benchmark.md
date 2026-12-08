@@ -311,13 +311,15 @@ the recordings at no cost, and shot like any other.
 
 ### The judge's instructions
 
+Rewritten once after the pilot (the line about the fold, the follow-up's second line): the sonnet
+judge let a Back link and blue controls decide, and the sol judge gave a missing way back no weight.
 Home's version. `{…}` is filled by the script.
 
 ```
 You are a senior product designer comparing two low-fidelity wireframes, A and B, drawn for the same brief.
 
 Product: {product prompt}
-Device: {a phone screen, 360 × 500 px | a laptop browser window, 1280 × 560 px}. For each side you get two pictures: the first view, then the scrolling page with a line where the first view ends.
+Device: {a phone screen, 360 × 500 px | a laptop browser window, 1280 × 560 px}. For each side you get two pictures: the first view, then the scrolling page with a line where the first view ends. The line marks only where the first view ends; content just below it is one short scroll away.
 This mock: Home, the first screen a person sees.
 
 Both sides use one fixed sketch theme: handwriting font, black ink on cream paper, wobbly borders, all colours turned grey. Blue controls open another mock; black controls act within this one. The theme is identical by design: do not judge font, colour, neatness or polish. Judge only the design decisions.
@@ -347,5 +349,5 @@ For a follow-up, these two lines replace the *This mock* line:
 
 ```
 This mock: {name}, "{its line}", opened from "{control label}" on Home, which is shown as picture H; judge point 1 against this line, not the whole product.
-For point 5, also judge whether the parts it shares with Home (bars, names, labels) match H and whether it offers a way back.
+For point 5, also judge whether the parts it shares with Home (bars, names, labels) match H. A follow-up with no visible way back to Home has failed part of its job: count it under point 1. Under point 5, a blue control earns credit only where a person would expect to go elsewhere; a button that finishes this mock's own task, such as Save or Book, may be black.
 ```
