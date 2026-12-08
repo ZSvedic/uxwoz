@@ -106,3 +106,28 @@ its last section holds what the critics changed.
   follow-ups start from a Home that Haiku drew. On Home alone Haiku's gap to the top is larger.
 - The noise floor: haiku and haiku-6k are the same setting in effect and land 10 points apart
   overall, but up to 160 apart on one project. Only gaps over about 130 are solid.
+
+### Round 2, 18:43 to 18:52
+
+- 168 mocks, $0.80; 698 new votes a judge, $27.79. Spent after it: $93.07 by OpenRouter's count.
+- GPT-6.2 Sol: minimal thinking is no faster than low (6.4 s against 6.2 s) and rates a little
+  lower, within the noise; medium takes 10.7 s and rates no higher. Low is the right level.
+- Haiku at high thinking reaches Sonnet's rating for a sixth of Sonnet's price, but its first
+  stroke comes after 10.5 s and the mock after 12.4 s.
+- GPT-6.1 Terra at low thinking lands between Sonnet and the top group at 0.35 cents and 7.1 s.
+
+### Decisions after round 2
+
+20. **A third round tests three prompt sentences**, with the $21 left. The judges' most common
+    reasons for a loss were the main action below the first view (two reasons in three), no way
+    back on a follow-up (almost half; Haiku lacks one on 7 of 28) and a laptop's width unused.
+    `haiku-hints` and `sol62-hints` are `haiku` and `sol62` with three lines added to the system
+    prompt, through an option only the script sets: the app's prompt keeps its bytes. If the
+    lines lift Haiku, the cheaper fix is in the prompt. The lines:
+    - Put the screen's main action and its most important content in the first view: the top of
+      the screen, within the device's height.
+    - Every screen except Home has a control that goes back, near its top.
+    - On a laptop or a monitor, use the width: two or more columns where the content fits.
+21. **The hints come from what these judges said, so the same judges will like them.** The test
+    can show that the prompt moves the rating, and how far. Your own 40 votes are the check that
+    the rating means what a person sees.
