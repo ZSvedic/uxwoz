@@ -5,7 +5,7 @@ import { afterEach, describe, expect, test } from 'bun:test'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { heatHtml, pages, personPairs, splits } from '../scripts/bench/page.ts'
+import { chartSvg, heatHtml, pages, personPairs, resultHtml, splits } from '../scripts/bench/page.ts'
 import { outcomes, readVotes, roundPairs, rng, voteId, type Mock, type Vote } from '../scripts/bench/pairs.ts'
 import { rate } from '../scripts/bench/rate.ts'
 
@@ -57,6 +57,9 @@ describe('the pages', () => {
     expect(out['result.html']).toContain('Read this first')
     expect(out['result.html']).toContain('<li>Round 1 is &lt;b&gt;partial&lt;/b&gt;.</li><li>Sol is slow.</li>')
     expect(out['result.html']).toContain('By project')
+    expect(out['result.html']).toContain('<th>Outside</th>')
+    expect(out['result.html']).toContain('Does a judge favour its own family?')
+    expect(out['result.html']).toContain('Outside, all judges pooled')
     expect(out['result.html']).toContain('pairs asked: sonnet 8, hydrogen 8')
     expect(Object.keys(out).sort()).toEqual(['gallery-bill.html', 'gallery-plants.html', 'result.html', 'vote.html'])
     const all = Object.values(out).join('\n')
@@ -74,11 +77,26 @@ describe('the pages', () => {
     const fourteen = Array.from({ length: 14 }, (_, i) => `s${i}`)
     const dir = madeUpRun(fourteen, ['sonnet'])
     const full = rate(dir, { refits: 20, judges: ['sonnet', 'hydrogen'] })
-    const { ratings: _r, stats: _s, agreement: _a, ...rest } = full
+    const { ratings: _r, stats: _s, agreement: _a, ownFamily: _o, ...rest } = full
     writeFileSync(join(dir, 'ratings.json'), JSON.stringify({ ...rest, ratings: { design: full.ratings.design } }))
     const out = pages(dir)
     expect(out['result.html']).toContain('s13')
+    expect(out['result.html']).not.toContain('Does a judge favour its own family?')
     expect(out['vote.html']).toContain('"judges":["sonnet"]')
+  })
+
+  test('the table sorts by pooled Outside when there is one, else by Design; the chart gets the hollow dot', () => {
+    const rated = (o: Record<string, number>) => ({ ratings: Object.fromEntries(Object.entries(o).map(([s, x]) => [s, { rating: x, lo: x - 10, hi: x + 10, games: 4 }])), better: [] })
+    const base = {
+      settings: ['a', 'b'], judges: [],
+      stats: { a: { doneMs: { median: 4000, p90: 5000 }, firstMs: { median: 1, p90: 1 } }, b: { doneMs: { median: 8000, p90: 9000 }, firstMs: { median: 1, p90: 1 } } },
+    }
+    const order = (r: object) => { const h = resultHtml('/nowhere', r as never, [], {}, []); return h.indexOf('<b>a</b>') < h.indexOf('<b>b</b>') ? 'ab' : 'ba' }
+    expect(order({ ...base, ratings: { design: { pooled: rated({ a: 1100, b: 900 }) } } })).toBe('ab')
+    const both = { ...base, ratings: { design: { pooled: rated({ a: 1100, b: 900 }) }, outside: { pooled: rated({ a: 950, b: 1050 }) } } }
+    expect(order(both)).toBe('ba')
+    expect(chartSvg(both as never, ['b', 'a'])).toContain('stroke="#c60"')
+    expect(chartSvg({ ...base, ratings: { design: { pooled: rated({ a: 1100, b: 900 }) } } } as never, ['a', 'b'])).not.toContain('#c60')
   })
 
   test('render with no ratings.json at all', () => {

@@ -24,7 +24,8 @@ type Rating = { rating: number; lo: number; hi: number; games?: number }
 
 export const POINTS = ['Job', 'Hierarchy', 'Device', 'Content', 'Ways on']
 export const VOTE_PAIRS = 40
-const KIND_WORDS: Record<Kind, string> = { design: 'Design', designOnly: 'Design only', in20s: 'In 20 s' }
+type RKind = Kind | 'outside'
+const KIND_WORDS: Record<RKind, string> = { design: 'Design', outside: 'Outside', designOnly: 'Design only', in20s: 'In 20 s' }
 
 export const esc = (s: unknown) =>
   String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!)
@@ -38,7 +39,10 @@ const secs = (ms: number | null | undefined) => (ms == null ? '-' : `${(ms / 100
 const usd = (x: number | null | undefined, d = 4) => (x == null ? '-' : `$${x.toFixed(d)}`)
 const pct = (x: number | null | undefined) => (x == null ? '-' : `${Math.round(x * 100)}%`)
 const range = (x: Rating | undefined) => (x ? `<b>${x.rating}</b><br><small>${x.lo}–${x.hi}</small>` : '-')
-const ratingOf = (r: R, kind: Kind, who: string, s: string): Rating | undefined => r.ratings?.[kind]?.[who]?.ratings?.[s]
+type Section = Partial<Record<RKind, Record<string, { ratings?: Record<string, Rating>; better?: [string, string][] }>>>
+const ratingOf = (r: R, kind: RKind, who: string, s: string): Rating | undefined => (r.ratings as Section | undefined)?.[kind]?.[who]?.ratings?.[s]
+/** The rating the table sorts by: pooled Outside when there is one, else pooled Design. */
+export const sortKind = (r: R): RKind => ((r.ratings as Section | undefined)?.outside?.pooled ? 'outside' : 'design')
 
 function readRatings(dir: string): R {
   try { return JSON.parse(readFileSync(join(dir, 'ratings.json'), 'utf8')) as R } catch { return {} }
@@ -74,7 +78,7 @@ const sideOf = (winner: string | null, a: string, b: string): Verdict | null =>
 const CSS = `
 body { font: 15px/1.45 system-ui, sans-serif; margin: 24px auto; max-width: 1200px; padding: 0 16px; color: #222; background: #fff }
 h1 { font-size: 24px } h2 { font-size: 19px; margin-top: 32px; border-bottom: 1px solid #ddd } h3 { font-size: 16px; margin-bottom: 4px }
-.scroll { overflow-x: auto } td small { white-space: nowrap } table { border-collapse: collapse; margin: 8px 0 } th, td { padding: 3px 8px; border-bottom: 1px solid #eee; text-align: right; vertical-align: top }
+.scroll { overflow-x: auto } td small, .scroll td { white-space: nowrap } table { border-collapse: collapse; margin: 8px 0 } th, td { padding: 3px 8px; border-bottom: 1px solid #eee; text-align: right; vertical-align: top }
 th { background: #f6f6f6; font-weight: 600 } td:first-child, th:first-child { text-align: left }
 small, .muted { color: #777 } code { background: #f3f3f3; padding: 0 3px }
 .bars td { text-align: left } .bar { display: inline-block; height: 9px; background: #c55; vertical-align: middle }
@@ -93,12 +97,12 @@ const page = (title: string, body: string, script = '') =>
 // --- result.html ---
 
 function tableHtml(r: R, order: string[], judges: string[]): string {
-  const head = ['Setting', 'Design', 'Design only', 'In 20 s', ...judges.map((j) => `Design, ${esc(j)}`),
+  const head = ['Setting', 'Design', 'Outside', 'Design only', 'In 20 s', ...judges.map((j) => `Design, ${esc(j)}`),
     'First stroke, s', 'Done, s', 'Cost per mock', 'Failed', 'Late']
   const rows = order.map((s) => {
     const st = r.stats?.[s]
     return `<tr><td><b>${esc(s)}</b> <small>${esc(st?.family ?? '')}</small></td>` +
-      `<td>${range(ratingOf(r, 'design', 'pooled', s))}</td><td>${range(ratingOf(r, 'designOnly', 'pooled', s))}</td><td>${range(ratingOf(r, 'in20s', 'pooled', s))}</td>` +
+      `<td>${range(ratingOf(r, 'design', 'pooled', s))}</td><td>${range(ratingOf(r, 'outside', 'pooled', s))}</td><td>${range(ratingOf(r, 'designOnly', 'pooled', s))}</td><td>${range(ratingOf(r, 'in20s', 'pooled', s))}</td>` +
       judges.map((j) => `<td>${range(ratingOf(r, 'design', j, s))}</td>`).join('') +
       `<td>${secs(st?.firstMs?.median)} / ${secs(st?.firstMs?.p90)}</td><td>${secs(st?.doneMs?.median)} / ${secs(st?.doneMs?.p90)}</td>` +
       `<td>${usd(st?.costPerMock)}</td><td>${st ? `${st.failed} of ${st.mocks}` : '-'}</td><td>${st?.late ?? '-'}</td></tr>`
@@ -108,15 +112,15 @@ function tableHtml(r: R, order: string[], judges: string[]): string {
 }
 
 function betterHtml(r: R, judges: string[]): string {
-  const line = (who: string, kind: Kind) => {
-    const b = r.ratings?.[kind]?.[who]?.better
+  const line = (who: string, kind: RKind) => {
+    const b = (r.ratings as Section | undefined)?.[kind]?.[who]?.better
     if (!b) return null
     const by = new Map<string, string[]>()
     for (const [x, y] of b) (by.get(x) ?? by.set(x, []).get(x)!).push(y)
     const said = [...by.entries()].sort((p, q) => q[1].length - p[1].length || p[0].localeCompare(q[0])).map(([x, ys]) => `<b>${esc(x)}</b> is better than ${esc(ys.join(', '))}`)
     return `<li>${KIND_WORDS[kind]}, ${esc(who === 'pooled' ? 'all judges pooled' : who)}: ${said.length ? said.join('; ') : 'no gap is larger than the spread'}.</li>`
   }
-  const lines = [...(['design', 'designOnly', 'in20s'] as Kind[]).map((k) => line('pooled', k)), ...judges.map((j) => line(j, 'design'))].filter(Boolean)
+  const lines = [...(['design', 'outside', 'designOnly', 'in20s'] as RKind[]).map((k) => line('pooled', k)), ...judges.map((j) => line(j, 'design'))].filter(Boolean)
   return `<h2>Better than</h2><p class="muted">A is better than B when the 95% range of their gap excludes zero and A wins on 5 of 7 projects.</p>
 <ul>${lines.join('') || '<li>No ratings yet.</li>'}</ul>`
 }
@@ -141,6 +145,25 @@ export function splits(judges: string[], votes: Record<string, Vote[]>): Map<str
   return new Map([...out.entries()].sort(([a], [b]) => Number(b.split('-')[0]) - Number(a.split('-')[0]) || a.split('-').length - b.split('-').length))
 }
 
+type OwnFamily = { family?: string | null; settings?: string[] | null; ratingGap?: number | null; pairs?: number | null; votesOwn?: number | null; othersVotes?: number | null; othersVoteOwn?: number | null }
+
+/** "Does a judge favour its own family?": per judge, its rating gap and the two vote shares, in words. */
+export function ownFamilyHtml(r: R, judges: string[]): string {
+  const of = (r as { ownFamily?: Record<string, OwnFamily | null> }).ownFamily
+  const rows = judges.flatMap((j) => {
+    const o = of?.[j]
+    if (!o) return []
+    const fam = esc(o.family ?? '?')
+    const gap = o.ratingGap == null ? '-' : `${o.ratingGap > 0 ? '+' : ''}${Math.round(o.ratingGap)} points`
+    return [`<tr><td><b>${esc(j)}</b></td><td>${fam}<br><small>${esc((o.settings ?? []).join(', ') || 'no setting')}</small></td><td>${gap}</td>` +
+      `<td>${pct(o.votesOwn)} <small>of ${o.pairs ?? '-'} pairs</small></td><td>${pct(o.othersVoteOwn)} <small>of ${o.othersVotes ?? '-'} votes</small></td></tr>`]
+  })
+  if (!rows.length) return ''
+  return `<h3>Does a judge favour its own family?</h3>
+<table><tr><th>Judge</th><th>Its own family</th><th>How much higher it rates its family than the other judges do</th><th>On pairs of its family against another, how often it picks its family</th><th>How often the other judges pick that family, on the same pairs</th></tr>${rows.join('')}</table>
+<p class="muted">A judge that favours its family rates it higher than the others do, and picks it more often than they do. <i>Same</i> counts as not picking it.</p>`
+}
+
 function judgesHtml(r: R, judges: string[], votes: Record<string, Vote[]>): string {
   const out: string[] = ['<h2>The judges</h2>']
   const agree = Object.entries(r.agreement ?? {})
@@ -161,6 +184,7 @@ function judgesHtml(r: R, judges: string[], votes: Record<string, Vote[]>): stri
       `<td>${p ? `${p.right} of ${p.of ?? p.asked} ${p.asked ? (p.pass ? '<b class="won">pass</b>' : '<b class="err">fail</b>') : ''}<br><small>${esc([`${p.asked} asked`, p.errors ? `${p.errors} errors` : '', ...Object.entries(p.byKind ?? {}).map(([k, x]) => `${k} ${x}`)].filter(Boolean).join(', '))}</small>` : '-'}</td></tr>`
   }
   out.push(`<div class="scroll"><table><tr><th>Judge</th><th>Votes</th><th>Errors</th><th>Spent</th><th>Flips on swapped pairs</th><th>Longer reply wins</th><th>Planted pairs</th></tr>${judges.map(row).join('')}</table></div>`)
+  out.push(ownFamilyHtml(r, judges))
   const fams = [...new Set(judges.flatMap((j) => Object.keys(r.families?.[j] ?? {})))].sort()
   if (fams.length) out.push(`<h3>Each judge's Design rating by family</h3><p class="muted">The mean of a family's settings; a judge favouring its own family shows as a gap the other judge does not have.</p>
 <table><tr><th>Judge</th>${fams.map((f) => `<th>${esc(f)}</th>`).join('')}</tr>${judges.map((j) => `<tr><td>${esc(j)} <small>${esc(r.judgeFamilies?.[j] ?? '')}</small></td>${fams.map((f) => `<td>${r.families?.[j]?.[f] ?? '-'}</td>`).join('')}</tr>`).join('')}</table>`)
@@ -171,13 +195,14 @@ function judgesHtml(r: R, judges: string[], votes: Record<string, Vote[]>): stri
 export function chartSvg(r: R, order: string[]): string {
   const pts = order.flatMap((s) => {
     const rt = ratingOf(r, 'design', 'pooled', s), ms = r.stats?.[s]?.doneMs?.median
-    return rt && ms ? [{ s, rt, x: ms / 1000, cost: r.stats?.[s]?.costPerMock ?? null }] : []
+    return rt && ms ? [{ s, rt, out: ratingOf(r, 'outside', 'pooled', s)?.rating ?? null, x: ms / 1000, cost: r.stats?.[s]?.costPerMock ?? null }] : []
   })
   if (!pts.length) return '<p class="muted">No setting has both a Design rating and a done time yet.</p>'
   const W = 820, H = 440, L = 60, Rm = 130, T = 16, B = 46
   const xs = pts.map((p) => p.x).concat(20)
   const x0 = Math.log10(Math.min(...xs) * 0.8), x1 = Math.log10(Math.max(...xs) * 1.25)
-  const lo = Math.min(...pts.map((p) => p.rt.lo)) - 15, hi = Math.max(...pts.map((p) => p.rt.hi)) + 15
+  const outs = pts.flatMap((p) => (p.out == null ? [] : [p.out]))
+  const lo = Math.min(...pts.map((p) => p.rt.lo), ...outs) - 15, hi = Math.max(...pts.map((p) => p.rt.hi), ...outs) + 15
   const X = (s: number) => L + ((Math.log10(s) - x0) / (x1 - x0)) * (W - L - Rm)
   const Y = (v: number) => T + ((hi - v) / (hi - lo)) * (H - T - B)
   const maxCost = Math.max(...pts.map((p) => p.cost ?? 0), 1e-9)
@@ -198,7 +223,8 @@ export function chartSvg(r: R, order: string[]): string {
   for (const p of [...pts].sort((a, b) => b.rt.rating - a.rt.rating)) {
     const cx = X(p.x), cy = Y(p.rt.rating), rad = p.cost == null ? 4 : 4 + 16 * Math.sqrt(p.cost / maxCost)
     out.push(`<line x1="${cx}" y1="${Y(p.rt.lo)}" x2="${cx}" y2="${Y(p.rt.hi)}" stroke="#36c" stroke-width="2" opacity="0.5"/>`)
-    out.push(`<circle cx="${cx}" cy="${cy}" r="${rad.toFixed(1)}" fill="${p.cost == null ? 'none' : '#36c'}" fill-opacity="0.35" stroke="#36c"><title>${esc(p.s)}: ${p.rt.rating} (${p.rt.lo}–${p.rt.hi}), ${p.x.toFixed(1)} s, ${usd(p.cost)}</title></circle>`)
+    if (p.out != null) out.push(`<line x1="${cx}" y1="${cy}" x2="${cx}" y2="${Y(p.out)}" stroke="#c60" stroke-width="1"/><circle cx="${cx}" cy="${Y(p.out)}" r="5" fill="#fff" stroke="#c60" stroke-width="2"><title>${esc(p.s)}: Outside ${p.out}</title></circle>`)
+    out.push(`<circle cx="${cx}" cy="${cy}" r="${rad.toFixed(1)}" fill="${p.cost == null ? '#999' : '#36c'}" fill-opacity="0.35" stroke="${p.cost == null ? '#999' : '#36c'}"><title>${esc(p.s)}: ${p.rt.rating} (${p.rt.lo}–${p.rt.hi}), ${p.x.toFixed(1)} s, ${usd(p.cost)}</title></circle>`)
     const x0 = cx + rad + 3, x1 = x0 + 7 * p.s.length
     let y = cy + 4
     while (placed.some((l) => l.x0 < x1 && x0 < l.x1 && Math.abs(l.y - y) < 13)) y += 13
@@ -206,6 +232,8 @@ export function chartSvg(r: R, order: string[]): string {
     if (y !== cy + 4) out.push(`<line x1="${cx + rad * 0.7}" y1="${cy + rad * 0.7}" x2="${x0}" y2="${y - 4}" stroke="#999" stroke-width="0.7"/>`)
     out.push(`<text x="${x0}" y="${y}">${esc(p.s)}</text>`)
   }
+  if (outs.length) out.push(`<circle cx="${W - Rm + 14}" cy="${H - B - 34}" r="6" fill="#36c" fill-opacity="0.35" stroke="#36c"/><text x="${W - Rm + 24}" y="${H - B - 30}">Design, all judges</text>` +
+    `<circle cx="${W - Rm + 14}" cy="${H - B - 16}" r="5" fill="#fff" stroke="#c60" stroke-width="2"/><text x="${W - Rm + 24}" y="${H - B - 12}">Outside</text>`)
   out.push('</svg>')
   return out.join('')
 }
@@ -292,7 +320,8 @@ function notesHtml(dir: string): string {
 
 export function resultHtml(dir: string, r: R, judges: string[], votes: Record<string, Vote[]>, projects: string[]): string {
   const settings = r.settings ?? listSettings(dir)
-  const score = (s: string) => ratingOf(r, 'design', 'pooled', s)?.rating ?? -Infinity
+  const by = sortKind(r)
+  const score = (s: string) => ratingOf(r, by, 'pooled', s)?.rating ?? ratingOf(r, 'design', 'pooled', s)?.rating ?? -Infinity
   const order = [...settings].sort((a, b) => score(b) - score(a) || a.localeCompare(b))
   const run = basename(dir)
   const pairs = r.pairs == null ? '-' : typeof r.pairs === 'number' ? `${r.pairs}` : Object.entries(r.pairs).map(([j, n]) => `${esc(j)} ${n}`).join(', ')
@@ -304,7 +333,7 @@ ${notesHtml(dir)}
     head,
     '<h2>The table</h2>', tableHtml(r, order, judges),
     '<h2>Rating, time and cost</h2>', chartSvg(r, order),
-    '<p class="muted">Each dot: a setting. Up is a better Design rating, the bar its 95% range; right is slower to finish a mock; a larger dot costs more per mock (an empty dot: no cost known). The dashed line is the app’s 20 s deadline. Luna and Sol ran without their paid speed tiers, so their times are slower than what a visitor gets today.</p>',
+    '<p class="muted">Each dot: a setting. Up is a better Design rating, the bar its 95% range; right is slower to finish a mock; a larger dot costs more per mock (a grey dot: no cost known). Where there is one, the small hollow orange dot on the same line is the Outside rating: only the votes of judges from neither side’s family. The dashed line is the app’s 20 s deadline. Luna and Sol ran without their paid speed tiers, so their times are slower than what a visitor gets today.</p>',
     betterHtml(r, judges), heatsHtml(dir, order, judges, votes), judgesHtml(r, judges, votes),
     lossesHtml(order, judges.flatMap((j) => votes[j] ?? [])),
   ].join('\n'))
