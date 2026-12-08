@@ -41,8 +41,9 @@ src/packages/core/src/       engine; frame.ts, keys.ts and tree.ts also run in t
   models.ts      the 3 screen models and Terra (filing, the fixer), call settings, prices
   prompt.ts      the system prompt and the user messages (the paper, then Draw, Edit, File, Visit); a copy of
                  spec/prompt-screen.md, kept equal by a test
-  providers.ts   streaming clients (OpenRouter, OpenAI); `allow` before a live call, `spent` after, record and replay
-  generate.ts    one design: stream, 20 s deadline, cost, name and idea, refuse cut-off replies
+  providers.ts   streaming clients (OpenRouter, OpenAI); `allow` before a live call, `spent` after, record and replay;
+                 `bench`, the benchmark's option (extra models, length, deadline, max tokens), never set by the app
+  generate.ts    one design: stream, 20 s deadline, cost, name and idea, refuse cut-off replies; `lengthPrompt`
   starters.ts    the seven examples: id, label, prompt (data only)
   recordings.ts  recordings/<id>.<device>.json: a recorded mock's two designs, Home's filing, promptHash
   filing.ts      filing: number a screen's parts, ask Terra, parse its lines, apply them to the boxes
@@ -98,6 +99,8 @@ src/scripts/                 demo.ts (`bun run demo`), make-demo-cache.ts, recor
                              (`bun run starters:record [id…] [--device <id>]`), backup.sh, touch-check.ts
                              (`bun run touch:check`: two fingers in headless Chrome, PASS or FAIL)
 src/scripts/bench/           the design benchmark (process/plans/2026-12-08-design-benchmark.md), run into temp/bench/
+  settings.ts    the ten settings of round 1: model, thinking, characters, deadline, max tokens
+  draw.ts        --probe; the frozen Homes; 42 mocks a setting through the real server; its lines in the ledger
   spend.ts       the ledger (temp/bench/spend.jsonl), the $115 stops (reserved plus spent; the key's usage), a pid lock
   plant.ts       the planted mocks _orig, _half, _items, _padded from the recordings; the damage functions
   pairs.ts       the run's file formats and readers, the seeded pairing, the 40 planted pairs, a pair's outcome

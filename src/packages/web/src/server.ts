@@ -4,7 +4,7 @@
 import { dirname, join, resolve } from 'node:path'
 import {
   BOX_TITLES, DEFAULT_DEVICE, DEFAULT_MODEL, DEVICES, MODELS, OFFERED_DEVICES, ScreenCache, canonicalAction, isComponent, isDevice, isModelId, normalizePrompt,
-  screenKey, screenRef, STARTERS, startersCurrent, warmUp, zip, type BoxName, type Io,
+  screenKey, screenRef, STARTERS, startersCurrent, warmUp, zip, type BoxName, type Io, type ModelId,
 } from '@uxwoz/core'
 import { accountRoutes, startAsks } from './account.ts'
 import { adminRoutes } from './admin.ts'
@@ -76,7 +76,10 @@ const badApp = (app: string) => (!app || app.length > 2000 ? fail('app must be 1
 export function createServer(opts: ServerOptions = {}) {
   const log = opts.log ?? ((m: string) => console.warn(m))
   const fileWaitMs = opts.fileWaitMs ?? 5000
-  const io = { fetch: opts.fetch, env: opts.env, record: opts.record, spent: opts.spent, allow: opts.allow, sleep: opts.sleep }
+  const io = { fetch: opts.fetch, env: opts.env, record: opts.record, spent: opts.spent, allow: opts.allow, sleep: opts.sleep, bench: opts.bench }
+  // The benchmark's extra models (a script's option, never the app's): OpenRouter only, under ids no app model has.
+  const extra = opts.bench?.models ?? {}
+  for (const [id, m] of Object.entries(extra)) if (Object.hasOwn(MODELS, id) || m.provider !== 'openrouter' || m.id !== id) throw new Error(`bench model ${id}: an OpenRouter model under an id of its own`)
   const env = () => opts.env ?? process.env
   const owner = opts.owner ?? process.env.UXWOZ_OWNER
   // Public mode: a person's request passes the gate onto their own desk, and their calls are charged to them.
@@ -103,9 +106,10 @@ export function createServer(opts: ServerOptions = {}) {
 
   const pickers = (b: { model?: unknown; device?: unknown } | null) => {
     const model = b?.model ?? DEFAULT_MODEL, device = b?.device ?? DEFAULT_DEVICE
-    if (!isModelId(model)) return fail(`unknown model ${model}`)
+    if (!isModelId(model) && !(typeof model === 'string' && Object.hasOwn(extra, model))) return fail(`unknown model ${model}`)
     if (!isDevice(device)) return fail(`unknown device ${device}`)
-    return { model, device }
+    // A bench model's id stands where a ModelId does: the engine looks it up in the option (configOf).
+    return { model: model as ModelId, device }
   }
 
   const { guard } = sharing(all, api, { app: index, player }, owner, pub)
@@ -167,8 +171,8 @@ export function createServer(opts: ServerOptions = {}) {
     port: opts.port ?? Number(process.env.PORT ?? 3000),
     // Only this machine: the API spends the owner's model credits.
     hostname: process.env.UXWOZ_HOST ?? '127.0.0.1',
-    // Bun closes connections idle for 10 s by default; a screen may take up to 20 s.
-    idleTimeout: 30,
+    // Bun closes connections idle for 10 s by default; a screen may take up to 20 s, or the bench's deadline (255 s at most).
+    idleTimeout: opts.bench?.deadlineMs ? Math.min(255, Math.ceil(opts.bench.deadlineMs / 1000) + 10) : 30,
     // No request needs more; a bigger one is refused before it is read.
     maxRequestBodySize: 64 * 1024,
     development: process.env.NODE_ENV !== 'production',
