@@ -6,12 +6,12 @@ for five hours with nobody at the computer. It changes nothing a visitor sees: n
 offer, no prompt byte, no look.
 
 Status: a plan, written 2026-12-08, nothing built. What was decided is at the end. The run starts
-on "go" and asks nothing after that: the lead decides what comes up and writes each decision down.
+in a session of its own and asks nothing after that: the lead decides what comes up and writes each decision down.
 
 ## In one picture
 
 ```
-14 projects x 2 sizes x 3 mocks  = 84 mocks per setting       a setting = model + thinking + reply length
+7 examples x 2 sizes x 3 mocks   = 42 mocks per setting       a setting = model + thinking + reply length
 each mock: draw with the app's own engine -> one picture in the Mockup theme -> checks by script
 votes: a judge sees two settings' mocks of the same brief and picks the better wireframe
 result: a rating per setting, its time (first stroke, done) and its cost per mock, on one chart
@@ -56,20 +56,17 @@ out of it.
 
 ## The mocks
 
-Each setting draws 84 mocks through the real server on a temporary cache, the way
+Each setting draws 42 mocks through the real server on a temporary cache, the way
 `record-starters.ts` does, so the canvas manual, the paper and the filing are the app's own.
 
-- **Projects**: the seven examples, plus seven fresh ones (listed under Decided). A visitor who
-  picks an example gets a recording, so every live draw a visitor sees is a project the prompt was
-  never tuned on. The examples say which model should re-record them; the fresh ones say what a
-  visitor's own project gets.
+- **Projects**: the seven examples, and no others. The result says which model draws these seven
+  best. How a model does on a project the prompt was never tuned on stays unmeasured.
 - **Sizes**: small phone and laptop.
-- **Home**: each setting draws its own Home from the product prompt (28 mocks).
+- **Home**: each setting draws its own Home from the example's prompt (14 mocks).
 - **Two follow-ups**: every setting draws the same two mocks from one frozen Home and its paper, so
-  the briefs match (56 mocks). The frozen Home is the recording's for an example. For a fresh project
-  the default model draws it once and Terra files it once.
+  the briefs match (28 mocks). The frozen Home and its filing come from the example's recording.
 
-A setting's time and cost come from the same 84 draws: the median and the slowest tenth.
+A setting's time and cost come from the same 42 draws: the median and the slowest tenth.
 
 ## Checks by script
 
@@ -98,8 +95,9 @@ Left out on price: Fable 5.2 ($8 and $40 a million tokens), Opus 5.5 ($4 and $20
 ($3 and $15, above Sonnet's $2 and $10) and the fast and ultrafast tiers. Luna's and Sol's times
 are therefore slower than what a visitor gets from them today, and the chart says so.
 
-Every screen model goes through OpenRouter, so one bill and one cap cover the run. The OpenAI key
-pays only for Terra's filing of the fourteen frozen Homes, under a dollar.
+Every screen model goes through OpenRouter, so one bill and one cap cover the run. The frozen
+Homes bring their filing from the recordings, so the OpenAI key pays for Terra only if a draw
+starts a filing: cents.
 
 The length is one sentence of the prompt. The benchmark swaps it at run time through an option only
 the script sets. `spec/prompt-screen.md` keeps its bytes, and the cassettes stay valid. The same
@@ -124,15 +122,16 @@ A judge passes at 36 of 40. If one fails, the lead rewrites the judge's instruct
 critics and repeats the pilot; a judge that fails again is swapped for the referee. If two judges
 cannot pass, the run stops spending and reports that.
 
-**Your 40 votes** are no longer a gate. The voting page is built, half its pairs from the examples
-you know, half from fresh projects. Vote when you have ten minutes: the page shows how often each
-judge agreed with you, and whether you like the fresh projects more (then it was familiarity).
+**Your 40 votes** are no longer a gate. The voting page is built. Vote when you have ten minutes:
+the page shows how often each judge agreed with you.
 
 ## Rating and result
 
-Each brief pairs every setting with four others: about 2,000 votes a judge for ten settings. A
+Each brief pairs every setting with six others: about 1,500 votes a judge for ten settings. A
 rating is fitted from the wins (Bradley-Terry, the model behind chess ratings). Its spread comes
-from refitting on random picks of the 14 projects.
+from refitting on random picks of the seven projects. Seven is few, so the spread is wide: the
+result says which gaps are larger than it. If money is left in round 2, the finalists draw every
+brief a second time.
 
 - **The overview** is the top of `process/journal/2026-12-08-design-benchmark.md`: at most 15
   lines, rewritten at each of the three milestones. It says where the run stands, what was spent,
@@ -171,14 +170,14 @@ Rules for a run with nobody there:
 
 Four medium steps, in `src/scripts/bench/`.
 
-1. **Draw** (about 200 lines): the settings, the frozen Homes, 84 draws a setting, one record a mock
+1. **Draw** (about 200 lines): the settings, the frozen Homes, 42 draws a setting, one record a mock
    (reply, times, cost). Adds the script-only option to the server and engine.
 2. **Shoot and check** (150 lines): the picture and the checks by script.
 3. **Vote and rate** (250 lines): pairing, planted pairs, judge calls, the fit, the result page.
    Tests for the pairing and the fit on made-up votes.
 4. **The voting page** (150 lines): your 40 pairs and the gallery, static HTML.
 
-Then the runs: the pilot (2 settings, 3 projects, the planted pairs), round 1, round 2.
+Then the runs: the pilot (2 settings, 2 projects, the planted pairs), round 1, round 2.
 
 ## Money
 
@@ -187,18 +186,18 @@ Guesses from today's prices; the pilot measures them. The cap is $120, all on Op
 | What | Guess |
 |---|---:|
 | Pilot | $4 |
-| Round 1, drawing (the ceiling is about $7 of it) | $13 |
-| Round 1, votes: 2 judges at about 1 cent a vote, the referee | $45 |
-| Round 2 | $30 |
-| **Sum** | **$92** |
+| Round 1, drawing (the ceiling is about $4 of it) | $7 |
+| Round 1, votes: 2 judges at about 1 cent a vote, the referee | $35 |
+| Round 2 | $20 |
+| **Sum** | **$66** |
 
-If the pilot shows a vote costs more than a cent and a half, the lead cuts in this order: round 2
-gets one judge (when the two agreed on four pairs in five), the fresh projects go from seven to
-four, round 2 gets fewer settings.
+If the pilot shows a vote costs more than two cents, the lead cuts in this order: round 2 gets one
+judge (when the two agreed on four pairs in five), each setting meets four others, round 2 gets
+fewer settings.
 
-On 2026-12-08 at 17:50 the account held $14.51 of credits. The key in `.env` (it ends in `8f3`)
-had spent $201.45 of a $250 limit, so it stops after $48.55 more. Both must have room for $120
-before the run starts. The limit counts all the key ever spent: a limit of $200 would stop the key.
+On 2026-12-08 at 18:20 the account held $144.51 of credits. The key in `.env` (it ends in `8f3`)
+had spent $201.45 of a $250 limit, so it stops after $48.55 more: its limit must be $330 or more
+before the run starts. The limit counts all the key ever spent.
 
 ## Decided on 2026-12-08
 
@@ -209,21 +208,7 @@ before the run starts. The limit counts all the key ever spent: a limit of $200 
 - **Pictures in the Mockup theme only**, the theme a visitor sees first.
 - **No second ceiling with free CSS** in this run: a judge would reward its polish.
 - **The lead picks round 2** and decides whatever else comes up, and lists each decision in the overview.
-- **The seven fresh projects**: four phone apps and three for a laptop, each drawn at both sizes.
-  - *Gym classes*: this week's classes by day, a class with its coach and free spots, my bookings
-    with a cancel button, and a membership page.
-  - *Expense approvals* (web): a queue of reports waiting for me, a report with its receipts and
-    totals, a reject dialog with a reason, and a monthly summary by person.
-  - *Spanish flashcards*: my decks with cards due today, a study session that flips a card and
-    rates it, a deck editor, and progress by week.
-  - *Apartment hunt*: saved listings with rent and status, a listing with notes and a viewing
-    time, a side by side comparison, and a map of the saved ones.
-  - *Shop stock* (web): products with the amount left and a low-stock mark, a product with its
-    sales history, receiving a delivery, and a reorder list by supplier.
-  - *Birthday party page*: the invitation with date and place, an RSVP form with a plus-one and a
-    food choice, the guest list for the host, and who brings what.
-  - *Photo tagging* (desktop): a grid of photos with filters, a photo with its tags and details, a
-    batch rename dialog, and import settings.
+- **The seven examples only.** No fresh projects.
 
 ## Decided after the result, by you
 
