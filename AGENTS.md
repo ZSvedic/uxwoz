@@ -97,6 +97,7 @@ src/tests/                   bun tests; cassette.ts replays cassettes/, no-netwo
 src/scripts/                 demo.ts (`bun run demo`), make-demo-cache.ts, record-starters.ts
                              (`bun run starters:record [id…] [--device <id>]`), backup.sh, touch-check.ts
                              (`bun run touch:check`: two fingers in headless Chrome, PASS or FAIL)
+src/scripts/bench/           the design benchmark: shoot.ts, each mock's two pictures and checks in headless Chrome
 recordings/                  the examples' recordings, 28 files; copied into the image
 tour/                        the tour's four mocks and boxes, edited by hand; copied into the image
 ```
