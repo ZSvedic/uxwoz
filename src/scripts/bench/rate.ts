@@ -161,6 +161,7 @@ export const FAMILY: Record<string, string> = {
   haiku: 'claude', 'haiku-6k': 'claude', 'haiku-think': 'claude', sonnet: 'claude', ceiling: 'claude',
   luna: 'gpt', sol61: 'gpt', sol62: 'gpt', hydrogen: 'gemini', flash: 'gemini',
   'sol62-min': 'gpt', 'sol62-med': 'gpt', 'haiku-high': 'claude', terra: 'gpt',
+  'haiku-hints': 'claude', 'sol62-hints': 'gpt',
 }
 export const familyOf = (setting: string, servedModel?: string | null) =>
   FAMILY[setting] ?? (servedModel ? servedModel.split('/').at(-1)!.split('-')[0]!.toLowerCase() : 'other')

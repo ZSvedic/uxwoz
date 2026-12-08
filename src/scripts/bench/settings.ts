@@ -21,9 +21,18 @@ export interface Setting {
   maxTokens: number
   /** USD per 1M tokens, at or above the list price: a call's worst case is reserved with it. */
   usdPerMTok: { input: number; output: number }
-  /** Round 2's rows are drawn only when `--settings` names them; no round is round 1. */
-  round?: 2
+  /** Rows of round 2 or 3 are drawn only when `--settings` names them; no round is round 1. */
+  round?: 2 | 3
+  /** Whole lines put into the system prompt after its width line (`hintsPrompt` in core's generate.ts). */
+  hints?: string[]
 }
+
+/** Three lines from the judges' most common reasons, for round 3. */
+export const HINTS = [
+  "- Put the screen's main action and its most important content in the first view: the top of the screen, within the device's height.",
+  '- Every screen except Home has a control that goes back, near its top.',
+  '- On a laptop or a monitor, use the width: two or more columns where the content fits.',
+]
 
 // prettier-ignore
 export const SETTINGS: Setting[] = [
@@ -44,6 +53,11 @@ export const SETTINGS: Setting[] = [
   { id: 'haiku-high',  family: 'anthropic', model: 'anthropic/claude-haiku-5.5',  providerOrder: ['anthropic'], reasoning: { effort: 'high' },   chars: 2500, deadlineMs: 60_000,  maxTokens: 20_000, usdPerMTok: { input: 1, output: 5 }, round: 2 },
   { id: 'terra',       family: 'openai',    model: 'openai/gpt-6.1-terra',        providerOrder: ['openai'],    reasoning: { effort: 'low' },    chars: 2500, deadlineMs: 60_000,  maxTokens: 16000,  usdPerMTok: { input: 1, output: 5 }, round: 2 },
 ]
+// Round 3: haiku and sol62 with HINTS in the system prompt.
+SETTINGS.push(
+  { ...SETTINGS.find((s) => s.id === 'haiku')!, id: 'haiku-hints', round: 3, hints: HINTS },
+  { ...SETTINGS.find((s) => s.id === 'sol62')!, id: 'sol62-hints', round: 3, hints: HINTS },
+)
 
 /** Round 1's ten: what draw.ts draws and probes when `--settings` names none. */
 export const ROUND1 = SETTINGS.filter((s) => !s.round)

@@ -37,6 +37,8 @@ export interface MockRecord {
   setting: string; project: string; device: Device; slot: Slot; brief: Brief | null; ok: boolean; error?: string
   reply: string; html: string; chars: number; firstChunkMs: number | null; totalMs: number | null; late: boolean
   costUsd: number | null; servedModel: string | null; at: string
+  /** The setting's system prompt carried hints (settings.ts). */
+  hints?: true
 }
 
 export interface RunOptions {
@@ -170,7 +172,7 @@ async function drawOne(o: RunOptions, job: Job, money: Ledger, scratch: string, 
   const cache = new ScreenCache(cacheFile)
   const worst = worstUsd(st)
   const lines: string[] = []
-  const bench: Bench = { models: { [st.id]: configFor(st) }, chars: st.chars, deadlineMs: st.deadlineMs, maxTokens: st.maxTokens }
+  const bench: Bench = { models: { [st.id]: configFor(st) }, chars: st.chars, deadlineMs: st.deadlineMs, maxTokens: st.maxTokens, ...(st.hints && { hints: st.hints }) }
   const env = o.env ?? { OPENROUTER_API_KEY: process.env.OPENROUTER_API_KEY }
   // One call at a time on this server: each attempt's own `spent`.
   let spent: (usd: number | null) => void = () => {}
@@ -180,7 +182,7 @@ async function drawOne(o: RunOptions, job: Job, money: Ledger, scratch: string, 
   })
   const fail = (error: string): MockRecord => ({
     setting: st.id, project, device, slot, brief, ok: false, error, reply: '', html: '', chars: 0, firstChunkMs: null, totalMs: null, late: false,
-    costUsd: null, servedModel: null, at: new Date().toISOString(),
+    costUsd: null, servedModel: null, at: new Date().toISOString(), ...(st.hints && { hints: true as const }),
   })
   try {
     const body = { app: s.prompt, model: st.id, device, ...(brief && { action: brief.action, from: screenKey(s.prompt, null), label: brief.label }) }
@@ -208,6 +210,7 @@ async function drawOne(o: RunOptions, job: Job, money: Ledger, scratch: string, 
     return {
       setting: st.id, project, device, slot, brief, ok: true, reply: v.html, html: framed(cache, cache.get(d.entry.key) ?? d.entry), chars: v.html.length,
       firstChunkMs: v.firstChunkMs, totalMs: v.totalMs, late: v.totalMs > LATE_MS, costUsd: v.costUsd, servedModel: v.servedModel, at: new Date().toISOString(),
+      ...(st.hints && { hints: true as const }),
     }
   } finally {
     server.stop(true)

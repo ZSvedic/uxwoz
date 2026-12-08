@@ -4,11 +4,11 @@ import { afterAll, expect, test } from 'bun:test'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { LENGTH_WORDS, SYSTEM_PROMPT, ScreenCache, generateScreen, lengthPrompt, type Fetch } from '@uxwoz/core'
+import { HINTS_AFTER, LENGTH_WORDS, SYSTEM_PROMPT, ScreenCache, benchPrompt, generateScreen, hintsPrompt, lengthPrompt, type Fetch } from '@uxwoz/core'
 import { createServer } from '@uxwoz/web/src/server.ts'
 import { run, type MockRecord } from '../scripts/bench/draw.ts'
 import { FAMILY } from '../scripts/bench/rate.ts'
-import { ROUND1, SETTINGS, configFor, settingOf } from '../scripts/bench/settings.ts'
+import { HINTS, ROUND1, SETTINGS, configFor, settingOf } from '../scripts/bench/settings.ts'
 import { ledgerTotal, readLedger } from '../scripts/bench/spend.ts'
 
 /** The key's usage as OpenRouter would say it: the baseline spend.ts writes, nothing spent since. */
@@ -179,4 +179,41 @@ test('draw: at $115 reserved and spent nothing is sent and no record is written;
   const probed = await run({ dir, probe: true, settings: ['luna', 'flash'].map((id) => settingOf(id)!), fetch: q.f, env, root: fresh, usage, log: () => {} })
   expect(probed).toMatchObject({ probe: { luna: { accepted: true, reasoning: { effort: 'none' } }, flash: { accepted: false } } })
   expect(JSON.parse(readFileSync(join(dir, 'probe.json'), 'utf8')).flash.error).toContain('HTTP 400')
+})
+
+test('hints go in as whole lines right after the width line; without them the prompt is as it is', () => {
+  expect(benchPrompt()).toBe(SYSTEM_PROMPT)
+  expect(benchPrompt({})).toBe(SYSTEM_PROMPT)
+  expect(benchPrompt({ chars: 6000 })).toBe(lengthPrompt(6000))
+  expect(hintsPrompt([])).toBe(SYSTEM_PROMPT)
+  const lines = hintsPrompt(HINTS).split('\n'), at = lines.indexOf(HINTS_AFTER)
+  expect(lines.slice(at + 1, at + 4)).toEqual(HINTS)
+  expect([...lines.slice(0, at + 1), ...lines.slice(at + 4)].join('\n')).toBe(SYSTEM_PROMPT)
+  expect(benchPrompt({ chars: 6000, hints: HINTS })).toBe(hintsPrompt(HINTS, lengthPrompt(6000)))
+  expect(() => hintsPrompt(HINTS, SYSTEM_PROMPT.replace(HINTS_AFTER, '- Fill the width.'))).toThrow('exactly one line')
+  expect(() => hintsPrompt(HINTS, `${SYSTEM_PROMPT}\n${HINTS_AFTER}`)).toThrow('exactly one line')
+})
+
+test('round 3: haiku-hints and sol62-hints are haiku and sol62 with the hints, drawn only by name; their records say so', async () => {
+  for (const [id, base] of [['haiku-hints', 'haiku'], ['sol62-hints', 'sol62']] as const) {
+    const { id: _a, round, hints, ...rest } = settingOf(id)!, { id: _b, ...was } = settingOf(base)!
+    expect(rest).toEqual(was)
+    expect(round).toBe(3)
+    expect(hints).toEqual(HINTS)
+    expect(FAMILY[id]).toBe(FAMILY[base])
+  }
+  expect(ROUND1.some((s) => s.hints)).toBe(false)
+  expect(HINTS).toEqual([
+    "- Put the screen's main action and its most important content in the first view: the top of the screen, within the device's height.",
+    '- Every screen except Home has a control that goes back, near its top.',
+    '- On a laptop or a monitor, use the width: two or more columns where the content fits.',
+  ])
+
+  const dir = tmp(), p = provider(() => ok())
+  await run({ dir, settings: [settingOf('haiku-hints')!], projects: ['plants'], devices: ['small-phone'], fetch: p.f, env, root: dir, usage, log: () => {} })
+  expect(p.bodies.length).toBe(3)
+  expect(p.bodies.every((b) => b.messages[0].content[0].text === hintsPrompt(HINTS))).toBe(true)
+  const rec = JSON.parse(readFileSync(join(dir, 'mocks/haiku-hints/plants.small-phone.f1.json'), 'utf8')) as MockRecord
+  expect(rec.ok && rec.hints).toBe(true)
+  expect(JSON.parse(readFileSync(join(dir, 'frozen/plants.small-phone.json'), 'utf8')).hints).toBeUndefined()
 })
