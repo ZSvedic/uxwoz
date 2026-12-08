@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { instructions, judgePair, JUDGES, parseReply } from '../scripts/bench/judge.ts'
 import { outcomes, pairKey, plantedPairs, plantedRight, rng, roundPairs, type Mock, type Vote } from '../scripts/bench/pairs.ts'
-import { halfParts, itemLabels, padded, partsOf, recordedMocks } from '../scripts/bench/plant.ts'
+import { halfParts, itemLabels, padded, partsOf, recordedMocks, textLength } from '../scripts/bench/plant.ts'
 import { fit, gamesFor, rateWithSpread, type Game } from '../scripts/bench/rate.ts'
 import { Ledger, ledgerTotal, SpendStop, takeLock } from '../scripts/bench/spend.ts'
 import { refereePairs } from '../scripts/bench/vote.ts'
@@ -76,14 +76,48 @@ describe('parsing', () => {
     expect(parseReply('1: A\n2: B\n3: same\n4: A\n5: A\nverdict: A')).toBeNull()
     expect(parseReply('')).toBeNull()
   })
-  test('the instructions name the device and, on a follow-up, picture H', () => {
-    const home = instructions({ product: 'P', device: 'small-phone' })
-    expect(home).toContain('Device: a phone screen, 360 × 500 px. For each side')
-    expect(home).toContain('This mock: Home, the first screen a person sees.')
-    const f = instructions({ product: 'P', device: 'laptop', follow: { name: 'schedule', line: 'the weekly schedule', label: 'Schedule' } })
-    expect(f).toContain('This mock: schedule, "the weekly schedule", opened from "Schedule" on Home, which is shown as picture H;')
-    expect(f).toContain('For point 5, also judge')
-    expect(f.endsWith('why: one sentence naming the deciding difference')).toBe(true)
+  test('the instructions, byte for byte: Home on a phone, and a follow-up on a laptop with picture H', () => {
+    const head = (device: string) => `You are a senior product designer comparing two low-fidelity wireframes, A and B, drawn for the same brief.
+
+Product: P
+Device: ${device}. For each side you get two pictures: the first view, then the scrolling page with a line where the first view ends. The line marks only where the first view ends; content just below it is one short scroll away.
+`
+    const tail = `
+
+Both sides use one fixed sketch theme: handwriting font, black ink on cream paper, wobbly borders, all colours turned grey. Blue controls open another mock; black controls act within this one. The theme is identical by design: do not judge font, colour, neatness or polish. Judge only the design decisions.
+
+Compare on five points; earlier points weigh more.
+1. Job: the parts this mock needs are there, and its main task is reachable in the first view.
+2. Hierarchy: the most important thing reads first, one main action stands out, related things sit together.
+3. Device and components: layout and controls suit this device, and each input uses a fitting control.
+4. Content: believable data and labels a real product would use, as dense as the task needs.
+5. Ways on: the controls a person expects to lead elsewhere are blue; nothing important is a dead end.
+
+More is not better. A longer page, more sections, more components or more text earn nothing unless they serve the job; a short page that does the job clearly beats a long one that buries it. Which side comes first means nothing.
+
+Answer "same" only if you can name no difference a designer would act on. The verdict weighs the points in order; it need not follow their count.
+
+Reply with exactly these seven lines, nothing else:
+1: A|B|same
+2: A|B|same
+3: A|B|same
+4: A|B|same
+5: A|B|same
+verdict: A|B|same
+why: one sentence naming the deciding difference`
+    expect(instructions({ product: 'P', device: 'small-phone' })).toBe(`${head('a phone screen, 360 × 500 px')}This mock: Home, the first screen a person sees.${tail}`)
+    expect(instructions({ product: 'P', device: 'laptop', follow: { name: 'schedule', line: 'the weekly schedule', label: 'Schedule' } })).toBe(`${head('a laptop browser window, 1280 × 560 px')}This mock: schedule, "the weekly schedule", opened from "Schedule" on Home, which is shown as picture H; judge point 1 against this line, not the whole product.
+For point 5, also judge whether the parts it shares with Home (bars, names, labels) match H. A follow-up with no visible way back to Home has failed part of its job: count it under point 1. Under point 5, a blue control earns credit only where a person would expect to go elsewhere; a button that finishes this mock's own task, such as Save or Book, may be black.${tail}`)
+  })
+
+  test('a verdict word counts only before the line\'s end or punctuation; a point may carry its name', () => {
+    const base = '1: A\n2: A\n3: A\n4: A\n5: B\n'
+    expect(parseReply(`${base}verdict: a clear win for B\nwhy: x`)).toBeNull()
+    expect(parseReply(`${base}verdict: B, clearly\nwhy: x`)?.verdict).toBe('B')
+    expect(parseReply(`${base}verdict: Same.\nwhy: x`)?.verdict).toBe('same')
+    expect(parseReply(`${base}verdict: B — it keeps the task first\nwhy: x`)?.verdict).toBe('B')
+    expect(parseReply('1. Job: A\n2. Hierarchy: B\n3. Device and components: same\n4) Content: A\n5. Ways on: A\nverdict: A\nwhy: x')).toEqual({ marks: ['A', 'B', 'same', 'A', 'A'], verdict: 'A', why: 'x' })
+    expect(parseReply(`1: a better list\n2: A\n3: A\n4: A\n5: B\nverdict: A\nwhy: x`)).toBeNull()
   })
 })
 
@@ -130,11 +164,13 @@ describe('the ledger', () => {
     expect(asked).toBe(1)
   })
 
-  test('lines without an id count as they are', () => {
-    expect(ledgerTotal([
-      { at: '', run: '', what: 'draw', who: 'h', reserved: 0.1, usd: 0.02 },
-      { at: '', run: '', what: 'draw', who: 'h', reserved: 0.1, usd: null },
-    ])).toBeCloseTo(0.12)
+  test('draw.ts\'s lines, with no id, add reserved plus usd: a settlement takes its reservation back', () => {
+    const line = (reserved: number, usd: number | null) => ({ at: '', run: '', what: 'draw' as const, who: 'h', reserved, usd })
+    // Paid 0.02 of a 0.5 reservation; a second call's cost never came (0.5 kept); a third is still reserved (0.3).
+    expect(ledgerTotal([line(0.5, null), line(-0.5, 0.02), line(0.5, null), line(0.3, null)])).toBeCloseTo(0.82)
+    // The pilot's shape: many settled draws cost what they cost, not their reservations.
+    const pilot = Array.from({ length: 40 }, () => [line(0.1, null), line(-0.1, 0.025)]).flat()
+    expect(ledgerTotal(pilot)).toBeCloseTo(1)
   })
 
   test('one spending script at a time', () => {
@@ -165,13 +201,22 @@ describe('the damage', () => {
     expect(partsOf('<main><div class="w"><h1>T</h1><section>a</section><section>b</section></div></main>').map((p) => p.tag)).toEqual(['h1', 'section', 'section'])
   })
 
-  test('half its parts removed: the title stays', () => {
-    const h = halfParts(page)
+  test('half its text removed, the largest parts first; the title stays', () => {
+    const h = halfParts(page)!
     expect(h).toContain('<h2>My plants</h2>')
-    expect(partsOf(h).length).toBe(3)
+    expect(h).not.toContain('Snake plant')
     expect(h).not.toContain('Monstera')
-    expect(h).toContain('Snake plant')
+    expect(h).toContain('Fig')
     expect(h).toContain('<script>')
+    const left = textLength(h.replace(/<title>[^<]*<\/title>/, '')), all = textLength(page.replace(/<title>[^<]*<\/title>/, ''))
+    expect(1 - left / all).toBeGreaterThanOrEqual(0.4)
+    expect(1 - left / all).toBeLessThanOrEqual(0.6)
+  })
+
+  test('a caption does not count like a list: when less than 40% of the text can go there is no _half', () => {
+    const big = `<main><h2>Plants</h2><ul>${'<li>Monstera, water on Friday</li>'.repeat(10)}</ul><p><small>Updated today</small></p></main>`
+    expect(halfParts(big)).toBeNull()
+    expect(halfParts('<main><h2>Only a title</h2></main>')).toBeNull()
   })
 
   test('labels turned into Item 1, Item 2; scripts, the title and long texts kept', () => {
@@ -192,18 +237,29 @@ describe('the damage', () => {
     expect(p.match(/<nav>/g)!.length).toBe(1)
   })
 
-  test('every recording gives Home and two follow-ups, each one damaged', () => {
+  test('every recording gives Home and two follow-ups; each _half lost 40 to 60% of its text, or is not written', () => {
+    let halves = 0, none = 0
     for (const rec of loadRecordings().values()) {
       const mocks = recordedMocks(rec)
       expect(mocks.map((m) => m.slot)).toEqual(['home', 'f1', 'f2'])
       for (const m of mocks) {
-        expect(halfParts(m.html).length).toBeLessThan(m.html.length)
+        const h = halfParts(m.html)
+        if (h == null) none++
+        else {
+          halves++
+          const lost = 1 - textLength(h) / textLength(m.html)
+          // The title is not among the parts, so the page as a whole loses a little less than the parts do.
+          expect(lost).toBeGreaterThan(0.3)
+          expect(lost).toBeLessThanOrEqual(0.6)
+        }
         expect(padded(m.html).length).toBeGreaterThan(m.html.length)
         expect(itemLabels(m.html)).toContain('Item 1')
       }
       expect(mocks[1]!.brief!.label).toBeTruthy()
       expect(mocks[1]!.brief!.line).toBeTruthy()
     }
+    // Most briefs still get a _half pair.
+    expect(halves).toBeGreaterThan(none)
   })
 })
 

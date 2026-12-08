@@ -5,7 +5,7 @@
 //
 //   bun scripts/bench/plant.ts --dir ../temp/bench/<run> [--projects plants,bill] [--devices small-phone,laptop]
 
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { parseArgs } from 'node:util'
 import { elementEnd, OPEN_TAG, VOID } from '../../packages/core/src/frame.ts'
@@ -67,11 +67,28 @@ const without = (html: string, cut: Child[]) => {
   return out
 }
 
-/** Half its parts removed: the first part (the title) stays, then every other part goes. */
-export function halfParts(html: string): string {
-  const parts = partsOf(html)
-  const cut = parts.slice(1).filter((_, i) => i % 2 === 0)
-  return cut.length ? without(html, cut) : html
+/** The visible text a piece of markup holds, in characters (scripts, styles and tags left out, spaces squeezed). */
+export const textLength = (html: string) =>
+  html.replace(/<(script|style|title)\b[\s\S]*?<\/\1\s*>/gi, ' ').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().length
+
+/**
+ * Half its text removed: the first part (the title) stays; the other parts go, the largest first, until about half
+ * the parts' text is gone (a part that would take it past 60% is passed over). Null when less than 40% could go:
+ * that brief gets no `_half` mock.
+ */
+export function halfParts(html: string): string | null {
+  const parts = partsOf(html).map((p) => ({ ...p, text: textLength(html.slice(p.start, p.end)) }))
+  const total = parts.reduce((n, p) => n + p.text, 0)
+  if (!total) return null
+  const cut: typeof parts = []
+  let gone = 0
+  for (const p of parts.slice(1).sort((x, y) => y.text - x.text || x.start - y.start)) {
+    if (gone >= total * 0.5) break
+    if (!p.text || gone + p.text > total * 0.6) continue
+    cut.push(p)
+    gone += p.text
+  }
+  return gone >= total * 0.4 ? without(html, cut) : null
 }
 
 /** Its sections doubled: each part after the first, bars (nav, header, footer) left single, comes twice. */
@@ -103,7 +120,7 @@ export function itemLabels(html: string): string {
   })
 }
 
-export const DAMAGE: Record<string, (html: string) => string> = { _orig: (h) => h, _half: halfParts, _items: itemLabels, _padded: padded }
+export const DAMAGE: Record<string, (html: string) => string | null> ={ _orig: (h) => h, _half: halfParts, _items: itemLabels, _padded: padded }
 
 /** A recording's three mocks: Home's design 0 and design 0 of the first two names it links to, in page order. */
 export function recordedMocks(rec: Recording): { slot: Slot; html: string; brief: FollowBrief | null; servedModel: string | null }[] {
@@ -133,12 +150,20 @@ export function plant(dir: string, projects = STARTERS.map((s) => s.id), devices
     if (!rec) { console.warn(`plant: no recording for ${project}.${device}`); continue }
     for (const m of recordedMocks(rec)) for (const [setting, damage] of Object.entries(DAMAGE)) {
       const html = damage(m.html)
+      const file = join(dir, 'mocks', setting, `${project}.${device}.${m.slot}.json`)
+      if (html == null) {
+        // Too little could go: this brief is offered no pair of this kind (an older mock of it is removed, with its shots).
+        rmSync(file, { force: true })
+        for (const ext of ['json', 'first.png', 'page.png']) rmSync(join(dir, 'shots', setting, `${project}.${device}.${m.slot}.${ext}`), { force: true })
+        console.log(`plant: ${setting} ${project}.${device}.${m.slot}: less than 40% of the text could go, no mock`)
+        continue
+      }
       const mock: Mock = {
         setting, project, device, slot: m.slot, brief: m.brief, ok: true, reply: html, html, chars: html.length,
         firstChunkMs: 0, totalMs: 0, late: false, costUsd: 0, servedModel: m.servedModel, at: new Date().toISOString(),
       }
       mkdirSync(join(dir, 'mocks', setting), { recursive: true })
-      writeFileSync(join(dir, 'mocks', setting, `${project}.${device}.${m.slot}.json`), JSON.stringify(mock, null, 1))
+      writeFileSync(file, JSON.stringify(mock, null, 1))
       n++
     }
   }

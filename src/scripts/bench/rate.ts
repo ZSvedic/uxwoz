@@ -2,7 +2,8 @@
 // with *same* as half a win, three ratings (Design, Design only, In 20 s) per judge and pooled, the spread from
 // refits on projects drawn with replacement, the better-than rule, the judges' agreement, flips on swapped pairs,
 // how often the longer reply wins, each judge's rating by family, and time, cost and failures per setting.
-// Writes <run>/ratings.json and prints a table. Makes no call.
+// A judge's games come only from the pairs it was asked (<run>/asked/<judge>.jsonl, written by vote.ts): the pairing
+// is never rebuilt here. Writes <run>/ratings.json and prints a table. Makes no call.
 //
 //   bun scripts/bench/rate.ts --dir ../temp/bench/<run> [--settings a,b] [--judges sonnet,hydrogen,sol] [--refits 1000]
 
@@ -11,7 +12,7 @@ import { join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { JUDGES } from './judge.ts'
 import {
-  failedWhy, listSettings, outcomes, pairKey, projectOf, readMock, readShot, readVotes, rng, roundPairs, type Mock, type Outcome,
+  failedWhy, listSettings, outcomes, pairKey, projectOf, readAsked, readMock, readShot, readVotes, rng, voteId, type Mock, type Outcome, type Pair,
 } from './pairs.ts'
 import { briefsOf, plantedScore } from './vote.ts'
 
@@ -21,6 +22,8 @@ export interface Game { brief: string; x: string; y: string; winner: string }
 /** Rating points: 400 to a tenfold strength, as in chess; the settings' mean is 1000. */
 const SCALE = 400 / Math.LN10
 export const MEAN = 1000
+/** A gap of a rating point or less is no gap: the better-than rule needs more, in the spread and on each project. */
+export const MARGIN = 1
 
 /** Wins (ties as halves) and games, setting by setting. */
 export interface Tally { w: number[][]; n: number[][] }
@@ -42,22 +45,24 @@ const addTally = (into: Tally, t: Tally) => { for (let i = 0; i < t.w.length; i+
 
 /**
  * Bradley-Terry by Hunter's MM steps. Each setting also ties once with a fixed average player, so a setting that
- * never won still gets a finite rating. Returns ratings with mean 1000.
+ * never won still gets a finite rating. Every setting steps from the same old strengths (no order effect), until no
+ * strength moves by a millionth of a rating point. Returns ratings with mean 1000.
  */
 export function fitTally(t: Tally): number[] {
   const k = t.w.length
-  const p = new Array(k).fill(1)
+  let p = new Array<number>(k).fill(1)
   const wins = t.w.map((row) => row.reduce((a, b) => a + b, 0) + 0.5)
-  for (let it = 0; it < 1000; it++) {
+  for (let it = 0; it < 1_000_000; it++) {
     let moved = 0
-    for (let i = 0; i < k; i++) {
-      let den = 1 / (p[i] + 1)
-      for (let j = 0; j < k; j++) if (t.n[i]![j]) den += t.n[i]![j]! / (p[i] + p[j])
-      const next = wins[i]! / den
-      moved = Math.max(moved, Math.abs(Math.log(next / p[i])))
-      p[i] = next
-    }
-    if (moved < 1e-10) break
+    const next = p.map((pi, i) => {
+      let den = 1 / (pi + 1)
+      for (let j = 0; j < k; j++) if (t.n[i]![j]) den += t.n[i]![j]! / (pi + p[j]!)
+      const x = wins[i]! / den
+      moved = Math.max(moved, Math.abs(Math.log(x / pi)))
+      return x
+    })
+    p = next
+    if (moved * SCALE < 1e-6) break
   }
   const logs = p.map((x) => Math.log(x))
   const mean = logs.reduce((a, b) => a + b, 0) / k
@@ -104,8 +109,8 @@ export function rateWithSpread(names: string[], games: Game[], refits = 1000, se
   for (let i = 0; i < names.length; i++) for (let j = 0; j < names.length; j++) {
     if (i === j || !draws.length) continue
     const lo = quantile(draws.map((d) => d[i]! - d[j]!), 0.025)!
-    const winsOn = byProject.filter((f) => f[i]! > f[j]!).length
-    if (lo > 0 && winsOn >= need) better.push([names[i]!, names[j]!])
+    const winsOn = byProject.filter((f) => f[i]! - f[j]! > MARGIN).length
+    if (lo > MARGIN && winsOn >= need) better.push([names[i]!, names[j]!])
   }
   return { ratings, better }
 }
@@ -135,6 +140,18 @@ export function gamesFor(kind: Kind, pairs: { brief: string; x: string; y: strin
     if (o) out.push({ ...p, winner: o.winner })
   }
   return out
+}
+
+/** A judge's pairs of settings, once each: those asked (planted and other settings left out) and those it voted on. */
+export function askedPairs(asked: Pair[], judged: Map<string, Outcome>, settings: string[]) {
+  const out = new Map<string, { brief: string; x: string; y: string }>()
+  for (const p of asked) {
+    if (p.planted || !settings.includes(p.a) || !settings.includes(p.b) || p.a === p.b) continue
+    const [x, y] = [p.a, p.b].sort() as [string, string]
+    out.set(pairKey(p.brief, x, y), { brief: p.brief, x, y })
+  }
+  for (const [k, v] of judged) out.set(k, { brief: v.brief, x: v.x, y: v.y })
+  return [...out.values()]
 }
 
 /** A setting's family: the first word of its model. */
@@ -168,7 +185,7 @@ export function settingStats(dir: string, setting: string, briefs: string[]) {
   }
 }
 
-export function rate(dir: string, o: { settings?: string[]; judges?: string[]; opponents?: number; seed?: string; refits?: number } = {}) {
+export function rate(dir: string, o: { settings?: string[]; judges?: string[]; refits?: number } = {}) {
   const settings = o.settings ?? listSettings(dir)
   const judges = o.judges ?? Object.keys(JUDGES).filter((j) => existsSync(join(dir, 'votes', `${j}.jsonl`)))
   const briefs = briefsOf(dir, settings)
@@ -183,13 +200,8 @@ export function rate(dir: string, o: { settings?: string[]; judges?: string[]; o
   }
   const votes = Object.fromEntries(judges.map((j) => [j, readVotes(dir, j)]))
   const judged = Object.fromEntries(judges.map((j) => [j, outcomes(votes[j]!.filter((v) => settings.includes(v.a) && settings.includes(v.b)))]))
-  // The pairing, plus any pair a judge voted on outside it, one entry a pair of settings.
-  const pairs = new Map<string, { brief: string; x: string; y: string }>()
-  for (const p of roundPairs(briefs, settings, o.opponents ?? 6, o.seed ?? 'bench')) {
-    const [x, y] = [p.a, p.b].sort() as [string, string]
-    pairs.set(pairKey(p.brief, x, y), { brief: p.brief, x, y })
-  }
-  for (const j of judges) for (const [k, v] of judged[j]!) pairs.set(k, { brief: v.brief, x: v.x, y: v.y })
+  // Each judge's pairs are the ones it was really asked (<run>/asked/), and any it has a vote on; one a pair of settings.
+  const pairsOf = Object.fromEntries(judges.map((j) => [j, askedPairs(readAsked(dir, j), judged[j]!, settings)]))
 
   const refits = o.refits ?? 1000
   const ratings = {} as Record<Kind, Record<string, Rated>>
@@ -197,7 +209,7 @@ export function rate(dir: string, o: { settings?: string[]; judges?: string[]; o
     ratings[kind] = {}
     const all: Game[] = []
     for (const j of judges) {
-      const games = gamesFor(kind, [...pairs.values()], judged[j]!, state)
+      const games = gamesFor(kind, pairsOf[j]!, judged[j]!, state)
       all.push(...games)
       ratings[kind][j] = rateWithSpread(settings, games, refits, `${kind}|${j}`)
     }
@@ -230,13 +242,13 @@ export function rate(dir: string, o: { settings?: string[]; judges?: string[]; o
     for (const s of settings) (byFam[stats[s]!.family] ??= []).push(ratings.design[j]!.ratings[s]!.rating)
     families[j] = Object.fromEntries(Object.entries(byFam).map(([f, xs]) => [f, round(xs.reduce((a, b) => a + b, 0) / xs.length)!]))
     const vs = votes[j]!
-    planted[j] = plantedScore(vs)
+    planted[j] = plantedScore(vs, new Set(readAsked(dir, j).filter((p) => p.planted).map((p) => voteId(p, j))))
     voteCounts[j] = { counted: vs.filter((v) => v.verdict && !v.planted).length, errors: vs.filter((v) => !v.verdict).length, planted: vs.filter((v) => v.planted).length, usd: round(vs.reduce((a, v) => a + (v.usd ?? 0), 0), 4)! }
   }
 
   return {
     at: new Date().toISOString(), dir, settings, judges, judgeFamilies: Object.fromEntries(judges.map((j) => [j, JUDGES[j]?.family ?? 'other'])),
-    projects: [...new Set(briefs.map(projectOf))], briefs: briefs.length, pairs: pairs.size, refits,
+    projects: [...new Set(briefs.map(projectOf))], briefs: briefs.length, pairs: Object.fromEntries(judges.map((j) => [j, pairsOf[j]!.length])), refits,
     ratings, agreement, flips, longerWins, families, planted, votes: voteCounts, stats,
   }
 }
@@ -270,11 +282,11 @@ export function table(r: Ratings): string {
 }
 
 if (import.meta.main) {
-  const { values } = parseArgs({ options: { dir: { type: 'string' }, settings: { type: 'string' }, judges: { type: 'string' }, opponents: { type: 'string' }, seed: { type: 'string' }, refits: { type: 'string' } } })
+  const { values } = parseArgs({ options: { dir: { type: 'string' }, settings: { type: 'string' }, judges: { type: 'string' }, refits: { type: 'string' } } })
   if (!values.dir) throw new Error('--dir <run> is required')
   const dir = resolve(values.dir)
   const list = (s: string | undefined) => s?.split(',').map((x) => x.trim()).filter(Boolean)
-  const r = rate(dir, { settings: list(values.settings), judges: list(values.judges), opponents: values.opponents ? Number(values.opponents) : undefined, seed: values.seed, refits: values.refits ? Number(values.refits) : undefined })
+  const r = rate(dir, { settings: list(values.settings), judges: list(values.judges), refits: values.refits ? Number(values.refits) : undefined })
   writeFileSync(join(dir, 'ratings.json'), JSON.stringify(r, null, 1))
   console.log(table(r))
   console.log(`\nwrote ${join(dir, 'ratings.json')}`)

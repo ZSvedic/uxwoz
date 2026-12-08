@@ -96,8 +96,8 @@ class Chrome {
     const call = (method: string, params: any = {}) => this.send(method, params, sessionId)
     const errors: string[] = []
     this.listeners.set(sessionId, (method, p) => {
+      // Only an uncaught exception is a script error; a console.error is the page's own business.
       if (method === 'Runtime.exceptionThrown') errors.push(p.exceptionDetails.exception?.description ?? p.exceptionDetails.text)
-      if (method === 'Runtime.consoleAPICalled' && p.type === 'error') errors.push(p.args.map((a: any) => a.value ?? a.description ?? '').join(' '))
     })
     await call('Page.enable'); await call('Runtime.enable')
     await call('Page.navigate', { url: host })
@@ -179,7 +179,7 @@ async function shoot(tab: Tab, rec: any, device: Device, css: string) {
   const { executionContextId: contextId } = await tab.call('Page.createIsolatedWorld', { frameId, worldName: 'bench' })
   const inFrame = async (expression: string) => (await tab.call('Runtime.evaluate', { expression, contextId, awaitPromise: true, returnByValue: true })).result.value
   const m = await inFrame(MEASURE)
-  if (!m.font) console.warn(`  Comic Neue did not load`)
+  if (!m.font) return null // Comic Neue did not load: a picture in another font would mislead the judge
   const first = (await tab.call('Page.captureScreenshot', { format: 'png' })).data
   const { height: shotH, cut } = pageCut(m.pageHeight, device)
   await tab.call('Emulation.setDeviceMetricsOverride', { width, height: shotH + (cut ? BAND : 0), deviceScaleFactor: 1, mobile: false })
@@ -214,6 +214,7 @@ async function main() {
   const timeouts = new Map<Job, number>()
   const t0 = Date.now()
   let done = 0
+  const noFont: string[] = []
   const worker = async () => {
     let tab: Tab | null = null, tabGen = -1
     for (let job = queue.shift(); job; job = queue.shift()) {
@@ -229,7 +230,14 @@ async function main() {
       const myGen = gen
       try {
         if (!tab || tabGen !== gen) { tab = await (await chrome).tab(host); tabGen = gen }
-        const { shot, first, page } = await shoot(tab, rec, device, css)
+        const shotOnce = await shoot(tab, rec, device, css) ?? await shoot(tab, rec, device, css)
+        if (!shotOnce) {
+          // Still no Comic Neue: nothing is written, so a rerun shoots it again; the run ends non-zero.
+          noFont.push(name)
+          console.log(`${++done}/${total} ${name}: Comic Neue did not load twice, nothing written`)
+          continue
+        }
+        const { shot, first, page } = shotOnce
         mkdirSync(resolve(job.out, '..'), { recursive: true })
         writeFileSync(`${job.out}.first.png`, Buffer.from(first, 'base64'))
         writeFileSync(`${job.out}.page.png`, Buffer.from(page, 'base64'))
@@ -255,6 +263,10 @@ async function main() {
   try { await Promise.all(Array.from({ length: TABS }, worker)) } finally { cleanup(); server.stop(true) }
   const s = (Date.now() - t0) / 1000
   console.log(`done: ${done} in ${s.toFixed(1)} s${done ? `, ${(s / done).toFixed(2)} s a mock` : ''}`)
+  if (noFont.length) {
+    console.error(`${noFont.length} without Comic Neue, nothing written; run again: ${noFont.join(', ')}`)
+    process.exitCode = 1
+  }
 }
 
 if (import.meta.main) await main()
