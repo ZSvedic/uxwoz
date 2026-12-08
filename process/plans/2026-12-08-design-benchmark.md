@@ -1,19 +1,24 @@
 # Design benchmark plan: which model draws the best wireframe, how fast, for how much
 
 This plan says how we measure the design quality of a mock, so that models, thinking levels and
-reply lengths can be compared on one chart of quality, time and cost. It changes nothing a visitor
-sees: no new model on offer, no prompt byte, no look.
+reply lengths can be compared on one chart of quality, time and cost, and how the whole thing runs
+for five hours with nobody at the computer. It changes nothing a visitor sees: no new model on
+offer, no prompt byte, no look.
 
-Status: a plan, written 2026-12-08, nothing built. Answer the open points by number; anything you
-skip, I build as written.
+Status: a plan, written 2026-12-08, nothing built. The open points are at the end. The run starts
+on "go" and asks nothing after that: the lead decides what comes up and writes each decision down.
 
 ## In one picture
 
 ```
 14 projects x 2 sizes x 3 mocks  = 84 mocks per setting       a setting = model + thinking + reply length
-each mock: draw with the app's own engine -> screenshot in the Mockup theme -> checks by script
+each mock: draw with the app's own engine -> one picture in the Mockup theme -> checks by script
 votes: a judge sees two settings' mocks of the same brief and picks the better wireframe
 result: a rating per setting, its time (first stroke, done) and its cost per mock, on one chart
+
+hour 0 to 1.5   critics on this plan, build, pilot          overview 1: the chain works, a vote's price
+hour 1.5 to 3   round 1: 12 settings                        overview 2: the table and the chart
+hour 3 to 5     critics on the result, round 2              overview 3: the recommendation
 ```
 
 The October benchmark scored whether a screen works and how fast it comes. Its judge rated looks,
@@ -22,16 +27,18 @@ is the default because it is correct, fast and cheap. Nobody has measured whethe
 
 ## One vote
 
-The brief is *Plant care, small phone, Home*. The judge gets the product prompt, the rubric and four
-pictures: setting A's first view and whole page, then setting B's. The settings carry no names.
+The brief is *Plant care, small phone, Home*. The judge gets the product prompt, the rubric and two
+pictures: setting A's whole page with a line where the first view ends, then setting B's. The
+settings carry no names.
 
 ```
 A or B or same: B
 why, one sentence: B shows the next watering day on each plant; A hides it behind a tap.
 ```
 
-The same pair is asked again with the sides swapped. Two answers that agree count as a win. Two that
-disagree count as a tie. The one-sentence reasons are kept: grouped, they say what to fix in the prompt.
+The sides are picked at random. One pair in five is asked again with the sides swapped, to measure
+how much a judge favours a side. The one-sentence reasons are kept: grouped, they say what to fix in
+the prompt.
 
 ## What "better wireframe" means
 
@@ -52,7 +59,7 @@ out of it.
 Each setting draws 84 mocks through the real server on a temporary cache, the way
 `record-starters.ts` does, so the canvas manual, the paper and the filing are the app's own.
 
-- **Projects**: the seven examples, plus seven fresh ones the prompt was never tuned on (open point 2).
+- **Projects**: the seven examples, plus seven fresh ones the prompt was never tuned on (open point 4).
 - **Sizes**: small phone and laptop.
 - **Home**: each setting draws its own Home from the product prompt (28 mocks).
 - **Two follow-ups**: every setting draws the same two mocks from one frozen Home and its paper, so
@@ -63,81 +70,135 @@ A setting's time and cost come from the same 84 draws: the median and the slowes
 
 ## Checks by script
 
-Headless Chrome (as in `touch-check.ts`) loads each mock in its frame at its size, takes the two
-pictures and reports: a script error, sideways overflow, cut-off text, a reply the engine refused,
+Headless Chrome (as in `touch-check.ts`) loads each mock in its frame at its size, takes the
+picture and reports: a script error, sideways overflow, cut-off text, a reply the engine refused,
 the reply's length. A mock with a script error or a refused reply loses its votes without a judge:
 that is what a visitor would get.
 
 ## The settings
 
-Round 1 screens about ten. Round 2 takes the three or four near the best line and varies them.
+Round 1 has twelve, named from OpenRouter's list of 2026-12-08. Round 2 takes the three or four near
+the best line and varies thinking and length around them; the lead picks them.
 
 | Setting | Why |
 |---|---|
 | Haiku 5.5, no thinking, 2,500 characters | today's default, the baseline |
-| Haiku 5.5 at 4,000 and at 6,000 characters | does the length cap hold design back? |
+| Haiku 5.5 at 6,000 characters | does the length cap hold design back? |
 | Haiku 5.5 with low thinking | does thinking help a small model? |
-| Luna fast, Sol Ultrafast | the two other models on offer |
-| Sonnet 5.5 (minimal thinking), Gemini Flash (minimal) | dropped in October on correctness alone |
-| Models released since 23 October | the list is taken from the providers' pages on the day |
-| Ceiling: the strongest model that day, high thinking, no deadline, 8,000 characters | the best our format allows |
+| Luna fast, Sol 6.1 Ultrafast | the two other models on offer |
+| GPT-6.2 Sol (17 Nov), low thinking | new |
+| Gemini 4 Hydrogen (12 Nov) and Gemini 4 Neon (18 Nov), lowest thinking they accept | new, from Google |
+| Sonnet 5.5 (minimal thinking), Gemini 3.8 Flash (minimal) | dropped in October on correctness alone |
+| Opus 5.5, low thinking | a strong model inside the deadline? |
+| Ceiling: Fable 5.2, high thinking, no deadline, 8,000 characters | the best our format allows |
 
 The length is one sentence of the prompt. The benchmark swaps it at run time through an option only
 the script sets. `spec/prompt-screen.md` keeps its bytes, and the cassettes stay valid. The same
 option adds the extra models and lifts the 20 s deadline. A setting slower than 20 s stays on the
-chart, marked: it can still draw Home or the recorded examples.
+chart, marked: it can still draw Home or the recorded examples. A model that refuses its settings
+or fails one draw in five is dropped and named in the overview.
 
-## The judge, and you
+## The judges, with nobody to ask
 
-Votes from a model are only worth something if they match yours.
+Two judges from different families vote on every pair: Claude Sonnet 5.5 and Gemini 4 Hydrogen.
+GPT-6.2 Sol is the referee on 300 pairs, the ones they disagree on first. So every setting has at
+least one judge outside its family. Each judge gives its own ranking; the overview shows both and
+how often they agree.
 
-1. **Two judges** from different families (one Claude, one GPT or Gemini, each the strongest that
-   day) vote on the same 200 pairs.
-2. **You vote on 40 of those pairs**, blind, on a small page. About ten minutes.
-3. The judge that agrees with you more becomes the judge, if it agrees on 32 of 40 or more. Below
-   that I change the rubric once and we repeat. If it still fails, judges only screen and your
-   votes decide between the finalists.
-4. Each judge's votes for its own family are compared with the other judge's, to catch a judge
-   that favours its relatives.
+Planted pairs test a judge before it earns a vote. The pilot runs 40 of them per judge:
 
-Your 40 votes also answer your own question: half the pairs come from the examples you know by heart,
-half from the fresh projects. If you like the fresh ones more, it was familiarity.
+- **The same mock on both sides.** The answer must be *same*.
+- **A mock against a damaged copy**: half its parts removed, or its labels turned into *Item 1*,
+  *Item 2*. The answer must be the original.
+
+A judge passes at 36 of 40. If one fails, the lead rewrites the judge's instructions once with the
+critics and repeats the pilot; a judge that fails again is swapped for the referee. If two judges
+cannot pass, the run stops spending and reports that.
+
+**Your 40 votes** are no longer a gate. The voting page is built, half its pairs from the examples
+you know, half from fresh projects. Vote when you have ten minutes: the page shows how often each
+judge agreed with you, and whether you like the fresh projects more (then it was familiarity).
 
 ## Rating and result
 
-Each brief pairs every setting with four others, both sides: about 3,400 votes for ten settings. A
-rating is fitted from the wins (Bradley-Terry, the model behind chess ratings). Its spread comes from
-refitting on random picks of the 14 projects.
+Each brief pairs every setting with four others: about 2,400 votes a judge for twelve settings. A
+rating is fitted from the wins (Bradley-Terry, the model behind chess ratings). Its spread comes
+from refitting on random picks of the 14 projects.
 
-The result is one page: a table (rating with spread, first stroke, done, cost per mock, failures), a
-chart of rating against time with cost as the dot's size, the common reasons a setting lost, and a
-gallery of every pair with its votes. A journal entry here records the decision.
+- **The overview** is the top of `process/journal/2026-12-08-design-benchmark.md`: at most 15
+  lines, rewritten at each of the three milestones. It says where the run stands, what was spent,
+  the table so far, and the decisions the lead made for you.
+- **The result page** is `temp/bench/result.html`: the table (rating with spread per judge, first
+  stroke, done, cost per mock, failures), the chart of rating against time with cost as the dot's
+  size, the common reasons a setting lost, and a gallery of every pair with its votes.
+
+## Who does what
+
+Fable leads and writes no bench code. Opus agents build and criticise, three at once at most, as in
+AGENTS.md, "How a request is built". Model calls are made by the scripts, in parallel, so no swarm
+of agents is needed: about 16 agent runs, well inside one five-hour window of Max 5x.
+
+| When | Agents | What they do |
+|---|---|---|
+| Before the build | 3 critics, each with one question | Would this measure design quality? Is the rubric what a designer would judge? Where can time or money run away? The lead folds the fixes into this plan. |
+| Build | 4 builders in worktrees, 2 critics, 1 fix builder | Step 1, then steps 2 to 4 together. Critics read the diffs for wrong behaviour. |
+| After the pilot | 2 critics | Each reads 12 pictures and 40 votes: do the reasons match the pictures? Are the planted pairs fair? |
+| After round 1 | 2 critics | Attack the conclusions: too few votes, a judge favouring a family, a setting that won on one project. The lead reruns what they break. |
+
+Rules for a run with nobody there:
+
+- **Awake.** The lead's first call is `mcp__ccd_host__request_keep_awake`. The Mac stays on mains
+  power with the lid open.
+- **No questions.** The lead decides, and lists each decision in the overview.
+- **Money.** The scripts add up what the providers bill and stop at the cap (open point 3). The
+  bench key has the same limit at OpenRouter, so a bug cannot overspend.
+- **Git.** All work is on the branch `design-bench`. Nothing is merged to `main`, nothing is pushed.
+- **Files.** Everything a run writes is under `temp/bench/`, inside the repo, so no permission is
+  needed for another folder. Moving the data to the sibling benchmark folder waits for you.
+- **Errors.** A provider that throttles is retried three times, slower each time, then skipped and
+  named. Round 1 is the promise for the five hours; round 2 runs as far as time and the cap allow.
 
 ## Steps
 
-Four medium steps for builders, each with a critic. Step 1 first, then 2 to 4 together.
+Four medium steps, in `src/scripts/bench/`.
 
 1. **Draw** (about 200 lines): the settings, the frozen Homes, 84 draws a setting, one record a mock
    (reply, times, cost). Adds the script-only option to the server and engine.
-2. **Shoot and check** (150 lines): the pictures and the checks by script.
-3. **Vote and rate** (250 lines): pairing, judge calls, the fit, the result page. Tests for the
-   pairing and the fit on made-up votes.
+2. **Shoot and check** (150 lines): the picture and the checks by script.
+3. **Vote and rate** (250 lines): pairing, planted pairs, judge calls, the fit, the result page.
+   Tests for the pairing and the fit on made-up votes.
 4. **The voting page** (150 lines): your 40 pairs and the gallery, static HTML.
 
-Then the runs: a pilot (2 settings, 3 projects) that proves the chain and measures a vote's price,
-your 40 votes, round 1, round 2.
+Then the runs: the pilot (2 settings, 3 projects, the planted pairs), round 1, round 2.
 
 ## Money
 
-Guesses until the pilot measures them. Drawing costs cents for the small models, about $8 for Sol
-and $10 to $15 for the ceiling. A vote is about one cent, so round 1's votes are $35 to $70 with the
-second judge's sample. Round 1 lands near $60 to $100, above the $30 to $60 I said in chat.
+Guesses from today's prices; the pilot measures them. My two earlier guesses were too low.
 
-## Open points: answer by number
+| What | OpenRouter | OpenAI |
+|---|---:|---:|
+| Pilot | $5 | $1 |
+| Round 1, drawing (the ceiling alone is about $35) | $45 | $9 |
+| Round 1, votes: 2 judges at about 1 cent a vote, the referee | $60 | |
+| Round 2 | $35 | $2 |
+| **Sum** | **$145** | **$12** |
 
-1. **Where it lives.** Code in `src/scripts/bench/`, because it draws with the app's own engine and
-   prompt. Replies, pictures and votes in `../ux-woz-full-benchmark/design/`, outside this repo.
-2. **The seven fresh projects**: four phone apps and three for a laptop, each drawn at both sizes.
+On 2026-12-08 the OpenRouter account holds $14.51, and the key in `.env` stops after $48.55 more
+(its limit is $250, $201 used). So the run needs a top-up and a key with room (open point 1).
+
+## Open points
+
+Only you can do the first two. The rest have my answer; skip one and I run it as written.
+
+1. **OpenRouter.** Put $200 on the account. Make a key with a $175 limit and add it to `.env` as
+   `OPENROUTER_BENCH_KEY`. The live site's key and balance stay out of the run's reach.
+2. **No pop-ups.** Start the run's session in a permission mode that does not ask. It runs `bun`,
+   `git` (no push) and headless Chrome, calls OpenRouter and OpenAI, and writes inside the repo.
+3. **The cap**: the run stops at $175 on OpenRouter and $20 on OpenAI.
+4. **The OpenAI key** in `.env` may be used for Luna fast, Sol Ultrafast and Terra's filing: their
+   speed tiers exist only there. If no, the two are measured through OpenRouter at normal speed.
+5. **The ceiling is Fable 5.2** at about $35. Opus 5.5 would cost about $14 and reach less high.
+6. **The seven fresh projects**: four phone apps and three for a laptop, each drawn at both sizes.
    - *Gym classes*: this week's classes by day, a class with its coach and free spots, my bookings
      with a cancel button, and a membership page.
    - *Expense approvals* (web): a queue of reports waiting for me, a report with its receipts and
@@ -152,13 +213,11 @@ second judge's sample. Round 1 lands near $60 to $100, above the $30 to $60 I sa
      food choice, the guest list for the host, and who brings what.
    - *Photo tagging* (desktop): a grid of photos with filters, a photo with its tags and details, a
      batch rename dialog, and import settings.
-3. **A cap of $150** for both rounds. At the cap the run stops and reports what it has.
-4. **Pictures in the Mockup theme only**, the theme a visitor sees first.
-5. **A second ceiling with free CSS** (what the Pico format itself costs) waits for round 2 and stays
-   off the ranking: a judge would reward its polish.
-6. **The rubric** above, as written.
+7. **Pictures in the Mockup theme only**, the theme a visitor sees first.
+8. **A second ceiling with free CSS** (what the Pico format itself costs) is left out of this run:
+   a judge would reward its polish.
 
-## Decided after the result
+## Decided after the result, by you
 
 - The default model, and whether Home gets a stronger one than the mocks that follow.
 - Whether the recorded examples may come from a stronger model than a visitor's own project gets.
