@@ -2,21 +2,22 @@
 
 ## Overview
 
-Milestone 1 of 3, at 18:30. The run started at 18:00 and ends by 23:00.
+Milestone 2 of 3, at 18:50. The run started at 18:00. Round 1 is done; round 2 is drawing.
 
-- **The chain works.** The pilot drew 24 mocks (Haiku and Sonnet, 2 projects), took their pictures
-  and had three judges vote. All three judges pass the planted pairs: Sonnet 38 of 40, Sol 39,
-  Hydrogen 39.
-- **A vote's price**: 1.0 cent from Sonnet, 1.1 from Sol, 1.4 from Hydrogen. A mock's price: from
-  0.03 cents (Luna) to 1.6 cents (the ceiling).
-- **Round 1 is drawn**: 10 settings, 420 mocks, $2.64, 2 mocks lost to the 60 s deadline. Its
-  votes are running: three judges on every pair, about $53.
-- **Spent**: $4.73 of $120 by OpenRouter's count. The key may spend $143.82 more.
-- **Decisions**: 16 so far, numbered in the log below. The ones that change the result:
-  three judges vote on every pair (10); the judge's instructions were rewritten once (11);
-  Luna's refused calls were redrawn (13).
-- **Found on the way**: the reply-length cap does nothing (Haiku writes 1,800 characters whether
-  told 2,500 or 6,000); the recorded podcast example has a mock whose script throws.
+- **Round 1's result.** GPT-6.2 Sol, GPT-6.1 Sol and Gemini 4 Hydrogen draw clearly better
+  wireframes than Haiku, today's default. They win 4 pairs in 5 against it, on every project, on
+  both sizes, with each of the three judges. Sonnet sits between. The run cannot rank the top three.
+- **The table**: rating by judges outside both sides' families, seconds to a finished mock, cents a
+  mock. hydrogen 1147, 9.1 s, 1.4 · sol62 1142, 6.2 s, 0.7 · sol61 1115, 10.2 s, 0.8 ·
+  flash 1064, 9.3 s, 0.6 · ceiling 1008, 8.6 s, 1.6 · sonnet 986, 4.2 s, 1.0 ·
+  haiku-think 949, 5.7 s, 0.09 · haiku 905, 3.4 s, 0.06 · haiku-6k 883, 3.3 s, 0.06 · luna 801, 4.2 s, 0.04.
+- **The chart, the table with spreads and every pair**: `temp/bench/r1/result.html`. Your 40 pairs:
+  `vote.html` beside it. Serve the folder (`python3 -m http.server` in it) so the pictures load.
+- **What it does not say.** Sol 6.2 is first only with the Sol judge, who rates its own family 62
+  points up. The 6,000-character cap was never reached, so length is untested. High thinking on
+  Sonnet (the ceiling) bought nothing. Part of Haiku's loss is a missing Back on 7 of 28 follow-ups.
+- **Spent**: $64.58 of $120 by OpenRouter's count. Round 2 may use about $35.
+- **Decisions**: 19, numbered in the log. New: round 2's four settings (17), each meets 4 others (18).
 
 ## Log
 
@@ -75,3 +76,33 @@ its last section holds what the critics changed.
   one ledger serves both. It errs on the high side: it read $6.55 when OpenRouter said $4.73.
 - Two code critics found 8 must-fix defects in the build, all fixed before round 1's votes:
   the ledger, the planted pairs, losses counted on pairs nobody asked, a winner named on a tie.
+
+### Decisions after round 1
+
+17. **Round 2 has four settings**: GPT-6.2 Sol at minimal and at medium thinking (is the best one
+    faster with less thinking, better with more?), Haiku at high thinking (can the cheap model be
+    lifted?), and GPT-6.1 Terra at low thinking (half of Sol's price: is it on the best line?). No
+    length setting: round 1 showed the cap is never reached. No Sonnet or Hydrogen setting: Sonnet's
+    high thinking bought nothing, and Hydrogen is already the slowest of the top three.
+18. **In round 2 each new setting meets 4 others a brief, with all three judges.** A real vote
+    costs 1.1 cents from Sonnet and Sol and 1.8 from Hydrogen, more than the planted ones, so
+    round 1's votes cost $58 where the plan guessed $35. Six opponents would pass the cap.
+19. **No second drawing of each brief for the top three.** A critic showed it is the only way to
+    rank them (one drawing a brief is the noise, about 110 points a project). It would cost $21 and
+    the answer changes nothing: their quality is tied, so time and cost decide among them.
+
+### Round 1, 18:26 to 18:40
+
+- 420 mocks, $2.64. Failed: 2 by the 60 s deadline (hydrogen, flash), 3 by a script error (luna 2,
+  haiku 1). Luna: 11 of 53 calls refused by OpenAI's filter, redrawn.
+- 1,457 votes a judge, none failed, $58.46. The judges agree pair by pair 70 to 77% of the time;
+  on swapped pairs they flip 12 to 17%.
+- Two critics attacked the result. It held: the order reproduces from the votes, no project
+  carries it, failures barely move it, the top group stays when any judge is dropped.
+- What the critics took away: any order inside the top three; Flash over Haiku on design (it is
+  mostly Haiku's missing Back); "thinking on Haiku does nothing" (a gain of up to 90 points cannot
+  be ruled out); the length test.
+- A bias they found: Claude settings do better on follow-ups than on Home, the others worse. The
+  follow-ups start from a Home that Haiku drew. On Home alone Haiku's gap to the top is larger.
+- The noise floor: haiku and haiku-6k are the same setting in effect and land 10 points apart
+  overall, but up to 160 apart on one project. Only gaps over about 130 are solid.
