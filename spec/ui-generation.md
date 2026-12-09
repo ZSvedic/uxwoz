@@ -78,32 +78,40 @@ read text and positions, so a theme that moves elements can change the scale che
 
 ## Models
 
-The three screen models were chosen by the design benchmark of 2026-12-08
-([journal](../process/journal/2026-12-08-design-benchmark.md)). All three go through OpenRouter, the
-provider pinned (`provider: {order: [...], allow_fallbacks: false, require_parameters: true}`), with
-max tokens 16,000; OpenRouter reports the billed cost.
+The five screen models, in the chooser's order, are the user's choice after the design benchmark
+of 2026-12-08 ([journal](../process/journal/2026-12-08-design-benchmark.md)) and its round 4 on
+2026-12-09 ([journal](../process/journal/2026-12-09-sol-default.md)). All five go through OpenRouter,
+the provider pinned (`provider: {order: [...], allow_fallbacks: false, require_parameters: true}`),
+with max tokens 16,000 (Haiku 8,000); OpenRouter reports the billed cost.
 
 | Model | Call (as measured) | Seconds | Cents a mock |
 |---|---|---:|---:|
-| **GPT-6.2 Sol** (default) | `openai/gpt-6.2-sol`, upstream `openai`, `reasoning: {effort: "low"}` | 6.2 | 0.7 |
+| **GPT-6.1 Terra** (default) | `openai/gpt-6.1-terra`, upstream `openai`, `reasoning: {effort: "low"}` | 6.2 | 0.3 |
+| GPT-6.2 Sol | `openai/gpt-6.2-sol`, upstream `openai`, `reasoning: {effort: "low"}` | 8.8 | 0.7 |
 | Gemini 4 Hydrogen | `google/gemini-4-hydrogen`, `reasoning: {effort: "minimal"}` | 9.1 | 1.4 |
-| Claude Sonnet 5.5 | `anthropic/claude-sonnet-5.5`, upstream `anthropic`, `reasoning: {effort: "minimal"}` | 4.2 | 1.0 |
+| Claude Sonnet 5.5 | `anthropic/claude-sonnet-5.5`, upstream `anthropic`, `reasoning: {effort: "minimal"}` | 4.3 | 0.9 |
+| Claude Haiku 5.5 | `anthropic/claude-haiku-5.5`, upstream `anthropic`, `reasoning: {enabled: false}` | 3.2 | 0.05 |
 
+- Seconds and cents are round 4's medians; Hydrogen's are the first round's (it was not in round 4).
+- The judges put Sol's designs first and Terra's second, both well ahead of Sonnet's and Haiku's.
+  Terra is the default: Sol drew twice as slowly on the morning of 2026-12-09, and Terra costs half.
+- As a screen model Terra has an id of its own, `gpt-6.1-terra-screens`: the call the benchmark
+  measured, through OpenRouter. The background model below keeps `gpt-6.1-terra` and its own call.
 - The public draws with the default.
 - Hydrogen starts drawing after about 5 s, and about 1 mock in 40 misses the 20 s deadline: the
   person sees the usual error and draws again.
 - The system prompt goes as one text part marked `cache_control: {type: "ephemeral"}`: Claude caches
   nothing without the mark (5 minutes, renewed by each read).
-- A mock drawn by a model no longer offered (Claude Haiku 5.5, GPT-6 Luna fast, GPT-6.1 Sol
-  Ultrafast, October's three) keeps its model's id: Info shows the old name (`RETIRED_LABELS` in
-  `models.ts`); its next Edit or Another uses the model chosen in the menu, and the fixer's redraw
-  uses the default.
+- A mock drawn by a model no longer offered (GPT-6 Luna fast, GPT-6.1 Sol Ultrafast) keeps its
+  model's id: Info shows the old name (`RETIRED_LABELS` in `models.ts`); its next Edit or Another
+  uses the model chosen in the menu, and the fixer's redraw uses the default. For the public the
+  fixer's redraw always uses the public's model, whichever model drew the mock.
 - **GPT-6.1 Terra** files each decision and is the fixer, in the background: OpenAI Responses API
   `gpt-6.1-terra`, standard tier, `reasoning: {effort: "low"}`, $1 in, $0.05 cached, $5 out per
   million tokens (an estimate from tokens), a 60 s deadline. It was the only model to pass the
   paper test's filing and fixing parts ([report](../process/journal/2026-11-07-paper-test.md)); a
   filing took 1 to 5 s and $0.001 to $0.004 on NiceSnore, a visit 5 to 9 s and $0.003 to $0.009.
-  It is never offered as a screen model.
+  Under this id and call it is never offered as a screen model.
 
 ## Calling the models
 
@@ -116,5 +124,5 @@ max tokens 16,000; OpenRouter reports the billed cost.
 Model-written CSS, other formats (OpenUI, CopilotKit, Alpine.js, VanJS, ClojureScript, the invented
 CalcMD, Salt, WireMD, Grafiq, ASCII) and other models (Mercury 3, Gemini 3.8 Flash, GPT-5.6 Terra; Opus on price). Reasons and data: `EXPERIMENTS.md` in the sibling folder `ux-woz-full-benchmark` (not in this repo).
 
-A warm-up call before a session: on 2026-12-09 the first stroke came as fast cold as warm with all
-three models, and each warm-up cost 0.4 to 0.8 cents.
+A warm-up call before a session: on 2026-12-09 the first stroke came as fast cold as warm with Sol,
+Hydrogen and Sonnet, and each warm-up cost 0.4 to 0.8 cents.

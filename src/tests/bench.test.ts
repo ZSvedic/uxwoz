@@ -236,7 +236,7 @@ describe('the damage', () => {
     expect(p.match(/<nav>/g)!.length).toBe(1)
   })
 
-  test('every recording gives Home and one or two follow-ups; each _half lost 40 to 60% of its text, or is not written; a _padded is longer, or is not written', () => {
+  test('every recording gives Home and one or two follow-ups; each _half lost 40 to 60% of the text of its parts, or is not written; a _padded is longer, or is not written', () => {
     let halves = 0, none = 0
     for (const rec of loadRecordings().values()) {
       const mocks = recordedMocks(rec)
@@ -249,8 +249,9 @@ describe('the damage', () => {
         else {
           halves++
           const lost = 1 - textLength(h) / textLength(m.html)
-          // The title is not among the parts, so the page as a whole loses a little less than the parts do.
-          expect(lost).toBeGreaterThan(0.3)
+          // 40 to 60% of the parts' text went (tested above on a made-up page). The page as a whole loses less: its
+          // title and the text outside its parts stay, a quarter of the page in one of GPT-6.1 Terra's mocks.
+          expect(lost).toBeGreaterThan(0.2)
           expect(lost).toBeLessThanOrEqual(0.6)
         }
         const p = padded(m.html)
@@ -260,7 +261,7 @@ describe('the damage', () => {
       expect(mocks[1]!.brief!.label).toBeTruthy()
       expect(mocks[1]!.brief!.line).toBeTruthy()
     }
-    // Enough briefs still get a _half pair: the planted pairs take 10 of them. (GPT-6.2 Sol's mocks leave about half without one.)
+    // Enough briefs still get a _half pair: the planted pairs take 10 of them. (GPT-6.2 Sol's mocks left about half without one.)
     expect(halves).toBeGreaterThan(20)
   })
 })

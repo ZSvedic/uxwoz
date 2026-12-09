@@ -4,7 +4,7 @@
 // many passed the 20 s limit. No model id: the default. Run it before a release that changes the default model.
 // A benchmark setting's id (scripts/bench/settings.ts: haiku, sol62, sonnet, terra, ...) times that setting through
 // OpenRouter with the setting's own deadline, so a mock slower than 20 s is timed, and counted as past the limit.
-import { mkdtempSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { DEFAULT_MODEL, ScreenCache, linksIn, screenRef, setRecordings, type Device } from '@uxwoz/core'
@@ -26,6 +26,13 @@ const SIZES: Device[] = ['small-phone', 'laptop']
 const dir = mkdtempSync(join(tmpdir(), 'uxwoz-time-'))
 interface Row { app: number; size: string; name: string; first: number | null; total: number; ok: boolean; err?: string; usd?: number }
 const rows: Row[] = []
+// What the filings cost, read from the caches' files. Only Home is settled here (by the clicks from it), so only Home
+// is filed and the fixer never visits: in the app every mock a person leaves is filed, and the fixer visits every 5th.
+let behind = 0
+const behindOf = (v: unknown, key = ''): number => !v || typeof v !== 'object' ? 0
+  : ((key === 'filed' || key === 'visits') && typeof (v as { costUsd?: unknown }).costUsd === 'number' ? (v as { costUsd: number }).costUsd : 0)
+    + Object.entries(v).reduce((n, [k, x]) => n + behindOf(x, Array.isArray(v) ? key : k), 0)
+const usdOf = (rs: Row[]) => (rs.reduce((n, r) => n + (r.usd ?? 0), 0) / Math.max(1, rs.length)).toFixed(4)
 
 for (const [i, app] of APPS.entries()) for (const size of SIZES) {
   const cache = new ScreenCache(join(dir, `${i}-${size}.json`))
@@ -55,6 +62,8 @@ for (const [i, app] of APPS.entries()) for (const size of SIZES) {
       }
     }
   } finally { server.stop(true) }
+  const file = join(dir, `${i}-${size}.json`)
+  if (existsSync(file)) behind += behindOf(JSON.parse(readFileSync(file, 'utf8')))
 }
 
 const q = (a: number[], p: number) => a[Math.min(a.length - 1, Math.floor(a.length * p))] ?? 0
@@ -70,7 +79,8 @@ console.log(`\n${model}: ${rows.length} mocks, ${rows.length - ok.length} failed
 // One line a run for whoever collects runs: a mock past 20 s counts as past the limit whether it finished or not.
 const past = rows.filter((r) => !r.ok || r.total > LIMIT_MS).length
 console.log('RUN ' + JSON.stringify({ model, at: new Date().toISOString(), mocks: rows.length, failed: rows.length - ok.length, past20: past, medianS: +s(q(t, 0.5)), p90S: +s(q(t, 0.9)), firstS: +s(q(f, 0.5)), usd: +ok.reduce((n, r) => n + (r.usd ?? 0), 0).toFixed(4) }))
-for (const size of SIZES) console.log(` ${size}: ${sum(rows.filter((r) => r.size === size))}`)
+console.log(` a Home's filing: $${(behind / Math.max(1, ok.filter((r) => r.name === 'home').length)).toFixed(4)}`)
+for (const size of SIZES) console.log(` ${size}: ${sum(rows.filter((r) => r.size === size))}, $${usdOf(ok.filter((r) => r.size === size))} a mock`)
 console.log(` Home: ${sum(rows.filter((r) => r.name === 'home'))}`)
 console.log(` follow-ups: ${sum(rows.filter((r) => r.name !== 'home'))}`)
 process.exit(0)

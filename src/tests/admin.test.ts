@@ -3,7 +3,7 @@ import { beforeEach, expect, test } from 'bun:test'
 import type { Fetch } from '@uxwoz/core'
 import { adminRoutes, type AdminExtras } from '../packages/web/src/admin.ts'
 import { RESEND_URL } from '../packages/web/src/mail.ts'
-import { SCREEN_USD, people, screensOf, type People } from '../packages/web/src/people.ts'
+import { ASK_USD, CAPS, SCREEN_USD, people, screensOf, type People } from '../packages/web/src/people.ts'
 import { DEFAULT_MODEL } from '@uxwoz/core'
 
 const ADDR = '203.0.113.7'
@@ -58,12 +58,12 @@ test('GET: the summary, each person\'s mockups, the address, the starters; no st
   const a = await get()
   expect(a.spent.today).toBeCloseTo(0.01)
   expect(a.mode).toBe('open')
-  expect(a.caps.visitor).toBe(0.25)
+  expect(a.caps.visitor).toBe(CAPS.visitor)
   expect(a.address).toBe(ADDR)
   expect(a.startersCurrent).toBe(true)
   expect(a.screenUsd).toBe(SCREEN_USD)
   expect(a.mailToday).toBe(0)
-  expect(a.people).toEqual([{ id: v.id, email: null, created: clock.t, seen: clock.t, allowance: 0.25, spent: 0.01, mockups: 2, blocked: false }])
+  expect(a.people).toEqual([{ id: v.id, email: null, created: clock.t, seen: clock.t, allowance: CAPS.visitor, spent: 0.01, mockups: 2, blocked: false }])
   expect(a.requests).toEqual([])
 })
 
@@ -88,8 +88,8 @@ test('caps: changes the ones given; unknown, negative, huge or not a number is 4
 
 test('give: adds or takes away; a bad amount 400, an unknown id 404', async () => {
   const v = store.makeVisitor(ADDR)!.person
-  expect((await ok({ op: 'give', id: v.id, usd: 0.5 })).people[0].allowance).toBeCloseTo(0.75)
-  expect((await ok({ op: 'give', id: v.id, usd: -0.2 })).people[0].allowance).toBeCloseTo(0.55)
+  expect((await ok({ op: 'give', id: v.id, usd: 0.5 })).people[0].allowance).toBeCloseTo(CAPS.visitor + 0.5, 6)
+  expect((await ok({ op: 'give', id: v.id, usd: -0.2 })).people[0].allowance).toBeCloseTo(CAPS.visitor + 0.3, 6)
   for (const usd of [0, 101, -101, '1', null, Infinity, undefined]) expect([usd, await status({ op: 'give', id: v.id, usd })]).toEqual([usd, 400])
   expect(await status({ op: 'give', id: 'f'.repeat(32), usd: 1 })).toBe(404)
   expect(await status({ op: 'give', id: '../x', usd: 1 })).toBe(400)
@@ -116,7 +116,7 @@ test('delete: the file first, then the person; an unknown id 404 and no file del
 
 test('topup is no op any more: the top-up comes with the code', async () => {
   const u = user('ana@example.com')
-  expect((await get()).people[0].allowance).toBeCloseTo(0.65)
+  expect((await get()).people[0].allowance).toBeCloseTo(CAPS.visitor + CAPS.topup, 6)
   expect(await status({ op: 'topup', id: u.id })).toBe(400)
   expect(mails).toEqual([])
 })
@@ -126,18 +126,18 @@ test('answer: approve adds the amount and emails it; refuse emails the refusal; 
   const r1 = store.ask(u.id, 'A vet clinic app') as number
   const a = await ok({ op: 'answer', request: r1, approved: true, usd: 1 })
   expect(a.requests[0]).toEqual(expect.objectContaining({ id: r1, answer: 'approved', usd: 1, email: 'ana@example.com', note: 'A vet clinic app' }))
-  expect(a.people[0].allowance).toBeCloseTo(1.65)
+  expect(a.people[0].allowance).toBeCloseTo(CAPS.visitor + CAPS.topup + 1, 6)
   expect(mails.at(-1)).toEqual(expect.objectContaining({ to: ['ana@example.com'], subject: 'You have more free mocks', text: expect.stringContaining(`about ${screensOf(1)} more`) }))
   expect(await status({ op: 'answer', request: r1, approved: false })).toBe(409)
 
   const r2 = store.ask(u.id, 'More please') as number
   await ok({ op: 'answer', request: r2, approved: false })
-  expect(store.person(u.id)!.allowance).toBeCloseTo(1.65)
+  expect(store.person(u.id)!.allowance).toBeCloseTo(CAPS.visitor + CAPS.topup + 1, 6)
   expect(mails.at(-1)).toEqual(expect.objectContaining({ subject: 'About your request for more mocks' }))
 
   const r3 = store.ask(u.id, 'Default amount') as number
   await ok({ op: 'answer', request: r3, approved: true })
-  expect(store.person(u.id)!.allowance).toBeCloseTo(2.15)
+  expect(store.person(u.id)!.allowance).toBeCloseTo(CAPS.visitor + CAPS.topup + 1 + ASK_USD, 6)
   expect(mails).toHaveLength(3)
 })
 
@@ -167,7 +167,7 @@ test('a mail that does not go is said, and not counted', async () => {
   expect(a.mailed).toBe(false)
   // Only the sign-in code's mail, counted when the code was made.
   expect(a.mailToday).toBe(1)
-  expect(a.people[0].allowance).toBeCloseTo(1.15)
+  expect(a.people[0].allowance).toBeCloseTo(CAPS.visitor + CAPS.topup + ASK_USD, 6)
 })
 
 test('/privacy names the operator and the contact from the env, escaped, with the design inline', async () => {

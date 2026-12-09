@@ -10,6 +10,8 @@ import { RESEND_URL } from '../packages/web/src/mail.ts'
 import { CAPS, people, screensOf, type People } from '../packages/web/src/people.ts'
 
 const ADDR = '203.0.113.7'
+/** A visitor's allowance with sign-up's top-up, in whole micro-dollars as the store keeps it. */
+const SIGNED = Math.round((CAPS.visitor + CAPS.topup) * 1e6) / 1e6
 const ADMIN = 'owner@example.com'
 let clock: { t: number }
 let store: People
@@ -72,19 +74,19 @@ async function signIn(email: string, who: string | null, address = ADDR) {
 test('a visitor registers and the top-up comes with the code: no wait, no mail but the code', async () => {
   const v = store.makeVisitor(ADDR)!
   mockup(v.person.id, 'Dog walks', '<h1>dogs</h1>')
-  store.charge(v.person, 0.25, DEFAULT_MODEL, ADDR)
+  store.charge(v.person, CAPS.visitor, DEFAULT_MODEL, ADDR)
 
   expect((await post('/api/signin', { email: ' Ana@Example.com ' }, v.token)).status).toBe(204)
   expect(mails).toHaveLength(1)
   expect(mails[0]!.to).toEqual(['ana@example.com'])
   expect((await post('/api/verify', { email: 'ana@example.com', code: '000000' === codeOf('ana@example.com') ? '111111' : '000000' }, v.token)).status).toBe(400)
-  expect(store.person(v.person.id)!.allowance).toBe(0.25)
+  expect(store.person(v.person.id)!.allowance).toBe(CAPS.visitor)
   const r = await post('/api/verify', { email: 'ana@example.com', code: codeOf('ana@example.com') }, v.token)
   expect(r.status).toBe(200)
   const { me, created } = await r.json() as any
   expect(created).toBe(true)
   // The top-up's screens at once.
-  expect(me).toEqual({ role: 'user', email: 'ana@example.com', left: 0.4, allowance: 0.65, screensLeft: screensOf(CAPS.topup), paused: false, may: { share: true, exportZip: true } })
+  expect(me).toEqual({ role: 'user', email: 'ana@example.com', left: CAPS.topup, allowance: SIGNED, screensLeft: screensOf(CAPS.topup), paused: false, may: { share: true, exportZip: true } })
   const t = cookieOf(r)
   expect(store.byToken(t)!.id).toBe(v.person.id)
   // The mockups stay where they are; the steps are counted.
@@ -95,14 +97,14 @@ test('a visitor registers and the top-up comes with the code: no wait, no mail b
   const again = await signIn('ana@example.com', null)
   expect(again.status).toBe(200)
   expect((await again.json() as any).created).toBeUndefined()
-  expect(store.person(v.person.id)!.allowance).toBe(0.65)
+  expect(store.person(v.person.id)!.allowance).toBe(SIGNED)
   await asks.tick()
   expect(mails.filter((m) => m.to[0] === ADMIN)).toEqual([])
 })
 
 test('a first account from a second browser gets the visitor\'s allowance and the top-up', async () => {
   const r = await signIn('new@example.com', null)
-  expect(((await r.json()) as any).me).toMatchObject({ left: 0.65, allowance: 0.65, screensLeft: screensOf(CAPS.visitor + CAPS.topup) })
+  expect(((await r.json()) as any).me).toMatchObject({ left: SIGNED, allowance: SIGNED, screensLeft: screensOf(CAPS.visitor + CAPS.topup) })
 })
 
 test('an account signs in from a second browser: the visitor\'s mockups move in, a prompt it has stays its own', async () => {

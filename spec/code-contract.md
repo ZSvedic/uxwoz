@@ -10,7 +10,7 @@ The app says *mock* and *project*; routes, types and files keep their older name
 ## Example
 
 ```
-POST /api/screen  {"app": "A coffee shop ordering app", "action": null, "model": "gpt-6.2-sol", "device": "small-phone"}
+POST /api/screen  {"app": "A coffee shop ordering app", "action": null, "model": "gpt-6.1-terra-screens", "device": "small-phone"}
 
 {"type":"meta","key":"a coffee shop ordering app","cached":false}
 {"type":"chunk","text":"<title>Menu</title><meta name=\"idea\" ..."}
@@ -316,10 +316,12 @@ Trip       { id; visitor; name; at; screens: string[]; dead: string[] }   // the
 TreeNode   { level; parent: key | null; label }
              // from screenTree: level 1 is the first screen, the fewest clicks from it otherwise; the
              // canvas's rows and the dropdown's indent, never shown as a number
-ModelId    'gpt-6.2-sol' | 'gemini-4-hydrogen' | 'claude-sonnet-5.5' | 'gpt-6.1-terra'
-           // the screen models in the chooser's order; a version keeps a retired id ('claude-haiku-5.5',
-           // 'gpt-6-luna-fast', 'gpt-6.1-sol-ultrafast'), named by `modelLabel` from `RETIRED_LABELS`
-           // Terra is the background model (filing, the fixer): never a screen model, never in /api/config
+ModelId    'gpt-6.1-terra-screens' | 'gpt-6.2-sol' | 'gemini-4-hydrogen' | 'claude-sonnet-5.5' | 'claude-haiku-5.5'
+           | 'gpt-6.1-terra'
+           // the screen models in the chooser's order; a version keeps a retired id ('gpt-6-luna-fast',
+           // 'gpt-6.1-sol-ultrafast'), named by `modelLabel` from `RETIRED_LABELS`
+           // 'gpt-6.1-terra' is the background model (filing, the fixer): never a screen model, never in
+           // /api/config; Terra as a screen model is 'gpt-6.1-terra-screens', through OpenRouter
 Device     'small-phone' (360 × 500 px) | 'large-phone' (412 × 620) | 'laptop' (1280 × 560) | 'monitor' (1920 × 780):
            the frame of every screen of the mockup. 'phone' (390 × 844) and 'desktop' (1024 × 768) are read
            from mockups made before, never offered
@@ -334,7 +336,7 @@ Read from the repo-root `.env` by `bun --env-file=../.env`; the browser never se
 
 | Var | Use |
 |---|---|
-| `OPENROUTER_API_KEY` | GPT-6.2 Sol, Gemini 4 Hydrogen, Claude Sonnet 5.5 |
+| `OPENROUTER_API_KEY` | the five screen models (GPT-6.1 Terra, GPT-6.2 Sol, Gemini 4 Hydrogen, Claude Sonnet 5.5, Claude Haiku 5.5) |
 | `OPENAI_API_KEY` | GPT-6.1 Terra (filing, the fixer) |
 | `PORT` | server port, default 3000 |
 | `UXWOZ_HOST` | listen address, default `127.0.0.1` |

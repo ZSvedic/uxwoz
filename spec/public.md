@@ -9,13 +9,13 @@ choice was made: `process/plans/2026-11-11-public-users.md`.
 
 ```
 POST /api/screen {app: "a dog walking app"}     no cookie
-  → a person is made (a visitor, $0.25), Set-Cookie: uxwoz_who=<token>
+  → a person is made (a visitor, $0.15), Set-Cookie: uxwoz_who=<token>
   → a design by the default model streams; the call's cost is taken from the person when it ends
-GET /api/me → {role: "visitor", left: 0.2384, allowance: 0.25, screensLeft: 23, more: 40, …}
+GET /api/me → {role: "visitor", left: 0.1431, allowance: 0.15, screensLeft: 23, more: 40, …}
 …
 POST /api/screen → 402 {error: "Your free mocks are used up.", reason: "allowance"}
 POST /api/signin {email} → 204, a six-digit code by email
-POST /api/verify {email, code} → {me, created?}; the $0.40 top-up is in the allowance at once
+POST /api/verify {email, code} → {me, created?}; the $0.24 top-up is in the allowance at once
 ```
 
 ## Modes
@@ -38,7 +38,7 @@ the address, the cookie, and the gate below; `createServer` takes `public`, `own
   `{shares: [], feedback: [], trips: []}`, neither making a person; `/api/apps` answers `{apps: []}`; any other route is
   401 `{error, reason: "new"}`. The first `POST /api/screen` (from this app's page: a cross-site one is
   refused first) makes a person (a visitor) and sets the cookie, whatever it answers.
-- An edit link (`x-uxwoz-share`) works as before: the owner's mockup, the owner's models, its cap.
+- An edit link (`x-uxwoz-share`) works as before: the owner's mockup, the public's model, its cap.
 
 A person has an id (hex, the name of their cache file, never sent to a browser), an email once
 registered, an allowance and what they spent, both in USD. A visitor is a person with no email.
@@ -69,11 +69,11 @@ store's methods take and give USD. Times are milliseconds since 1970, days and m
   sent, never for a replay. If it throws, the call ends with that error and costs nothing.
 - `Io.spent?: (usd: number | null, model: ModelId) => void`: `streamModel` calls it once per call that
   was sent, when the call ends, however it ends. `null` means the cost never arrived; the server
-  charges $0.008 for it (`UNKNOWN_USD`). A replay, a call `allow` refused and a call that failed before it was sent (no
+  charges $0.005 for it (`UNKNOWN_USD`). A replay, a call `allow` refused and a call that failed before it was sent (no
   key) never call it.
 - **Every live call is checked when it starts**, whatever route, race or background work started it:
   streams, filing, visits and their redraws alike. A person's `Io` has an `allow` that
-  reserves $0.015 for the call (`RESERVE_USD`, `reserve` in `people.ts`, held in memory) or throws the reason's words
+  reserves $0.009 for the call (`RESERVE_USD`, `reserve` in `people.ts`, held in memory) or throws the reason's words
   below; its `spent` frees the reservation, adds a `calls` row, adds to the person's `spent`, and to the
   day's address row when the person is a visitor. A call in the background is charged to the address of
   the person's last request.
@@ -91,7 +91,7 @@ store's methods take and give USD. Times are milliseconds since 1970, days and m
 | `reason` | When | `error` |
 |---|---|---|
 | `allowance` | the person's `spent` is at or over their `allowance`, or with the running calls' reservations over it | *Your free mocks are used up.* |
-| `address` | a visitor, and visitors from this address spent $0.75 today | *This network has used today's free mocks. Register to carry on.* |
+| `address` | a visitor, and visitors from this address spent $0.45 today | *This network has used today's free mocks. Register to carry on.* |
 | `guests` | a visitor, and the public spent 70% of the day's cap (`dayUsd`) today, the running calls' reservations counted | *Today's free mocks for guests are used up. Register to carry on.* |
 | `paused` | the mode is `starters`, or the public spent $3 today or $20 this month | *Live designs are paused for now. The examples still work.* |
 | `blocked` | the owner blocked the person | *This account is closed. Write to <contact>.* (`UXWOZ_CONTACT`, else `UXWOZ_ADMIN_EMAIL`; with neither, the first sentence only) |
@@ -107,10 +107,12 @@ help. The 21st new visitor from an address in a day gets 402 `address` at their 
   of the person would pass (no 402 reason), and each of its calls is checked again as it starts. Two
   people share a cap (the address's, the day's) through the reservations, as one person's calls do.
 - The public's model is the default (`PUBLIC_MODEL` is `DEFAULT_MODEL`): `/api/config` lists only it
-  (and makes it `defaultModel`), and another `model` on any route is 403 *That model is not open to the public.*, except a retired
-  one, which reads as the default.
-- Defaults, each changeable on the admin's page: visitor allowance $0.25, top-up $0.40 at sign-up,
-  $0.75 a day per address for visitors, 20 new visitors and 3 new accounts a day per address, $3 a day
+  (and makes it `defaultModel`). Whatever model a request of the public names, offered or retired, it is
+  drawn with the public's model: a tab left open across a release still sends the model it knew. A `model`
+  nobody knows is 403 *That model is not open to the public.* on any route. The fixer's redraws on a
+  person's desk use the public's model too.
+- Defaults, each changeable on the admin's page: visitor allowance $0.15, top-up $0.24 at sign-up,
+  $0.45 a day per address for visitors, 20 new visitors and 3 new accounts a day per address, $3 a day
   and $20 a month for the public as a whole, 100 emails a day (Resend's free plan).
 - **The address** is the header named by `UXWOZ_ADDRESS_HEADER` (default `x-real-ip`), else the
   socket's. Of a list the first value counts, except for `x-forwarded-for`, whose last value counts:
@@ -142,7 +144,7 @@ the index.
 
 - `GET /api/me` → `{role: "owner" | "user" | "visitor" | "new", email?, left, allowance, screensLeft,
   more?, request?: {at, answer?}, paused, may: {share, exportZip}}`. `left` is allowance minus spent, never below 0;
-  `screensLeft` is `floor(left / SCREEN_USD)`, with `SCREEN_USD` $0.01 (`people.ts`); `more`, for `new` and
+  `screensLeft` is `floor(left / SCREEN_USD)`, with `SCREEN_USD` $0.006 (`people.ts`); `more`, for `new` and
   `visitor` only, is the screens a new account adds, `floor(topup / SCREEN_USD)`; `paused` is true when a paid
   request would get `paused`.
 - `POST /api/step {step}` → 204 for `arrived` and `toured` (the tour's last mock came into view); another step
@@ -165,7 +167,7 @@ the index.
   key, 503 when the email did not go. The code is never logged in production.
 - `POST /api/verify {email, code}` → `{me}` and a new session cookie, with `created: true` when the code made a
   new account (the card thanks it; for an account that existed it closes). A new email takes over the
-  visitor's person (the mockups stay where they are) and adds the top-up (`topup`, $0.40) to its
+  visitor's person (the mockups stay where they are) and adds the top-up (`topup`, $0.24) to its
   allowance at once; with no visitor it makes a person with the visitor's allowance and the top-up. An email with
   an account signs in to it: the visitor's mockups move in, except those whose prompt the account
   already has, and the visitor's person is deleted; signing in again adds nothing. 400 *That code is not right.* (each wrong one counts

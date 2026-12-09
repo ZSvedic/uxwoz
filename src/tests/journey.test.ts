@@ -1,6 +1,6 @@
 // A person's journey over HTTP in public mode (spec/public.md): a starter for free, an own prompt down to zero,
 // sign-up and the waiting top-up, a quota request; and around it the code limits, a second browser, delete-account,
-// the owner's pages, the backup zip and the idle sweep. No cassette: a fake provider whose designs cost $0.02,
+// the owner's pages, the backup zip and the idle sweep. No cassette: a fake provider whose designs cost a fifth of a visitor's allowance,
 // Terra failing at once (its cost never arrives), Resend caught, the store's clock injected, replays that do not wait.
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
 import { existsSync, mkdtempSync } from 'node:fs'
@@ -8,10 +8,11 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { Database } from 'bun:sqlite'
 import { DEFAULT_MODEL, MODELS, STARTERS, ScreenCache, type Fetch } from '@uxwoz/core'
-import { CAPS, people, screensOf, type People } from '../packages/web/src/people.ts'
+import { ASK_USD, CAPS, people, screensOf, type People } from '../packages/web/src/people.ts'
 import { createServer } from '@uxwoz/web/src/server.ts'
 
-const COST = 0.05
+/** Five own prompts spend a visitor's allowance to zero. */
+const COST = Math.round(CAPS.visitor / 5 * 1e6) / 1e6
 const ADMIN = 'owner@example.com'
 const env = { OPENROUTER_API_KEY: 'fake', OPENAI_API_KEY: 'fake', RESEND_API_KEY: 're_test', UXWOZ_ADMIN_EMAIL: ADMIN, UXWOZ_URL: 'https://woz.test/' }
 const OWNER = { cookie: 'uxwoz_owner=sesame' }
@@ -94,14 +95,15 @@ describe('a person\'s journey', () => {
 
     // An own prompt is live and paid, down to zero; then 402.
     for (const app of ['Dog walks', 'Cat sits', 'Bird feeds', 'Horse rides', 'Goat milks']) expect((await screen(ana, app)).status).toBe(200)
-    expect(personOf(ana).spent).toBeCloseTo(0.25, 6)
+    expect(personOf(ana).spent).toBeCloseTo(CAPS.visitor, 6)
     expect(await ana.me()).toMatchObject({ role: 'visitor', left: 0, screensLeft: 0 })
     expect(await screen(ana, 'Fish tanks')).toMatchObject({ status: 402, body: { reason: 'allowance' } })
     expect(personOf(ana).steps).toEqual(['starter', 'picked', 'own', 'limit'])
 
     // Sign up: the top-up arrives with the code, and the next screen draws at once.
     const me = await signUp(ana, 'ana@example.com')
-    expect(me).toMatchObject({ role: 'user', email: 'ana@example.com', left: 0.4, allowance: 0.65, screensLeft: screensOf(CAPS.topup) })
+    expect(me).toMatchObject({ role: 'user', email: 'ana@example.com', allowance: CAPS.visitor + CAPS.topup, screensLeft: screensOf(CAPS.topup) })
+    expect(me.left).toBeCloseTo(CAPS.topup, 6)
     expect(me).not.toHaveProperty('more')
     expect(mails.filter((m) => m.to[0] === 'ana@example.com').map((m) => m.subject)).toEqual([expect.stringMatching(/^Your UXWoz code/)])
     expect((await screen(ana, 'Fish tanks')).status).toBe(200)
@@ -116,7 +118,7 @@ describe('a person\'s journey', () => {
     const answered = await owner.post('/api/admin', { op: 'answer', request: request.id, approved: true })
     expect(answered.status).toBe(200)
     expect(mails.at(-1)!.to).toEqual(['ana@example.com'])
-    expect(personOf(ana).allowance).toBeCloseTo(1.15, 6)
+    expect(personOf(ana).allowance).toBeCloseTo(CAPS.visitor + CAPS.topup + ASK_USD, 6)
     expect((await ana.me()).request).toMatchObject({ answer: 'approved' })
   })
 

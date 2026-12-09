@@ -282,7 +282,7 @@ mock flips back first.
 - **ℹ️ Info**: **Asked for** (the words the model was told to draw, from the link that opened the
   mock or from the user), **Drawn as** (the model's own line about what it drew), **Link ID**
   (*@plant-page*), **Reached by** (the links that lead here: *A plant's row in Home*), **Model**
-  (*GPT-6.2 Sol in 6.2 s for $0.0070*, or *… in 3.7 s, free* for a design that cost nothing,
+  (*GPT-6.1 Terra in 6.2 s for $0.0031*, or *… in 3.7 s, free* for a design that cost nothing,
   as a replayed example), **Added to the boxes** (what filing took from this mock, or why it
   failed), and for a project with share links its thumbs and **Comments** (see
   Sharing), counted on the button (*ℹ️ 2*).
@@ -527,10 +527,10 @@ newer app is left as it is: the app says so in the red pill and saves nothing.
   font and wobbly borders, so a mock reads as a sketch; even the model's chart colours turn grey,
   except the blue of controls that open a mock. Clean is plain Pico with neutral buttons and
   links. Switching restyles the mocks at once; the model never sees the theme.
-- **Model** (the menu, the owner only): GPT-6.2 Sol (default), Gemini 4 Hydrogen, Claude Sonnet
-  5.5. It applies to the next design made; stored mocks stay as they are, with their maker in Info,
+- **Model** (the menu, the owner only): GPT-6.1 Terra (default), GPT-6.2 Sol, Gemini 4 Hydrogen,
+  Claude Sonnet 5.5, Claude Haiku 5.5. It applies to the next design made; stored mocks stay as they are, with their maker in Info,
   also a model no longer offered (its next Edit or Another uses the model chosen here; the fixer's
-  redraw uses the default). The public always gets the default.
+  redraw uses the default). The public always gets the default, for the fixer's redraws too.
 
 The choices are remembered in this browser.
 
