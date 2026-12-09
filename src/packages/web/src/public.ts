@@ -1,7 +1,7 @@
 // The public app (spec/public.md: Modes, Who a request is, The meter, What a role may do): who a request
 // is (the owner's cookie, a person's `uxwoz_who`, or nobody yet), the address, and the gate a person's
 // /api request passes onto their own desk: the role table, the default model only, the meter (402), one paid request
-// at a time (409), the 5 MB file (413), the warm-up rule and the steps the server counts. /api/me and
+// at a time (409), the 5 MB file (413) and the steps the server counts. /api/me and
 // /api/step live here. share.ts's `wrap` sends every non-owner request through `route`.
 
 import { DEFAULT_MODEL, STARTERS, canonicalAction, normalizePrompt, type Io, type ModelId } from '@uxwoz/core'
@@ -15,8 +15,6 @@ export const PUBLIC_MODEL: ModelId = DEFAULT_MODEL
 export const COOKIE = 'uxwoz_who'
 /** A person's cache file stops taking new screens past this. */
 export const FILE_CAP = 5 * 1024 * 1024
-/** A warm-up from the public calls the model only when no call of its model ran for this long. */
-export const WARM_MS = 4 * 60_000
 
 export const REASONS: Record<Reason, string> = {
   allowance: 'Your free mocks are used up.',
@@ -102,8 +100,6 @@ export function gate(o: GateOptions) {
     const values = (req.headers.get(header) ?? '').split(',').map((v) => v.trim()).filter(Boolean)
     return (header === 'x-forwarded-for' ? values.at(-1) : values[0]) || o.socket(req) || 'unknown'
   }
-  /** When the public's last warm-up was let through: one slot for the whole public, claimed before the call. */
-  let warmClaim = 0
 
   /** Who sent the request; a person is looked up once per request (and marked seen). */
   function who(req: Request): Who {
@@ -184,7 +180,6 @@ export function gate(o: GateOptions) {
       // Opening a mockup reads its map before the first screen makes the person: an empty mockup, as for an unknown prompt.
       if (path === '/api/map' && !post) { all.bind(req, all.nobody); return run(req) }
       if (path === '/api/shares' && !post) return json({ shares: [], feedback: [], trips: [] })
-      if (path === '/api/warmup') return new Response(null, { status: 204 })
       if (path !== '/api/screen' || !post) return fail('Start with a starter or a prompt of your own.', 401, { reason: 'new' })
       const foreign = o.refuse(req)
       if (foreign) return foreign
@@ -208,11 +203,7 @@ export function gate(o: GateOptions) {
     if (b?.model != null && b.model !== PUBLIC_MODEL) return answer(fail('That model is not open to the public.', 403))
 
     // A settle is never refused (the click may lead to a stored screen): its filing and visit start only while `may` says so.
-    const warm = path === '/api/warmup'
-    // A warm-up is checked for coming from another site here, before it can take the public's slot.
-    if (warm) { const foreign = o.refuse(req); if (foreign) return answer(foreign) }
-    const paid = warm || (path !== '/api/settle' && paidOf(b, desk.cache) && !desk.draw.replayed(path, b))
-    if (warm && Date.now() - Math.max(store.lastCall(PUBLIC_MODEL) ?? 0, warmClaim) < WARM_MS) return answer(new Response(null, { status: 204 }))
+    const paid = path !== '/api/settle' && paidOf(b, desk.cache) && !desk.draw.replayed(path, b)
     if (paid && (path === '/api/screen' || path === '/api/revise') && Buffer.byteLength(desk.cache.serialize()) > FILE_CAP)
       return answer(fail('This account is full: delete a mockup first.', 413))
     let release: (() => void) | null = null
@@ -222,9 +213,7 @@ export function gate(o: GateOptions) {
         if (reason === 'allowance') step(id, 'limit', req)
         return answer(fail(words(reason), 402, { reason }))
       }
-      // Claimed with no wait since the check, so warm-ups sent together make one call.
-      if (warm) warmClaim = Date.now()
-      // A stream holds until it ends; a warm-up and a box's Edit or visit return at once and run in the background.
+      // A stream holds until it ends; a box's Edit or visit return at once and run in the background.
       if (path === '/api/screen' || path === '/api/revise') {
         release = store.hold(id)
         if (!release) return answer(fail('One at a time: wait for this one.', 409))

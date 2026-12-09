@@ -14,18 +14,15 @@ const starter = (id: string) => STARTERS.find((s) => s.id === id)!.prompt
 
 let calls = { draws: 0, terra: 0 }
 let gate: Promise<void> | null = null
-/** Haiku waits this long before it answers: requests sent together then all start before any ends. */
-let slowMs = 0
 const fakeFetch: Fetch = async (url) => {
   if (String(url).includes('openai.com')) { calls.terra++; if (gate) await gate; return new Response('down', { status: 503 }) }
   calls.draws++
-  if (slowMs) await Bun.sleep(slowMs)
   return new Response(reply(`<title>Home</title><h1>Home ${Math.random()}</h1>`))
 }
 
 let server: ReturnType<typeof createServer> | null = null
 let store: People
-beforeEach(() => { calls = { draws: 0, terra: 0 }; gate = null; slowMs = 0 })
+beforeEach(() => { calls = { draws: 0, terra: 0 }; gate = null })
 afterEach(() => { server?.stop(true); server = null })
 function start(o: { env?: Record<string, string>; fileWaitMs?: number } = {}) {
   store = people(':memory:')
@@ -53,36 +50,10 @@ async function starterHome(b: Browser, id: string) {
   await b.get(`/api/map?app=${encodeURIComponent(starter(id))}&wait=1`)
   return evs[0].key as string
 }
-/** Lets the background work run (warm-ups, visits answer before their calls). */
+/** Lets the background work run (visits answer before their calls). */
 const settle = () => Bun.sleep(30)
 
 describe('bursts against the meter', () => {
-  test('30 warm-ups at once after a free starter make one Haiku call', async () => {
-    start()
-    const ana = browser()
-    await starterHome(ana, 'plants')
-    expect(calls.draws).toBe(0)
-    slowMs = 50
-    const all = await Promise.all(Array.from({ length: 30 }, () => ana.post('/api/warmup', {})))
-    expect(all.every((r) => r.status === 204)).toBe(true)
-    await Bun.sleep(100)
-    expect(calls.draws).toBe(1)
-  })
-
-  test('a warm-up sent from another site is refused and does not take the public\'s slot', async () => {
-    start()
-    const ana = browser()
-    await starterHome(ana, 'plants')
-    const foreign = await fetch(url('/api/warmup'), { method: 'POST', headers: { 'Content-Type': 'application/json', cookie: ana.cookie, 'x-real-ip': '10.0.0.1', 'Sec-Fetch-Site': 'cross-site' }, body: '{}' })
-    expect(foreign.status).toBe(403)
-    await settle()
-    expect(calls.draws).toBe(0)
-    // The slot is still free: the page's own warm-up makes the call.
-    expect((await ana.post('/api/warmup', {})).status).toBe(204)
-    await settle()
-    expect(calls.draws).toBe(1)
-  })
-
   test('25 Anothers at once while a live filing runs: one draws (the recording\'s, free), the others get 409 and charge nothing', async () => {
     start({ fileWaitMs: 300 })
     store.setCaps({ visitor: 0.02 })

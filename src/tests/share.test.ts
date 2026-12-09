@@ -219,8 +219,6 @@ describe('sharing', () => {
     expect((await post('/api/delete', { key: home }, h)).status).toBe(403)
     expect(cache.get(home)).toBeDefined()
     expect((await post('/api/delete', { key: nights }, h)).status).toBe(200)
-    // The warm-up is the owner's.
-    expect((await post('/api/warmup', { model: DEFAULT_MODEL }, h)).status).toBe(403)
   })
 
   test('a settle that files counts against the budget; one that files nothing, or is refused, costs nothing', async () => {

@@ -91,7 +91,7 @@ max tokens 16,000; OpenRouter reports the billed cost.
 - Hydrogen starts drawing after about 5 s, and about 1 mock in 40 misses the 20 s deadline: the
   person sees the usual error and draws again.
 - The system prompt goes as one text part marked `cache_control: {type: "ephemeral"}`: Claude caches
-  nothing without the mark (5 minutes, renewed by each read), which is what the warm-up call is for.
+  nothing without the mark (5 minutes, renewed by each read).
 - A mock drawn by a model no longer offered (Claude Haiku 5.5, GPT-6 Luna fast, GPT-6.1 Sol
   Ultrafast, October's three) keeps its model's id: Info shows the old name (`RETIRED_LABELS` in
   `models.ts`), and its next Edit uses the default.
@@ -107,10 +107,11 @@ max tokens 16,000; OpenRouter reports the billed cost.
 - Stop a request at 20 s: a slower screen is useless, and keep-alive comments can stall a stream
   forever, so use an overall deadline, not a read timeout.
 - Read the served model from the response; Info shows it.
-- Send one short warm-up request with the same system prompt before a session: prompt caching
-  makes the following screens faster.
 
 ## Ruled out
 
 Model-written CSS, other formats (OpenUI, CopilotKit, Alpine.js, VanJS, ClojureScript, the invented
 CalcMD, Salt, WireMD, Grafiq, ASCII) and other models (Mercury 3, Gemini 3.8 Flash, GPT-5.6 Terra; Opus on price). Reasons and data: `EXPERIMENTS.md` in the sibling folder `ux-woz-full-benchmark` (not in this repo).
+
+A warm-up call before a session: on 2026-12-09 the first stroke came as fast cold as warm with all
+three models, and each warm-up cost 0.4 to 0.8 cents.

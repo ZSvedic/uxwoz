@@ -4,7 +4,7 @@ import type { Version } from './cache.ts'
 import { extractFragment, screenIdea, screenName } from './frame.ts'
 import type { Device } from './frame.ts'
 import type { ModelId } from './models.ts'
-import { SYSTEM_PROMPT, WARMUP_REQUEST } from './prompt.ts'
+import { SYSTEM_PROMPT } from './prompt.ts'
 import { ProviderError, configOf, ioOf, streamModel, type Io, type Recorded } from './providers.ts'
 
 /** A slower screen is useless, and keep-alive comments can stall a stream, so this is an overall deadline. */
@@ -62,13 +62,4 @@ export async function* generateScreen(o: GenerateOptions): AsyncGenerator<Genera
     if (deadline.aborted) throw new ProviderError(`no complete screen within ${deadlineMs / 1000} s`)
     throw err
   }
-}
-
-/** One short request with the same system prompt, so the provider's prompt cache is warm for the session. */
-export async function warmUp(model: ModelId, opts: Io = {}) {
-  const stream = streamModel({
-    model, system: SYSTEM_PROMPT, user: WARMUP_REQUEST, maxTokens: 16,
-    signal: AbortSignal.timeout(DEADLINE_MS), ...opts,
-  })
-  for await (const _ of stream) { /* drain */ }
 }

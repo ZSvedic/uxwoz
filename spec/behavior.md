@@ -531,7 +531,6 @@ newer app is left as it is: the app says so in the red pill and saves nothing.
   5.5. It applies to the next design made; stored mocks stay as they are, with their maker in Info,
   also a model no longer offered (its next Edit uses the default). The public always gets the default.
 
-Loading the page and picking a model each send a short warm-up request to warm the prompt cache.
 The choices are remembered in this browser.
 
 ## Sharing

@@ -225,5 +225,3 @@ export function fileRequest(p: Paper, screen: Shown, decision: { other?: string 
 /** A fixer's visit: the screens added or changed since the last one (all on the first), parts numbered; for an Edit of a box, the user's request. */
 export const visitRequest = (p: Paper, screens: Shown[], ask?: { box: string; text: string }) => `${paperText(p)}\n\nThe screens added or changed since your last visit, oldest first, ${screens.length} of them:\n\n`
   + `${screens.map((s) => `--- ${s.id} (${s.line})\n${s.html}`).join('\n\n') || '(none)'}\n\n${ask ? `The user asks for this change in ${ask.box}: "${ask.text}"\n\n` : ''}Visit the paper as the overnight fixer.`
-
-export const WARMUP_REQUEST = 'Reply with OK.'
