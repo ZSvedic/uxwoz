@@ -1,11 +1,11 @@
 // The judges' votes (process/plans/2026-12-08-design-benchmark.md, The judges and After the critics). Votes go to
 // <run>/votes/<judge>.jsonl; a vote that exists is skipped, so a run resumes. A pair with a failed mock gets no
 // judge call (rate.ts counts it as lost). Every pair asked, or decided by a failed mock, is written to
-// <run>/asked/<judge>.jsonl; rate.ts reads only that. 10 calls at once a judge, the judges side by side.
+// <run>/asked/<judge>.jsonl; rate.ts reads only that. 10 calls at once a judge, the judges side by side; with no
+// --judges, all three vote on every pair.
 //
 //   bun --env-file=../.env scripts/bench/vote.ts --dir ../temp/bench/<run> --planted [--judges sonnet,hydrogen,sol]
 //   bun --env-file=../.env scripts/bench/vote.ts --dir ../temp/bench/<run> --round [--settings a,b] [--opponents 6]
-//   bun --env-file=../.env scripts/bench/vote.ts --dir ../temp/bench/<run> --referee 300 [--judges sol]
 //   any of them: --at-once 10, or per judge --at-once sonnet=10,hydrogen=24
 
 import { appendFileSync, mkdirSync } from 'node:fs'
@@ -13,9 +13,8 @@ import { basename, join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { judgePair, JUDGES, Throttled, type CallIo, type Judge } from './judge.ts'
 import {
-  addedPairs, askedFile, failedWhy, isPlanted, listBriefs, listSettings, outcomes, pairKey, PLANTED, PLANTED_COUNT, PLANTED_PASS,
-  plantedPairs, plantedRight, readAsked, readMock, readShot, readVotes, rng, roundPairs, shuffle, voteId,
-  type Pair, type PlantKind, type Vote,
+  addedPairs, askedFile, failedWhy, isPlanted, listBriefs, listSettings, PLANTED, PLANTED_COUNT, PLANTED_PASS, plantedPairs, plantedRight,
+  readAsked, readMock, readShot, readVotes, roundPairs, voteId, type Pair, type PlantKind, type Vote,
 } from './pairs.ts'
 import { Ledger, SpendStop, takeLock } from './spend.ts'
 
@@ -25,17 +24,6 @@ export const THROTTLE_STOP = 5
 
 /** The briefs any of these settings has a mock for. */
 export const briefsOf = (dir: string, settings: string[]) => [...new Set(settings.flatMap((s) => listBriefs(dir, s)))].sort()
-
-/** The referee's pairs: first those the two judges disagree on, then the rest in a seeded order; no swapped repeats. */
-export function refereePairs(pairs: Pair[], one: Vote[], two: Vote[], n: number, seed = 'referee'): Pair[] {
-  const x = outcomes(one), y = outcomes(two)
-  const plain = shuffle(pairs.filter((p) => !p.swap), rng(seed))
-  const split = (p: Pair) => {
-    const k = pairKey(p.brief, p.a, p.b), u = x.get(k), v = y.get(k)
-    return !!u && !!v && u.winner !== v.winner
-  }
-  return [...plain.filter(split), ...plain.filter((p) => !split(p))].slice(0, n)
-}
 
 /**
  * The briefs each planted kind may use: those whose four planted mocks all stand (written, shot, none failed). A
@@ -153,17 +141,16 @@ export async function voteAll(dir: string, judge: Judge, pairs: Pair[], io: Call
 if (import.meta.main) {
   const { values } = parseArgs({
     options: {
-      dir: { type: 'string' }, planted: { type: 'boolean' }, round: { type: 'boolean' }, referee: { type: 'string' },
+      dir: { type: 'string' }, planted: { type: 'boolean' }, round: { type: 'boolean' },
       judges: { type: 'string' }, settings: { type: 'string' }, opponents: { type: 'string' }, seed: { type: 'string' },
       'at-once': { type: 'string' },
     },
   })
   if (!values.dir) throw new Error('--dir <run> is required')
-  const modes = [values.planted, values.round, values.referee].filter(Boolean).length
-  if (modes !== 1) throw new Error('give one of --planted, --round, --referee <n>')
+  if (!values.planted === !values.round) throw new Error('give one of --planted, --round')
   const dir = resolve(values.dir)
   const list = (s: string | undefined) => s?.split(',').map((x) => x.trim()).filter(Boolean)
-  const judgeIds = list(values.judges) ?? (values.referee ? ['sol'] : ['sonnet', 'hydrogen'])
+  const judgeIds = list(values.judges) ?? ['sonnet', 'sol', 'hydrogen']
   const judges = judgeIds.map((id) => JUDGES[id] ?? (() => { throw new Error(`no judge ${id}; there are ${Object.keys(JUDGES).join(', ')}`) })())
   const opponents = Number(values.opponents ?? 6), seed = values.seed ?? 'bench'
   for (const j of judges) atOnceFor(values['at-once'], j.id)
@@ -177,14 +164,7 @@ if (import.meta.main) {
   } else {
     const settings = list(values.settings) ?? listSettings(dir)
     if (settings.length < 2) throw new Error(`need two settings or more in ${join(dir, 'mocks')}`)
-    if (values.round) pairs = roundPairsFor(dir, settings, judgeIds, opponents, seed)
-    else {
-      // The referee's pool is what the two judges were really asked.
-      const pool = new Map<string, Pair>()
-      for (const j of ['sonnet', 'hydrogen']) for (const p of readAsked(dir, j))
-        if (!p.planted && settings.includes(p.a) && settings.includes(p.b)) pool.set(`${p.brief}|${p.a}|${p.b}|${p.swap}`, p)
-      pairs = refereePairs([...pool.values()], readVotes(dir, 'sonnet'), readVotes(dir, 'hydrogen'), Number(values.referee))
-    }
+    pairs = roundPairsFor(dir, settings, judgeIds, opponents, seed)
   }
 
   const release = takeLock()

@@ -42,8 +42,8 @@ src/packages/core/src/       engine; frame.ts, keys.ts and tree.ts also run in t
   prompt.ts      the system prompt and the user messages (the paper, then Draw, Edit, File, Visit); a copy of
                  spec/prompt-screen.md, kept equal by a test
   providers.ts   streaming clients (OpenRouter, OpenAI); `allow` before a live call, `spent` after, record and replay;
-                 `bench`, the benchmark's option (extra models, length, deadline, max tokens), never set by the app
-  generate.ts    one design: stream, 20 s deadline, cost, name and idea, refuse cut-off replies; `lengthPrompt`
+                 `bench`, the benchmark's option (extra models, deadline, max tokens), never set by the app
+  generate.ts    one design: stream, 20 s deadline, cost, name and idea, refuse cut-off replies
   starters.ts    the seven examples: id, label, prompt (data only)
   recordings.ts  recordings/<id>.<device>.json: a recorded mock's two designs, Home's filing, promptHash
   filing.ts      filing: number a screen's parts, ask Terra, parse its lines, apply them to the boxes
@@ -101,14 +101,14 @@ src/scripts/                 demo.ts (`bun run demo`), make-demo-cache.ts, recor
                              starters:check`, PASS or FAIL), backup.sh, touch-check.ts
                              (`bun run touch:check`: two fingers in headless Chrome, PASS or FAIL)
 src/scripts/bench/           the design benchmark (process/plans/2026-12-08-design-benchmark.md), run into temp/bench/
-  settings.ts    the settings, one row each (a new row is a new setting): family, model, thinking, length, deadline
+  settings.ts    the six settings, one row each (a new row is a new setting): family, model, thinking, deadline
   draw.ts        --probe; the frozen Homes; 42 mocks a setting, one setting a family at a time; spend.ts pays
   spend.ts       the ledger (temp/bench/spend.jsonl), the $115 stops (reserved plus spent; the key's usage), a pid lock
   plant.ts       the planted mocks _orig, _half, _items, _padded from the recordings; the damage functions
   pairs.ts       the run's file formats and readers, the seeded pairing, the 40 planted pairs, a pair's outcome
   judge.ts       the three judges, their instructions, one vote through OpenRouter, the seven lines parsed
-  vote.ts        --planted, --round, --referee <n>, --at-once: votes into <run>/votes/, the pairs asked into
-                 <run>/asked/; resumed, error votes asked again
+  vote.ts        --planted, --round, --at-once; three judges on every pair: votes into <run>/votes/, the pairs asked
+                 into <run>/asked/; resumed, error votes asked again
   rate.ts        Bradley-Terry on the asked pairs, three ratings with spread, agreement, flips, time, cost: ratings.json
   shoot.ts       each mock's two pictures (first view, page) and checks, shown by ../mock-check.ts
   page.ts        static pages in the run: result.html (notes.md, table, chart, wins by project, the judges' splits,

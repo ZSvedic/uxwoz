@@ -30,10 +30,6 @@ export interface Io {
 export interface Bench {
   /** More screen models, OpenRouter only, by an id no app model has: a request may name one. */
   models?: Record<string, ModelConfig>
-  /** The reply length the system prompt asks for, in characters, instead of 2,500 (`lengthPrompt`). */
-  chars?: number
-  /** Whole lines put into the system prompt right after the width line (`hintsPrompt`). */
-  hints?: string[]
   /** A screen's overall deadline, instead of 20 s. */
   deadlineMs?: number
   /** A screen call's max tokens, instead of 8,000. */
