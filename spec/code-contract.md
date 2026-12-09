@@ -63,7 +63,7 @@ scheme from `X-Forwarded-Proto` (its first value) when present, else the request
 - `GET /healthz` → 200 `ok` (text) for the host's health check: open with `UXWOZ_OWNER` set, touches nothing.
 
 - `GET /api/config`: models (id, label, costEstimated), themes (`mockup`, `clean`), devices (id,
-  label, width, height: the four sizes; the two older ones are not offered), and the default model and theme; `warning` when the cache file is from a
+  label, width: the four sizes; the two older ones are not offered), and the default model, theme and device; `warning` when the cache file is from a
   newer app (it is left alone and nothing is saved).
 - `POST /api/screen {app, action?, model?, device?, from?, label?}`: a new screen, as an NDJSON
   stream of one design: `meta`, `chunk`*, `version`, `done` with the screen, or `error`. `action` is
@@ -348,5 +348,5 @@ Read from the repo-root `.env` by `bun --env-file=../.env`; the browser never se
 
 `bun test` runs `src/tests/*.test.ts`. Model calls go through `tests/cassette.ts`, which replays
 `cassettes/<test file name>.json` keyed by a hash of URL and request body; `tests/no-network.ts` makes any
-other non-localhost call throw. A test file that calls models has a cassette of the same name;
-`cut-off.test.ts`, `races.test.ts`, `boxes.test.ts`, `fixer.test.ts` and `share.test.ts` use a fake provider instead.
+other non-localhost call throw. Two test files call models and have a cassette of the same name:
+`generate-screen.test.ts` and `server.test.ts`. The others use a fake provider.

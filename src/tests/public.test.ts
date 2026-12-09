@@ -1,5 +1,5 @@
 // The public app (spec/public.md: Modes, Who a request is, The meter, What a role may do, /api/me,
-// /api/step, /api/config). No cassette: a fake provider whose every Haiku design costs $0.01.
+// /api/step, /api/config). No cassette: a fake provider whose every design costs $0.01.
 import { afterEach, describe, expect, test } from 'bun:test'
 import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'

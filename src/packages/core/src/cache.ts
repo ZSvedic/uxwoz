@@ -52,7 +52,7 @@ export interface CacheEntry {
   draws?: number
   /** The createdAt of the version filing read when the screen was last settled. */
   settled?: string
-  /** The open A OR B of a version 5 file, by side: read at load only (as versions); the browser still names it. */
+  /** The open A OR B of a version 5 file, by side: read at load only (as versions). */
   proposals?: (Version | null)[]
   /** A component: its ID is `name`, where it belongs is `action`, parent is the screen it came from. */
   kind?: 'component'

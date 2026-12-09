@@ -31,6 +31,26 @@ describe('the wheel over a screen', () => {
   })
 })
 
+test('a frame without storage gets a store of its own for localStorage and sessionStorage; a frame with storage keeps it', () => {
+  const script = framePage('', '', true).match(/<script>([\s\S]*?)<\/script>/)![1]!
+  const stores = new Function(`return (${script.match(/const stores = ([\s\S]*?)\n {2}stores\(window\)/)![1]!})`)() as (win: object) => void
+  const refuse = { get(): never { throw new Error('SecurityError') }, configurable: true }
+  const win = Object.defineProperties({}, { localStorage: refuse, sessionStorage: refuse }) as { localStorage: Storage; sessionStorage: Storage }
+  stores(win)
+  expect(win.localStorage.getItem('plan')).toBeNull()
+  win.localStorage.setItem('plan', JSON.stringify([1, 2]))
+  win.localStorage.week = 3 as never
+  expect(JSON.parse(win.localStorage.getItem('plan')!)).toEqual([1, 2])
+  expect([win.localStorage.week, win.localStorage.getItem('week'), win.localStorage.length, Object.keys(win.localStorage)]).toEqual(['3', '3', 2, ['plan', 'week']])
+  win.localStorage.removeItem('plan')
+  expect([win.localStorage.length, win.localStorage.key(0), win.sessionStorage.length]).toEqual([1, 'week', 0])
+  win.localStorage.clear()
+  expect(win.localStorage.getItem('week')).toBeNull()
+  const real = { localStorage: { mine: true }, sessionStorage: { mine: true } }
+  stores(real)
+  expect(real.localStorage).toEqual({ mine: true })
+})
+
 describe('one finger over a screen', () => {
   const start = (x: number, y: number): Swipe => ({ x, y, x0: x, y0: y, across: null, canvas: false })
   // A page 400 px longer than its frame, scrolled to `top`: the finger moving up scrolls it down.

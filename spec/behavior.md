@@ -672,7 +672,7 @@ page before it, so the app teaches itself. Shapes and limits: [public.md](public
   *Register to export it*. Edit links are the owner's only. Export the boxes, voice and the boxes
   work for everyone.
 - **The admin's page** (`/admin`, the owner): today's and the month's public spend beside their
-  caps, and the switch **Open / Examples only**; the caps and allowances, each editable; the steps
+  caps, and the switch **Open / Starters only**; the caps and allowances, each editable; the steps
   by day for 30 days (arrived, finished the tour, picked an example, clicked on from a mock, typed
   an own sentence, hit the limit, asked for a code, verified); **Requests** (who, their note, what
   they spent, an amount, **Approve** and **Refuse**; the user gets the answer by email);
@@ -681,7 +681,7 @@ page before it, so the app teaches itself. Shapes and limits: [public.md](public
   address as the server sees it*; and whether the examples were recorded with today's prompt.
 - **Privacy** (`/privacy`, everyone): a short page on what is stored (the email, sentences and
   projects, a scrambled network address for one day, counts of steps), who else handles it
-  (Railway the host, Resend the mail service, OpenRouter with Anthropic's Claude and OpenAI the
+  (Railway the host, Resend the mail service, OpenAI, directly and through OpenRouter, the
   model providers), how long (a visitor's projects 30 days after the last visit, an account's
   until it is deleted), and whom to write to.
 

@@ -1,6 +1,6 @@
 // A person's journey over HTTP in public mode (spec/public.md): a starter for free, an own prompt down to zero,
 // sign-up and the waiting top-up, a quota request; and around it the code limits, a second browser, delete-account,
-// the owner's pages, the backup zip and the idle sweep. No cassette: a fake provider whose Haiku designs cost $0.02,
+// the owner's pages, the backup zip and the idle sweep. No cassette: a fake provider whose designs cost $0.02,
 // Terra failing at once (its cost never arrives), Resend caught, the store's clock injected, replays that do not wait.
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
 import { existsSync, mkdtempSync } from 'node:fs'

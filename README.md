@@ -28,7 +28,7 @@ after adding a frontend file: live reload cannot add one.
 
 | You want | Read |
 |---|---|
-| To change the code, as an agent or a person | [AGENTS.md](AGENTS.md): the code map, the seven parts, the rules |
+| To change the code, as an agent or a person | [AGENTS.md](AGENTS.md): the code map, the eight parts, the rules |
 | What the user sees and the system does | [spec/behavior.md](spec/behavior.md) |
 | The HTTP API, types, env vars, tests | [spec/code-contract.md](spec/code-contract.md) |
 | How a screen is generated, and the prompt | [spec/ui-generation.md](spec/ui-generation.md), [spec/prompt-screen.md](spec/prompt-screen.md) |
@@ -97,7 +97,7 @@ The owner's page is `/admin`.
 
 ## Licence
 
-[MIT](LICENSE). Two vendored pieces keep their own: the Fredoka font
+[MIT](LICENSE). Three vendored pieces keep their own: the Fredoka font
 ([OFL](src/packages/web/src/design/brand/LICENSE-fredoka.md)), the Comic Neue font of the Mockup
 theme ([OFL](src/packages/web/themes/LICENSE-comic-neue.txt)) and Pico CSS
 ([MIT](src/packages/web/themes/LICENSE-pico.md)).

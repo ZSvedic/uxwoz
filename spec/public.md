@@ -193,7 +193,7 @@ the index.
 - `GET /admin` (owner: anyone else gets 403, as at `/design`; the page itself is served from a path with a
   secret made per process, which only the server's own fetch knows), `GET /privacy` (everyone): pages. The privacy page names `UXWOZ_OPERATOR` as who
   runs the site and `UXWOZ_CONTACT` (else `UXWOZ_ADMIN_EMAIL`) as whom to write to, and who handles the data:
-  Railway (the host), Resend (mail), OpenRouter with Anthropic's Claude, and OpenAI (the models). An email address there is
+  Railway (the host), Resend (mail), OpenAI, directly and through OpenRouter (the models). An email address there is
   kept from scrapers: the HTML holds it backwards in two pieces and as words (*name at site dot com*),
   and a script builds the link in the browser.
 - `GET /api/config` gains `public: true`, `starters: Starter[]` (both only in public mode, the owner's

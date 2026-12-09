@@ -103,6 +103,25 @@ export function swipeStep(s: Swipe, x: number, y: number, takes: (dx: number, dy
 // and the frame never navigates. While the screen streams (`final` false), controls do nothing.
 const bootstrap = (final: boolean) => `(() => {
   const final = ${final}
+  // The sandbox gives a frame no storage: reading localStorage or sessionStorage throws, and a mock's script would
+  // stop there. Each gets a store of its own that lasts as long as the frame.
+  const stores = (win) => {
+    for (const name of ['localStorage', 'sessionStorage']) {
+      try { void win[name]; continue } catch {}
+      const m = new Map()
+      const api = { getItem: (k) => m.has(String(k)) ? m.get(String(k)) : null, setItem: (k, v) => { m.set(String(k), String(v)) }, removeItem: (k) => { m.delete(String(k)) }, clear: () => m.clear(), key: (i) => [...m.keys()][i] ?? null }
+      const store = new Proxy(api, {
+        get: (t, k) => k === 'length' ? m.size : k in t ? t[k] : m.get(k),
+        set: (t, k, v) => { m.set(String(k), String(v)); return true },
+        has: (t, k) => k in t || m.has(k),
+        deleteProperty: (t, k) => { m.delete(k); return true },
+        ownKeys: () => [...m.keys()],
+        getOwnPropertyDescriptor: (t, k) => m.has(k) ? { value: m.get(k), enumerable: true, configurable: true, writable: true } : undefined,
+      })
+      try { Object.defineProperty(win, name, { value: store, configurable: true }) } catch {}
+    }
+  }
+  stores(window)
   // Only a real click opens a screen: a script cannot start paid generations.
   const go = (prompt, label, part) => {
     if (!final || typeof prompt !== 'string' || !prompt.trim()) return

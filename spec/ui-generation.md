@@ -41,7 +41,9 @@ Before it shows a stored screen, the app makes two changes to its HTML, and stor
   external assets, no markdown fences. "Keep the reply under about 2,500 characters" keeps it fast.
 - **Rendering:** `<iframe sandbox="allow-scripts allow-forms" srcdoc=...>`. The sandbox keeps
   generated code away from the app, so a link to a web address is opened by the app, in a new tab; `allow-forms` matters because models often build todo-style
-  screens as `<form>`, and both OpenUI and CopilotKit failed the todo task by blocking submit.
+  screens as `<form>`, and both OpenUI and CopilotKit failed the todo task by blocking submit. The sandbox
+  also refuses `localStorage` and `sessionStorage`: reading one throws and would stop a mock's script, so the
+  frame's own script gives each an in-memory store that lasts as long as the frame (GPT-6.2 Sol reaches for them).
 - **Size:** every screen of a mockup is a frame of one fixed size, the mockup's (360 × 500,
   412 × 620, 1280 × 560 or 1920 × 780; see behavior.md, A mock). Its content scrolls inside the
   frame, so vh units are the frame's own and a bar the model pins to the bottom stays there. The app
@@ -107,7 +109,7 @@ max tokens 16,000; OpenRouter reports the billed cost.
 
 - Stop a request at 20 s: a slower screen is useless, and keep-alive comments can stall a stream
   forever, so use an overall deadline, not a read timeout.
-- Read the served model from the response; Info shows it.
+- Read the served model from the response: it is stored with the design. Info shows the label of the model that was asked.
 
 ## Ruled out
 
