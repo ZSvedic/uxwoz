@@ -248,11 +248,14 @@ describe('the damage', () => {
         if (h == null) none++
         else {
           halves++
-          const lost = 1 - textLength(h) / textLength(m.html)
-          // 40 to 60% of the parts' text went (tested above on a made-up page). The page as a whole loses less: its
-          // title and the text outside its parts stay, a quarter of the page in one of GPT-6.1 Terra's mocks.
-          expect(lost).toBeGreaterThan(0.2)
-          expect(lost).toBeLessThanOrEqual(0.6)
+          // Of the text of its parts: the title and the text outside the parts stay, so the page as a whole loses less
+          // (a tenth of the page in one of GPT-6.1 Terra's mocks).
+          const parts = partsOf(m.html)
+          const inParts = parts.reduce((n, p) => n + textLength(m.html.slice(p.start, p.end)), 0)
+          // A part that goes can take the space beside it along: one character a part.
+          const gone = textLength(m.html) - textLength(h)
+          expect(gone).toBeGreaterThanOrEqual(inParts * 0.4 - parts.length)
+          expect(gone).toBeLessThanOrEqual(inParts * 0.6 + parts.length)
         }
         const p = padded(m.html)
         if (p != null) expect(p.length).toBeGreaterThan(m.html.length)
