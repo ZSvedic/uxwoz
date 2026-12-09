@@ -1,6 +1,8 @@
 // The design benchmark's step 1 (process/plans/2026-12-08-design-benchmark.md, After the critics):
-//   bun --env-file=../.env scripts/bench/draw.ts --dir ../temp/bench/<run> [--settings a,b] [--projects a,b] [--devices a,b] [--probe]
+//   bun --env-file=../.env scripts/bench/draw.ts --dir ../temp/bench/<run> [--settings a,b] [--projects a,b] [--devices a,b] [--recordings <dir>] [--probe]
 //
+// --recordings: the recordings the Homes and the follow-ups' names come from, else recordings/. A later run that
+// copies an earlier run's frozen/ passes that run's recordings, so its follow-ups are the same.
 // --probe: one tiny live call a setting, with its thinking value: accepted or the provider's refusal (<dir>/probe.json).
 // Else: the frozen Homes first (a recording's design 0 replayed through the real server, settled, its filing 0
 // replayed: frozen/<project>.<device>.json and the cache in frozen/caches/), then the settings: one at a time within
@@ -47,6 +49,8 @@ export interface RunOptions {
   sleep?: (ms: number) => Promise<void>
   /** The ledger's folder (spend.jsonl, baseline.json, the lock); else temp/bench. */
   root?: string
+  /** The recordings' folder; else recordings/. */
+  recordings?: string
   /** The key's usage at OpenRouter (tests); else asked of OpenRouter. */
   usage?: () => Promise<number>
   log?: (m: string) => void
@@ -285,7 +289,7 @@ export async function run(o: RunOptions & { probe?: boolean }) {
     const money = new Ledger({ root: o.root, run: basename(resolve(o.dir)), log, usage: o.usage ?? (() => keyUsage((o.fetch ?? fetch) as typeof fetch, key)) })
     if (o.probe) return { probe: await probe(o, settings, money, log) }
     // No recording answers a setting's draw; the recordings the process had come back at the end.
-    const before = recordings(), recs = loadRecordings(undefined, log)
+    const before = recordings(), recs = loadRecordings(o.recordings, log)
     setRecordings(new Map())
     try {
       for (const p of projects) for (const d of devices) {
@@ -324,6 +328,7 @@ if (import.meta.main) {
   const out = await run({
     dir: resolve(dir), probe: args.includes('--probe'), settings: ids ? SETTINGS.filter((s) => ids.includes(s.id)) : undefined,
     projects: list('--projects') ?? undefined, devices: (devices as Device[] | null) ?? undefined,
+    recordings: flag('--recordings') ? resolve(flag('--recordings')!) : undefined,
   })
   process.exit('stopped' in out && out.stopped ? 1 : 0)
 }
