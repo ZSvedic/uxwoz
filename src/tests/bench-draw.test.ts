@@ -4,7 +4,7 @@ import { afterAll, expect, test } from 'bun:test'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { SYSTEM_PROMPT, ScreenCache, generateScreen, type Fetch } from '@uxwoz/core'
+import { DEFAULT_MODEL, MODELS, SYSTEM_PROMPT, ScreenCache, generateScreen, type Fetch } from '@uxwoz/core'
 import { createServer } from '@uxwoz/web/src/server.ts'
 import { run, type MockRecord } from '../scripts/bench/draw.ts'
 import { FAMILY } from '../scripts/bench/rate.ts'
@@ -40,13 +40,13 @@ afterAll(() => dirs.forEach((d) => rmSync(d, { recursive: true, force: true })))
 
 test('without the option a screen call sends the app\'s bytes; with it, the bench model and max tokens, the same prompt', async () => {
   const p = provider(() => ok())
-  await drain(generateScreen({ user: 'Shop', model: 'claude-haiku-5.5', fetch: p.f, env }))
+  await drain(generateScreen({ user: 'Shop', model: DEFAULT_MODEL, fetch: p.f, env }))
   const st = settingOf('haiku')!
   await drain(generateScreen({ user: 'Shop', model: st.id as never, fetch: p.f, env, bench: { models: { [st.id]: configFor(st) }, maxTokens: 1234 } }))
   const [app, bench] = p.bodies
   expect(app.messages[0].content[0].text).toBe(SYSTEM_PROMPT)
-  expect(app.max_tokens).toBe(8000)
-  expect(app.model).toBe('anthropic/claude-haiku-5.5')
+  expect(app.max_tokens).toBe(MODELS[DEFAULT_MODEL].maxTokens)
+  expect(app.model).toBe(MODELS[DEFAULT_MODEL].model)
   expect(bench.messages[0].content[0].text).toBe(SYSTEM_PROMPT)
   expect(bench.max_tokens).toBe(1234)
   expect(bench.reasoning).toEqual({ enabled: false })
