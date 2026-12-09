@@ -105,8 +105,10 @@ describe('web server', () => {
   test('a planned screen opened by its name alone is made from the prompt of the link that planned it', async () => {
     const { entries } = await map()
     const planned = plannedScreens(entries).at(-1)!
-    const from = entries.find((e) => !e.kind && actions(shown(e)).some((a) => nameOf(a) === planned.name))!
-    expect(planned.action).toBe(screenRef(actions(shown(from)).find((a) => nameOf(a) === planned.name)!)!.prompt)
+    // The link that planned it sits in a screen, or in a component once filing moved it there.
+    const holder = entries.find((e) => actions(shown(e)).some((a) => nameOf(a) === planned.name))!
+    expect(planned.action).toBe(screenRef(actions(shown(holder)).find((a) => nameOf(a) === planned.name)!)!.prompt)
+    const from = holder.kind ? entries.find((e) => e.name === 'home' && !e.kind)! : holder
     const second = done(await screen({ app: APP, action: `@${planned.name}`, from: from.key, label: 'More' })).entry
     expect(second).toMatchObject({ key: `a tiny bakery website » @${planned.name}`, name: planned.name, action: planned.action })
   }, 30_000)
