@@ -92,3 +92,32 @@ the examples' check, the frame's storage, the smaller benchmark.
   it. True today; it was so before.
 - From the morning's read-only pass, still yours to say: `/api/export` through an edit link, the
   unused `/api/config` fields, `design/sheet.html`'s sample options *Haiku / Luna*.
+
+### After the release: two regressions, fixed on `design-bench`, not released
+
+The user's first look at the live site, 18:00: an example "generates from scratch", and a mock
+jitters while it draws. One cause: the examples were recorded again with Terra, and a replay kept
+the recorded pace (Home of the word puzzle: first stroke after 3.7 s where Haiku's recording had
+0.8 s; its puzzle mock 16 s). No replay or painting code had changed, and the release look took
+"opens in about 7 s" as fine.
+
+1. **A recording replays at twice its recorded speed** (`REPLAY_SPEED` in `providers.ts`), the
+   user's choice.
+2. **A drawing mock stays still.** Before, the frame's whole document was loaded again every
+   0.3 s with what had arrived: 13 to 20 loads a mock, and shown content moved (a table header
+   went 226, 173, 165 px wide as cells came). Now only finished parts show, added in place to a
+   page loaded once (`finishedParts`, `growInto`, the `stream` message in `frame.ts`). Measured in
+   headless Chrome on all 222 recorded designs: 1 load before the final one, nothing shown moves
+   (one design's `small` turns grey when its first link sibling arrives: the sketch theme's rule).
+3. The user asked about one repaint a second instead. Not taken: fewer jumps, each one larger.
+   It stays the fallback.
+
+The cost of 2: a table or a list appears whole, so in 29 of the 222 designs nothing new shows for
+more than half of the draw. A live Terra draw seen at 19:00: two loads (first parts at 1.8 s, the
+final version at 6.3 s). In that draw Terra wrote a table row with two cells missing their opening
+`<td>`: the model's fault, and one more sign that its replies need a check of their own.
+
+A builder and a critic (both Opus) did 2; the critic's three findings (inline siblings on one line,
+a `p` with no end tag, inline handlers running while streaming) are fixed. 496 tests, the touch
+check PASS.
+
