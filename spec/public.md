@@ -242,7 +242,8 @@ Recorded = {events: [ms, text][], final: FinalEvent}   // ms since the call bega
 ```
 
 - `Io.record?: (r: Recorded, call: {model, user}) => void` captures a live call; `recorded?: Recorded`
-  on a call replays one: the same events, each after its recorded delay, no network, no `spent`.
+  on a call replays one: the same events at twice the recorded speed (each after half its recorded
+  delay, `REPLAY_SPEED`), no network, no `spent`.
 - In a mockup whose normalized prompt is a starter's and whose device has a recording: a recorded
   screen's first design is `designs[0]`, and Another on it, while its prompt is the recorded one and
   one design shows in its History, is `designs[1]`. Home's first filing is `filings[n]` for the design
