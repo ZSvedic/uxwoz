@@ -5,7 +5,7 @@ import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { DEFAULT_MODEL, MODELS, ScreenCache, isModelId, type Fetch } from '@uxwoz/core'
-import { UNKNOWN_USD, people, type People } from '../packages/web/src/people.ts'
+import { CAPS, UNKNOWN_USD, people, screensOf, type People } from '../packages/web/src/people.ts'
 import { createServer } from '@uxwoz/web/src/server.ts'
 
 const env = { OPENROUTER_API_KEY: 'fake', OPENAI_API_KEY: 'fake' }
@@ -70,7 +70,7 @@ describe('public mode', () => {
   test('a visitor\'s first screen makes the visitor and its cookie; /api/me and /api/config answer for them', async () => {
     start()
     const ana = browser()
-    expect(await ana.me()).toMatchObject({ role: 'new', left: 0.25, allowance: 0.25, screensLeft: 22, more: 36, paused: false, may: { share: false, exportZip: false } })
+    expect(await ana.me()).toMatchObject({ role: 'new', left: 0.25, allowance: 0.25, screensLeft: screensOf(CAPS.visitor), more: screensOf(CAPS.topup), paused: false, may: { share: false, exportZip: false } })
     // With no person yet: an empty Recent and nothing else.
     expect(await (await ana.get('/api/apps')).json()).toEqual({ apps: [] })
     // Opening a mockup reads its map first: an empty one, and no person is made.
@@ -88,7 +88,7 @@ describe('public mode', () => {
     expect((await lines(res)).at(-1).type).toBe('done')
     expect(calls.draws).toBe(1)
     const me = await ana.me()
-    expect(me).toMatchObject({ role: 'visitor', allowance: 0.25, screensLeft: 21, more: 36 })
+    expect(me).toMatchObject({ role: 'visitor', allowance: 0.25, screensLeft: screensOf(CAPS.visitor - COST), more: screensOf(CAPS.topup) })
     expect(me.left).toBeCloseTo(0.24, 6)
     expect(me.email).toBeUndefined()
     // `arrived` came before there was a person: counted for the day only.

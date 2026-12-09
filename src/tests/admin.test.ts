@@ -3,7 +3,7 @@ import { beforeEach, expect, test } from 'bun:test'
 import type { Fetch } from '@uxwoz/core'
 import { adminRoutes, type AdminExtras } from '../packages/web/src/admin.ts'
 import { RESEND_URL } from '../packages/web/src/mail.ts'
-import { people, type People } from '../packages/web/src/people.ts'
+import { SCREEN_USD, people, screensOf, type People } from '../packages/web/src/people.ts'
 import { DEFAULT_MODEL } from '@uxwoz/core'
 
 const ADDR = '203.0.113.7'
@@ -61,7 +61,7 @@ test('GET: the summary, each person\'s mockups, the address, the starters; no st
   expect(a.caps.visitor).toBe(0.25)
   expect(a.address).toBe(ADDR)
   expect(a.startersCurrent).toBe(true)
-  expect(a.screenUsd).toBe(0.011)
+  expect(a.screenUsd).toBe(SCREEN_USD)
   expect(a.mailToday).toBe(0)
   expect(a.people).toEqual([{ id: v.id, email: null, created: clock.t, seen: clock.t, allowance: 0.25, spent: 0.01, mockups: 2, blocked: false }])
   expect(a.requests).toEqual([])
@@ -127,7 +127,7 @@ test('answer: approve adds the amount and emails it; refuse emails the refusal; 
   const a = await ok({ op: 'answer', request: r1, approved: true, usd: 1 })
   expect(a.requests[0]).toEqual(expect.objectContaining({ id: r1, answer: 'approved', usd: 1, email: 'ana@example.com', note: 'A vet clinic app' }))
   expect(a.people[0].allowance).toBeCloseTo(1.65)
-  expect(mails.at(-1)).toEqual(expect.objectContaining({ to: ['ana@example.com'], subject: 'You have more free mocks', text: expect.stringContaining('about 90 more') }))
+  expect(mails.at(-1)).toEqual(expect.objectContaining({ to: ['ana@example.com'], subject: 'You have more free mocks', text: expect.stringContaining(`about ${screensOf(1)} more`) }))
   expect(await status({ op: 'answer', request: r1, approved: false })).toBe(409)
 
   const r2 = store.ask(u.id, 'More please') as number

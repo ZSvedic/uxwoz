@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { Database } from 'bun:sqlite'
 import { DEFAULT_MODEL, MODELS, STARTERS, ScreenCache, type Fetch } from '@uxwoz/core'
-import { people, type People } from '../packages/web/src/people.ts'
+import { CAPS, people, screensOf, type People } from '../packages/web/src/people.ts'
 import { createServer } from '@uxwoz/web/src/server.ts'
 
 const COST = 0.05
@@ -101,7 +101,7 @@ describe('a person\'s journey', () => {
 
     // Sign up: the top-up arrives with the code, and the next screen draws at once.
     const me = await signUp(ana, 'ana@example.com')
-    expect(me).toMatchObject({ role: 'user', email: 'ana@example.com', left: 0.4, allowance: 0.65, screensLeft: 36 })
+    expect(me).toMatchObject({ role: 'user', email: 'ana@example.com', left: 0.4, allowance: 0.65, screensLeft: screensOf(CAPS.topup) })
     expect(me).not.toHaveProperty('more')
     expect(mails.filter((m) => m.to[0] === 'ana@example.com').map((m) => m.subject)).toEqual([expect.stringMatching(/^Your UXWoz code/)])
     expect((await screen(ana, 'Fish tanks')).status).toBe(200)
