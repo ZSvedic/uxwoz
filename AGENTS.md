@@ -96,7 +96,9 @@ src/packages/web/themes/     pico.css (vendored), mockup.css (the sketch theme),
 src/tests/                   bun tests; cassette.ts replays cassettes/, no-network.ts blocks the rest;
                              fixtures/demo-cache.json is the demo project
 src/scripts/                 demo.ts (`bun run demo`), make-demo-cache.ts, record-starters.ts
-                             (`bun run starters:record [id…] [--device <id>]`), backup.sh, touch-check.ts
+                             (`bun run starters:record [id…] [--device <id>]`, each design checked, three tries),
+                             mock-check.ts (a mock in headless Chrome: what is broken, `drawWhole`; `bun run
+                             starters:check`, PASS or FAIL), backup.sh, touch-check.ts
                              (`bun run touch:check`: two fingers in headless Chrome, PASS or FAIL)
 src/scripts/bench/           the design benchmark (process/plans/2026-12-08-design-benchmark.md), run into temp/bench/
   settings.ts    the settings, one row each (a new row is a new setting): family, model, thinking, length, deadline
@@ -108,7 +110,7 @@ src/scripts/bench/           the design benchmark (process/plans/2026-12-08-desi
   vote.ts        --planted, --round, --referee <n>, --at-once: votes into <run>/votes/, the pairs asked into
                  <run>/asked/; resumed, error votes asked again
   rate.ts        Bradley-Terry on the asked pairs, three ratings with spread, agreement, flips, time, cost: ratings.json
-  shoot.ts       each mock's two pictures (first view, page) and checks, in one headless Chrome
+  shoot.ts       each mock's two pictures (first view, page) and checks, shown by ../mock-check.ts
   page.ts        static pages in the run: result.html (notes.md, table, chart, wins by project, the judges' splits,
                  why settings lost), gallery-<project>.html, vote.html
 recordings/                  the examples' recordings, 28 files; copied into the image

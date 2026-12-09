@@ -260,5 +260,12 @@ Recorded = {events: [ms, text][], final: FinalEvent}   // ms since the call bega
   server on a temporary cache, once per size: Home, Another on it, then each linked name from a Home
   design that links to it, with its Another. `promptHash` is a hash of the system prompt;
   `startersCurrent` is false when a recording's differs from today's.
+- No broken mock is recorded. A design is broken when, shown as the app shows it (its device's size, the
+  themes, the frame's sandbox) in headless Chrome, its script throws at load or its page is more than
+  8 px wider than its device. `starters:record` checks each design as soon as it is drawn; a broken
+  one is taken out of the server's cache, so no later design is drawn from it, and drawn again. After
+  three broken tries the example fails with the mock's name and its file is not written. The same
+  check for every example. `bun run starters:check` runs it on every design in `recordings/`: one
+  line a broken design (file, screen, design, why), then PASS or FAIL, exit code 1 on FAIL.
 - The tour is not a recording: its mocks are files (`tour/`, see `GET /api/tour` in the contract).
 - The tests' cassettes are separate and never read these files.

@@ -12,7 +12,8 @@
     "check": "bun test && tsc --noEmit",
     "touch:check": "bun scripts/touch-check.ts",
     "demo": "bun --no-env-file scripts/demo.ts",
-    "starters:record": "bun --env-file=../.env scripts/record-starters.ts"
+    "starters:record": "bun --env-file=../.env scripts/record-starters.ts",
+    "starters:check": "bun --no-env-file scripts/mock-check.ts"
   },
   "devDependencies": {
     "@types/bun": "^1.4.3",
