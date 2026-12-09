@@ -165,10 +165,11 @@ Decisions:
 
 ### Speed through the day
 
-`temp/bench/timing/`: each setting alone, 24 mocks, every two hours from 16:55 on 9 December to
-14:55 on 10 December (`scripts/time-model.ts <setting>`, one `RUN` line each in `runs.jsonl`). The
-first run: Haiku 3.5 s, Sonnet 3.9 s, Terra 7.4 s, Sol 9.4 s (first stroke 1.0 s), none past 20 s.
-The choice of a default waits for this.
+`temp/bench/timing/`: each setting alone, 24 mocks (`scripts/time-model.ts <setting>`, one `RUN`
+line each in `runs.jsonl`). Planned every two hours for a day; one run was made, at 16:55: Haiku
+3.5 s, Sonnet 3.9 s, Terra 7.4 s, Sol 9.4 s (first stroke 1.0 s), none past 20 s. The user chose
+Terra as the default at 17:10 and stopped the timing at 17:58, so a model's speed through a day is
+still not measured.
 
 ### Run the benchmark again: what changed
 

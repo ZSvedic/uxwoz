@@ -80,8 +80,8 @@ the examples' check, the frame's storage, the smaller benchmark.
 
 ### Left open
 
-- **Credit.** $18.77 on the OpenRouter account serves the live site, the timing loop (about 25
-  cents a round until 10 December 14:55) and any new benchmark round. At the public's cap of $3 a
+- **Credit.** $18.77 on the OpenRouter account serves the live site and any new benchmark round.
+  The timing loop was stopped at 17:58 on the user's word, after its one run of 16:55. At the public's cap of $3 a
   day it lasts six days at worst.
 - **Terra writes a script that does not parse in about 1 design in 50** (4 of 226 while
   recording). The examples' check catches it there; a live mock shows as drawn and its buttons do
