@@ -4,7 +4,7 @@ import { describe, expect, test } from 'bun:test'
 import { mkdtempSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { LIMITS, ScreenCache, applyFiling, elementEnd, markCurrent, numberParts, parseFiling, pasteComponents, type Fetch, type Version } from '@uxwoz/core'
+import { DEFAULT_MODEL, MODELS, LIMITS, ScreenCache, applyFiling, elementEnd, markCurrent, numberParts, parseFiling, pasteComponents, type Fetch, type Version } from '@uxwoz/core'
 import { createServer } from '@uxwoz/web/src/server.ts'
 import { boxesMarkdown, countLabel, nextVisit, visitLine, workOf } from '../packages/web/src/boxes.ts'
 
@@ -41,7 +41,7 @@ describe('the boxes on the canvas', () => {
 })
 
 const ver = (html: string): Version => ({
-  html, model: 'claude-haiku-5.5', servedModel: null, createdAt: '2026-11-07T00:00:00Z',
+  html, model: DEFAULT_MODEL, servedModel: null, createdAt: '2026-11-07T00:00:00Z',
   costUsd: 0.001, costEstimated: false, firstChunkMs: 900, totalMs: 3000, finishReason: 'stop',
 })
 const made = { ...ver(''), model: 'gpt-6.1-terra' as const, costUsd: null }
@@ -200,7 +200,7 @@ function provider() {
         { type: 'response.completed', response: { model: 'gpt-6.1-terra', usage: { input_tokens: 100, output_tokens: 10 } } }))
     }
     screens.push(body.messages[1].content)
-    return new Response(sse({ model: 'anthropic/claude-haiku-5.5', choices: [{ delta: { content: '<title>S</title><h1>S</h1><a data-action="@history: every night">H</a>' }, finish_reason: 'stop' }], usage: { cost: 0.001 } }))
+    return new Response(sse({ model: MODELS[DEFAULT_MODEL].model, choices: [{ delta: { content: '<title>S</title><h1>S</h1><a data-action="@history: every night">H</a>' }, finish_reason: 'stop' }], usage: { cost: 0.001 } }))
   }
   return { fetch, open, screens }
 }

@@ -4,7 +4,7 @@
 import { readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import {
-  DEVICES, HOME_NAME, LEGACY_WIDTH, VIEWPORT_H, MODELS, NAV_CSS, SCREEN_CSS, componentsOf, isComponent, linksIn, markCurrent, normalizePrompt, pasteComponents,
+  DEVICES, HOME_NAME, LEGACY_WIDTH, VIEWPORT_H, NAV_CSS, SCREEN_CSS, componentsOf, isComponent, linksIn, markCurrent, modelLabel, normalizePrompt, pasteComponents,
   plannedScreens, screenKey, screenName, screenTree, tableMarkdown, zip, type Boxes, type CacheEntry, type ScreenCache, type ZipFile,
 } from '@uxwoz/core'
 
@@ -74,7 +74,7 @@ function readme(app: string, all: CacheEntry[], screens: CacheEntry[], component
   const tree = screenTree(all), byKey = new Map(screens.map((e) => [e.key, e]))
   const versions = screens.map((e) => e.versions.at(-1)!)
   const devices = [...new Set(versions.map((v) => (v.device ? `${DEVICES[v.device].label} (${DEVICES[v.device].width} px wide)` : `${LEGACY_WIDTH} px wide`)))]
-  const models = [...new Set(versions.map((v) => MODELS[v.model]?.label ?? v.model))]
+  const models = [...new Set(versions.map((v) => modelLabel(v.model)))]
   // Who leads to each screen: "label" on the screen the control sits on.
   const into = new Map<string, string[]>()
   for (const from of screens) for (const l of linksIn(pasteComponents(from.versions.at(-1)!.html, components))) {

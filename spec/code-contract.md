@@ -10,7 +10,7 @@ The app says *mock* and *project*; routes, types and files keep their older name
 ## Example
 
 ```
-POST /api/screen  {"app": "A coffee shop ordering app", "action": null, "model": "claude-haiku-5.5", "device": "small-phone"}
+POST /api/screen  {"app": "A coffee shop ordering app", "action": null, "model": "gpt-6.2-sol", "device": "small-phone"}
 
 {"type":"meta","key":"a coffee shop ordering app","cached":false}
 {"type":"chunk","text":"<title>Menu</title><meta name=\"idea\" ..."}
@@ -28,7 +28,7 @@ GET /api/map?app=A%20coffee%20shop%20ordering%20app&wait=1      (answers once fi
 ## Packages
 
 - `@uxwoz/core` (`src/packages/core`): models, prompt, provider streaming, screen cache with the
-  boxes, filing, the fixer, cache keys, frame page (with paste by ID and the current link) and devices. `frame.ts`, `keys.ts` and `tree.ts` run in the browser too, so they use
+  boxes, filing, the fixer, cache keys, frame page (with paste by ID and the current link) and devices. `frame.ts`, `keys.ts`, `models.ts` and `tree.ts` run in the browser too, so they use
   no Node or Bun APIs.
 - `@uxwoz/web` (`src/packages/web`): `Bun.serve` server, the page (`index.html`, `app.ts`
   as the entry, `state.ts`, `screens.ts`, `nav.ts`, `cards.ts`, `bar.ts`, `menu.ts`, `net.ts`, `canvas.ts`,
@@ -301,7 +301,7 @@ Visit      { at; ask?: string; undone?: boolean; ms; costUsd; screens; changes: 
 Change     { text; note?; undo?: Undo; undone? }   // text says what changed: "merged a into b"
 Undo       { put: box; entry; index } | { drop: box; id } | { key; createdAt }
            // put a removed or changed entry (a component's whole CacheEntry) back; delete an added one; drop a redraw's version
-Version    { html; model: ModelId; servedModel; createdAt; costUsd: number | null;
+Version    { html; model: ModelId | a retired id; servedModel; createdAt; costUsd: number | null;
              costEstimated; firstChunkMs; totalMs; finishReason; device?: Device;
              name?; idea?; feedback?; prompt?; by?: 'fixer' }
              // name comes from the model's <title>, idea from its <meta name="idea">;
@@ -316,7 +316,9 @@ Trip       { id; visitor; name; at; screens: string[]; dead: string[] }   // the
 TreeNode   { level; parent: key | null; label }
              // from screenTree: level 1 is the first screen, the fewest clicks from it otherwise; the
              // canvas's rows and the dropdown's indent, never shown as a number
-ModelId    'claude-haiku-5.5' | 'gpt-6-luna-fast' | 'gpt-6.1-sol-ultrafast' | 'gpt-6.1-terra'
+ModelId    'gpt-6.2-sol' | 'gemini-4-hydrogen' | 'claude-sonnet-5.5' | 'gpt-6.1-terra'
+           // the screen models in the chooser's order; a version keeps a retired id ('claude-haiku-5.5',
+           // 'gpt-6-luna-fast', 'gpt-6.1-sol-ultrafast'), named by `modelLabel` from `RETIRED_LABELS`
            // Terra is the background model (filing, the fixer): never a screen model, never in /api/config
 Device     'small-phone' (360 × 500 px) | 'large-phone' (412 × 620) | 'laptop' (1280 × 560) | 'monitor' (1920 × 780):
            the frame of every screen of the mockup. 'phone' (390 × 844) and 'desktop' (1024 × 768) are read
@@ -332,8 +334,8 @@ Read from the repo-root `.env` by `bun --env-file=../.env`; the browser never se
 
 | Var | Use |
 |---|---|
-| `OPENROUTER_API_KEY` | Claude Haiku 5.5 |
-| `OPENAI_API_KEY` | GPT-6 Luna, GPT-6.1 Sol, GPT-6.1 Terra (filing, the fixer) |
+| `OPENROUTER_API_KEY` | GPT-6.2 Sol, Gemini 4 Hydrogen, Claude Sonnet 5.5 |
+| `OPENAI_API_KEY` | GPT-6.1 Terra (filing, the fixer) |
 | `PORT` | server port, default 3000 |
 | `UXWOZ_HOST` | listen address, default `127.0.0.1` |
 | `UXWOZ_CACHE_FILE` | screen cache `{version: 6, entries, boxes, states, shared}`, default `temp/screen-cache.json` |

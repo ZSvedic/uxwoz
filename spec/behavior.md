@@ -282,7 +282,7 @@ mock flips back first.
 - **ℹ️ Info**: **Asked for** (the words the model was told to draw, from the link that opened the
   mock or from the user), **Drawn as** (the model's own line about what it drew), **Link ID**
   (*@plant-page*), **Reached by** (the links that lead here: *A plant's row in Home*), **Model**
-  (*Claude Haiku 5.5 in 2.9 s for $0.0010*, or *… in 3.7 s, free* for a design that cost nothing,
+  (*GPT-6.2 Sol in 6.2 s for $0.0070*, or *… in 3.7 s, free* for a design that cost nothing,
   as a replayed example), **Added to the boxes** (what filing took from this mock, or why it
   failed), and for a project with share links its thumbs and **Comments** (see
   Sharing), counted on the button (*ℹ️ 2*).
@@ -497,7 +497,7 @@ there is none.
 
 While the model writes, a mock is rebuilt at most every 300 ms. Controls do nothing until the last
 build, because their handlers arrive at the end of the reply. Info shows the showing version's
-time and cost. Cost is billed cost for Claude Haiku (reported by OpenRouter); for the GPT models
+time and cost. Cost is billed cost for the screen models (reported by OpenRouter); for GPT-6.1 Terra
 an estimate from tokens, marked *~*.
 
 A design that is not complete after 20 s, stops early, or hits the token limit fails; nothing of
@@ -527,9 +527,9 @@ newer app is left as it is: the app says so in the red pill and saves nothing.
   font and wobbly borders, so a mock reads as a sketch; even the model's chart colours turn grey,
   except the blue of controls that open a mock. Clean is plain Pico with neutral buttons and
   links. Switching restyles the mocks at once; the model never sees the theme.
-- **Model** (the menu, the owner only): Claude Haiku 5.5 (default), GPT-6 Luna
-  (fast), GPT-6.1 Sol Ultrafast. It applies to the next design made; stored mocks stay as they
-  are, with their maker in Info. The public always gets Claude Haiku.
+- **Model** (the menu, the owner only): GPT-6.2 Sol (default), Gemini 4 Hydrogen, Claude Sonnet
+  5.5. It applies to the next design made; stored mocks stay as they are, with their maker in Info,
+  also a model no longer offered (its next Edit uses the default). The public always gets the default.
 
 Loading the page and picking a model each send a short warm-up request to warm the prompt cache.
 The choices are remembered in this browser.

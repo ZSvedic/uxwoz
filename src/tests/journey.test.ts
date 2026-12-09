@@ -7,24 +7,24 @@ import { existsSync, mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { Database } from 'bun:sqlite'
-import { STARTERS, ScreenCache, type Fetch } from '@uxwoz/core'
+import { DEFAULT_MODEL, MODELS, STARTERS, ScreenCache, type Fetch } from '@uxwoz/core'
 import { people, type People } from '../packages/web/src/people.ts'
 import { createServer } from '@uxwoz/web/src/server.ts'
 
-const COST = 0.02
+const COST = 0.05
 const ADMIN = 'owner@example.com'
 const env = { OPENROUTER_API_KEY: 'fake', OPENAI_API_KEY: 'fake', RESEND_API_KEY: 're_test', UXWOZ_ADMIN_EMAIL: ADMIN, UXWOZ_URL: 'https://woz.test/' }
 const OWNER = { cookie: 'uxwoz_owner=sesame' }
 const PLANTS = STARTERS.find((s) => s.id === 'plants')!.prompt
-const reply = (html: string) => `data: ${JSON.stringify({ model: 'anthropic/claude-haiku-5.5', choices: [{ delta: { content: html }, finish_reason: 'stop' }], usage: { cost: COST } })}\n\n`
+const reply = (html: string) => `data: ${JSON.stringify({ model: MODELS[DEFAULT_MODEL].model, choices: [{ delta: { content: html }, finish_reason: 'stop' }], usage: { cost: COST } })}\n\n`
 
-let calls = { haiku: 0, terra: 0 }
+let calls = { draws: 0, terra: 0 }
 let mails: { to: string[]; subject: string; text: string }[] = []
 const fakeFetch: Fetch = async (url, init) => {
   const u = String(url)
   if (u.includes('resend.com')) { mails.push(JSON.parse(String(init!.body))); return new Response('{"id":"m"}') }
   if (u.includes('openai.com')) { calls.terra++; return new Response('down', { status: 503 }) }
-  calls.haiku++
+  calls.draws++
   return new Response(reply(`<title>Home</title><h1>Home ${Math.random()}</h1>`))
 }
 
@@ -32,7 +32,7 @@ let server: ReturnType<typeof createServer> | null = null
 let store: People
 let clock: { t: number }
 let dir: string
-beforeEach(() => { calls = { haiku: 0, terra: 0 }; mails = []; clock = { t: Date.parse('2026-11-11T10:00:00Z') } })
+beforeEach(() => { calls = { draws: 0, terra: 0 }; mails = []; clock = { t: Date.parse('2026-11-11T10:00:00Z') } })
 afterEach(() => { server?.stop(true); server = null })
 function start() {
   store = people(':memory:', { now: () => new Date(clock.t) })
@@ -88,20 +88,20 @@ describe('a person\'s journey', () => {
     const settled = await ana.post('/api/settle', { key: home.key })
     expect(settled.status).toBe(200)
     await ana.get(`/api/map?app=${encodeURIComponent(PLANTS)}&wait=1`)
-    expect(calls).toEqual({ haiku: 0, terra: 0 })
+    expect(calls).toEqual({ draws: 0, terra: 0 })
     expect(callRows()).toBe(0)
     expect(personOf(ana)).toMatchObject({ spent: 0, steps: ['starter', 'picked'] })
 
     // An own prompt is live and paid, down to zero; then 402.
     for (const app of ['Dog walks', 'Cat sits', 'Bird feeds', 'Horse rides', 'Goat milks']) expect((await screen(ana, app)).status).toBe(200)
-    expect(personOf(ana).spent).toBeCloseTo(0.1, 6)
+    expect(personOf(ana).spent).toBeCloseTo(0.25, 6)
     expect(await ana.me()).toMatchObject({ role: 'visitor', left: 0, screensLeft: 0 })
     expect(await screen(ana, 'Fish tanks')).toMatchObject({ status: 402, body: { reason: 'allowance' } })
     expect(personOf(ana).steps).toEqual(['starter', 'picked', 'own', 'limit'])
 
     // Sign up: the top-up arrives with the code, and the next screen draws at once.
     const me = await signUp(ana, 'ana@example.com')
-    expect(me).toMatchObject({ role: 'user', email: 'ana@example.com', left: 0.15, allowance: 0.25, screensLeft: 37 })
+    expect(me).toMatchObject({ role: 'user', email: 'ana@example.com', left: 0.4, allowance: 0.65, screensLeft: 36 })
     expect(me).not.toHaveProperty('more')
     expect(mails.filter((m) => m.to[0] === 'ana@example.com').map((m) => m.subject)).toEqual([expect.stringMatching(/^Your UXWoz code/)])
     expect((await screen(ana, 'Fish tanks')).status).toBe(200)
@@ -116,7 +116,7 @@ describe('a person\'s journey', () => {
     const answered = await owner.post('/api/admin', { op: 'answer', request: request.id, approved: true })
     expect(answered.status).toBe(200)
     expect(mails.at(-1)!.to).toEqual(['ana@example.com'])
-    expect(personOf(ana).allowance).toBeCloseTo(0.75, 6)
+    expect(personOf(ana).allowance).toBeCloseTo(1.15, 6)
     expect((await ana.me()).request).toMatchObject({ answer: 'approved' })
   })
 
@@ -140,11 +140,11 @@ describe('a person\'s journey', () => {
 
   test('at zero a settle starts no filing, and Visit now is refused', async () => {
     start()
-    store.setCaps({ visitor: 0.02 })
+    store.setCaps({ visitor: COST })
     const ana = browser()
     const s = await screen(ana, 'Dog walks')
     expect(s.status).toBe(200)
-    expect(personOf(ana).spent).toBeCloseTo(0.02, 6)
+    expect(personOf(ana).spent).toBeCloseTo(COST, 6)
     const settled = await ana.post('/api/settle', { key: s.key })
     expect(await settled.json()).toMatchObject({ filing: false, visiting: false })
     expect((await ana.post('/api/box', { app: 'Dog walks', box: 'rules', op: 'visit' })).status).toBe(402)

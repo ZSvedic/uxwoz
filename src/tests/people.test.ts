@@ -4,8 +4,8 @@ import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { CAPS, CODE_AGAIN_MS, CODE_MS, CODES_PER_ADDRESS, network, people, screensOf, type People, type Person } from '../packages/web/src/people.ts'
+import { DEFAULT_MODEL } from '@uxwoz/core'
 
-const HAIKU = 'claude-haiku-5.5'
 const IP = '203.0.113.7'
 function store(start = '2026-11-11T10:00:00Z') {
   const clock = { t: Date.parse(start) }
@@ -14,7 +14,7 @@ function store(start = '2026-11-11T10:00:00Z') {
 }
 const visitor = (s: People, ip = IP) => s.makeVisitor(ip)!.person
 /** Spends `usd` for a person in one call. */
-const spend = (s: People, p: Person, usd: number, ip = IP) => s.charge(p, usd, HAIKU, ip)
+const spend = (s: People, p: Person, usd: number, ip = IP) => s.charge(p, usd, DEFAULT_MODEL, ip)
 async function signUp(s: People, email: string, visitorId: string | null, ip = IP) {
   const c = s.makeCode(email, visitorId, ip)
   if (typeof c === 'string') throw new Error(c)
@@ -34,7 +34,7 @@ describe('people and sessions', () => {
     const { s } = store()
     const v = s.makeVisitor(IP)!
     expect(v.token).toMatch(/^[a-f0-9]{32}$/)
-    expect(v.person).toMatchObject({ email: null, allowance: 0.1, spent: 0, blocked: false })
+    expect(v.person).toMatchObject({ email: null, allowance: 0.25, spent: 0, blocked: false })
     expect(s.byToken(v.token)!.id).toBe(v.person.id)
     expect(JSON.stringify(s.db.query('SELECT * FROM sessions').all())).not.toContain(v.token)
     expect(s.byToken('f'.repeat(32))).toBeNull()
@@ -91,37 +91,37 @@ describe('the meter', () => {
   test('the allowance: one cent under, at, over', () => {
     const { s } = store()
     const p = visitor(s)
-    spend(s, p, 0.09)
+    spend(s, p, 0.24)
     expect(s.mayCall(p, IP)).toBeNull()
     spend(s, p, 0.01)
     expect(s.mayCall(p, IP)).toBe('allowance')
     spend(s, p, 0.01)
     expect(s.mayCall(p, IP)).toBe('allowance')
-    expect(s.person(p.id)!.spent).toBe(0.11)
+    expect(s.person(p.id)!.spent).toBe(0.26)
   })
 
   test('micro-dollars: many small calls add up exactly', () => {
     const { s } = store()
     const p = visitor(s)
-    for (let i = 0; i < 125; i++) spend(s, p, 0.0008)
-    expect(s.person(p.id)!.spent).toBe(0.1)
+    for (let i = 0; i < 125; i++) spend(s, p, 0.002)
+    expect(s.person(p.id)!.spent).toBe(0.25)
     expect(s.mayCall(p, IP)).toBe('allowance')
   })
 
-  test('a cost that never arrived costs $0.002, and a calls row', () => {
+  test('a cost that never arrived costs $0.008, and a calls row', () => {
     const { s } = store()
     const p = visitor(s)
-    s.charge(p, null, HAIKU, IP)
-    expect(s.person(p.id)!.spent).toBe(0.002)
-    expect(s.db.query('SELECT person, usd, model FROM calls').all()).toEqual([{ person: p.id, usd: 2000, model: HAIKU }])
-    expect(s.lastCall(HAIKU)).toBe(Date.parse('2026-11-11T10:00:00Z'))
+    s.charge(p, null, DEFAULT_MODEL, IP)
+    expect(s.person(p.id)!.spent).toBe(0.008)
+    expect(s.db.query('SELECT person, usd, model FROM calls').all()).toEqual([{ person: p.id, usd: 8000, model: DEFAULT_MODEL }])
+    expect(s.lastCall(DEFAULT_MODEL)).toBe(Date.parse('2026-11-11T10:00:00Z'))
     expect(s.lastCall('gpt-6.1-terra')).toBeNull()
   })
 
-  test('visitors from one address share $0.30 a day: under, at, over', () => {
+  test('visitors from one address share $0.75 a day: under, at, over', () => {
     const { s, at } = store()
     const [a, b, c, d] = [visitor(s), visitor(s), visitor(s), visitor(s)]
-    spend(s, a, 0.1); spend(s, b, 0.1); spend(s, c, 0.09)
+    spend(s, a, 0.25); spend(s, b, 0.25); spend(s, c, 0.24)
     expect(s.mayCall(d, IP)).toBeNull()
     spend(s, c, 0.01)
     expect(s.mayCall(d, IP)).toBe('address')
@@ -146,10 +146,10 @@ describe('the meter', () => {
     const rich = visitor(s, '198.51.100.9')
     s.give(rich.id, 100)
     const u = (await signUp(s, 'ana@example.com', null)).person
-    s.charge(rich, 2.99, HAIKU, '198.51.100.9')
+    s.charge(rich, 2.99, DEFAULT_MODEL, '198.51.100.9')
     expect(s.mayCall(u, IP)).toBeNull()
     expect(s.paused()).toBe(false)
-    s.charge(rich, 0.01, HAIKU, '198.51.100.9')
+    s.charge(rich, 0.01, DEFAULT_MODEL, '198.51.100.9')
     expect(s.mayCall(u, IP)).toBe('paused')
     expect(s.paused()).toBe(true)
     at('2026-11-12T00:00:00Z')
@@ -163,15 +163,15 @@ describe('the meter', () => {
     s.give(rich.id, 100)
     const p = visitor(s)
     const u = (await signUp(s, 'ana@example.com', null)).person
-    s.charge(rich, 2.09, HAIKU, '198.51.100.9')
+    s.charge(rich, 2.09, DEFAULT_MODEL, '198.51.100.9')
     expect(s.mayCall(p, IP)).toBeNull()
-    s.charge(rich, 0.01, HAIKU, '198.51.100.9')
+    s.charge(rich, 0.01, DEFAULT_MODEL, '198.51.100.9')
     expect(s.mayCall(p, IP)).toBe('guests')
     expect(s.reserve(p, IP)).toBe('guests')
     expect(s.mayCall(u, IP)).toBeNull()
     expect(s.paused()).toBe(false)
     // Reservations count: a guest is refused while the running calls would pass the 70%.
-    s.charge(rich, -0.01, HAIKU, '198.51.100.9')
+    s.charge(rich, -0.01, DEFAULT_MODEL, '198.51.100.9')
     expect(s.mayCall(p, IP)).toBeNull()
     const holds = [0, 1, 2].map(() => s.reserve(u, IP))
     expect(holds.every((h) => typeof h === 'function')).toBe(true)
@@ -180,7 +180,7 @@ describe('the meter', () => {
     expect(s.mayCall(p, IP)).toBeNull()
     // Order: blocked, paused, then guests before allowance and address.
     spend(s, p, 0.1)
-    s.charge(rich, 0.01, HAIKU, '198.51.100.9')
+    s.charge(rich, 0.01, DEFAULT_MODEL, '198.51.100.9')
     expect(s.mayCall(p, IP)).toBe('guests')
     s.setMode('starters')
     expect(s.mayCall(p, IP)).toBe('paused')
@@ -196,12 +196,12 @@ describe('the meter', () => {
     const rich = visitor(s, '198.51.100.9')
     s.give(rich.id, 100)
     const p = visitor(s)
-    for (let d = 1; d <= 7; d++) { at(`2026-11-0${d}T12:00:00Z`); s.charge(rich, 2.85, HAIKU, '198.51.100.9') }
+    for (let d = 1; d <= 7; d++) { at(`2026-11-0${d}T12:00:00Z`); s.charge(rich, 2.85, DEFAULT_MODEL, '198.51.100.9') }
     at('2026-11-08T12:00:00Z')
-    s.charge(rich, 0.04, HAIKU, '198.51.100.9')
+    s.charge(rich, 0.04, DEFAULT_MODEL, '198.51.100.9')
     expect(s.spent().month).toBe(19.99)
     expect(s.mayCall(p, IP)).toBeNull()
-    s.charge(rich, 0.01, HAIKU, '198.51.100.9')
+    s.charge(rich, 0.01, DEFAULT_MODEL, '198.51.100.9')
     expect(s.mayCall(p, IP)).toBe('paused')
     at('2026-11-30T23:59:59Z')
     expect(s.mayCall(p, IP)).toBe('paused')
@@ -239,12 +239,12 @@ describe('the meter', () => {
     const { s } = store()
     const [a, b] = [visitor(s), visitor(s)]
     s.give(a.id, 1); s.give(b.id, 1)
-    spend(s, a, 0.29)
+    spend(s, a, 0.74)
     const checks = await Promise.all([a, b].map(async (p) => s.mayCall(p, IP)))
     expect(checks).toEqual([null, null])
     await Promise.all([a, b].map(async (p) => spend(s, p, 0.008)))
     const row = s.db.query('SELECT usd FROM addresses').get() as { usd: number }
-    expect(row.usd).toBe(306_000)
+    expect(row.usd).toBe(756_000)
     expect(s.mayCall(a, IP)).toBe('address')
     expect(s.mayCall(b, IP)).toBe('address')
   })
@@ -258,10 +258,10 @@ describe('the meter', () => {
   })
 
   test('screens left from dollars', () => {
-    expect(screensOf(0.1)).toBe(25)
-    expect(screensOf(0.15)).toBe(37)
-    expect(screensOf(0.004)).toBe(1)
-    expect(screensOf(0.0039)).toBe(0)
+    expect(screensOf(0.25)).toBe(22)
+    expect(screensOf(0.4)).toBe(36)
+    expect(screensOf(0.011)).toBe(1)
+    expect(screensOf(0.0109)).toBe(0)
   })
 })
 
@@ -350,21 +350,21 @@ describe('verify: takeover and merge', () => {
   test('a new email takes over the visitor; the top-up comes with it, once', async () => {
     const { s, later } = store()
     const v = s.makeVisitor(IP)!
-    spend(s, v.person, 0.1)
+    spend(s, v.person, 0.25)
     expect(s.mayCall(v.person, IP)).toBe('allowance')
     const r = await signUp(s, 'ana@example.com', v.person.id)
     expect(r.merged).toBeNull()
-    expect(r.person).toEqual({ id: v.person.id, email: 'ana@example.com', created: v.person.created, seen: v.person.seen, allowance: 0.25, spent: 0.1, blocked: false, steps: [] })
+    expect(r.person).toEqual({ id: v.person.id, email: 'ana@example.com', created: v.person.created, seen: v.person.seen, allowance: 0.65, spent: 0.25, blocked: false, steps: [] })
     expect(s.byToken(r.token)!.id).toBe(v.person.id)
     expect(s.mayCall(r.person, IP)).toBeNull()
     later(60_000)
-    expect((await signUp(s, 'ana@example.com', null)).person.allowance).toBe(0.25)
+    expect((await signUp(s, 'ana@example.com', null)).person.allowance).toBe(0.65)
   })
 
   test('the top-up follows its cap; an account with no visitor gets both', async () => {
     const { s } = store()
-    s.setCaps({ topup: 0.4 })
-    expect((await signUp(s, 'bo@example.com', null)).person.allowance).toBe(0.5)
+    s.setCaps({ topup: 0.5 })
+    expect((await signUp(s, 'bo@example.com', null)).person.allowance).toBe(0.75)
   })
 
   test('an old database: a waiting top-up arrives at start, once, and the column and the old cap go', () => {
@@ -377,11 +377,11 @@ describe('verify: takeover and merge', () => {
     old.db.query("INSERT INTO settings (key, value) VALUES ('caps', '{\"topupHours\":12,\"visitor\":0.2}')").run()
     old.close()
     const s = people(file)
-    expect(s.person(a.id)!.allowance).toBe(0.25)
-    expect(s.person(b.id)!.allowance).toBe(0.1)
+    expect(s.person(a.id)!.allowance).toBe(0.65)
+    expect(s.person(b.id)!.allowance).toBe(0.25)
     expect(s.settings().caps).toEqual({ ...CAPS, visitor: 0.2 })
     s.close()
-    expect(people(file).person(a.id)!.allowance).toBe(0.25)
+    expect(people(file).person(a.id)!.allowance).toBe(0.65)
   })
 
   test('an existing account: both ids come back and the visitor is gone', async () => {
@@ -403,7 +403,7 @@ describe('verify: takeover and merge', () => {
     const { s, later } = store()
     const a = (await signUp(s, 'ana@example.com', visitor(s).id)).person
     const b = (await signUp(s, 'bo@example.com', null)).person
-    expect(b).toMatchObject({ email: 'bo@example.com', allowance: 0.25 })
+    expect(b).toMatchObject({ email: 'bo@example.com', allowance: 0.65 })
     later(CODE_AGAIN_MS)
     const r = await signUp(s, 'ana@example.com', b.id)
     expect(r).toMatchObject({ person: { id: a.id }, merged: null })
@@ -424,13 +424,13 @@ describe('requests, steps, shares, the admin', () => {
     expect(s.ask(u.id, 'again')).toBe('open')
     expect(s.lastRequest(u.id)).toMatchObject({ id, answer: null, email: 'ana@example.com' })
     const a = s.answer(id, true)!
-    expect(a.person.allowance).toBe(0.75)
+    expect(a.person.allowance).toBe(1.15)
     expect(a.request).toMatchObject({ answer: 'approved', usd: 0.5 })
     expect(s.answer(id, true)).toBeNull()
     const id2 = s.ask(u.id, 'again') as number
-    expect(s.answer(id2, false)!.person.allowance).toBe(0.75)
+    expect(s.answer(id2, false)!.person.allowance).toBe(1.15)
     const id3 = s.ask(u.id, 'once more') as number
-    expect(s.answer(id3, true, 0.2)!.person.allowance).toBe(0.95)
+    expect(s.answer(id3, true, 0.2)!.person.allowance).toBe(1.35)
   })
 
   test('steps count once per person; arrived at most 50 a day per address', () => {
@@ -469,7 +469,7 @@ describe('requests, steps, shares, the admin', () => {
     spend(s, v, 0.03)
     s.ask(u.id, 'for a demo')
     s.step(v.id, 'own', IP)
-    expect(s.give(v.id, 0.05)!.allowance).toBe(0.15)
+    expect(s.give(v.id, 0.05)!.allowance).toBe(0.3)
     expect(s.give(v.id, -1)!.allowance).toBe(0)
     expect(s.block(u.id, true)!.blocked).toBe(true)
     const sum = s.summary()
@@ -517,7 +517,7 @@ test('a file survives a reopen', () => {
   const file = join(mkdtempSync(join(tmpdir(), 'uxwoz-people-')), 'uxwoz.db')
   const a = people(file)
   const v = a.makeVisitor(IP)!
-  a.charge(v.person, 0.01, HAIKU, IP)
+  a.charge(v.person, 0.01, DEFAULT_MODEL, IP)
   a.setMode('starters')
   a.close()
   const b = people(file)

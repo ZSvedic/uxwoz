@@ -1,21 +1,21 @@
 // The public app (spec/public.md: Modes, Who a request is, The meter, What a role may do): who a request
 // is (the owner's cookie, a person's `uxwoz_who`, or nobody yet), the address, and the gate a person's
-// /api request passes onto their own desk: the role table, Haiku only, the meter (402), one paid request
+// /api request passes onto their own desk: the role table, the default model only, the meter (402), one paid request
 // at a time (409), the 5 MB file (413), the warm-up rule and the steps the server counts. /api/me and
 // /api/step live here. share.ts's `wrap` sends every non-owner request through `route`.
 
-import { STARTERS, canonicalAction, normalizePrompt, type Io, type ModelId } from '@uxwoz/core'
+import { DEFAULT_MODEL, STARTERS, canonicalAction, normalizePrompt, type Io, type ModelId } from '@uxwoz/core'
 import { screensOf, type People, type Person, type Reason, type Step } from './people.ts'
 import { closedOf, meOf, moreOf } from './account.ts'
 import type { Desk, Desks } from './desks.ts'
 
-/** The public's one model. */
-export const PUBLIC_MODEL: ModelId = 'claude-haiku-5.5'
+/** The public's one model: the default. */
+export const PUBLIC_MODEL: ModelId = DEFAULT_MODEL
 /** The person's cookie; its value is the session token (32 hex). */
 export const COOKIE = 'uxwoz_who'
 /** A person's cache file stops taking new screens past this. */
 export const FILE_CAP = 5 * 1024 * 1024
-/** A warm-up from the public calls the model only when no Haiku call ran for this long. */
+/** A warm-up from the public calls the model only when no call of its model ran for this long. */
 export const WARM_MS = 4 * 60_000
 
 export const REASONS: Record<Reason, string> = {
@@ -205,7 +205,7 @@ export function gate(o: GateOptions) {
     if (OWNERS.has(path)) return answer(fail('Only the owner can do this.', 403))
     if (path === '/api/share' && b?.role === 'edit') return answer(fail('Edit links are the owner\'s only.', 403))
     if (REGISTER.has(path) && !person.email) return answer(fail(path === '/api/export' ? 'Register to export it.' : 'Register to share a mockup.', 403, { reason: 'register' }))
-    if (b?.model != null && b.model !== PUBLIC_MODEL) return answer(fail('Only Claude Haiku is open to the public.', 403))
+    if (b?.model != null && b.model !== PUBLIC_MODEL) return answer(fail('That model is not open to the public.', 403))
 
     // A settle is never refused (the click may lead to a stored screen): its filing and visit start only while `may` says so.
     const warm = path === '/api/warmup'

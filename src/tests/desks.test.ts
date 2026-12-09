@@ -3,11 +3,11 @@ import { afterEach, describe, expect, test } from 'bun:test'
 import { existsSync, mkdtempSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { ScreenCache, type Fetch } from '@uxwoz/core'
+import { DEFAULT_MODEL, MODELS, ScreenCache, type Fetch } from '@uxwoz/core'
 import { createServer } from '@uxwoz/web/src/server.ts'
 
 const env = { OPENROUTER_API_KEY: 'fake', OPENAI_API_KEY: 'fake' }
-const reply = (html: string) => `data: ${JSON.stringify({ model: 'anthropic/claude-haiku-5.5', choices: [{ delta: { content: html }, finish_reason: 'stop' }], usage: { cost: 0.001 } })}\n\n`
+const reply = (html: string) => `data: ${JSON.stringify({ model: MODELS[DEFAULT_MODEL].model, choices: [{ delta: { content: html }, finish_reason: 'stop' }], usage: { cost: 0.001 } })}\n\n`
 const APP = 'A sleep tracker'
 const ANA = 'a'.repeat(16), BO = 'b'.repeat(32)
 
@@ -30,7 +30,7 @@ const post = (person: string | null, path: string, body: object, headers: Record
 const lines = async (res: Response) => (await res.text()).trim().split('\n').map((l) => JSON.parse(l))
 /** Draw the mockup's Home and pick its first design; returns whether it came from the cache. */
 async function home(person: string | null) {
-  const evs = await lines(await post(person, '/api/screen', { app: APP, model: 'claude-haiku-5.5' }))
+  const evs = await lines(await post(person, '/api/screen', { app: APP, model: DEFAULT_MODEL }))
   const cached = evs[0].cached as boolean
   if (!cached) expect((await post(person, '/api/settle', { key: evs[0].key })).status).toBe(200)
   return cached

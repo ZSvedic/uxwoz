@@ -3,15 +3,15 @@ import { afterEach, describe, expect, test } from 'bun:test'
 import { mkdtempSync, readFileSync, statSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { STARTERS, ScreenCache, linkTarget, recordedHtml, recordingFor, type Fetch, type Version } from '@uxwoz/core'
+import { DEFAULT_MODEL, MODELS, STARTERS, ScreenCache, linkTarget, recordedHtml, recordingFor, type Fetch, type Version } from '@uxwoz/core'
 import { createServer } from '@uxwoz/web/src/server.ts'
 
 const env = { OPENROUTER_API_KEY: 'fake', OPENAI_API_KEY: 'fake' }
-const reply = (html: string) => `data: ${JSON.stringify({ model: 'anthropic/claude-haiku-5.5', choices: [{ delta: { content: html }, finish_reason: 'stop' }], usage: { cost: 0.001 } })}\n\n`
+const reply = (html: string) => `data: ${JSON.stringify({ model: MODELS[DEFAULT_MODEL].model, choices: [{ delta: { content: html }, finish_reason: 'stop' }], usage: { cost: 0.001 } })}\n\n`
 /** Every model call gets the same small screen; filing cannot read it and fails quietly. */
 const fakeFetch: Fetch = async () => new Response(reply('<title>Changed</title><h1>Changed</h1>'))
 const ver = (html: string, name: string): Version => ({
-  html, name, model: 'claude-haiku-5.5', servedModel: null, createdAt: '2026-11-09T00:00:00Z', device: 'phone',
+  html, name, model: DEFAULT_MODEL, servedModel: null, createdAt: '2026-11-09T00:00:00Z', device: 'phone',
   costUsd: 0.001, costEstimated: false, firstChunkMs: 900, totalMs: 4000, finishReason: 'stop',
 })
 const APP = 'A sleep tracker'
@@ -220,7 +220,7 @@ describe('sharing', () => {
     expect(cache.get(home)).toBeDefined()
     expect((await post('/api/delete', { key: nights }, h)).status).toBe(200)
     // The warm-up is the owner's.
-    expect((await post('/api/warmup', { model: 'claude-haiku-5.5' }, h)).status).toBe(403)
+    expect((await post('/api/warmup', { model: DEFAULT_MODEL }, h)).status).toBe(403)
   })
 
   test('a settle that files counts against the budget; one that files nothing, or is refused, costs nothing', async () => {

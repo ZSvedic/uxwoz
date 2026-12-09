@@ -7,12 +7,12 @@ import { dirname } from 'node:path'
 import { VERSIONS, canonicalAction, nameWords, normalizePrompt, screenKey, screenRef } from './keys.ts'
 import type { Device } from './frame.ts'
 import { HOME_NAME, isComponent, screenTree } from './tree.ts'
-import type { ModelId } from './models.ts'
 import type { BoxName, BoxState, Boxes, Filing, Mark } from './cache-boxes.ts'
 
 export interface Version {
   html: string
-  model: ModelId
+  /** A ModelId, or a model no longer offered (models.ts's RETIRED_LABELS): stored ids stay as they were. */
+  model: string
   servedModel: string | null
   createdAt: string
   costUsd: number | null

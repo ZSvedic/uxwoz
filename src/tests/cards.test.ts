@@ -8,10 +8,11 @@ import {
   undoLive, versionRows,
 } from '../packages/web/src/flip.ts'
 import { BOX_ORDER } from '../packages/web/src/boxes.ts'
+import { DEFAULT_MODEL } from '@uxwoz/core'
 
 const NOW = Date.parse('2026-11-24T12:00:00Z')
 const v = (min: number, more: Partial<Version> = {}): Version => ({
-  html: '<h1>x</h1>', model: 'claude-haiku-5.5', servedModel: null, createdAt: new Date(NOW - min * 60_000).toISOString(),
+  html: '<h1>x</h1>', model: DEFAULT_MODEL, servedModel: null, createdAt: new Date(NOW - min * 60_000).toISOString(),
   costUsd: 0.001, costEstimated: false, firstChunkMs: 400, totalMs: 2900, finishReason: 'stop', ...more,
 })
 const mock = (more: Partial<CacheEntry> = {}): CacheEntry => ({ key: 'plants » @plant-page', app: 'Plants', action: 'A plant\'s page with a care log', name: 'plant-page', parent: { key: 'plants', label: 'Monstera' }, versions: [v(10)], ...more })

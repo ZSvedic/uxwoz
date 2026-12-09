@@ -2,8 +2,9 @@
 import { describe, expect, test } from 'bun:test'
 import type { CacheEntry } from '@uxwoz/core'
 import { addStep, addressOf, addressStep, entryAt, landing, readAddress, stepTo } from '../packages/web/src/address.ts'
+import { DEFAULT_MODEL } from '@uxwoz/core'
 
-const v = { html: '', model: 'claude-haiku-5.5', servedModel: null, createdAt: '', costUsd: 0, costEstimated: false, firstChunkMs: null, totalMs: 0, finishReason: 'stop' } as const
+const v = { html: '', model: DEFAULT_MODEL, servedModel: null, createdAt: '', costUsd: 0, costEstimated: false, firstChunkMs: null, totalMs: 0, finishReason: 'stop' } as const
 const entry = (key: string, sid: string, extra: Partial<CacheEntry> = {}): CacheEntry => ({ key, app: 'Sleep', action: null, parent: null, versions: [{ ...v }], sid, ...extra })
 const map = (...es: CacheEntry[]) => new Map(es.map((e) => [e.key, e]))
 const home = entry('sleep', 'h1', { mid: 'k3f9x2', name: 'home' }), nights = entry('sleep » @nights', 'a7', { name: 'nights' })

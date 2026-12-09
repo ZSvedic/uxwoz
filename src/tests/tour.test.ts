@@ -2,7 +2,7 @@
 // chain with its boxes, every button leads somewhere that exists, and no route changes it. No model is called.
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { readdirSync } from 'node:fs'
-import { HOME_NAME, ScreenCache, isComponent, linksIn, screenRef, screenTree, type CacheEntry } from '@uxwoz/core'
+import { DEFAULT_MODEL, HOME_NAME, ScreenCache, isComponent, linksIn, screenRef, screenTree, type CacheEntry } from '@uxwoz/core'
 import { createServer } from '@uxwoz/web/src/server.ts'
 import { TOUR_APP, TOUR_DIR, isTour, tourMap } from '../packages/web/src/tour.ts'
 
@@ -94,7 +94,7 @@ describe('the tour in the server', () => {
     expect((await Promise.all(refused)).map((r) => r.status)).toEqual(Array(refused.length).fill(404))
     expect(cache.size).toBe(0)
     // No project takes the tour's name by Draw again.
-    const mine = cache.addScreen('My shop', null, { html: '<h1>Shop</h1>', model: 'claude-haiku-5.5', servedModel: null, createdAt: '2026-11-24T00:00:00Z', costUsd: 0.001, costEstimated: false, firstChunkMs: 1, totalMs: 2, finishReason: 'stop' })!
+    const mine = cache.addScreen('My shop', null, { html: '<h1>Shop</h1>', model: DEFAULT_MODEL, servedModel: null, createdAt: '2026-11-24T00:00:00Z', costUsd: 0.001, costEstimated: false, firstChunkMs: 1, totalMs: 2, finishReason: 'stop' })!
     expect((await post('/api/revise', { key: mine.key, prompt: ' the UXWoz TOUR. ' })).status).toBe(409)
     expect(cache.get('my shop')).toBeDefined()
     cache.deleteApp('My shop')

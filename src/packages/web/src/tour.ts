@@ -4,7 +4,7 @@
 
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
-import { HOME_NAME, ScreenCache, isId, linksIn, normalizePrompt, screenIdea, screenName, screenRef, type Version } from '@uxwoz/core'
+import { DEFAULT_MODEL, HOME_NAME, ScreenCache, isId, linksIn, normalizePrompt, screenIdea, screenName, screenRef, type Version } from '@uxwoz/core'
 
 /** The tour's folder, at the repo's root beside recordings/ (in the image too). */
 export const TOUR_DIR = resolve(import.meta.dir, '../../../../tour')
@@ -15,7 +15,7 @@ export const isTour = (appOrKey: unknown) => typeof appOrKey === 'string' && nor
 
 const AT = '2026-11-24T00:00:00.000Z'
 const version = (html: string): Version => ({
-  html, model: 'claude-haiku-5.5', servedModel: null, createdAt: AT, costUsd: 0, costEstimated: false, firstChunkMs: null, totalMs: 0,
+  html, model: DEFAULT_MODEL, servedModel: null, createdAt: AT, costUsd: 0, costEstimated: false, firstChunkMs: null, totalMs: 0,
   finishReason: 'stop', device: 'small-phone', name: screenName(html) || undefined, idea: screenIdea(html) || undefined,
 })
 const read = (dir: string, f: string) => (existsSync(join(dir, f)) ? readFileSync(join(dir, f), 'utf8') : '')

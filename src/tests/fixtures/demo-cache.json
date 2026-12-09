@@ -10,8 +10,8 @@
    "versions": [
     {
      "html": "<title>Today</title><meta name=\"idea\" content=\"Today's habits as one checklist\">\n<h1>Today</h1>\n<article><label><input type=\"checkbox\" checked> Drink water</label> <a data-action=\"@habit-detail: one habit, its streak and history\">Details</a></article>\n<article><label><input type=\"checkbox\"> Read 10 pages</label></article>\n<article><label><input type=\"checkbox\"> Stretch</label></article>\n<button data-action=\"@add-habit: a form to add a habit\">Add a habit</button>\n<a data-action=\"@settings: reminders off, week starts Monday\">Settings</a>\n<div data-component=\"tab-bar\"></div>",
-     "model": "claude-haiku-5.5",
-     "servedModel": "anthropic/claude-haiku-5.5",
+     "model": "gpt-6.2-sol",
+     "servedModel": "openai/gpt-6.2-sol",
      "createdAt": "2026-11-01T09:01:00.000Z",
      "costUsd": 0.011,
      "costEstimated": false,
@@ -40,8 +40,8 @@
    "versions": [
     {
      "html": "<title>Habit detail</title><meta name=\"idea\" content=\"One habit with its streak\">\n<a data-action=\"back\">Back</a>\n<h1>Drink water</h1>\n<p>Streak: 12 days</p>\n<button>Check off today</button>\n<a data-action=\"@reminders: when to remind me of this habit\">Reminders</a>\n<div data-component=\"tab-bar\"></div>",
-     "model": "claude-haiku-5.5",
-     "servedModel": "anthropic/claude-haiku-5.5",
+     "model": "gpt-6.2-sol",
+     "servedModel": "openai/gpt-6.2-sol",
      "createdAt": "2026-11-01T09:02:00.000Z",
      "costUsd": 0.011,
      "costEstimated": false,
@@ -54,8 +54,8 @@
     },
     {
      "html": "<title>Habit detail</title><meta name=\"idea\" content=\"One habit with its streak\">\n<a data-action=\"back\">Back</a>\n<h1>Drink water</h1>\n<h2>12 days</h2><p>Current streak</p>\n<button>Check off today</button>\n<a data-action=\"@reminders: when to remind me of this habit\">Reminders</a>\n<div data-component=\"tab-bar\"></div>",
-     "model": "claude-haiku-5.5",
-     "servedModel": "anthropic/claude-haiku-5.5",
+     "model": "gpt-6.2-sol",
+     "servedModel": "openai/gpt-6.2-sol",
      "createdAt": "2026-11-01T09:06:00.000Z",
      "costUsd": 0.011,
      "costEstimated": false,
@@ -84,8 +84,8 @@
    "versions": [
     {
      "html": "<title>Add a habit</title><meta name=\"idea\" content=\"A short form, one field per line\">\n<a data-action=\"back\">Back</a>\n<h1>Add a habit</h1>\n<form><label>Name <input value=\"Walk\"></label><label>Goal <select><option>Every day</option><option>Weekdays</option></select></label>\n<button type=\"button\" data-action=\"@home\">Save</button></form>",
-     "model": "claude-haiku-5.5",
-     "servedModel": "anthropic/claude-haiku-5.5",
+     "model": "gpt-6.2-sol",
+     "servedModel": "openai/gpt-6.2-sol",
      "createdAt": "2026-11-01T09:03:00.000Z",
      "costUsd": 0.011,
      "costEstimated": false,
@@ -113,8 +113,8 @@
    "versions": [
     {
      "html": "<title>Stats</title><meta name=\"idea\" content=\"This week as bars, one per habit\">\n<h1>This week</h1>\n<p>Drink water <progress value=\"6\" max=\"7\"></progress></p>\n<p>Read 10 pages <progress value=\"3\" max=\"7\"></progress></p>\n<a data-action=\"@habit-detail\">Drink water</a>\n<a data-action=\"@history: every past week, newest first\">History</a>\n<div data-component=\"tab-bar\"></div>",
-     "model": "claude-haiku-5.5",
-     "servedModel": "anthropic/claude-haiku-5.5",
+     "model": "gpt-6.2-sol",
+     "servedModel": "openai/gpt-6.2-sol",
      "createdAt": "2026-11-01T09:04:00.000Z",
      "costUsd": 0.011,
      "costEstimated": false,
@@ -171,8 +171,8 @@
    "versions": [
     {
      "html": "<title>History</title><meta name=\"idea\" content=\"Weeks as a table\">\n<a data-action=\"back\">Back</a><h1>History</h1>\n<table><tr><th>Week</th><th>Done</th></tr><tr><td>Oct 27</td><td>15 of 21</td></tr><tr><td>Oct 20</td><td>18 of 21</td></tr></table>",
-     "model": "claude-haiku-5.5",
-     "servedModel": "anthropic/claude-haiku-5.5",
+     "model": "gpt-6.2-sol",
+     "servedModel": "openai/gpt-6.2-sol",
      "createdAt": "2026-11-01T09:07:00.000Z",
      "costUsd": 0.011,
      "costEstimated": false,
@@ -185,8 +185,8 @@
     },
     {
      "html": "<title>History</title><meta name=\"idea\" content=\"Weeks as cards with a bar each\">\n<a data-action=\"back\">Back</a><h1>History</h1>\n<article>Oct 27 <progress value=\"15\" max=\"21\"></progress></article><article>Oct 20 <progress value=\"18\" max=\"21\"></progress></article>",
-     "model": "claude-haiku-5.5",
-     "servedModel": "anthropic/claude-haiku-5.5",
+     "model": "gpt-6.2-sol",
+     "servedModel": "openai/gpt-6.2-sol",
      "createdAt": "2026-11-01T09:08:00.000Z",
      "costUsd": 0.011,
      "costEstimated": false,
@@ -214,8 +214,8 @@
    "versions": [
     {
      "html": "<nav><ul><li><a data-action=\"@home\">Today</a></li><li><a data-action=\"@stats: this week, per habit\">Stats</a></li></ul></nav>",
-     "model": "claude-haiku-5.5",
-     "servedModel": "anthropic/claude-haiku-5.5",
+     "model": "gpt-6.2-sol",
+     "servedModel": "openai/gpt-6.2-sol",
      "createdAt": "2026-11-01T09:09:00.000Z",
      "costUsd": 0.011,
      "costEstimated": false,
