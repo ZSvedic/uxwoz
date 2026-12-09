@@ -125,6 +125,48 @@ Other scripts grew by `mock-check.ts` (276, of which 150 came from the benchmark
 Corrected: nine stale sentences in README, the contract, behavior and ui-generation, one dead
 CSS selector, one unused constant.
 
+### Round 4: four models on the new prompt, 9 December 17:00
+
+Asked after Sol's slow morning: do Terra, Mercury 3 and Sonnet deserve another look? Run `temp/bench/r4`:
+Haiku, GPT-6.2 Sol, Sonnet 5.5 and GPT-6.1 Terra, 42 mocks each on the prompt with the way-back line,
+from the frozen Homes of `r1` (`draw.ts --recordings` with main's recordings, so the follow-ups are
+the same). Three judges on every pair, 252 pairs. No planted pairs: the judges and their
+instructions are yesterday's.
+
+| Setting | Outside rating (95%) | Done, median / slowest tenth | First stroke | Cents a mock |
+|---|---:|---:|---:|---:|
+| GPT-6.2 Sol, low | 1115 (1101-1133) | 8.8 s / 12.7 s | 1.0 s | 0.66 |
+| GPT-6.1 Terra, low | 1065 (1022-1111) | 6.2 s / 10.9 s | 1.6 s | 0.31 |
+| Sonnet 5.5, minimal | 925 (890-957) | 4.3 s / 6.0 s | 0.6 s | 0.88 |
+| Haiku | 895 (836-949) | 3.2 s / 5.1 s | 0.7 s | 0.05 |
+
+- **Sol 6.2 is still first**: it won 78% against Haiku, 76% against Sonnet, 61% against Terra.
+  The Hydrogen judge, of neither family, saw Sol and Terra as equal (52%).
+- **Terra is a clear second**: 70% against Haiku (ahead or level on 7 of 7 projects), 65% against
+  Sonnet, at half of Sol's price. It drew as fast as yesterday while Sol was slower.
+- **Sonnet is not worth its price**: 60% against Haiku, 30 points over it, at 17 times the cost.
+- **The way-back line works**: 111 of 112 follow-ups have a control back or to Home.
+- No mock passed 20 s. One of Sol's mocks had a script error at load.
+- **Mercury 3 was not run**: OpenRouter answers *no longer available* for it, and there is no
+  Inception key in `.env`.
+
+Decisions:
+
+1. Four settings, not five: Mercury 3 cannot be called.
+2. The same Homes and follow-ups as `r1`, so the two runs compare. The Homes are Haiku's.
+3. A new ledger and baseline (`spend-r1.jsonl` keeps yesterday's). Round 4 cost $12.28.
+4. The Hydrogen judge lost 34 votes to *HTTP 402, would exceed your available credits*; asked
+   again six at once, all came.
+5. **The OpenRouter account had $21 of credit left** at 17:00, whatever a key's own limit says.
+   To save it, the day's timing dropped Sonnet after its first run.
+
+### Speed through the day
+
+`temp/bench/timing/`: each setting alone, 24 mocks, every two hours from 16:55 on 9 December to
+14:55 on 10 December (`scripts/time-model.ts <setting>`, one `RUN` line each in `runs.jsonl`). The
+first run: Haiku 3.5 s, Sonnet 3.9 s, Terra 7.4 s, Sol 9.4 s (first stroke 1.0 s), none past 20 s.
+The choice of a default waits for this.
+
 ### Run the benchmark again: what changed
 
 - `draw.ts` with no `--settings` draws all six rows.
