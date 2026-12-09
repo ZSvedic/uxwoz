@@ -2,6 +2,8 @@
 // flags, at the device's size) in one headless Chrome, and measured there. The benchmark's shoot.ts takes its pictures
 // with it; `starters:record` checks each design right after it is drawn, and `bun run starters:check` checks every
 // design in recordings/*.json: one line a broken design (file, screen, design, why), then PASS or FAIL.
+// `bun scripts/mock-check.ts --caches <folder>` checks every screen's newest design in the cache files of a folder
+// (time-model.ts keeps its caches in one), as the app frames it, and ends with a CHECK line of counts.
 //
 // A mock is broken when its script throws at load, or when its page is wider than its device by more than
 // WIDE_PX: a page a person must drag sideways to read (see `brokenWhy`).
@@ -273,4 +275,35 @@ async function main() {
   process.exit(broken ? 1 : 0)
 }
 
-if (import.meta.main) await main()
+/** `--caches <folder>`: every screen's newest design in the folder's cache files, components pasted, at its own device. */
+async function caches(dir: string) {
+  const { ScreenCache, componentsOf, isComponent, markCurrent, pasteComponents } = await import('@uxwoz/core')
+  const c = await checker()
+  const n = { mocks: 0, broken: 0, script: 0, wide: 0, cutText: 0 }
+  try {
+    for (const f of readdirSync(dir).filter((f) => f.endsWith('.json')).sort()) {
+      const cache = new ScreenCache(join(dir, f))
+      for (const { app } of cache.apps()) {
+        const entries = cache.map(app).entries, parts = componentsOf(entries)
+        for (const e of entries) {
+          const v = e.versions.at(-1)
+          if (!v || isComponent(e)) continue
+          n.mocks++
+          const m = await c.measure(markCurrent(pasteComponents(v.html, parts), e.name), v.device ?? 'laptop')
+          const why = brokenWhy(m)
+          if (why) { n.broken++; if (m.scriptErrors.length) n.script++; else if (m.overflowX > WIDE_PX) n.wide++ }
+          if (m.cutOffText) n.cutText++
+          if (why || m.cutOffText) console.log(`${f} ${e.name ?? 'home'}: ${why ?? ''}${m.cutOffText ? `${why ? '; ' : ''}${m.cutOffText} texts cut off` : ''}`)
+        }
+      }
+    }
+  } finally { c.close() }
+  console.log('CHECK ' + JSON.stringify({ dir, ...n }))
+  process.exit(0)
+}
+
+if (import.meta.main) {
+  const i = process.argv.indexOf('--caches')
+  if (i >= 0) await caches(resolve(process.argv[i + 1] ?? '.'))
+  else await main()
+}

@@ -99,11 +99,12 @@ src/tests/                   bun tests; cassette.ts replays cassettes/, no-netwo
 src/scripts/                 demo.ts (`bun run demo`), make-demo-cache.ts, record-starters.ts
                              (`bun run starters:record [id…] [--device <id>]`, each design checked, three tries),
                              mock-check.ts (a mock in headless Chrome: what is broken, `drawWhole`; `bun run
-                             starters:check`, PASS or FAIL), backup.sh, touch-check.ts
+                             starters:check`, PASS or FAIL; `--caches <folder>` checks a timing run's mocks), backup.sh, touch-check.ts
                              (`bun run touch:check`: two fingers in headless Chrome, PASS or FAIL), time-model.ts
-                             (one screen model timed alone on 24 live mocks: median, slowest tenth, past 20 s)
+                             (one screen model timed alone on 24 live mocks: median, slowest tenth, past 20 s; a folder keeps its caches)
 src/scripts/bench/           the design benchmark (process/plans/2026-12-08-design-benchmark.md), run into temp/bench/
-  settings.ts    the six settings, one row each (a new row is a new setting): family, model, thinking, deadline
+  settings.ts    the settings, one row each (a new row is a new setting): family, model, thinking, deadline; the
+                 six of round 4 and ten open-weight models, each pinned to one host
   draw.ts        --probe; the frozen Homes; 42 mocks a setting, one setting a family at a time; spend.ts pays
   spend.ts       the ledger (temp/bench/spend.jsonl), the $115 stops (reserved plus spent; the key's usage), a pid lock
   plant.ts       the planted mocks _orig, _half, _items, _padded from the recordings; the damage functions

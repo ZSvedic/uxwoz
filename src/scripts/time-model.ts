@@ -4,9 +4,10 @@
 // many passed the 20 s limit. No model id: the default. Run it before a release that changes the default model.
 // A benchmark setting's id (scripts/bench/settings.ts: haiku, sol62, sonnet, terra, ...) times that setting through
 // OpenRouter with the setting's own deadline, so a mock slower than 20 s is timed, and counted as past the limit.
-import { existsSync, mkdtempSync, readFileSync } from 'node:fs'
+// A folder as the second argument keeps the six caches there, for `bun scripts/mock-check.ts --caches <folder>`.
+import { existsSync, mkdirSync, mkdtempSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { join, resolve } from 'node:path'
 import { DEFAULT_MODEL, ScreenCache, linksIn, screenRef, setRecordings, type Device } from '@uxwoz/core'
 import { createServer } from '@uxwoz/web/src/server.ts'
 import { configFor, settingOf } from './bench/settings.ts'
@@ -23,7 +24,8 @@ const APPS = [
   "A habit tracker for runners: this week's plan, a run's details with a pace chart, personal records, a training calendar",
 ]
 const SIZES: Device[] = ['small-phone', 'laptop']
-const dir = mkdtempSync(join(tmpdir(), 'uxwoz-time-'))
+const dir = process.argv[3] ? resolve(process.argv[3]) : mkdtempSync(join(tmpdir(), 'uxwoz-time-'))
+mkdirSync(dir, { recursive: true })
 interface Row { app: number; size: string; name: string; first: number | null; total: number; ok: boolean; err?: string; usd?: number }
 const rows: Row[] = []
 // What the filings cost, read from the caches' files. Only Home is settled here (by the clicks from it), so only Home

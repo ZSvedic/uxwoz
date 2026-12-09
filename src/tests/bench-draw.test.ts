@@ -7,7 +7,7 @@ import { join } from 'node:path'
 import { DEFAULT_MODEL, MODELS, SYSTEM_PROMPT, ScreenCache, generateScreen, type Fetch } from '@uxwoz/core'
 import { createServer } from '@uxwoz/web/src/server.ts'
 import { run, type MockRecord } from '../scripts/bench/draw.ts'
-import { FAMILY } from '../scripts/bench/rate.ts'
+import { FAMILY, familyOf } from '../scripts/bench/rate.ts'
 import { SETTINGS, configFor, settingOf } from '../scripts/bench/settings.ts'
 import { ledgerTotal, readLedger } from '../scripts/bench/spend.ts'
 
@@ -133,13 +133,24 @@ test('draw: frozen Homes, then each setting\'s Home and two follow-ups, a record
 }, 30_000)
 
 test('every setting is an OpenRouter entry with no speed tier and a deadline of 60 s; one row a model worth comparing', () => {
-  expect(SETTINGS.map((s) => s.id)).toEqual(['haiku', 'sol62', 'hydrogen', 'sonnet', 'flash', 'terra'])
+  const open = ['ds41', 'qwen27', 'glm53f', 'mimo', 'beam', 'nemotron', 'inkling', 'step5', 'glm54', 'm31f']
+  expect(SETTINGS.map((s) => s.id)).toEqual(['haiku', 'sol62', 'hydrogen', 'sonnet', 'flash', 'terra', ...open])
   expect(new Set(SETTINGS.map((s) => s.id)).size).toBe(SETTINGS.length)
   for (const s of SETTINGS) {
-    expect(['anthropic', 'openai', 'google']).toContain(s.family)
-    expect(FAMILY[s.id]).toBe(s.model.split('/')[1]!.split('-')[0]!)
     expect(s.model).not.toMatch(/fast|turbo/)
     expect(s.deadlineMs).toBe(60_000)
+    if (open.includes(s.id)) {
+      // An open model has many hosts: its row pins one, by OpenRouter's endpoint tag, and never a paid speed tier.
+      expect(s.family).toMatch(/^open:[a-z]+$/)
+      expect(s.providerOrder).toHaveLength(1)
+      expect(s.providerOrder![0]).toStartWith(s.family.slice(5))
+      expect(s.providerOrder![0]).not.toMatch(/fast|priority|turbo/)
+      // No judge is of its family.
+      expect(['claude', 'gpt', 'gemini']).not.toContain(familyOf(s.id, s.model))
+    } else {
+      expect(['anthropic', 'openai', 'google']).toContain(s.family)
+      expect(FAMILY[s.id]).toBe(s.model.split('/')[1]!.split('-')[0]!)
+    }
   }
 })
 
