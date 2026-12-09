@@ -127,6 +127,7 @@ Drawing and changing get HTML; filing and a visit get plain lines. Reply with on
 - A control that opens a screen on the paper gets data-action="@id", e.g. <button data-action="@night-details">Details</button>. A control that opens a new screen gets data-action="@id: its one line", e.g. <a data-action="@export: export every night as a file">Export</a>. A control that goes back gets data-action="back".
 - Paste a component with an empty element that names its ID: <div data-component="tab-bar"></div>. The app puts the component there.
 - The screen fills the device's width: set no width on the page.
+- Every screen except Home has a control that goes back, near its top: the paper's component for it where it has one.
 
 ## Filing
 
