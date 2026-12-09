@@ -26,14 +26,14 @@ const fastClock = () => {
   return { waits, sleep: async (ms: number) => void waits.push(ms) }
 }
 
-test('a replay yields the recorded events in order, each after its delay, and calls no fetch and no spent', async () => {
+test('a replay yields the recorded events in order, each after half its delay, and calls no fetch and no spent', async () => {
   const clock = fastClock(), spent: unknown[] = [], said: unknown[] = []
   for await (const ev of streamModel({ model: DEFAULT_MODEL, system: 's', user: 'u', recorded, fetch: noFetch, env, sleep: clock.sleep, spent: (...a) => spent.push(a), record: (r) => said.push(r) })) said.push(ev)
   expect(said).toEqual([
     { type: 'text', text: '<h1>Plants' }, { type: 'text', text: '</h1>' }, { type: 'text', text: '<p>Water' }, { type: 'text', text: ' today</p>' }, final,
   ])
-  // 120 ms to the first, none to the second (same moment), then the gaps.
-  expect(clock.waits).toEqual([120, 330, 450])
+  // Twice the recorded speed: 120 ms to the first becomes 60, none to the second (same moment), then half the gaps.
+  expect(clock.waits).toEqual([60, 165, 225])
   expect(spent).toEqual([])
 })
 

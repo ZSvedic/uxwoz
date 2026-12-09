@@ -222,11 +222,14 @@ const sleep = (ms: number, signal?: AbortSignal) => new Promise<void>((resolve, 
   signal?.addEventListener('abort', stop, { once: true })
 })
 
-/** A recorded call said again: each delta after its recorded delay, then its final event. */
+/** How many times faster than its recording a replay runs: an example is stored, so it need not keep a model's pace. */
+export const REPLAY_SPEED = 2
+
+/** A recorded call said again: each delta after its recorded delay over REPLAY_SPEED, then its final event. */
 async function* replay(r: Recorded, wait: NonNullable<Io['sleep']>, signal?: AbortSignal): AsyncGenerator<StreamEvent> {
   let at = 0
   for (const [ms, text] of r.events) {
-    if (ms > at) await wait(ms - at, signal)
+    if (ms > at) await wait((ms - at) / REPLAY_SPEED, signal)
     at = Math.max(at, ms)
     if (signal?.aborted) throw signal.reason
     yield { type: 'text', text }
