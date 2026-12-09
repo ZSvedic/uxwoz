@@ -229,7 +229,7 @@ describe('the damage', () => {
   })
 
   test('sections doubled, the bar once', () => {
-    const p = padded(page)
+    const p = padded(page)!
     expect(p.match(/Monstera/g)!.length).toBe(2)
     expect(p.match(/Add a plant/g)!.length).toBe(2)
     expect(p.match(/<h2>/g)!.length).toBe(1)
@@ -242,7 +242,7 @@ describe('the damage', () => {
       const mocks = recordedMocks(rec)
       // A Home that links to one name only gives one follow-up.
       expect(mocks.length).toBeGreaterThanOrEqual(2)
-      expect(mocks.map((m) => m.slot)).toEqual(['home', 'f1', 'f2'].slice(0, mocks.length))
+      expect(mocks.map((m) => m.slot as string)).toEqual(['home', 'f1', 'f2'].slice(0, mocks.length))
       for (const m of mocks) {
         const h = halfParts(m.html)
         if (h == null) none++
@@ -262,7 +262,6 @@ describe('the damage', () => {
     }
     // Enough briefs still get a _half pair: the planted pairs take 10 of them. (GPT-6.2 Sol's mocks leave about half without one.)
     expect(halves).toBeGreaterThan(20)
-    expect(halves + none).toBeGreaterThan(0)
   })
 })
 

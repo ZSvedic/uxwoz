@@ -99,7 +99,8 @@ src/scripts/                 demo.ts (`bun run demo`), make-demo-cache.ts, recor
                              (`bun run starters:record [id…] [--device <id>]`, each design checked, three tries),
                              mock-check.ts (a mock in headless Chrome: what is broken, `drawWhole`; `bun run
                              starters:check`, PASS or FAIL), backup.sh, touch-check.ts
-                             (`bun run touch:check`: two fingers in headless Chrome, PASS or FAIL)
+                             (`bun run touch:check`: two fingers in headless Chrome, PASS or FAIL), time-model.ts
+                             (one screen model timed alone on 24 live mocks: median, slowest tenth, past 20 s)
 src/scripts/bench/           the design benchmark (process/plans/2026-12-08-design-benchmark.md), run into temp/bench/
   settings.ts    the six settings, one row each (a new row is a new setting): family, model, thinking, deadline
   draw.ts        --probe; the frozen Homes; 42 mocks a setting, one setting a family at a time; spend.ts pays
