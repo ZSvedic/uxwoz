@@ -16,13 +16,13 @@ export interface Caps {
   dayUsd: number; monthUsd: number; mailPerDay: number
 }
 export const CAPS: Caps = {
-  visitor: 0.15, topup: 0.24,
-  addressUsd: 0.45, addressVisitors: 20, addressAccounts: 3,
+  visitor: 0.2, topup: 0.32,
+  addressUsd: 0.6, addressVisitors: 20, addressAccounts: 3,
   dayUsd: 3, monthUsd: 20, mailPerDay: 100,
 }
 /** What a call whose cost never arrived is charged; what one picked screen costs, for "screens left". */
 export const UNKNOWN_USD = 0.005
-export const SCREEN_USD = 0.006
+export const SCREEN_USD = 0.008
 /** The share of the public's day (`dayUsd`) past which visitors stop; registered users go on to the whole. */
 export const GUESTS_SHARE = 0.7
 /** What a live call holds from its start until its cost arrives. */
