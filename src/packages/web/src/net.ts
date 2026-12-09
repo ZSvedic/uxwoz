@@ -1,6 +1,6 @@
 // Talking to the server: fetches, the NDJSON screen streams, a streaming frame, and the red pill and the hint.
 
-import { REBUILD_MS, extractFragment, finishedParts, hasVisibleText } from '@uxwoz/core/frame'
+import { REBUILD_MS, extractFragment, finishedParts, hasVisibleText, inert } from '@uxwoz/core/frame'
 import type { DrawEvent as ScreenEvent } from './server.ts'
 import { canvas } from './app.ts'
 import { draw, page } from './screens.ts'
@@ -33,7 +33,8 @@ export function streamInto(id: string, css: string, bare = false) {
     if (fragment === shown || !hasVisibleText(fragment)) return
     last = now
     shown = fragment
-    canvas.show(id, bare ? fragment : page(fragment, undefined), false, css)
+    // No script runs while it streams, a pasted component's included.
+    canvas.show(id, inert(bare ? fragment : page(fragment, undefined)), false, css)
   }
   return {
     push: (text: string) => { raw += text; build(false) },
