@@ -269,7 +269,12 @@ canvas only once the page under it can scroll no further that way. An `action` a
 `{ uxwoz: 'locate', anchors: [{ id, text, tag, nth }] }` (at most 200) to find parts again: the `nth`
 element with that tag and words (the first if there are fewer), else the first part of any tag with
 those words. `locate` may carry `n`, a number the page bumps for each screen it shows; `located` echoes it
-back, so the page drops a late answer about the screen before. The frame accepts these from its parent only and
+back, so the page drops a late answer about the screen before. While a screen streams, the page sends
+`{ uxwoz: 'stream', html }`: the reply's finished parts so far (`finishedParts`, components pasted), which
+the frame parses in a template (no script runs) and grows into its `main` in place (`growInto`): nodes it
+shows already are kept, so they neither move nor flash. A streaming page is loaded once, at its first
+parts; a page that has not loaded yet gets the latest parts when it does; the final page and a new theme
+load a page again. A final page ignores `stream`. The frame accepts these from its parent only and
 does nothing until asked.
 
 ## Types

@@ -495,8 +495,17 @@ there is none.
 
 ## Streaming and timing
 
-While the model writes, a mock is rebuilt at most every 300 ms. Controls do nothing until the last
-build, because their handlers arrive at the end of the reply. Info shows the showing version's
+While the model writes, a drawing mock stays still: only finished parts show, and new ones are added
+at most every 300 ms below or beside them, never moving what shows. Containers (main, div, section,
+article, header, footer, aside, form, fieldset) show their finished children as they come; any other
+element (a table, a list, a nav, a paragraph, a heading, a button, an svg) shows once complete; text
+once a tag follows it. A part whose later children would move the earlier ones shows once complete
+too: a row of columns (Pico's grid, a group, a flex row, a grid whose columns fit their count),
+content centred or spread, a bar pinned to an edge, a pasted component. While nothing new is
+finished, nothing new shows and the note still says *Drawing …*. The page loads once, at the first
+parts, so the theme and its font stay loaded and its scroll stays where it is; the finished mock
+loads once more. Controls do nothing until then, because their handlers arrive at the end of the
+reply. Info shows the showing version's
 time and cost. Cost is billed cost for the screen models (reported by OpenRouter); for GPT-6.1 Terra
 an estimate from tokens, marked *~*.
 

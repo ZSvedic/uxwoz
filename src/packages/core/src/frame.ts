@@ -159,9 +159,17 @@ const bootstrap = (final: boolean) => `(() => {
     lit = el
     if (el) { litStyle = el.style.outline; el.style.outline = '2px solid #f5c542' }
   }
+  // While the screen streams, the page sends { uxwoz: 'stream', html }: its finished parts so far, grown into the
+  // page in place (growInto), so what shows does not move. Parsed in a template, so no script in it runs.
+  const growInto = ${growInto}
   addEventListener('message', (e) => {
     const d = e.source === parent && e.data
     if (!d) return
+    if (d.uxwoz === 'stream' && !final && typeof d.html === 'string') {
+      const main = document.querySelector('body > main'), t = document.createElement('template')
+      t.innerHTML = d.html
+      if (main) growInto(main, t.content)
+    }
     if (d.uxwoz === 'name-part') { naming = !d.off; if (!naming) light(null) }
     if (d.uxwoz === 'locate' && Array.isArray(d.anchors)) {
       // A part found but scrolled outside the view has no spot; its id is in away, so it is not taken for gone.
@@ -349,8 +357,133 @@ export function framePage(fragment: string, css: string, final: boolean): string
 /** The iframe's sandbox flags: scripts and forms, no same-origin access to the app. */
 export const FRAME_SANDBOX = 'allow-scripts allow-forms'
 
-/** Rebuild the srcdoc at most this often while chunks arrive (each rebuild reloads the frame). */
+/** Add a streaming mock's newly finished parts at most this often while chunks arrive. */
 export const REBUILD_MS = 300
+
+// ---- A mock while it streams: only finished parts show, and they are added in place.
+
+/** Elements whose finished children show as they come; every other element shows once its closing tag has arrived. */
+const CONTAINERS = new Set(['main', 'div', 'section', 'article', 'header', 'footer', 'aside', 'form', 'fieldset', 'body', 'html'])
+/** Elements whose text is not markup. */
+const RAW = new Set(['script', 'style', 'title', 'textarea'])
+
+/**
+ * Whether a container's attributes make it one part, shown once finished: a later child would move the earlier ones.
+ * That is a row of columns (Pico's grid, a group, a flex row, a grid whose columns fit their count), content centred
+ * or spread along its axis, a bar pinned to an edge, or a component pasted in.
+ */
+export function wholePart(attrs: string): boolean {
+  const attr = (n: string) => {
+    const m = attrs.match(new RegExp(`(?:^|\\s)${n}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>"']+))`, 'i'))
+    return m ? (m[1] ?? m[2] ?? m[3] ?? '') : null
+  }
+  if (attr('data-component') != null || attr('role')?.trim().toLowerCase() === 'group') return true
+  if ((attr('class') ?? '').toLowerCase().split(/\s+/).includes('grid')) return true
+  const s = (attr('style') ?? '').toLowerCase().replace(/\s+/g, '')
+  if (/(^|;)position:(fixed|sticky|absolute)/.test(s)) return true
+  if (/(justify|align|place)-(content|items):(center|end|flex-end|space|baseline|last)/.test(s)) return true
+  if (/(^|;)display:(inline-)?flex/.test(s) && !/flex-(direction|flow):column/.test(s)) return true
+  return /(^|;)display:(inline-)?grid/.test(s) && /auto-fit|grid-auto-flow:column/.test(s)
+}
+
+/**
+ * The finished parts of a fragment still streaming, as HTML that closes the containers it opened. A container shows
+ * its finished children; any other element (a table, a list, a paragraph, a button, an svg) only once complete; text
+ * once a tag follows it. Scripts and comments are left out. Each call on a longer reply gives the same parts or more.
+ */
+export function finishedParts(html: string): string {
+  const open: string[] = [], tagAt = new RegExp(OPEN_TAG.source, 'iy'), closeAt = /<\/([a-z][\w-]*)\s*>/iy
+  let out = '', i = 0, safe = { len: 0, open: [] as string[] }
+  const done = () => { safe = { len: out.length, open: [...open] } }
+  while (i < html.length) {
+    const lt = html.indexOf('<', i)
+    if (lt < 0) break // text that no tag follows yet
+    if (lt > i) {
+      const text = html.slice(i, lt)
+      out += text
+      if (text.trim()) done()
+      i = lt
+    }
+    if (html.startsWith('<!', i)) {
+      const end = html.indexOf(html.startsWith('<!--', i) ? '-->' : '>', i)
+      if (end < 0) break
+      i = end + (html.startsWith('<!--', i) ? 3 : 1)
+      continue
+    }
+    if (html[i + 1] === '/') {
+      closeAt.lastIndex = i
+      const m = closeAt.exec(html)
+      if (!m) break
+      const k = open.lastIndexOf(m[1]!.toLowerCase())
+      if (k >= 0) { out += open.slice(k).reverse().map((t) => `</${t}>`).join(''); open.length = k; done() }
+      i += m[0].length
+      continue
+    }
+    tagAt.lastIndex = i
+    const m = tagAt.exec(html)
+    if (!m) {
+      if (/[a-z]/i.test(html[i + 1] ?? 'a')) break // a tag still arriving
+      out += '<'
+      i++
+      continue
+    }
+    const tag = m[1]!.toLowerCase(), after = i + m[0].length
+    if (RAW.has(tag)) {
+      const close = new RegExp(`</${tag}\\s*>`, 'gi')
+      close.lastIndex = after
+      const c = close.exec(html)
+      if (!c) break
+      if (tag !== 'script') out += html.slice(i, c.index + c[0].length)
+      i = c.index + c[0].length
+      done()
+    } else if (m[3] || VOID.has(tag)) {
+      out += m[0]
+      i = after
+      done()
+    } else if (CONTAINERS.has(tag) && !wholePart(m[2]!)) {
+      out += m[0]
+      open.push(tag)
+      i = after
+    } else {
+      const end = elementEnd(html, i)
+      if (end < 0) break
+      out += html.slice(i, end).replace(/<script\b[\s\S]*?<\/script\s*>/gi, '')
+      i = end
+      done()
+    }
+  }
+  return out.slice(0, safe.len) + safe.open.reverse().map((t) => `</${t}>`).join('')
+}
+
+/** A node as growInto needs it: the DOM's, or a test's. */
+export interface GrowNode {
+  nodeType: number; nodeName: string; data?: string; childNodes: ArrayLike<GrowNode>
+  getAttributeNames?(): string[]; getAttribute?(n: string): string | null
+  append(n: GrowNode): void; remove(): void
+}
+
+/**
+ * Bring `a`'s children to `b`'s, keeping every node they share: an element with the same tag and attributes is kept
+ * and grown in turn, the rest from the first difference is replaced. What shows already is never rebuilt, so it does
+ * not move or flash. Copied into the frame as source, so it uses nothing from outside.
+ */
+export function growInto(a: GrowNode, b: GrowNode): void {
+  const old = Array.from(a.childNodes), add = Array.from(b.childNodes)
+  const same = (x: GrowNode, y: GrowNode) => {
+    if (x.nodeType !== y.nodeType || x.nodeName !== y.nodeName) return false
+    if (x.nodeType !== 1) return true
+    const n = x.getAttributeNames!(), m = y.getAttributeNames!()
+    return n.length === m.length && n.every((k) => x.getAttribute!(k) === y.getAttribute!(k))
+  }
+  let i = 0
+  for (; i < old.length && i < add.length && same(old[i]!, add[i]!); i++) {
+    const x = old[i]!, y = add[i]!
+    if (x.nodeType === 1) growInto(x, y)
+    else if (x.data !== y.data) x.data = y.data
+  }
+  for (const x of old.slice(i)) x.remove()
+  for (const y of add.slice(i)) a.append(y)
+}
 
 // Paste by ID and the current link: the two things code adds to a stored screen when it shows it.
 

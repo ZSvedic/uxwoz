@@ -1,6 +1,6 @@
 // Talking to the server: fetches, the NDJSON screen streams, a streaming frame, and the red pill and the hint.
 
-import { REBUILD_MS, extractFragment, hasVisibleText } from '@uxwoz/core/frame'
+import { REBUILD_MS, extractFragment, finishedParts, hasVisibleText } from '@uxwoz/core/frame'
 import type { DrawEvent as ScreenEvent } from './server.ts'
 import { canvas } from './app.ts'
 import { draw, page } from './screens.ts'
@@ -22,13 +22,14 @@ export async function themeCss(theme: string): Promise<string> {
   return state.css[theme]!
 }
 
-/** A card's frame while it streams, rebuilt at most every REBUILD_MS. `bare`: a component, shown as it streams; a screen gets its components pasted. */
+/** A card's frame while it streams: its finished parts, added at most every REBUILD_MS (canvas.show loads the page
+ *  once, then grows it in place). `bare`: a component, shown as it streams; a screen gets its components pasted. */
 export function streamInto(id: string, css: string, bare = false) {
   let raw = '', shown = '', last = 0, timer: ReturnType<typeof setTimeout> | undefined
   const build = (force: boolean) => {
     const now = Date.now()
     if (!force && now - last < REBUILD_MS) return void (timer ??= setTimeout(() => { timer = undefined; build(true) }, REBUILD_MS - (now - last)))
-    const fragment = extractFragment(raw)
+    const fragment = finishedParts(extractFragment(raw))
     if (fragment === shown || !hasVisibleText(fragment)) return
     last = now
     shown = fragment

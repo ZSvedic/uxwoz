@@ -255,9 +255,16 @@ function newCard(key: string) {
   Object.assign(frame.style, { position: 'absolute', left: '0', top: '0', transformOrigin: '0 0' })
   const pins = el('div', 'pins')
   const screen = el('div', 'screen', frame, pins)
-  return { el: el('article', 'card', el('div', 'head', name, idea), screen), name, idea, screen, frame, pins, key, view: null as ScreenView | null,
-    w: 0, h: 0, k: 1, shown: null as { html: string; final: boolean; css: string } | null }
+  const card = { el: el('article', 'card', el('div', 'head', name, idea), screen), name, idea, screen, frame, pins, key, view: null as ScreenView | null,
+    w: 0, h: 0, k: 1, shown: null as { html: string; final: boolean; css: string } | null, loaded: false }
+  // A streaming page that loaded gets the parts that came while it loaded.
+  frame.addEventListener('load', () => { card.loaded = true; if (card.shown && !card.shown.final) grow(card) })
+  return card
 }
+
+/** A streaming mock's parts so far, sent to its loaded page, which grows in place (the frame's `stream`). */
+const grow = (c: { frame: HTMLIFrameElement; shown: { html: string } | null }) =>
+  c.frame.contentWindow?.postMessage({ uxwoz: 'stream', html: c.shown!.html }, '*')
 type Card = ReturnType<typeof newCard>
 
 /** Undo the canvas's zoom inside a frame and scale it instead: the browser lays the mock out once, unzoomed. `k`: a
@@ -671,14 +678,17 @@ export class Canvas {
     if (sized) this.on.zoomed(this.z / this.base())
   }
 
-  /** Put a mock into its card's frame, unless it shows it already. */
+  /** Put a mock into its card's frame, unless it shows it already. A streaming mock's page loads once, at its first
+   *  parts; the later ones grow it in place, so CSS and fonts stay loaded and nothing shown moves. */
   show(id: string, html: string, final: boolean, css: string) {
     const c = this.cards.get(id), s = c?.shown
     if (!c || (s && s.html === html && s.final === final && s.css === css)) return
     c.shown = { html, final, css }
+    if (!final && s && !s.final && s.css === css) return void (c.loaded && grow(c))
+    c.loaded = false
     c.pins.replaceChildren()
-    // The scroll corners stay until the new page says its own (it always does once loaded): cleared here, a design
-    // that streams in, its frame rebuilt every few hundred ms, would flick its corners round and flat each time.
+    // The scroll corners stay until the new page says its own (it always does once loaded): cleared here, they would
+    // flick round and flat each time a page is loaded.
     pinHook.rebuilt(c.key)
     c.frame.srcdoc = framePage(html, css, final)
   }
