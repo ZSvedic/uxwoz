@@ -186,7 +186,7 @@ test('/privacy names the operator and the contact from the env, escaped, with th
   expect(html).not.toContain('{{')
   expect(html).not.toContain('@font-face')
   expect(html).toContain('30 days')
-  for (const who of ['Railway', 'Resend', 'OpenRouter', 'Anthropic', 'OpenAI']) expect(html).toContain(who)
+  for (const who of ['Railway', 'Resend', 'OpenRouter', 'OpenAI']) expect(html).toContain(who)
 })
 
 test('/admin is the admin page', () => {
