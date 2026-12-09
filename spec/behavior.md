@@ -540,7 +540,7 @@ newer app is left as it is: the app says so in the red pill and saves nothing.
   except the blue of controls that open a mock. Clean is plain Pico with neutral buttons and
   links. Switching restyles the mocks at once; the model never sees the theme.
 - **Model** (the menu, the owner only): GPT-6.1 Terra (default), GPT-6.2 Sol, Gemini 4 Hydrogen,
-  Claude Sonnet 5.5, Claude Haiku 5.5. It applies to the next design made; stored mocks stay as they are, with their maker in Info,
+  Claude Sonnet 5.5, Claude Haiku 5.5, DeepSeek V4.1 Flash. It applies to the next design made; stored mocks stay as they are, with their maker in Info,
   also a model no longer offered (its next Edit or Another uses the model chosen here; the fixer's
   redraw uses the default). The public always gets the default, for the fixer's redraws too.
 

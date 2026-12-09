@@ -38,7 +38,7 @@ One line a file: what it owns. Keep it that short; details belong in the file's 
 
 ```
 src/packages/core/src/       engine; frame.ts, keys.ts, models.ts and tree.ts also run in the browser
-  models.ts      the 5 screen models and Terra (filing, the fixer), call settings, prices; retired models' labels
+  models.ts      the 6 screen models and Terra (filing, the fixer), call settings, prices; retired models' labels
   prompt.ts      the system prompt and the user messages (the paper, then Draw, Edit, File, Visit); a copy of
                  spec/prompt-screen.md, kept equal by a test
   providers.ts   streaming clients (OpenRouter, OpenAI); `allow` before a live call, `spent` after, record and replay;

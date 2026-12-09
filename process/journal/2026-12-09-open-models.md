@@ -4,7 +4,8 @@
 
 You asked whether an open-weight model can draw mocks as well and as fast as GPT-6.1 Terra for less
 money. We had never tested one. On 9 December, 19:40 to 20:00, I read the lists, timed ten models
-and had the judges compare the best three with Terra. Nothing in the app changed.
+and had the judges compare the best three with Terra. At 20:55 you said yes to the recommendation:
+DeepSeek V4.1 Flash is the chooser's sixth and last model, on `design-bench`, not released.
 
 - **DeepSeek V4.1 Flash matches Terra's designs and costs a quarter less**: 0.24 cents a mock
   against 0.31. The two judges outside Terra's family chose it on 53 of 100 pairs.
@@ -138,6 +139,17 @@ Broken mocks of 42: DeepSeek one too wide; GLM-5.4 one script error and two too 
 - `scripts/time-model.ts <setting> <folder>` keeps its caches in the folder.
 - `scripts/mock-check.ts --caches <folder>` checks those mocks and prints one `CHECK` line.
 - The data: `temp/bench/timing/open/` (logs, caches, `runs.jsonl`), `temp/bench/r5/`.
+
+### After your yes: DeepSeek in the chooser
+
+- `deepseek-v4.1-flash` in `models.ts`, last of the six screen models: the benchmark's `ds41` call
+  (OpenRouter, upstream `nebius/fp4`, low thinking, 16,000 tokens). Terra stays the default and the
+  public's one model, so the privacy page is as it was.
+- The spec names six models; `cassettes/generate-screen.json` is recorded again with the sixth
+  (5 cents). `bun run check` green, 497 tests.
+- The look on port 3210: the menu's chooser lists the six, DeepSeek last. It drew a dog walker's
+  Home on a small phone in 4.1 s, first stroke after 3.5 s, for 0.17 cents.
+- Not released: a push to main deploys, and that waits for your word.
 
 ### Left open
 

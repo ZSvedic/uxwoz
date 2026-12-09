@@ -80,9 +80,10 @@ read text and positions, so a theme that moves elements can change the scale che
 
 ## Models
 
-The five screen models, in the chooser's order, are the user's choice after the design benchmark
-of 2026-12-08 ([journal](../process/journal/2026-12-08-design-benchmark.md)) and its round 4 on
-2026-12-09 ([journal](../process/journal/2026-12-09-sol-default.md)). All five go through OpenRouter,
+The six screen models, in the chooser's order, are the user's choice after the design benchmark
+of 2026-12-08 ([journal](../process/journal/2026-12-08-design-benchmark.md)), its round 4 on
+2026-12-09 ([journal](../process/journal/2026-12-09-sol-default.md)) and the round of open-weight
+models the same day ([journal](../process/journal/2026-12-09-open-models.md)). All six go through OpenRouter,
 the provider pinned (`provider: {order: [...], allow_fallbacks: false, require_parameters: true}`),
 with max tokens 16,000 (Haiku 8,000); OpenRouter reports the billed cost.
 
@@ -93,8 +94,14 @@ with max tokens 16,000 (Haiku 8,000); OpenRouter reports the billed cost.
 | Gemini 4 Hydrogen | `google/gemini-4-hydrogen`, `reasoning: {effort: "minimal"}` | 9.1 | 1.4 |
 | Claude Sonnet 5.5 | `anthropic/claude-sonnet-5.5`, upstream `anthropic`, `reasoning: {effort: "minimal"}` | 4.3 | 0.9 |
 | Claude Haiku 5.5 | `anthropic/claude-haiku-5.5`, upstream `anthropic`, `reasoning: {enabled: false}` | 3.2 | 0.05 |
+| DeepSeek V4.1 Flash | `deepseek/deepseek-v4.1-flash-1017`, upstream `nebius/fp4`, `reasoning: {effort: "low"}` | 7.2 | 0.24 |
 
-- Seconds and cents are round 4's medians; Hydrogen's are the first round's (it was not in round 4).
+- Seconds and cents are round 4's medians; Hydrogen's are the first round's (it was not in round 4),
+  DeepSeek's are round 5's.
+- DeepSeek V4.1 Flash is the one open-weight model. The two judges outside Terra's family rated its
+  designs level with Terra's. It thinks before it writes: its first stroke came after 5.6 s with
+  six draws at once and 2.7 s alone, where Terra's comes after 1.6 s. It has one host, so a busy
+  host is an error and a second try.
 - The judges put Sol's designs first and Terra's second, both well ahead of Sonnet's and Haiku's.
   Terra is the default: Sol drew twice as slowly on the morning of 2026-12-09, and Terra costs half.
 - As a screen model Terra has an id of its own, `gpt-6.1-terra-screens`: the call the benchmark

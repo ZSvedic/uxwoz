@@ -324,7 +324,7 @@ TreeNode   { level; parent: key | null; label }
              // from screenTree: level 1 is the first screen, the fewest clicks from it otherwise; the
              // canvas's rows and the dropdown's indent, never shown as a number
 ModelId    'gpt-6.1-terra-screens' | 'gpt-6.2-sol' | 'gemini-4-hydrogen' | 'claude-sonnet-5.5' | 'claude-haiku-5.5'
-           | 'gpt-6.1-terra'
+           | 'deepseek-v4.1-flash' | 'gpt-6.1-terra'
            // the screen models in the chooser's order; a version keeps a retired id ('gpt-6-luna-fast',
            // 'gpt-6.1-sol-ultrafast'), named by `modelLabel` from `RETIRED_LABELS`
            // 'gpt-6.1-terra' is the background model (filing, the fixer): never a screen model, never in
@@ -343,7 +343,7 @@ Read from the repo-root `.env` by `bun --env-file=../.env`; the browser never se
 
 | Var | Use |
 |---|---|
-| `OPENROUTER_API_KEY` | the five screen models (GPT-6.1 Terra, GPT-6.2 Sol, Gemini 4 Hydrogen, Claude Sonnet 5.5, Claude Haiku 5.5) |
+| `OPENROUTER_API_KEY` | the six screen models (GPT-6.1 Terra, GPT-6.2 Sol, Gemini 4 Hydrogen, Claude Sonnet 5.5, Claude Haiku 5.5, DeepSeek V4.1 Flash) |
 | `OPENAI_API_KEY` | GPT-6.1 Terra (filing, the fixer) |
 | `PORT` | server port, default 3000 |
 | `UXWOZ_HOST` | listen address, default `127.0.0.1` |

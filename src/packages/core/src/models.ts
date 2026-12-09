@@ -1,8 +1,8 @@
-// The five screen models and the background model that files, with their call settings, as
+// The six screen models and the background model that files, with their call settings, as
 // measured in spec/ui-generation.md; the labels of the models no longer offered. Also runs in the
 // browser (Info's model label): no imports.
 
-export type ModelId = 'gpt-6.1-terra-screens' | 'gpt-6.2-sol' | 'gemini-4-hydrogen' | 'claude-sonnet-5.5' | 'claude-haiku-5.5' | 'gpt-6.1-terra'
+export type ModelId = 'gpt-6.1-terra-screens' | 'gpt-6.2-sol' | 'gemini-4-hydrogen' | 'claude-sonnet-5.5' | 'claude-haiku-5.5' | 'deepseek-v4.1-flash' | 'gpt-6.1-terra'
 
 export interface ModelConfig {
   id: ModelId
@@ -26,7 +26,8 @@ export interface ModelConfig {
 
 // The screen models in the chooser's order, with the settings the design benchmark measured (2026-12-08, and round 4
 // on 2026-12-09). Terra is here twice: as a screen model through OpenRouter, the way the benchmark called it, and as
-// the background model straight from OpenAI, as filing and the fixer always called it.
+// the background model straight from OpenAI, as filing and the fixer always called it. DeepSeek V4.1 Flash is the one
+// open-weight model, as round 5 measured it (2026-12-09): one host, Nebius, and none of its paid speed tiers.
 export const MODELS: Record<ModelId, ModelConfig> = {
   'gpt-6.1-terra-screens': { id: 'gpt-6.1-terra-screens', label: 'GPT-6.1 Terra', provider: 'openrouter', model: 'openai/gpt-6.1-terra', providerOrder: ['openai'],
     reasoning: { effort: 'low' }, maxTokens: 16_000, costEstimated: false },
@@ -38,6 +39,8 @@ export const MODELS: Record<ModelId, ModelConfig> = {
     reasoning: { effort: 'minimal' }, maxTokens: 16_000, costEstimated: false },
   'claude-haiku-5.5': { id: 'claude-haiku-5.5', label: 'Claude Haiku 5.5', provider: 'openrouter', model: 'anthropic/claude-haiku-5.5', providerOrder: ['anthropic'],
     reasoning: { enabled: false }, costEstimated: false },
+  'deepseek-v4.1-flash': { id: 'deepseek-v4.1-flash', label: 'DeepSeek V4.1 Flash', provider: 'openrouter', model: 'deepseek/deepseek-v4.1-flash-1017', providerOrder: ['nebius/fp4'],
+    reasoning: { effort: 'low' }, maxTokens: 16_000, costEstimated: false },
   'gpt-6.1-terra': { id: 'gpt-6.1-terra', label: 'GPT-6.1 Terra', provider: 'openai', model: 'gpt-6.1-terra', serviceTier: 'default',
     reasoning: { effort: 'low' }, pricePerMTok: { input: 1.0, cachedInput: 0.05, output: 5.0 }, costEstimated: true, background: true },
 }
