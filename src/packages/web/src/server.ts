@@ -95,7 +95,7 @@ export function createServer(opts: ServerOptions = {}) {
   const all = desks(opts.cache ?? new ScreenCache(), {
     dir: opts.usersDir ?? process.env.UXWOZ_USERS_DIR ?? null,
     who: pub ? pub.deskOf : (opts.who ?? (() => 'owner')),
-    draw: (cache, id) => drawing(cache, ioOf(id), log, fileWaitMs, pub && id !== 'owner' ? pub.may(id) : () => true),
+    draw: (cache, id) => drawing(cache, ioOf(id), log, fileWaitMs, pub && id !== 'owner' ? pub.may(id) : () => true, pub && id !== 'owner' ? PUBLIC_MODEL : null),
     idleMs: opts.idleMs,
     ...(store && { shareOwner: (t: string) => store.shareOwner(t) }),
   })
@@ -104,10 +104,11 @@ export function createServer(opts: ServerOptions = {}) {
   /** A mockup's share tokens, for the index to drop when the mockup goes. */
   const tokensOf = (cache: ScreenCache, app: string) => cache.sharedOf(app).shares.map((s) => s.token)
 
-  const pickers = (b: { model?: unknown; device?: unknown } | null) => {
+  const pickers = (b: { model?: unknown; device?: unknown } | null, req: Request) => {
     const asked = b?.model ?? DEFAULT_MODEL, device = b?.device ?? DEFAULT_DEVICE
-    // A tab open across a release may still send a retired model: it draws with the default.
-    const model = isRetired(asked) ? DEFAULT_MODEL : asked
+    // The public draws with its one model whatever the request names (the gate refused an unknown id). A tab open
+    // across a release may still send a retired model: it draws with the default.
+    const model = pub?.isPublic(req) ? PUBLIC_MODEL : isRetired(asked) ? DEFAULT_MODEL : asked
     if (!isModelId(model) && !(typeof model === 'string' && Object.hasOwn(extra, model))) return fail(`unknown model ${model}`)
     if (!isDevice(device)) return fail(`unknown device ${device}`)
     // A bench model's id stands where a ModelId does: the engine looks it up in the option (configOf).
@@ -225,7 +226,7 @@ export function createServer(opts: ServerOptions = {}) {
           const action = typeof b?.action === 'string' && b.action.trim() ? b.action.trim() : null
           if (badApp(app)) return badApp(app)!
           if (action && (action.length > 500 || (canonicalAction(action) && !screenRef(action)))) return fail('action must be @name or @name: its one line, at most 500 characters')
-          const p = pickers(b)
+          const p = pickers(b, req)
           if (p instanceof Response) return p
           const click = typeof b?.from === 'string' && b.from ? { from: b.from.slice(0, 3000), label: String(b?.label ?? '').slice(0, 200) } : null
           // One drawing of a new screen at a time: a second request for it while it is drawn is refused.
@@ -251,7 +252,7 @@ export function createServer(opts: ServerOptions = {}) {
           if (change === false) return fail('change must be 1-1000 characters')
           if (prompt === false) return fail('prompt must be 1-500 characters')
           if (change && prompt) return fail('send a change or a prompt, not both')
-          const p = pickers(b)
+          const p = pickers(b, req)
           if (p instanceof Response) return p
           const entry = cache.get(String(b?.key ?? ''))
           if (!entry || !entry.versions.length) return fail('no such screen', 404)

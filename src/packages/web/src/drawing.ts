@@ -52,8 +52,11 @@ const free = (r: Recorded | null): Recorded | undefined => (r ? { ...r, final: {
 /** How a settle is filed: a replay (Home's first filing), `nothing` (another recorded screen), or `live`. */
 type Plan = { replay: Recorded } | 'nothing' | 'live'
 
-/** The chains of every mockup, and the screens drawn with them. `may`: whether a live filing or visit may start now. */
-export function drawing(cache: ScreenCache, io: Omit<Io, 'log'>, log: (m: string) => void, fileWaitMs: number, may: () => boolean = () => true) {
+/**
+ * The chains of every mockup, and the screens drawn with them. `may`: whether a live filing or visit may start now.
+ * `only`: the one model this desk draws with (the public's), for the fixer's redraws.
+ */
+export function drawing(cache: ScreenCache, io: Omit<Io, 'log'>, log: (m: string) => void, fileWaitMs: number, may: () => boolean = () => true, only: ModelId | null = null) {
   /** Mockups that have had a live call since the server started. */
   const lived = new Set<string>()
   /** The screens being drawn now (a new screen, a revise), by key. */
@@ -183,7 +186,7 @@ export function drawing(cache: ScreenCache, io: Omit<Io, 'log'>, log: (m: string
           if (!e || !v) return
           if (v.createdAt > r.visit.at || v.createdAt !== showing.get(e.key) || drawingNow.has(e.key)) return void (d.change.text = `did not redraw ${e.name}: it changed during the visit`)
           // Marked as being drawn, so a user's Edit meanwhile is refused (409), not buried under the redraw.
-          for await (const ev of drawingKey(e.key, reviseEvents(e, { change: d.sentence }, isModelId(v.model) ? v.model : DEFAULT_MODEL, stop.signal, r.group))) {
+          for await (const ev of drawingKey(e.key, reviseEvents(e, { change: d.sentence }, only ?? (isModelId(v.model) ? v.model : DEFAULT_MODEL), stop.signal, r.group))) {
             if (ev.type === 'version') Object.assign(d.change, { text: d.change.text.replace('redrawing', 'redrew'), undo: { key: d.key, createdAt: ev.version.createdAt } }), cost += ev.version.costUsd ?? 0
             if (ev.type === 'error') d.change.text = `could not redraw ${e.name}: ${ev.message}`
           }

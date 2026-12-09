@@ -216,7 +216,7 @@ describe('public mode', () => {
     expect((await (await fetch(url('/api/apps'), { headers: OWNER })).json()).apps).toEqual([])
   })
 
-  test('the role table, and another model refused', async () => {
+  test('the role table, and an unknown model refused', async () => {
     start()
     const ana = browser()
     await screen(ana, 'Mine')
@@ -234,9 +234,9 @@ describe('public mode', () => {
     expect((await ana.get('/design')).status).toBe(403)
     // Free routes on her own cache work.
     expect((await ana.post('/api/box', { app: 'Mine', op: 'add', box: 'rules', text: 'Buttons are round.' })).status).toBe(200)
-    // Haiku only.
-    expect((await ana.post('/api/screen', { app: 'Other', model: OTHER })).status).toBe(403)
-    expect((await ana.post('/api/revise', { key: 'mine', model: OTHER })).status).toBe(403)
+    // One model: a model nobody knows is refused on any route (another offered model draws with the public's, below).
+    expect((await ana.post('/api/screen', { app: 'Other', model: 'no-such-model' })).status).toBe(403)
+    expect((await ana.post('/api/revise', { key: 'mine', model: 'no-such-model' })).status).toBe(403)
     // Registered: view and comment links, the export; still no edit link, no backup.
     const { code } = store.makeCode('ana@example.com', personOf(ana).id, '10.0.0.1') as { code: string }
     expect(store.verify('ana@example.com', code, personOf(ana).id, '10.0.0.1')).toMatchObject({ merged: null })
@@ -252,9 +252,12 @@ describe('public mode', () => {
   test('a tab left open across a release sends a retired model: a visitor draws with the default; an unknown model is refused', async () => {
     start()
     const ana = browser()
-    const made = await screen(ana, 'Old tab', { model: 'claude-haiku-5.5' })
+    const made = await screen(ana, 'Old tab', { model: 'gpt-6-luna-fast' })
     expect(made.status).toBe(200)
     expect(asked).toEqual([MODELS[DEFAULT_MODEL].model])
+    // So does a model that is offered to the owner only (the public's model before a release, say).
+    expect((await screen(ana, 'Old tab, another model', { model: OTHER })).status).toBe(200)
+    expect(asked).toEqual([MODELS[DEFAULT_MODEL].model, MODELS[DEFAULT_MODEL].model])
     expect((await ana.post('/api/revise', { key: made.key, change: 'Bigger title', model: 'gpt-6-luna-fast' })).status).toBe(200)
     expect((await ana.post('/api/screen', { app: 'Old tab 2', model: 'no-such-model' })).status).toBe(403)
   })
@@ -302,7 +305,7 @@ describe('public mode', () => {
     // The owner may draw with any offered model; a retired one draws with the default.
     asked = []
     expect((await lines(await o('/api/screen', { app: 'The owner\'s other', model: OTHER }))).at(-1).type).toBe('done')
-    expect((await lines(await o('/api/screen', { app: 'The owner\'s old tab', model: 'claude-haiku-5.5' }))).at(-1).type).toBe('done')
+    expect((await lines(await o('/api/screen', { app: 'The owner\'s old tab', model: 'gpt-6-luna-fast' }))).at(-1).type).toBe('done')
     expect(asked).toEqual([MODELS[OTHER].model, MODELS[DEFAULT_MODEL].model])
     expect((await fetch(url(`/api/s/${link.token}/map`))).status).toBe(200)
     // Through the owner's edit link a stranger works on the owner's mockup, as today.
@@ -350,7 +353,7 @@ describe('private mode', () => {
     await res.text()
     // A retired model draws with the default; an id neither offered nor retired is 400, as before.
     const draw = (model: string) => fetch(url('/api/screen'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ app: `Private ${model}`, model }) })
-    const old = await draw('claude-haiku-5.5')
+    const old = await draw('gpt-6-luna-fast')
     expect(old.status).toBe(200)
     await old.text()
     expect(asked.at(-1)).toBe(MODELS[DEFAULT_MODEL].model)

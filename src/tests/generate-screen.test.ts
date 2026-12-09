@@ -1,4 +1,4 @@
-// Feature: generate one screen with each of the three models (cassette: generate-screen).
+// Feature: generate one screen with each of the screen models (cassette: generate-screen).
 import { afterAll, describe, expect, test } from 'bun:test'
 import { DEFAULT_MODEL, MODELS, drawRequest, fileRequest, generateScreen, type ModelId } from '@uxwoz/core'
 import { cassette } from './cassette.ts'

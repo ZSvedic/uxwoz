@@ -4,7 +4,7 @@
 // at a time (409), the 5 MB file (413) and the steps the server counts. /api/me and
 // /api/step live here. share.ts's `wrap` sends every non-owner request through `route`.
 
-import { DEFAULT_MODEL, STARTERS, canonicalAction, isRetired, normalizePrompt, type Io, type ModelId } from '@uxwoz/core'
+import { DEFAULT_MODEL, STARTERS, canonicalAction, isModelId, isRetired, normalizePrompt, type Io, type ModelId } from '@uxwoz/core'
 import { screensOf, type People, type Person, type Reason, type Step } from './people.ts'
 import { closedOf, meOf, moreOf } from './account.ts'
 import type { Desk, Desks } from './desks.ts'
@@ -200,7 +200,8 @@ export function gate(o: GateOptions) {
     if (OWNERS.has(path)) return answer(fail('Only the owner can do this.', 403))
     if (path === '/api/share' && b?.role === 'edit') return answer(fail('Edit links are the owner\'s only.', 403))
     if (REGISTER.has(path) && !person.email) return answer(fail(path === '/api/export' ? 'Register to export it.' : 'Register to share a mockup.', 403, { reason: 'register' }))
-    if (b?.model != null && b.model !== PUBLIC_MODEL && !isRetired(b.model)) return answer(fail('That model is not open to the public.', 403))
+    // The public draws with one model whatever model a request names (server.ts's pickers); an id nobody knows is refused.
+    if (b?.model != null && !isModelId(b.model) && !isRetired(b.model)) return answer(fail('That model is not open to the public.', 403))
 
     // A settle is never refused (the click may lead to a stored screen): its filing and visit start only while `may` says so.
     const paid = path !== '/api/settle' && paidOf(b, desk.cache) && !desk.draw.replayed(path, b)
