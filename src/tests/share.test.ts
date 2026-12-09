@@ -27,7 +27,8 @@ function mockup(file: string | null = null) {
 
 let server: ReturnType<typeof createServer> | null = null
 afterEach(() => { server?.stop(true); server = null; delete process.env.UXWOZ_OWNER })
-const start = (cache: ScreenCache) => (server = createServer({ port: 0, cache, fetch: fakeFetch, env, log: () => {}, fileWaitMs: 0 }))
+// A recording answers at once here: at its recorded pace a replay takes as long as the model took.
+const start = (cache: ScreenCache) => (server = createServer({ port: 0, cache, fetch: fakeFetch, env, log: () => {}, fileWaitMs: 0, sleep: async () => {} }))
 const url = (path: string) => new URL(path, server!.url)
 const post = (path: string, body: object, headers: Record<string, string> = {}) =>
   fetch(url(path), { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify(body) })

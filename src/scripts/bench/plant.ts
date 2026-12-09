@@ -91,13 +91,13 @@ export function halfParts(html: string): string | null {
   return gone >= total * 0.4 ? without(html, cut) : null
 }
 
-/** Its sections doubled: each part after the first, bars (nav, header, footer) left single, comes twice. */
-export function padded(html: string): string {
+/** Its sections doubled: each part after the first, bars (nav, header, footer) left single, comes twice. Null when it has no such part: that brief gets no `_padded` mock. */
+export function padded(html: string): string | null {
   const bars = new Set(['nav', 'header', 'footer'])
   let out = html
   for (const c of partsOf(html).slice(1).filter((c) => !bars.has(c.tag)).sort((x, y) => y.start - x.start))
     out = out.slice(0, c.end) + '\n' + html.slice(c.start, c.end) + out.slice(c.end)
-  return out
+  return out === html ? null : out
 }
 
 /** Its labels turned into Item 1, Item 2: every short visible text (40 characters or fewer, with a letter) outside script, style and title. */

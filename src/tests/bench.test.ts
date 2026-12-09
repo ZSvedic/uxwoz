@@ -236,11 +236,13 @@ describe('the damage', () => {
     expect(p.match(/<nav>/g)!.length).toBe(1)
   })
 
-  test('every recording gives Home and two follow-ups; each _half lost 40 to 60% of its text, or is not written', () => {
+  test('every recording gives Home and one or two follow-ups; each _half lost 40 to 60% of its text, or is not written; a _padded is longer, or is not written', () => {
     let halves = 0, none = 0
     for (const rec of loadRecordings().values()) {
       const mocks = recordedMocks(rec)
-      expect(mocks.map((m) => m.slot)).toEqual(['home', 'f1', 'f2'])
+      // A Home that links to one name only gives one follow-up.
+      expect(mocks.length).toBeGreaterThanOrEqual(2)
+      expect(mocks.map((m) => m.slot)).toEqual(['home', 'f1', 'f2'].slice(0, mocks.length))
       for (const m of mocks) {
         const h = halfParts(m.html)
         if (h == null) none++
@@ -251,7 +253,8 @@ describe('the damage', () => {
           expect(lost).toBeGreaterThan(0.3)
           expect(lost).toBeLessThanOrEqual(0.6)
         }
-        expect(padded(m.html).length).toBeGreaterThan(m.html.length)
+        const p = padded(m.html)
+        if (p != null) expect(p.length).toBeGreaterThan(m.html.length)
         expect(itemLabels(m.html)).toContain('Item 1')
       }
       expect(mocks[1]!.brief!.label).toBeTruthy()

@@ -1,4 +1,4 @@
-// `bun run starters:record [id…] [--device <id>]` (live calls, about $5 for all 28): drives the real server on
+// `bun run starters:record [id…] [--device <id>]` (live calls, about $2 for all 28): drives the real server on
 // temporary caches and writes recordings/<id>.<device>.json (spec/public.md, Recordings). No ids: every starter;
 // no --device: every size offered.
 //
