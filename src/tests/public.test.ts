@@ -18,16 +18,19 @@ const OWNER = { cookie: 'uxwoz_owner=sesame' }
 /** Every call counted by provider; a screen waits for `gate` when one is set. Terra (filing) fails at once: its cost never arrives. */
 let calls = { draws: 0, terra: 0 }
 let gate: Promise<void> | null = null
-const fakeFetch: Fetch = async (url) => {
+/** The model each screen call asked the provider for. */
+let asked: string[] = []
+const fakeFetch: Fetch = async (url, init) => {
   if (String(url).includes('openai.com')) { calls.terra++; return new Response('down', { status: 503 }) }
   calls.draws++
+  asked.push(JSON.parse(String(init?.body ?? '{}')).model)
   if (gate) await gate
   return new Response(reply(`<title>Home</title><h1>Home ${Math.random()}</h1>`))
 }
 
 let server: ReturnType<typeof createServer> | null = null
 let store: People
-afterEach(() => { server?.stop(true); server = null; gate = null; calls = { draws: 0, terra: 0 } })
+afterEach(() => { server?.stop(true); server = null; gate = null; calls = { draws: 0, terra: 0 }; asked = [] })
 const start = (o: { usersDir?: string; idleMs?: number; public?: boolean } = {}) => {
   store = people(':memory:')
   server = createServer({ port: 0, cache: new ScreenCache(), fetch: fakeFetch, env, log: () => {}, fileWaitMs: 0, public: true, owner: 'sesame', people: store, ...o })
@@ -246,6 +249,16 @@ describe('public mode', () => {
     expect((await fetch(url('/api/backup'), { headers: OWNER })).status).toBe(200)
   })
 
+  test('a tab left open across a release sends a retired model: a visitor draws with the default; an unknown model is refused', async () => {
+    start()
+    const ana = browser()
+    const made = await screen(ana, 'Old tab', { model: 'claude-haiku-5.5' })
+    expect(made.status).toBe(200)
+    expect(asked).toEqual([MODELS[DEFAULT_MODEL].model])
+    expect((await ana.post('/api/revise', { key: made.key, change: 'Bigger title', model: 'gpt-6-luna-fast' })).status).toBe(200)
+    expect((await ana.post('/api/screen', { app: 'Old tab 2', model: 'no-such-model' })).status).toBe(403)
+  })
+
   test('a file past 5 MB takes no new screen', async () => {
     start()
     const ana = browser()
@@ -286,6 +299,11 @@ describe('public mode', () => {
     expect((await o('/api/settle', { key: ev[0].key })).status).toBe(200)
     const link = await (await o('/api/share', { app: 'The owner\'s', role: 'edit' })).json()
     expect(store.shareOwner(link.token)).toBeNull()
+    // The owner may draw with any offered model; a retired one draws with the default.
+    asked = []
+    expect((await lines(await o('/api/screen', { app: 'The owner\'s other', model: OTHER }))).at(-1).type).toBe('done')
+    expect((await lines(await o('/api/screen', { app: 'The owner\'s old tab', model: 'claude-haiku-5.5' }))).at(-1).type).toBe('done')
+    expect(asked).toEqual([MODELS[OTHER].model, MODELS[DEFAULT_MODEL].model])
     expect((await fetch(url(`/api/s/${link.token}/map`))).status).toBe(200)
     // Through the owner's edit link a stranger works on the owner's mockup, as today.
     expect((await browser().get('/api/apps', { 'x-uxwoz-share': link.token })).status).toBe(200)
@@ -330,6 +348,15 @@ describe('private mode', () => {
     expect(res.status).toBe(200)
     expect(res.headers.get('set-cookie')).toBeNull()
     await res.text()
+    // A retired model draws with the default; an id neither offered nor retired is 400, as before.
+    const draw = (model: string) => fetch(url('/api/screen'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ app: `Private ${model}`, model }) })
+    const old = await draw('claude-haiku-5.5')
+    expect(old.status).toBe(200)
+    await old.text()
+    expect(asked.at(-1)).toBe(MODELS[DEFAULT_MODEL].model)
+    const bad = await draw('no-such-model')
+    expect(bad.status).toBe(400)
+    expect((await bad.json()).error).toBe('unknown model no-such-model')
     expect(server.people).toBeNull()
   })
 })

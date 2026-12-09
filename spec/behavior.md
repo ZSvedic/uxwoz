@@ -529,7 +529,8 @@ newer app is left as it is: the app says so in the red pill and saves nothing.
   links. Switching restyles the mocks at once; the model never sees the theme.
 - **Model** (the menu, the owner only): GPT-6.2 Sol (default), Gemini 4 Hydrogen, Claude Sonnet
   5.5. It applies to the next design made; stored mocks stay as they are, with their maker in Info,
-  also a model no longer offered (its next Edit uses the default). The public always gets the default.
+  also a model no longer offered (its next Edit or Another uses the model chosen here; the fixer's
+  redraw uses the default). The public always gets the default.
 
 The choices are remembered in this browser.
 

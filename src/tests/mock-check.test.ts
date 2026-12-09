@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 import { ScreenCache, screenKey, type Version } from '@uxwoz/core'
-import { TRIES, WIDE_PX, brokenWhy, drawWhole, dropNewest } from '../scripts/mock-check.ts'
+import { HANGS, TRIES, Timeout, WIDE_PX, brokenWhy, drawWhole, dropNewest, measureTwice, type Measured } from '../scripts/mock-check.ts'
 
 test('a mock is broken by a script error at load, or by a page wider than its device by more than WIDE_PX', () => {
   expect(brokenWhy({ scriptErrors: [], overflowX: 0 })).toBeNull()
@@ -48,4 +48,24 @@ test('a dropped design leaves no trace: Another goes, a first design takes its s
   dropNewest(cache, plan)
   expect(cache.get(plan)).toBeUndefined()
   expect(cache.get(home)).toBeDefined()
+})
+
+test('a mock whose retry times out too hangs at load: it is broken, and drawWhole draws it again', async () => {
+  const whole: Measured = { scriptErrors: [], overflowX: 0, pageHeight: 800, cutOffText: 0, hasText: true, font: true }
+  let restarts = 0
+  const restart = async () => { restarts++ }
+  const timesOut = async (): Promise<Measured> => { throw new Timeout('Runtime.evaluate: no answer in 20 s') }
+  expect(await measureTwice(timesOut, restart)).toBe(HANGS)
+  expect(restarts).toBe(1)
+  expect(brokenWhy(HANGS)).toBe('hangs at load')
+  // A first try that times out and a retry that answers: the retry's measure.
+  let n = 0
+  expect(await measureTwice(async () => { if (n++ === 0) throw new Timeout('x'); return whole }, restart)).toBe(whole)
+  // Another error on the retry is not a hang: it escapes.
+  await expect(measureTwice(async () => { throw new Error('Chrome is gone') }, restart)).rejects.toThrow('Chrome is gone')
+  // The hanging design is dropped and drawn again; the second is whole.
+  const designs = ['hangs', 'whole'], dropped: string[] = []
+  const got = await drawWhole('Home', async () => designs.shift()!, async (d) => brokenWhy(d === 'hangs' ? HANGS : whole), (d) => dropped.push(d), () => {})
+  expect(got).toBe('whole')
+  expect(dropped).toEqual(['hangs'])
 })
