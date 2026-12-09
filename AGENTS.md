@@ -37,8 +37,8 @@ When you answer the user in chat (status updates, failure reports, "why did X ha
 One line a file: what it owns. Keep it that short; details belong in the file's own header comment.
 
 ```
-src/packages/core/src/       engine; frame.ts, keys.ts and tree.ts also run in the browser
-  models.ts      the 3 screen models and Terra (filing, the fixer), call settings, prices
+src/packages/core/src/       engine; frame.ts, keys.ts, models.ts and tree.ts also run in the browser
+  models.ts      the 3 screen models and Terra (filing, the fixer), call settings, prices; retired models' labels
   prompt.ts      the system prompt and the user messages (the paper, then Draw, Edit, File, Visit); a copy of
                  spec/prompt-screen.md, kept equal by a test
   providers.ts   streaming clients (OpenRouter, OpenAI); `allow` before a live call, `spent` after, record and replay;

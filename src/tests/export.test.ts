@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { ScreenCache, crc32, zip, type Version } from '@uxwoz/core'
+import { DEFAULT_MODEL, ScreenCache, crc32, zip, type Version } from '@uxwoz/core'
 import { createServer } from '@uxwoz/web/src/server.ts'
 import { slugOf } from '../packages/web/src/export.ts'
 
@@ -28,7 +28,7 @@ function unzip(z: Uint8Array): Record<string, string> {
 }
 
 const ver = (html: string): Version => ({
-  html, model: 'claude-haiku-5.5', servedModel: null, createdAt: '2026-11-09T00:00:00Z', device: 'phone',
+  html, model: DEFAULT_MODEL, servedModel: null, createdAt: '2026-11-09T00:00:00Z', device: 'phone',
   costUsd: 0.001, costEstimated: false, firstChunkMs: 900, totalMs: 4000, finishReason: 'stop',
 })
 

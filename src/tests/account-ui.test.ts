@@ -95,7 +95,7 @@ describe('a refused request', () => {
 
   test('anything else is not the account\'s', () => {
     expect(refusalOf(401, { error: 'x', reason: 'new' })).toBeNull()
-    expect(refusalOf(403, { error: 'Only Claude Haiku is open to the public.' })).toBeNull()
+    expect(refusalOf(403, { error: 'That model is not open to the public.' })).toBeNull()
     expect(refusalOf(409, { error: 'One at a time: wait for this one.' })).toBeNull()
     expect(refusalOf(500, null)).toBeNull()
   })

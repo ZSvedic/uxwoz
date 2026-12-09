@@ -3,7 +3,7 @@
 
 import { rmSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { ScreenCache, type Version } from '@uxwoz/core'
+import { DEFAULT_MODEL, MODELS, ScreenCache, type Version } from '@uxwoz/core'
 
 export const DEMO_FILE = resolve(import.meta.dir, '../tests/fixtures/demo-cache.json')
 export const DEMO_APP = 'A habit tracker for small daily habits'
@@ -24,7 +24,7 @@ function fixClock() {
 const at = () => new Date().toISOString()
 
 const ver = (html: string, extra: Partial<Version> = {}): Version => ({
-  html, model: 'claude-haiku-5.5', servedModel: 'anthropic/claude-haiku-5.5', createdAt: at(),
+  html, model: DEFAULT_MODEL, servedModel: MODELS[DEFAULT_MODEL].model, createdAt: at(),
   costUsd: 0.011, costEstimated: false, firstChunkMs: 900, totalMs: 4000, finishReason: 'stop', device: 'phone',
   name: html.match(/<title>([^<]*)/)?.[1], idea: html.match(/content="([^"]*)"/)?.[1], ...extra,
 })
@@ -75,8 +75,8 @@ export function makeDemoCache(file: string): ScreenCache {
   rmSync(file, { force: true })
   const cache = new ScreenCache(file)
   const app = DEMO_APP
-  const draw = (action: string | null, html: string, parent: { key: string; label: string } | null) => {
-    const e = cache.addScreen(app, action, ver(html), parent)!
+  const draw = (action: string | null, html: string, parent: { key: string; label: string } | null, extra: Partial<Version> = {}) => {
+    const e = cache.addScreen(app, action, ver(html, extra), parent)!
     cache.settle(e.key)
     return e
   }
@@ -85,7 +85,8 @@ export function makeDemoCache(file: string): ScreenCache {
   const detail = draw('@habit-detail: one habit, its streak and history', DETAIL_1, { key: home.key, label: 'Details' })
   draw('@add-habit: a form to add a habit', ADD, { key: home.key, label: 'Add a habit' })
   const stats = draw('@stats: this week, per habit', STATS, { key: home.key, label: 'Stats' })
-  draw('@reminders: when to remind me of this habit', REMINDERS, { key: detail.key, label: 'Reminders' })
+  // Drawn with a model no longer offered: Info shows its old label, its next Edit uses the default.
+  draw('@reminders: when to remind me of this habit', REMINDERS, { key: detail.key, label: 'Reminders' }, { model: 'claude-haiku-5.5', servedModel: 'anthropic/claude-haiku-5.5' })
   // A second version, so Undo on Habit detail has one to take back.
   cache.addVersion(detail.key, ver(DETAIL_2, { feedback: 'Make the streak the biggest thing on the screen' }))
   // Two designs of History from one prompt (Another): the second shows, the first is in its History.

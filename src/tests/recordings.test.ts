@@ -5,19 +5,19 @@ import { expect, test } from 'bun:test'
 import { mkdtempSync, readdirSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import {
+import { DEFAULT_MODEL, MODELS,
   RECORDINGS_DIR, STARTERS, askBackground, generateScreen, loadRecordings, normalizePrompt, recordedDesign, recordedFiling, recordingFile, recordingFor, recordingProblems,
   streamModel, type Fetch, type FinalEvent, type Recorded, type Recording,
 } from '@uxwoz/core'
 
 const sse = (...events: object[]) => events.map((e) => `data: ${JSON.stringify(e)}\n\n`).join('')
 const env = { OPENROUTER_API_KEY: 'fake', OPENAI_API_KEY: 'fake' }
-const delta = (text: string) => ({ model: 'anthropic/claude-haiku-5.5', choices: [{ delta: { content: text } }] })
-const end = { model: 'anthropic/claude-haiku-5.5', choices: [{ delta: {}, finish_reason: 'stop' }], usage: { cost: 0.0012 } }
+const delta = (text: string) => ({ model: MODELS[DEFAULT_MODEL].model, choices: [{ delta: { content: text } }] })
+const end = { model: MODELS[DEFAULT_MODEL].model, choices: [{ delta: {}, finish_reason: 'stop' }], usage: { cost: 0.0012 } }
 const reply = (body: string): Fetch => async () => new Response(body, { headers: { 'Content-Type': 'text/event-stream' } })
 const noFetch: Fetch = async () => { throw new Error('a replay must not fetch') }
 
-const final: FinalEvent = { type: 'final', servedModel: 'anthropic/claude-haiku-5.5', finishReason: 'stop', inputTokens: 10, cachedInputTokens: 0, outputTokens: 5, costUsd: 0.001 }
+const final: FinalEvent = { type: 'final', servedModel: MODELS[DEFAULT_MODEL].model, finishReason: 'stop', inputTokens: 10, cachedInputTokens: 0, outputTokens: 5, costUsd: 0.001 }
 const recorded: Recorded = { events: [[120, '<h1>Plants'], [120, '</h1>'], [450, '<p>Water'], [900, ' today</p>']], final }
 
 /** A clock a test runs at once: each wait is noted, none is slept. */
@@ -28,7 +28,7 @@ const fastClock = () => {
 
 test('a replay yields the recorded events in order, each after its delay, and calls no fetch and no spent', async () => {
   const clock = fastClock(), spent: unknown[] = [], said: unknown[] = []
-  for await (const ev of streamModel({ model: 'claude-haiku-5.5', system: 's', user: 'u', recorded, fetch: noFetch, env, sleep: clock.sleep, spent: (...a) => spent.push(a), record: (r) => said.push(r) })) said.push(ev)
+  for await (const ev of streamModel({ model: DEFAULT_MODEL, system: 's', user: 'u', recorded, fetch: noFetch, env, sleep: clock.sleep, spent: (...a) => spent.push(a), record: (r) => said.push(r) })) said.push(ev)
   expect(said).toEqual([
     { type: 'text', text: '<h1>Plants' }, { type: 'text', text: '</h1>' }, { type: 'text', text: '<p>Water' }, { type: 'text', text: ' today</p>' }, final,
   ])
@@ -40,7 +40,7 @@ test('a replay yields the recorded events in order, each after its delay, and ca
 test('a replayed design is the same screen generateScreen makes, with no call', async () => {
   const clock = fastClock(), spent: unknown[] = []
   const evs = []
-  for await (const ev of generateScreen({ user: 'Plants', model: 'claude-haiku-5.5', recorded, fetch: noFetch, env, sleep: clock.sleep, spent: (...a) => spent.push(a) })) evs.push(ev)
+  for await (const ev of generateScreen({ user: 'Plants', model: DEFAULT_MODEL, recorded, fetch: noFetch, env, sleep: clock.sleep, spent: (...a) => spent.push(a) })) evs.push(ev)
   expect(evs.filter((e) => e.type === 'chunk').map((e) => e.type === 'chunk' && e.text).join('')).toBe('<h1>Plants</h1><p>Water today</p>')
   expect(evs.at(-1)).toMatchObject({ type: 'done', version: { html: '<h1>Plants</h1><p>Water today</p>', costUsd: 0.001 } })
   expect(spent).toEqual([])
@@ -55,17 +55,17 @@ test('a replayed filing is the reply askBackground returns', async () => {
 test('a replay stops when its signal does', async () => {
   const stop = new AbortController()
   const sleep = async () => { stop.abort(new Error('gone')) }
-  const run = async () => { for await (const _ of streamModel({ model: 'claude-haiku-5.5', system: 's', user: 'u', recorded, sleep, signal: stop.signal })) {} }
+  const run = async () => { for await (const _ of streamModel({ model: DEFAULT_MODEL, system: 's', user: 'u', recorded, sleep, signal: stop.signal })) {} }
   await expect(run()).rejects.toThrow('gone')
 })
 
 test('a live call reports its cost once when it finishes, and records what it said', async () => {
   const spent: unknown[] = [], said: { r: Recorded; call: unknown }[] = []
   const fetch = reply(sse(delta('<h1>Hi'), delta('</h1>'), end))
-  for await (const _ of streamModel({ model: 'claude-haiku-5.5', system: 's', user: 'Draw home', fetch, env, spent: (...a) => spent.push(a), record: (r, call) => said.push({ r, call }) })) {}
-  expect(spent).toEqual([[0.0012, 'claude-haiku-5.5']])
+  for await (const _ of streamModel({ model: DEFAULT_MODEL, system: 's', user: 'Draw home', fetch, env, spent: (...a) => spent.push(a), record: (r, call) => said.push({ r, call }) })) {}
+  expect(spent).toEqual([[0.0012, DEFAULT_MODEL]])
   expect(said).toHaveLength(1)
-  expect(said[0]!.call).toEqual({ model: 'claude-haiku-5.5', user: 'Draw home' })
+  expect(said[0]!.call).toEqual({ model: DEFAULT_MODEL, user: 'Draw home' })
   expect(said[0]!.r.events.map(([, t]) => t)).toEqual(['<h1>Hi', '</h1>'])
   expect(said[0]!.r.events.every(([ms]) => Number.isInteger(ms) && ms >= 0)).toBe(true)
   expect(said[0]!.r.final).toMatchObject({ finishReason: 'stop', costUsd: 0.0012 })
@@ -77,9 +77,9 @@ test('a live call that fails reports null once and records nothing', async () =>
     reply(sse(delta('<h1>Hi'), { error: { message: 'overloaded' } })),
   ]) {
     const spent: unknown[] = [], said: unknown[] = []
-    const run = async () => { for await (const _ of streamModel({ model: 'claude-haiku-5.5', system: 's', user: 'u', fetch, env, spent: (...a) => spent.push(a), record: (r) => said.push(r) })) {} }
+    const run = async () => { for await (const _ of streamModel({ model: DEFAULT_MODEL, system: 's', user: 'u', fetch, env, spent: (...a) => spent.push(a), record: (r) => said.push(r) })) {} }
     await expect(run()).rejects.toThrow()
-    expect(spent).toEqual([[null, 'claude-haiku-5.5']])
+    expect(spent).toEqual([[null, DEFAULT_MODEL]])
     expect(said).toEqual([])
   }
 })
@@ -94,16 +94,16 @@ test('a live call that is aborted, or left early, reports null once', async () =
   }))
   const stop = new AbortController(), spent: unknown[] = []
   const run = async () => {
-    for await (const ev of streamModel({ model: 'claude-haiku-5.5', system: 's', user: 'u', fetch: hanging, env, signal: stop.signal, spent: (...a) => spent.push(a) })) {
+    for await (const ev of streamModel({ model: DEFAULT_MODEL, system: 's', user: 'u', fetch: hanging, env, signal: stop.signal, spent: (...a) => spent.push(a) })) {
       if (ev.type === 'text') stop.abort(new Error('aborted'))
     }
   }
   await expect(run()).rejects.toThrow('aborted')
-  expect(spent).toEqual([[null, 'claude-haiku-5.5']])
+  expect(spent).toEqual([[null, DEFAULT_MODEL]])
 
   const left: unknown[] = []
-  for await (const _ of streamModel({ model: 'claude-haiku-5.5', system: 's', user: 'u', fetch: reply(sse(delta('a'), delta('b'), end)), env, spent: (...a) => left.push(a) })) break
-  expect(left).toEqual([[null, 'claude-haiku-5.5']])
+  for await (const _ of streamModel({ model: DEFAULT_MODEL, system: 's', user: 'u', fetch: reply(sse(delta('a'), delta('b'), end)), env, spent: (...a) => left.push(a) })) break
+  expect(left).toEqual([[null, DEFAULT_MODEL]])
 })
 
 const rec: Recording = {

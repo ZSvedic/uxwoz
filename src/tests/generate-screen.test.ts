@@ -1,6 +1,6 @@
 // Feature: generate one screen with each of the three models (cassette: generate-screen).
 import { afterAll, describe, expect, test } from 'bun:test'
-import { MODELS, drawRequest, fileRequest, generateScreen, type ModelId } from '@uxwoz/core'
+import { DEFAULT_MODEL, MODELS, drawRequest, fileRequest, generateScreen, type ModelId } from '@uxwoz/core'
 import { cassette } from './cassette.ts'
 
 const tape = cassette('generate-screen')
@@ -38,7 +38,7 @@ describe('generate a screen', () => {
   }
 
   test('a later screen is asked for with the product and the action prompt', async () => {
-    const { version } = await run('claude-haiku-5.5', { id: 'checkout', line: 'Checkout screen with 2 lattes in the cart' })
+    const { version } = await run(DEFAULT_MODEL, { id: 'checkout', line: 'Checkout screen with 2 lattes in the cart' })
     expect(version.html.toLowerCase()).toContain('checkout')
   }, 30_000)
 })

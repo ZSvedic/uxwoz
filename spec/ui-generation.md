@@ -76,31 +76,25 @@ read text and positions, so a theme that moves elements can change the scale che
 
 ## Models
 
-All three were measured on 2026-10-22/23 with the lite benchmark, a Python tool deleted on
-2026-11-09 (git history has it under `benchmarks/`).
+The three screen models were chosen by the design benchmark of 2026-12-08
+([journal](../process/journal/2026-12-08-design-benchmark.md)). All three go through OpenRouter, the
+provider pinned (`provider: {order: [...], allow_fallbacks: false, require_parameters: true}`), with
+max tokens 16,000; OpenRouter reports the billed cost.
 
-| Model | Call | Score | Correct | Time | $/screen |
-|---|---|---:|---:|---:|---:|
-| **Claude Haiku 5.5** (default) | OpenRouter `anthropic/claude-haiku-5.5`, `reasoning: {enabled: false}` | 70 | 0.89 | 4.9 s | 0.0007 |
-| GPT-6 Luna, fast tier | OpenAI Responses API `gpt-6-luna`, `service_tier: "fast"`, `reasoning: {effort: "none"}` | 67 | 0.83 | 3.5 s | ~0.0008 |
-| GPT-6.1 Sol Ultrafast | OpenAI Responses API `gpt-6.1-sol`, `service_tier: "ultrafast"`, `reasoning: {effort: "low"}` | 76 | 1.00 | 4.6 s | ~0.10 |
+| Model | Call (as measured) | Seconds | Cents a mock |
+|---|---|---:|---:|
+| **GPT-6.2 Sol** (default) | `openai/gpt-6.2-sol`, upstream `openai`, `reasoning: {effort: "low"}` | 6.2 | 0.7 |
+| Gemini 4 Hydrogen | `google/gemini-4-hydrogen`, `reasoning: {effort: "minimal"}` | 9.1 | 1.4 |
+| Claude Sonnet 5.5 | `anthropic/claude-sonnet-5.5`, upstream `anthropic`, `reasoning: {effort: "minimal"}` | 4.2 | 1.0 |
 
-- **Haiku** is the default: nearly Sol's correctness at 1/140 of the price, billed cost reported by
-  OpenRouter. Pin the provider: `provider: {order: ["anthropic"], allow_fallbacks: false,
-  require_parameters: true}`. Calling Anthropic directly (`ANTHROPIC_API_KEY`) is untested.
-  The system prompt goes as one text part marked `cache_control: {type: "ephemeral"}`: Claude caches
-  nothing without the mark. Measured on 2026-11-11: 3,227 of a design's 3,379 input tokens are then read
-  from the cache (5 minutes, renewed by each read), and a design costs about $0.0003 instead of $0.0007.
-  The first call after a quiet 5 minutes pays 1.25 times for writing it, and two calls sent together on
-  a cold cache both pay that, which is what the warm-up call is for.
-- **Luna fast** is the fastest. Luna rejects `ultrafast`. With reasoning `none` it sometimes writes
-  its planning notes as plain text into the reply; in HTML they show as stray text, in a pure
-  script they break it. Its cost is an estimate (2x the $0.10 / $0.50 standard price, unconfirmed).
-- **Sol Ultrafast** is the most correct. `ultrafast` works only on the Responses API (Chat
-  Completions rejects it), and Sol rejects reasoning `none` and `minimal`. Cost is an estimate
-  (6x the $2 / $10 standard price).
-- **All three** got the mortgage and todo screens right every time. The small models' one
-  weakness is placing the BMI scale marker in the right category.
+- The public draws with the default.
+- Hydrogen starts drawing after about 5 s, and about 1 mock in 40 misses the 20 s deadline: the
+  person sees the usual error and draws again.
+- The system prompt goes as one text part marked `cache_control: {type: "ephemeral"}`: Claude caches
+  nothing without the mark (5 minutes, renewed by each read), which is what the warm-up call is for.
+- A mock drawn by a model no longer offered (Claude Haiku 5.5, GPT-6 Luna fast, GPT-6.1 Sol
+  Ultrafast, October's three) keeps its model's id: Info shows the old name (`RETIRED_LABELS` in
+  `models.ts`), and its next Edit uses the default.
 - **GPT-6.1 Terra** files each decision and is the fixer, in the background: OpenAI Responses API
   `gpt-6.1-terra`, standard tier, `reasoning: {effort: "low"}`, $1 in, $0.05 cached, $5 out per
   million tokens (an estimate from tokens), a 60 s deadline. It was the only model to pass the
@@ -119,5 +113,4 @@ All three were measured on 2026-10-22/23 with the lite benchmark, a Python tool 
 ## Ruled out
 
 Model-written CSS, other formats (OpenUI, CopilotKit, Alpine.js, VanJS, ClojureScript, the invented
-CalcMD, Salt, WireMD, Grafiq, ASCII) and other models (Mercury 3, Gemini 3.8 Flash, GPT-5.6 Terra,
-Claude Sonnet 5.5; Opus on price). Reasons and data: `EXPERIMENTS.md` in the sibling folder `ux-woz-full-benchmark` (not in this repo).
+CalcMD, Salt, WireMD, Grafiq, ASCII) and other models (Mercury 3, Gemini 3.8 Flash, GPT-5.6 Terra; Opus on price). Reasons and data: `EXPERIMENTS.md` in the sibling folder `ux-woz-full-benchmark` (not in this repo).

@@ -1,12 +1,12 @@
 import { describe, expect, test } from 'bun:test'
-import { VERSIONS } from '@uxwoz/core'
+import { DEFAULT_MODEL, MODELS, RETIRED_LABELS, VERSIONS, isModelId, modelLabel } from '@uxwoz/core'
 import { mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { AI_LINE, ALTERNATIVE_REQUEST, ScreenCache, drawRequest, editRequest, isBack, nameFrom, normalizePrompt, paperText, screenIdea, screenKey, screenTree, type CacheEntry, type Paper, type Version } from '@uxwoz/core'
 
 const ver = (html: string, createdAt = '2026-10-23T00:00:00Z'): Version => ({
-  html, model: 'claude-haiku-5.5', servedModel: null, createdAt,
+  html, model: DEFAULT_MODEL, servedModel: null, createdAt,
   costUsd: 0.001, costEstimated: false, firstChunkMs: 900, totalMs: 4000, finishReason: 'stop',
 })
 
@@ -404,4 +404,16 @@ test('takeIn: another cache\'s mockups come in whole; a prompt this cache has is
   to.setBox('Dog walks', 'add', 'rules', { id: 'warm', text: 'Warm.' }, 'user')
   expect(from.boxesOf('Dog walks').rules).toHaveLength(1)
   expect(to.takeIn(from)).toEqual([])
+})
+
+test('a cache drawn with a model no longer offered opens; its versions keep the id and show the old label', () => {
+  const [old, label] = Object.entries(RETIRED_LABELS)[0]!
+  expect(isModelId(old)).toBe(false)
+  const file = join(mkdtempSync(join(tmpdir(), 'uxwoz-retired-')), 'cache.json')
+  const home = new ScreenCache(file).addScreen('Old shop', null, { ...ver('<h1>Shop</h1>'), model: old })!
+  const again = new ScreenCache(file).get(home.key)!
+  expect(again.versions.at(-1)!.model).toBe(old)
+  expect(modelLabel(again.versions.at(-1)!.model)).toBe(label)
+  expect(modelLabel(DEFAULT_MODEL)).toBe(MODELS[DEFAULT_MODEL].label)
+  expect(modelLabel('never-a-model')).toBe('never-a-model')
 })

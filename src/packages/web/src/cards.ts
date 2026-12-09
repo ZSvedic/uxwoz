@@ -5,6 +5,7 @@
 
 import { screenKey } from '@uxwoz/core/keys'
 import { isComponent } from '@uxwoz/core/tree'
+import { modelLabel } from '@uxwoz/core/models'
 import type { CacheEntry } from '@uxwoz/core'
 import { addEmpty, boxesMarkdown, button, el, markBox, watchEdges, type Box, type BoxOp } from './boxes.ts'
 import { canvas, side } from './app.ts'
@@ -16,7 +17,7 @@ import { closeMenus } from './bar.ts'
 import { isShared, loadShared, screenFeedback, shareToken } from './sharing.ts'
 import { commentsList, commentsSig, showRing } from './comments.ts'
 import { talkButton } from './voice.ts'
-import { $, enterSubmits, modelSelect, state } from './state.ts'
+import { $, enterSubmits, state } from './state.ts'
 import {
   anotherAsks, boxButtons, boxFields, boxRows, boxTitle, boxUndoLive, componentFields, mockFields, pressedOf, redoAt, titleOf,
   undoLive, versionRows, type Fields, type Row, type Tool,
@@ -222,7 +223,6 @@ function update(t: Target) {
 }
 
 const entryOf = (t: Target) => (t.kind === 'box' ? undefined : state.entries.get(t.key))
-const modelLabel = (id: string) => [...modelSelect.options].find((o) => o.value === id)?.text ?? ({ 'claude-haiku-5.5': 'Claude Haiku 5.5' } as Record<string, string>)[id] ?? id
 
 /** What a card shows, as a string: Edit and Describe hold a field, so only their target counts. */
 function signature(t: Target, tool: Tool): string {

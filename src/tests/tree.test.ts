@@ -1,9 +1,9 @@
 // The tree of a mockup: levels are the fewest clicks from the first screen, worked out from the screens.
 import { expect, test } from 'bun:test'
-import { ScreenCache, linksIn, nameFrom, plannedScreens, screenKey, screenList, screenTree, uniqueName, type Version } from '@uxwoz/core'
+import { DEFAULT_MODEL, ScreenCache, linksIn, nameFrom, plannedScreens, screenKey, screenList, screenTree, uniqueName, type Version } from '@uxwoz/core'
 
 const ver = (html: string): Version => ({
-  html, model: 'claude-haiku-5.5', servedModel: null, createdAt: '2026-11-05T00:00:00Z',
+  html, model: DEFAULT_MODEL, servedModel: null, createdAt: '2026-11-05T00:00:00Z',
   costUsd: 0.001, costEstimated: false, firstChunkMs: 900, totalMs: 4000, finishReason: 'stop',
 })
 

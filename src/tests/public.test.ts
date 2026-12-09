@@ -4,28 +4,30 @@ import { afterEach, describe, expect, test } from 'bun:test'
 import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { ScreenCache, type Fetch } from '@uxwoz/core'
-import { people, type People } from '../packages/web/src/people.ts'
+import { DEFAULT_MODEL, MODELS, ScreenCache, isModelId, type Fetch } from '@uxwoz/core'
+import { UNKNOWN_USD, people, type People } from '../packages/web/src/people.ts'
 import { createServer } from '@uxwoz/web/src/server.ts'
 
 const env = { OPENROUTER_API_KEY: 'fake', OPENAI_API_KEY: 'fake' }
 const COST = 0.01
-const reply = (html: string) => `data: ${JSON.stringify({ model: 'anthropic/claude-haiku-5.5', choices: [{ delta: { content: html }, finish_reason: 'stop' }], usage: { cost: COST } })}\n\n`
+/** A screen model the public may not pick. */
+const OTHER = Object.values(MODELS).find((m) => !m.background && m.id !== DEFAULT_MODEL)!.id
+const reply = (html: string) => `data: ${JSON.stringify({ model: MODELS[DEFAULT_MODEL].model, choices: [{ delta: { content: html }, finish_reason: 'stop' }], usage: { cost: COST } })}\n\n`
 const OWNER = { cookie: 'uxwoz_owner=sesame' }
 
 /** Every call counted by provider; a screen waits for `gate` when one is set. Terra (filing) fails at once: its cost never arrives. */
-let calls = { haiku: 0, terra: 0 }
+let calls = { draws: 0, terra: 0 }
 let gate: Promise<void> | null = null
 const fakeFetch: Fetch = async (url) => {
   if (String(url).includes('openai.com')) { calls.terra++; return new Response('down', { status: 503 }) }
-  calls.haiku++
+  calls.draws++
   if (gate) await gate
   return new Response(reply(`<title>Home</title><h1>Home ${Math.random()}</h1>`))
 }
 
 let server: ReturnType<typeof createServer> | null = null
 let store: People
-afterEach(() => { server?.stop(true); server = null; gate = null; calls = { haiku: 0, terra: 0 } })
+afterEach(() => { server?.stop(true); server = null; gate = null; calls = { draws: 0, terra: 0 } })
 const start = (o: { usersDir?: string; idleMs?: number; public?: boolean } = {}) => {
   store = people(':memory:')
   server = createServer({ port: 0, cache: new ScreenCache(), fetch: fakeFetch, env, log: () => {}, fileWaitMs: 0, public: true, owner: 'sesame', people: store, ...o })
@@ -65,7 +67,7 @@ describe('public mode', () => {
   test('a visitor\'s first screen makes the visitor and its cookie; /api/me and /api/config answer for them', async () => {
     start()
     const ana = browser()
-    expect(await ana.me()).toMatchObject({ role: 'new', left: 0.1, allowance: 0.1, screensLeft: 25, more: 37, paused: false, may: { share: false, exportZip: false } })
+    expect(await ana.me()).toMatchObject({ role: 'new', left: 0.25, allowance: 0.25, screensLeft: 22, more: 36, paused: false, may: { share: false, exportZip: false } })
     // With no person yet: an empty Recent, nothing else, and a warm-up that calls nothing.
     expect(await (await ana.get('/api/apps')).json()).toEqual({ apps: [] })
     // Opening a mockup reads its map first: an empty one, and no person is made.
@@ -75,27 +77,28 @@ describe('public mode', () => {
     expect((await ana.post('/api/undo', { key: 'x' })).status).toBe(401)
     expect((await ana.post('/api/warmup', {})).status).toBe(204)
     expect((await ana.post('/api/step', { step: 'arrived' })).status).toBe(204)
-    expect(calls.haiku).toBe(0)
+    expect(calls.draws).toBe(0)
     expect(ana.cookie).toBe('')
 
     const res = await ana.post('/api/screen', { app: 'A dog walking app' })
     expect(res.status).toBe(200)
     expect(res.headers.get('set-cookie')).toMatch(/^uxwoz_who=[a-f0-9]{32}; Path=\/; HttpOnly; SameSite=Lax; Max-Age=31536000$/)
     expect((await lines(res)).at(-1).type).toBe('done')
-    expect(calls.haiku).toBe(1)
+    expect(calls.draws).toBe(1)
     const me = await ana.me()
-    expect(me).toMatchObject({ role: 'visitor', allowance: 0.1, screensLeft: 22, more: 37 })
-    expect(me.left).toBeCloseTo(0.09, 6)
+    expect(me).toMatchObject({ role: 'visitor', allowance: 0.25, screensLeft: 21, more: 36 })
+    expect(me.left).toBeCloseTo(0.24, 6)
     expect(me.email).toBeUndefined()
     // `arrived` came before there was a person: counted for the day only.
     expect(personOf(ana).steps).toEqual(['own'])
     const cfg = await (await ana.get('/api/config')).json()
-    expect(cfg).toMatchObject({ public: true, defaultModel: 'claude-haiku-5.5' })
-    expect(cfg.models.map((m: any) => m.id)).toEqual(['claude-haiku-5.5'])
+    expect(cfg).toMatchObject({ public: true, defaultModel: DEFAULT_MODEL })
+    expect(cfg.models.map((m: any) => m.id)).toEqual([DEFAULT_MODEL])
     expect(cfg.starters.length).toBe(7)
-    // The owner sees every model, and has no meter.
+    // The owner sees every screen model, the default first, and has no meter.
     const owner = await (await fetch(url('/api/config'), { headers: OWNER })).json()
-    expect(owner.models.length).toBeGreaterThan(1)
+    expect(owner.models.map((m: any) => m.id)).toEqual(Object.keys(MODELS).filter(isModelId))
+    expect(owner.models[0].id).toBe(DEFAULT_MODEL)
     expect(await (await fetch(url('/api/me'), { headers: OWNER })).json()).toMatchObject({ role: 'owner' })
     // A cross-site first POST makes nobody.
     const evil = browser('10.0.0.9')
@@ -185,9 +188,9 @@ describe('public mode', () => {
     await ana.get('/api/map?app=First&wait=1')
     expect(calls.terra).toBe(1)
     expect(personOf(ana).steps).toContain('picked')
-    // The failed filing's cost never arrived: it is charged $0.002. With none left, the settle itself still works
+    // The failed filing's cost never arrived: it is charged UNKNOWN_USD. With none left, the settle itself still works
     // (drawing's `may` keeps its filing from starting: tested with drawing).
-    expect(personOf(ana).spent).toBeCloseTo(3 * COST + 0.002, 6)
+    expect(personOf(ana).spent).toBeCloseTo(3 * COST + UNKNOWN_USD, 6)
     store.give(personOf(ana).id, -1)
     expect((await ana.post('/api/settle', { key: 'second' })).status).toBe(200)
   })
@@ -230,8 +233,8 @@ describe('public mode', () => {
     // Free routes on her own cache work.
     expect((await ana.post('/api/box', { app: 'Mine', op: 'add', box: 'rules', text: 'Buttons are round.' })).status).toBe(200)
     // Haiku only.
-    for (const path of ['/api/screen', '/api/warmup']) expect((await ana.post(path, { app: 'Other', model: 'gpt-6-luna-fast' })).status).toBe(403)
-    expect((await ana.post('/api/revise', { key: 'mine', model: 'gpt-6.1-sol-ultrafast' })).status).toBe(403)
+    for (const path of ['/api/screen', '/api/warmup']) expect((await ana.post(path, { app: 'Other', model: OTHER })).status).toBe(403)
+    expect((await ana.post('/api/revise', { key: 'mine', model: OTHER })).status).toBe(403)
     // Registered: view and comment links, the export; still no edit link, no backup.
     const { code } = store.makeCode('ana@example.com', personOf(ana).id, '10.0.0.1') as { code: string }
     expect(store.verify('ana@example.com', code, personOf(ana).id, '10.0.0.1')).toMatchObject({ merged: null })
@@ -248,13 +251,13 @@ describe('public mode', () => {
     start()
     const ana = browser()
     await screen(ana, 'Warm')
-    const n = calls.haiku
+    const n = calls.draws
     expect((await ana.post('/api/warmup', {})).status).toBe(204)
-    expect(calls.haiku).toBe(n)
+    expect(calls.draws).toBe(n)
     store.db.query('UPDATE calls SET at = at - 300000').run()
     expect((await ana.post('/api/warmup', {})).status).toBe(204)
     await Bun.sleep(30)
-    expect(calls.haiku).toBe(n + 1)
+    expect(calls.draws).toBe(n + 1)
   })
 
   test('a file past 5 MB takes no new screen', async () => {
@@ -262,7 +265,7 @@ describe('public mode', () => {
     const ana = browser()
     await screen(ana, 'Big')
     const cache = server!.desks.desk(personOf(ana).id)!.cache
-    cache.addVersion('big', { html: 'x'.repeat(5_300_000), createdAt: new Date().toISOString(), model: 'claude-haiku-5.5', costUsd: 0, name: 'Home' } as any)
+    cache.addVersion('big', { html: 'x'.repeat(5_300_000), createdAt: new Date().toISOString(), model: DEFAULT_MODEL, costUsd: 0, name: 'Home' } as any)
     expect((await screen(ana, 'Another')).status).toBe(413)
   })
 
@@ -298,7 +301,7 @@ describe('public mode', () => {
     const link = await (await o('/api/share', { app: 'The owner\'s', role: 'edit' })).json()
     expect(store.shareOwner(link.token)).toBeNull()
     // The owner may use any model.
-    expect((await o('/api/warmup', { model: 'gpt-6-luna-fast' })).status).toBe(204)
+    expect((await o('/api/warmup', { model: OTHER })).status).toBe(204)
     expect((await fetch(url(`/api/s/${link.token}/map`))).status).toBe(200)
     // Through the owner's edit link a stranger works on the owner's mockup, as today.
     expect((await browser().get('/api/apps', { 'x-uxwoz-share': link.token })).status).toBe(200)
@@ -339,7 +342,7 @@ describe('private mode', () => {
     expect(cfg.public).toBeUndefined()
     expect(cfg.starters).toBeUndefined()
     expect(cfg.models.length).toBeGreaterThan(1)
-    const res = await fetch(url('/api/screen'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ app: 'Private', model: 'gpt-6-luna-fast' }) })
+    const res = await fetch(url('/api/screen'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ app: 'Private', model: OTHER }) })
     expect(res.status).toBe(200)
     expect(res.headers.get('set-cookie')).toBeNull()
     await res.text()

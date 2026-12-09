@@ -1,7 +1,8 @@
 // The three screen models and the background model that files, with their call settings, as
-// measured in spec/ui-generation.md.
+// measured in spec/ui-generation.md; the labels of the models no longer offered. Also runs in the
+// browser (Info's model label): no imports.
 
-export type ModelId = 'claude-haiku-5.5' | 'gpt-6-luna-fast' | 'gpt-6.1-sol-ultrafast' | 'gpt-6.1-terra'
+export type ModelId = 'gpt-6.2-sol' | 'gemini-4-hydrogen' | 'claude-sonnet-5.5' | 'gpt-6.1-terra'
 
 export interface ModelConfig {
   id: ModelId
@@ -13,6 +14,8 @@ export interface ModelConfig {
   /** OpenAI only. */
   serviceTier?: string
   reasoning: Record<string, unknown>
+  /** A call's max tokens when the call names none (else 8,000). */
+  maxTokens?: number
   /** USD per 1M tokens, for providers that do not report billed cost. */
   pricePerMTok?: { input: number; cachedInput: number; output: number }
   /** True when the cost shown is our estimate rather than the billed amount. */
@@ -21,23 +24,32 @@ export interface ModelConfig {
   background?: true
 }
 
+// The screen models in the chooser's order, with the settings the design benchmark of 2026-12-08 measured.
 export const MODELS: Record<ModelId, ModelConfig> = {
-  'claude-haiku-5.5': { id: 'claude-haiku-5.5', label: 'Claude Haiku 5.5', provider: 'openrouter', model: 'anthropic/claude-haiku-5.5', providerOrder: ['anthropic'],
-    reasoning: { enabled: false }, costEstimated: false },
-  // 2x the $0.10 / $0.01 / $0.50 standard price (unconfirmed).
-  'gpt-6-luna-fast': { id: 'gpt-6-luna-fast', label: 'GPT-6 Luna (fast)', provider: 'openai', model: 'gpt-6-luna', serviceTier: 'fast',
-    reasoning: { effort: 'none' }, pricePerMTok: { input: 0.2, cachedInput: 0.02, output: 1.0 }, costEstimated: true },
-  // 6x the $2 / $0.10 / $10 standard price.
-  'gpt-6.1-sol-ultrafast': { id: 'gpt-6.1-sol-ultrafast', label: 'GPT-6.1 Sol Ultrafast', provider: 'openai', model: 'gpt-6.1-sol', serviceTier: 'ultrafast',
-    reasoning: { effort: 'low' }, pricePerMTok: { input: 12.0, cachedInput: 0.6, output: 60.0 }, costEstimated: true },
+  'gpt-6.2-sol': { id: 'gpt-6.2-sol', label: 'GPT-6.2 Sol', provider: 'openrouter', model: 'openai/gpt-6.2-sol', providerOrder: ['openai'],
+    reasoning: { effort: 'low' }, maxTokens: 16_000, costEstimated: false },
+  'gemini-4-hydrogen': { id: 'gemini-4-hydrogen', label: 'Gemini 4 Hydrogen', provider: 'openrouter', model: 'google/gemini-4-hydrogen',
+    reasoning: { effort: 'minimal' }, maxTokens: 16_000, costEstimated: false },
+  'claude-sonnet-5.5': { id: 'claude-sonnet-5.5', label: 'Claude Sonnet 5.5', provider: 'openrouter', model: 'anthropic/claude-sonnet-5.5', providerOrder: ['anthropic'],
+    reasoning: { effort: 'minimal' }, maxTokens: 16_000, costEstimated: false },
   'gpt-6.1-terra': { id: 'gpt-6.1-terra', label: 'GPT-6.1 Terra', provider: 'openai', model: 'gpt-6.1-terra', serviceTier: 'default',
     reasoning: { effort: 'low' }, pricePerMTok: { input: 1.0, cachedInput: 0.05, output: 5.0 }, costEstimated: true, background: true },
 }
 
+/** Models no longer offered: a stored version keeps its id, and Info shows this label. */
+export const RETIRED_LABELS: Record<string, string> = {
+  'claude-haiku-5.5': 'Claude Haiku 5.5',
+  'gpt-6-luna-fast': 'GPT-6 Luna (fast)',
+  'gpt-6.1-sol-ultrafast': 'GPT-6.1 Sol Ultrafast',
+}
+
+/** A stored version's model as a person reads it: the model's label, a retired one's, else the id. */
+export const modelLabel = (id: string): string => (Object.hasOwn(MODELS, id) ? MODELS[id as ModelId].label : Object.hasOwn(RETIRED_LABELS, id) ? RETIRED_LABELS[id]! : id)
+
 /** The model that files each decision into the boxes (the paper test's only pass). */
 export const FILING_MODEL: ModelId = 'gpt-6.1-terra'
 
-export const DEFAULT_MODEL: ModelId = 'claude-haiku-5.5'
+export const DEFAULT_MODEL: ModelId = 'gpt-6.2-sol'
 
 /** A model the user may pick for screens. */
 export const isModelId = (v: unknown): v is ModelId => typeof v === 'string' && Object.hasOwn(MODELS, v) && !MODELS[v as ModelId].background

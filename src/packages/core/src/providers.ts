@@ -114,7 +114,7 @@ async function* streamOpenRouter(cfg: ModelConfig, o: StreamOptions, f: Fetch, e
   const body = {
     model: cfg.model,
     stream: true,
-    max_tokens: o.maxTokens ?? 8000,
+    max_tokens: o.maxTokens ?? cfg.maxTokens ?? 8000,
     messages: [
       // The system prompt is the same for every call, so it is marked for the provider's prompt cache (5 minutes,
       // renewed by each read): Claude caches nothing without a mark. The user message differs per call and stays unmarked.
@@ -153,7 +153,7 @@ async function* streamOpenAI(cfg: ModelConfig, o: StreamOptions, f: Fetch, env: 
     stream: true,
     service_tier: cfg.serviceTier,
     reasoning: cfg.reasoning,
-    max_output_tokens: o.maxTokens ?? 8000,
+    max_output_tokens: o.maxTokens ?? cfg.maxTokens ?? 8000,
     instructions: o.system,
     input: o.user,
     store: false,

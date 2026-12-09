@@ -1,7 +1,7 @@
 // A starter's mockup replays its recording wherever drawing.ts would call a model (spec/public.md,
 // Recordings): the plants recording at the small phone, a fetch that throws when called, a clock that does not wait.
 import { describe, expect, test } from 'bun:test'
-import {
+import { DEFAULT_MODEL,
   HOME_NAME, ScreenCache, STARTERS, VISIT_EVERY, isComponent, recordedHtml, recordingFor, screenKey,
   type CacheEntry, type Device, type Recording,
 } from '@uxwoz/core'
@@ -30,11 +30,11 @@ const versions = (evs: ScreenEvent[]) => evs.filter((e) => e.type === 'version')
 
 /** Draw a screen as /api/screen does (Home at `device`), clicked from `from`. */
 async function draw(d: Desk, action: string | null, from?: CacheEntry, device: Device = 'small-phone') {
-  const evs = await all(d.screenEvents(APP, action, 'claude-haiku-5.5', device, from ? { from: from.key, label: action! } : null, signal()))
+  const evs = await all(d.screenEvents(APP, action, DEFAULT_MODEL, device, from ? { from: from.key, label: action! } : null, signal()))
   return { evs, entry: d.cache.find(APP, action)! }
 }
 /** Another on a screen, as /api/revise with neither change nor prompt does. */
-const another = async (d: Desk, key: string) => versions(await all(d.reviseEvents(d.cache.get(key)!, null, 'claude-haiku-5.5', signal())))
+const another = async (d: Desk, key: string) => versions(await all(d.reviseEvents(d.cache.get(key)!, null, DEFAULT_MODEL, signal())))
 /** Settle a screen as /api/settle does, and wait for its filing and visit; whether /api/settle would be replayed. */
 async function settle(d: Desk, key: string) {
   const replayed = d.replayed('/api/settle', { key })
@@ -88,7 +88,7 @@ describe('a starter replays its recording', () => {
     expect(d.replayed('/api/revise', { key: entry.key })).toBe(false)
     expect(d.replayed('/api/revise', { key: entry.key, prompt: 'a plant page with a big photo' })).toBe(false)
     expect(d.replayed('/api/revise', { key: entry.key, change: 'Bigger title' })).toBe(false)
-    expect((await all(d.reviseEvents(d.cache.get(entry.key)!, null, 'claude-haiku-5.5', signal()))).at(-1)!.type).toBe('error')
+    expect((await all(d.reviseEvents(d.cache.get(entry.key)!, null, DEFAULT_MODEL, signal()))).at(-1)!.type).toBe('error')
     expect(d.calls.length).toBe(1)
   })
 
@@ -113,14 +113,14 @@ describe('a starter replays its recording', () => {
     const d = desk()
     const home = (await draw(d, null)).entry
     expect(d.replayed('/api/revise', { key: home.key, change: 'Bigger title' })).toBe(false)
-    const edit = await all(d.reviseEvents(home, { change: 'Bigger title' }, 'claude-haiku-5.5', signal()))
+    const edit = await all(d.reviseEvents(home, { change: 'Bigger title' }, DEFAULT_MODEL, signal()))
     expect(edit.at(-1)!.type).toBe('error')
     expect(d.calls.length).toBe(1)
     expect(d.visit(APP)).toBeNull()
     await d.idle(APP)
     expect(d.calls.length).toBe(2)
     expect(d.replayed('/api/screen', { app: APP, action: '@nowhere: a page nobody recorded' })).toBe(false)
-    await all(d.screenEvents(APP, '@nowhere: a page nobody recorded', 'claude-haiku-5.5', 'small-phone', null, signal()))
+    await all(d.screenEvents(APP, '@nowhere: a page nobody recorded', DEFAULT_MODEL, 'small-phone', null, signal()))
     expect(d.calls.length).toBe(3)
     // Now a recorded screen still draws from the recording, but its settle files live.
     const name = linked[0]!, action = rec.screens[name]!.action!
@@ -146,7 +146,7 @@ describe('a starter replays its recording', () => {
   test('a settle that `may` stops leaves the screen unsettled, so a later click files it', async () => {
     let ok = false
     const d = desk(() => ok)
-    const home = d.cache.addScreen('A habit tracker', null, { html: '<h1>Habits</h1>', model: 'claude-haiku-5.5', servedModel: null, createdAt: '2026-11-24T00:00:00Z', costUsd: 0.001, costEstimated: false, firstChunkMs: 1, totalMs: 2, finishReason: 'stop', device: 'small-phone' })!
+    const home = d.cache.addScreen('A habit tracker', null, { html: '<h1>Habits</h1>', model: DEFAULT_MODEL, servedModel: null, createdAt: '2026-11-24T00:00:00Z', costUsd: 0.001, costEstimated: false, firstChunkMs: 1, totalMs: 2, finishReason: 'stop', device: 'small-phone' })!
     expect(d.settle(home.key)).toMatchObject({ filing: false })
     expect(d.cache.get(home.key)!.settled).toBeUndefined()
     expect(d.cache.boxesOf('A habit tracker').settled).toBeUndefined()

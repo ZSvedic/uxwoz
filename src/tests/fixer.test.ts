@@ -2,13 +2,13 @@
 // of each change, and the visit in the server: every 5 picks, on demand, in the chain with filing
 // (no cassette: a fake provider).
 import { describe, expect, test } from 'bun:test'
-import { MAX_REDRAWS, ScreenCache, applyFiling, applyVisit, backgroundVersion, numberParts, parseVisit, type Fetch, type Version } from '@uxwoz/core'
+import { DEFAULT_MODEL, MODELS, MAX_REDRAWS, ScreenCache, applyFiling, applyVisit, backgroundVersion, numberParts, parseVisit, type Fetch, type Version } from '@uxwoz/core'
 import { createServer } from '@uxwoz/web/src/server.ts'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 const ver = (html: string, createdAt = '2026-11-08T00:00:00Z'): Version => ({
-  html, model: 'claude-haiku-5.5', servedModel: null, createdAt,
+  html, model: DEFAULT_MODEL, servedModel: null, createdAt,
   costUsd: 0.001, costEstimated: false, firstChunkMs: 900, totalMs: 3000, finishReason: 'stop',
 })
 const HOME = '<title>Home</title><h1>Tonight</h1><nav><a data-action="@history: every night">History</a></nav>'
@@ -298,7 +298,7 @@ function provider(reply: string) {
     }
     const user: string = body.messages[1].content
     if (user.includes('The change: slowly')) { state.held = true; await slow }
-    return new Response(sse({ model: 'anthropic/claude-haiku-5.5', choices: [{ delta: { content: `<title>S</title><h1>${user.includes('add a Back') || user.includes('slowly') ? 'redrawn' : 'S'}</h1>` }, finish_reason: 'stop' }], usage: { cost: 0.001 } }))
+    return new Response(sse({ model: MODELS[DEFAULT_MODEL].model, choices: [{ delta: { content: `<title>S</title><h1>${user.includes('add a Back') || user.includes('slowly') ? 'redrawn' : 'S'}</h1>` }, finish_reason: 'stop' }], usage: { cost: 0.001 } }))
   }
   return { fetch, open, release, state, asked, inputs }
 }
