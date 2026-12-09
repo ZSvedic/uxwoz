@@ -2,6 +2,9 @@
 
 ## Overview
 
+**Later the same day** you chose GPT-6.1 Terra as the default and five models, and that was
+released: [Terra as the default](2026-12-09-terra-default.md). What follows is the morning's record.
+
 The plan of [2026-12-09](../plans/2026-12-09-sol-default-and-clean.md) is built on `design-bench`
 up to the merge. It is **not merged to main and not pushed**: on the morning of 9 December GPT-6.2
 Sol drew twice as slowly as in the benchmark, and the release waits for your choice.
