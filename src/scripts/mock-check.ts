@@ -20,10 +20,11 @@ import { DEVICES, FRAME_SANDBOX, framePage, type Device } from '@uxwoz/core/fram
  */
 export const WIDE_PX = 8
 
-export interface Measure { scriptErrors: string[]; overflowX: number }
+export interface Measure { scriptErrors: string[]; overflowX: number; hangs?: boolean }
 
-/** Why a measured mock is broken, or null: a script error at load, then a page wider than its device by more than WIDE_PX. */
+/** Why a measured mock is broken, or null: it hangs at load, a script error at load, then a page wider than its device by more than WIDE_PX. */
 export function brokenWhy(m: Measure): string | null {
+  if (m.hangs) return 'hangs at load'
   if (m.scriptErrors.length) return `script error: ${m.scriptErrors[0]!.split('\n')[0]!.slice(0, 200)}`
   if (m.overflowX > WIDE_PX) return `${Math.round(m.overflowX)} px wider than its device`
   return null
@@ -216,16 +217,30 @@ export async function showMock(tab: Tab, html: string, device: Device, css: stri
   return { m: { ...m, scriptErrors: [...tab.errors] } as Measured, inFrame }
 }
 
+/** What a mock that never finished loading measures: nothing, and `hangs`. */
+export const HANGS: Measured = { scriptErrors: [], overflowX: 0, hangs: true, pageHeight: 0, cutOffText: 0, hasText: false, font: false }
+
+/**
+ * Measure, and on a failure `restart` Chrome and measure again; a retry that times out too is a mock that hangs at
+ * load (HANGS), so it is broken like any other. Another error on the retry escapes.
+ */
+export async function measureTwice(run: () => Promise<Measured>, restart: () => Promise<void>): Promise<Measured> {
+  try { return await run() } catch {
+    await restart()
+    try { return await run() } catch (e) {
+      if (e instanceof Timeout) return HANGS
+      throw e
+    }
+  }
+}
+
 /** One Chrome and one tab that check mocks one after another; `close` when done. A Chrome that stops answering is started again once. */
 export async function checker() {
   const host = hostServer(), css = themeCss()
   let chrome = await Chrome.start(), tab = await chrome.tab(host.url)
-  const measure = async (html: string, device: Device): Promise<Measured> => {
-    try { return (await showMock(tab, html, device, css)).m } catch (e) {
-      chrome.kill(); chrome = await Chrome.start(); tab = await chrome.tab(host.url)
-      return (await showMock(tab, html, device, css)).m
-    }
-  }
+  const measure = (html: string, device: Device): Promise<Measured> => measureTwice(
+    async () => (await showMock(tab, html, device, css)).m,
+    async () => { chrome.kill(); chrome = await Chrome.start(); tab = await chrome.tab(host.url) })
   return {
     measure,
     /** Why the mock is broken, or null. */

@@ -21,12 +21,12 @@ const STEP_LABELS: [string, string][] = [['arrived', 'Arrived'], ['toured', 'Fin
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
 /** Dollars; an amount under ten cents keeps its tenths of a cent, since a design costs about $0.001. */
 const money = (usd: number) => `$${usd.toFixed(usd !== 0 && Math.abs(usd) < 0.1 ? 3 : 2)}`
-/** What one screen costs, from GET /api/admin. */
-let screenUsd = 0.004
-/** About how many screens an amount is. */
-const screens = (usd: number) => { const n = Math.floor(Math.round(usd * 1e6) / Math.round(screenUsd * 1e6)); return `about ${n} screen${n === 1 ? '' : 's'}` }
+/** What one screen costs, from GET /api/admin; nothing until it answers. */
+let screenUsd = 0
+/** About how many screens an amount is; nothing while the price is not known. */
+const screens = (usd: number) => { if (!screenUsd) return ''; const n = Math.floor(Math.round(usd * 1e6) / Math.round(screenUsd * 1e6)); return `about ${n} screen${n === 1 ? '' : 's'}` }
 /** Dollars and the screens they make. */
-const worth = (usd: number) => `${money(usd)} (${screens(usd)})`
+const worth = (usd: number) => { const n = screens(usd); return n ? `${money(usd)} (${n})` : money(usd) }
 const when = (ms: number | null) => (ms ? new Date(ms).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : '')
 
 type Child = Node | string

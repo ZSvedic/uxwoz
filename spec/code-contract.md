@@ -76,7 +76,8 @@ scheme from `X-Forwarded-Proto` (its first value) when present, else the request
   was deleted (the cache remembers when each key was deleted) is dropped. A `from` that is not a
   drawn screen gets `error` before any model call, and so does a later screen of a mockup without a
   first screen. 400 on an empty or too long `app` (2,000) or `action` (500), or an unknown model or
-  device. A closed browser connection aborts the model call.
+  device. A retired model's id (`RETIRED_LABELS`, sent by a tab left open across a release) reads as
+  the default on every route that takes a `model`. A closed browser connection aborts the model call.
 - **Settling**: a screen is settled the first time the user clicks on from it, and again after a new
   design of it (`CacheEntry.settled` holds the `createdAt` of the version that was filed). `POST
   /api/screen` settles its `from`; `POST /api/settle {key}` does the same for a click that leads to

@@ -43,6 +43,9 @@ export const RETIRED_LABELS: Record<string, string> = {
   'gpt-6.1-sol-ultrafast': 'GPT-6.1 Sol Ultrafast',
 }
 
+/** A retired model's id: a tab left open across a release still sends it, and it reads as DEFAULT_MODEL. */
+export const isRetired = (v: unknown): v is string => typeof v === 'string' && Object.hasOwn(RETIRED_LABELS, v)
+
 /** A stored version's model as a person reads it: the model's label, a retired one's, else the id. */
 export const modelLabel = (id: string): string => (Object.hasOwn(MODELS, id) ? MODELS[id as ModelId].label : Object.hasOwn(RETIRED_LABELS, id) ? RETIRED_LABELS[id]! : id)
 

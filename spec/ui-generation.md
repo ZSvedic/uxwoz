@@ -94,7 +94,8 @@ max tokens 16,000; OpenRouter reports the billed cost.
   nothing without the mark (5 minutes, renewed by each read).
 - A mock drawn by a model no longer offered (Claude Haiku 5.5, GPT-6 Luna fast, GPT-6.1 Sol
   Ultrafast, October's three) keeps its model's id: Info shows the old name (`RETIRED_LABELS` in
-  `models.ts`), and its next Edit uses the default.
+  `models.ts`); its next Edit or Another uses the model chosen in the menu, and the fixer's redraw
+  uses the default.
 - **GPT-6.1 Terra** files each decision and is the fixer, in the background: OpenAI Responses API
   `gpt-6.1-terra`, standard tier, `reasoning: {effort: "low"}`, $1 in, $0.05 cached, $5 out per
   million tokens (an estimate from tokens), a 60 s deadline. It was the only model to pass the

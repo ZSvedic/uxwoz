@@ -3,7 +3,7 @@
 
 import { dirname, join, resolve } from 'node:path'
 import {
-  BOX_TITLES, DEFAULT_DEVICE, DEFAULT_MODEL, DEVICES, MODELS, OFFERED_DEVICES, ScreenCache, canonicalAction, isComponent, isDevice, isModelId, normalizePrompt,
+  BOX_TITLES, DEFAULT_DEVICE, DEFAULT_MODEL, DEVICES, MODELS, OFFERED_DEVICES, ScreenCache, canonicalAction, isComponent, isDevice, isModelId, isRetired, normalizePrompt,
   screenKey, screenRef, STARTERS, startersCurrent, zip, type BoxName, type Io, type ModelId,
 } from '@uxwoz/core'
 import { accountRoutes, startAsks } from './account.ts'
@@ -105,7 +105,9 @@ export function createServer(opts: ServerOptions = {}) {
   const tokensOf = (cache: ScreenCache, app: string) => cache.sharedOf(app).shares.map((s) => s.token)
 
   const pickers = (b: { model?: unknown; device?: unknown } | null) => {
-    const model = b?.model ?? DEFAULT_MODEL, device = b?.device ?? DEFAULT_DEVICE
+    const asked = b?.model ?? DEFAULT_MODEL, device = b?.device ?? DEFAULT_DEVICE
+    // A tab open across a release may still send a retired model: it draws with the default.
+    const model = isRetired(asked) ? DEFAULT_MODEL : asked
     if (!isModelId(model) && !(typeof model === 'string' && Object.hasOwn(extra, model))) return fail(`unknown model ${model}`)
     if (!isDevice(device)) return fail(`unknown device ${device}`)
     // A bench model's id stands where a ModelId does: the engine looks it up in the option (configOf).
