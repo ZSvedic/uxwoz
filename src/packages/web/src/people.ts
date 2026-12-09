@@ -312,8 +312,6 @@ export function people(file: string, opts: { now?: () => Date } = {}) {
         if (p && p.email === null) bump(addr(address).hash, 'usd', m)
       })()
     },
-    /** When the last call to `model` ran, or null. */
-    lastCall(model: string) { return (db.query('SELECT MAX(at) AS at FROM calls WHERE model = ?').get(model) as { at: number | null }).at },
     spent,
 
     // ── Sign-in ──

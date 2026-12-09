@@ -35,7 +35,7 @@ the address, the cookie, and the gate below; `createServer` takes `public`, `own
 - No cookie, or one that is no session → `new`: may load the page, `/api/config`, `/api/me`,
   `/api/step`, `/api/signin`, `/api/verify` and `/api/signout` (a second browser signs in with no person); `GET /api/map`
   answers an empty mockup (the page reads the map before it draws the first screen) and `GET /api/shares`
-  `{shares: [], feedback: [], trips: []}`, neither making a person; `/api/apps` answers `{apps: []}` and `/api/warmup` 204 with no call; any other route is
+  `{shares: [], feedback: [], trips: []}`, neither making a person; `/api/apps` answers `{apps: []}`; any other route is
   401 `{error, reason: "new"}`. The first `POST /api/screen` (from this app's page: a cross-site one is
   refused first) makes a person (a visitor) and sets the cookie, whatever it answers.
 - An edit link (`x-uxwoz-share`) works as before: the owner's mockup, the owner's models, its cap.
@@ -72,7 +72,7 @@ store's methods take and give USD. Times are milliseconds since 1970, days and m
   charges $0.008 for it (`UNKNOWN_USD`). A replay, a call `allow` refused and a call that failed before it was sent (no
   key) never call it.
 - **Every live call is checked when it starts**, whatever route, race or background work started it:
-  streams, filing, visits, their redraws and warm-ups alike. A person's `Io` has an `allow` that
+  streams, filing, visits and their redraws alike. A person's `Io` has an `allow` that
   reserves $0.011 for the call (`RESERVE_USD`, `reserve` in `people.ts`, held in memory) or throws the reason's words
   below; its `spent` frees the reservation, adds a `calls` row, adds to the person's `spent`, and to the
   day's address row when the person is a visitor. A call in the background is charged to the address of
@@ -81,7 +81,7 @@ store's methods take and give USD. Times are milliseconds since 1970, days and m
   month. A check counts what is spent plus what the running calls hold: a call may start while
   something is left and the reservations do not pass the cap. So spend passes a cap by at most one
   reservation beyond the calls' real costs.
-- **Paid** requests are the ones an edit link's cap counts (`costs` in `share.ts`) and `/api/warmup`,
+- **Paid** requests are the ones an edit link's cap counts (`costs` in `share.ts`),
   except `/api/settle`: it is never refused (the click it belongs to may lead to a stored screen), and
   the filing and visit of a settled screen start only while the person may make a paid request (`may`
   in `drawing.ts`). A request a
@@ -102,16 +102,12 @@ comes before one that registering fixes, so a refused person is never sent to a 
 help. The 21st new visitor from an address in a day gets 402 `address` at their first `POST /api/screen`.
 
 - A person runs one paid request at a time (409 *One at a time: wait for this one.*): a new screen or
-  a revise holds until its stream ends or the browser leaves. A warm-up, a box's Edit and Run fixer
+  a revise holds until its stream ends or the browser leaves. A box's Edit and Run fixer
   answer at once and are not held. Background work (filing, a visit) starts only while a paid request
   of the person would pass (no 402 reason), and each of its calls is checked again as it starts. Two
   people share a cap (the address's, the day's) through the reservations, as one person's calls do.
 - The public's model is the default (`PUBLIC_MODEL` is `DEFAULT_MODEL`): `/api/config` lists only it
   (and makes it `defaultModel`), and another `model` on any route is 403 *That model is not open to the public.*
-- `/api/warmup` from the public calls the model only if no call of that model ran and no warm-up was let
-  through in the last 4 minutes (it answers 204 without a call then, before the meter is asked). The
-  warm-up claims that slot, one for the whole public, before it calls, so warm-ups sent together make
-  one call.
 - Defaults, each changeable on the admin's page: visitor allowance $0.25, top-up $0.40 at sign-up,
   $0.75 a day per address for visitors, 20 new visitors and 3 new accounts a day per address, $3 a day
   and $20 a month for the public as a whole, 100 emails a day (Resend's free plan).

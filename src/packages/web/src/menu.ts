@@ -10,7 +10,7 @@ import { closeMenus, sizeFor } from './bar.ts'
 import { closeCard } from './cards.ts'
 import { talkButton } from './voice.ts'
 import { shareToken, showPage } from './sharing.ts'
-import { beginHint, hint, post, showError, themeCss } from './net.ts'
+import { beginHint, hint, showError, themeCss } from './net.ts'
 import { draw } from './screens.ts'
 import { isOwnerMe, needsAccount, renderAccountLine } from './account-ui.ts'
 import { $, deviceSelect, enterSubmits, generate, modelSelect, promptInput, state, store } from './state.ts'
@@ -112,8 +112,7 @@ $('themeSelect').addEventListener('change', (e) => {
   themeCss(id).then(draw).catch((err) => showError(`Could not load the theme: ${err.message}`))
 })
 
-export const warmUp = (model: string) => post('/api/warmup', { model }).catch(() => {})
-modelSelect.addEventListener('change', () => { store.set('uxwoz:model', modelSelect.value); warmUp(modelSelect.value) })
+modelSelect.addEventListener('change', () => store.set('uxwoz:model', modelSelect.value))
 
 /** Once the config is known: the themes, the models (the private app only), the sizes, the model last chosen here. */
 export function initMenu(cfg: { public?: boolean; models: { id: string; label: string }[]; defaultModel: string; themes: { id: string; label: string }[]; devices: { id: string; label: string }[]; defaultDevice: string }) {

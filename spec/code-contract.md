@@ -185,7 +185,6 @@ scheme from `X-Forwarded-Proto` (its first value) when present, else the request
   Both 409 with why: *Wait for Home.*, or for an Edit *The fixer is visiting now*. The whole mockup as `/api/map` sends it; 400 with `{error}` for a refused edit, 404 for
   a mockup with no first screen. A component is deleted with `/api/delete`, changed with
   `/api/revise`, undone with `/api/undo`.
-- `POST /api/warmup {model}`: 204 at once; sends a 16-token request in the background.
 - **Sharing** (`web/src/share.ts`): `POST /api/share {app, role, cap?}` makes a link (`role` view,
   comment or edit; `cap` 1-1,000, default 20, edit only) and answers the `Share` with its `url`; 404
   before the first screen is drawn. `GET /api/shares?app=` → `{shares, feedback, trips}`. `POST /api/unshare
@@ -211,7 +210,7 @@ scheme from `X-Forwarded-Proto` (its first value) when present, else the request
   `/api/revise`, `/api/undo`, `/api/box` and `/api/delete`, each for its own mockup only: the mockup
   is a GET's `?app=`, or a POST body's `app` or the first part of its `key`; a POST whose `app` or
   `key` is not a string, or whose `?app=` names another mockup than its body, is 403. It may not use
-  `/api/share`, `/api/shares`, `/api/unshare`, `/api/feedback`, `/api/delete-app`, `/api/warmup`, `/api/backup`, `/api/admin`, or `/api/delete` of
+  `/api/share`, `/api/shares`, `/api/unshare`, `/api/feedback`, `/api/delete-app`, `/api/backup`, `/api/admin`, or `/api/delete` of
   its first screen (all 403). Its budget (`cap`) counts each call that makes a model work: a new
   screen that is not a cache hit, a `/api/settle` that starts a filing, `/api/revise`, and `/api/box` with `edit` or
   `visit`. A unit is taken before the call and given back when the call is refused; past the cap,

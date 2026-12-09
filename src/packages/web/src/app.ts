@@ -15,10 +15,10 @@ import { landing, readAddress } from './address.ts'
 import { address, applyMap, boxShown, currentKey, followAddress, goTo, notHere, resetTrail, setCurrent, showBox, syncAddress, tourNext, trailStep, walkTrail } from './nav.ts'
 import { again, all, cardClosed, components, draw, labelOf, onAction, openScreen, stopMaking, treeParent } from './screens.ts'
 import { closeMenus, initBar } from './bar.ts'
-import { closeMenu, initMenu, loadRecent, openMenu, recent, warmUp } from './menu.ts'
+import { closeMenu, initMenu, loadRecent, openMenu, recent } from './menu.ts'
 import { editLinkApp, loadShared, shareToken } from './sharing.ts'
 import { initAccount } from './account-ui.ts'
-import { $, generate, modelSelect, state, store } from './state.ts'
+import { $, generate, state, store } from './state.ts'
 import './design/fx.ts' // the speaker and the whoosh
 
 export const side = createSide()
@@ -189,7 +189,6 @@ async function init() {
   state.themes = cfg.themes
   const theme = store.get('uxwoz:theme')
   state.theme = state.themes.some((t) => t.id === theme) ? theme! : cfg.defaultTheme
-  warmUp(modelSelect.value)
   await loadRecent()
   await themeCss(state.theme)
   // An address opens its project or the tour at its mock or box; else `/` opens the project open last, the newest,

@@ -68,14 +68,13 @@ describe('public mode', () => {
     start()
     const ana = browser()
     expect(await ana.me()).toMatchObject({ role: 'new', left: 0.25, allowance: 0.25, screensLeft: 22, more: 36, paused: false, may: { share: false, exportZip: false } })
-    // With no person yet: an empty Recent, nothing else, and a warm-up that calls nothing.
+    // With no person yet: an empty Recent and nothing else.
     expect(await (await ana.get('/api/apps')).json()).toEqual({ apps: [] })
     // Opening a mockup reads its map first: an empty one, and no person is made.
     expect((await ana.get('/api/map?app=x')).status).toBe(200)
     // The tour opens for a first visitor, and makes no person.
     expect((await ana.get('/api/tour')).status).toBe(200)
     expect((await ana.post('/api/undo', { key: 'x' })).status).toBe(401)
-    expect((await ana.post('/api/warmup', {})).status).toBe(204)
     expect((await ana.post('/api/step', { step: 'arrived' })).status).toBe(204)
     expect(calls.draws).toBe(0)
     expect(ana.cookie).toBe('')
@@ -233,7 +232,7 @@ describe('public mode', () => {
     // Free routes on her own cache work.
     expect((await ana.post('/api/box', { app: 'Mine', op: 'add', box: 'rules', text: 'Buttons are round.' })).status).toBe(200)
     // Haiku only.
-    for (const path of ['/api/screen', '/api/warmup']) expect((await ana.post(path, { app: 'Other', model: OTHER })).status).toBe(403)
+    expect((await ana.post('/api/screen', { app: 'Other', model: OTHER })).status).toBe(403)
     expect((await ana.post('/api/revise', { key: 'mine', model: OTHER })).status).toBe(403)
     // Registered: view and comment links, the export; still no edit link, no backup.
     const { code } = store.makeCode('ana@example.com', personOf(ana).id, '10.0.0.1') as { code: string }
@@ -245,19 +244,6 @@ describe('public mode', () => {
     expect((await ana.get('/api/backup')).status).toBe(403)
     // The owner may do all of it.
     expect((await fetch(url('/api/backup'), { headers: OWNER })).status).toBe(200)
-  })
-
-  test('a warm-up calls Haiku only when none ran in the last 4 minutes', async () => {
-    start()
-    const ana = browser()
-    await screen(ana, 'Warm')
-    const n = calls.draws
-    expect((await ana.post('/api/warmup', {})).status).toBe(204)
-    expect(calls.draws).toBe(n)
-    store.db.query('UPDATE calls SET at = at - 300000').run()
-    expect((await ana.post('/api/warmup', {})).status).toBe(204)
-    await Bun.sleep(30)
-    expect(calls.draws).toBe(n + 1)
   })
 
   test('a file past 5 MB takes no new screen', async () => {
@@ -300,8 +286,6 @@ describe('public mode', () => {
     expect((await o('/api/settle', { key: ev[0].key })).status).toBe(200)
     const link = await (await o('/api/share', { app: 'The owner\'s', role: 'edit' })).json()
     expect(store.shareOwner(link.token)).toBeNull()
-    // The owner may use any model.
-    expect((await o('/api/warmup', { model: OTHER })).status).toBe(204)
     expect((await fetch(url(`/api/s/${link.token}/map`))).status).toBe(200)
     // Through the owner's edit link a stranger works on the owner's mockup, as today.
     expect((await browser().get('/api/apps', { 'x-uxwoz-share': link.token })).status).toBe(200)

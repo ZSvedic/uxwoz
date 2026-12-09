@@ -4,7 +4,7 @@
 import { dirname, join, resolve } from 'node:path'
 import {
   BOX_TITLES, DEFAULT_DEVICE, DEFAULT_MODEL, DEVICES, MODELS, OFFERED_DEVICES, ScreenCache, canonicalAction, isComponent, isDevice, isModelId, normalizePrompt,
-  screenKey, screenRef, STARTERS, startersCurrent, warmUp, zip, type BoxName, type Io, type ModelId,
+  screenKey, screenRef, STARTERS, startersCurrent, zip, type BoxName, type Io, type ModelId,
 } from '@uxwoz/core'
 import { accountRoutes, startAsks } from './account.ts'
 import { adminRoutes } from './admin.ts'
@@ -328,15 +328,6 @@ export function createServer(opts: ServerOptions = {}) {
           const removed = cache.deleteApp(app)
           pub?.unshared(gone)
           return json({ removed })
-        }),
-      },
-      '/api/warmup': {
-        POST: api(async (b, req) => {
-          const p = pickers(b)
-          if (p instanceof Response) return p
-          const { model } = p
-          warmUp(model, ioOf(all.of(req)?.id ?? 'owner')).catch((e) => log(`warm-up failed (${model}): ${e.message}`))
-          return new Response(null, { status: 204 })
         }),
       },
     }),

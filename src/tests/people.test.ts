@@ -114,8 +114,6 @@ describe('the meter', () => {
     s.charge(p, null, DEFAULT_MODEL, IP)
     expect(s.person(p.id)!.spent).toBe(0.008)
     expect(s.db.query('SELECT person, usd, model FROM calls').all()).toEqual([{ person: p.id, usd: 8000, model: DEFAULT_MODEL }])
-    expect(s.lastCall(DEFAULT_MODEL)).toBe(Date.parse('2026-11-11T10:00:00Z'))
-    expect(s.lastCall('gpt-6.1-terra')).toBeNull()
   })
 
   test('visitors from one address share $0.75 a day: under, at, over', () => {
