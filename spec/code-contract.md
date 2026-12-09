@@ -36,7 +36,7 @@ GET /api/map?app=A%20coffee%20shop%20ordering%20app&wait=1      (answers once fi
   `player.ts`, `pins.ts` (shared with the app), its CSS in `design/player.css` on the shared tokens), the design sheet (`design/sheet.html`, `design/sheet.ts`), the share routes (`share.ts`), the desks (`desks.ts`), the tour (`tour.ts`, reading `tour/`), and the themes in `themes/`.
 
 - `src/scripts/bench/`: the design benchmark. It draws through `createServer` with the option `bench`
-  (extra OpenRouter models, the reply length, a deadline, max tokens, lines added to the system prompt).
+  (extra OpenRouter models, a deadline, max tokens); the system prompt is the app's.
   Only these scripts set it; without it the engine sends the bytes it always sent.
 
 There are no runtime dependencies; `@types/bun` and `typescript` are dev-only.

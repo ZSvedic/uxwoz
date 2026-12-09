@@ -10,7 +10,6 @@ import { outcomes, pairKey, plantedPairs, plantedRight, rng, roundPairs, type Mo
 import { halfParts, itemLabels, padded, partsOf, recordedMocks, textLength } from '../scripts/bench/plant.ts'
 import { fit, gamesFor, rateWithSpread, type Game } from '../scripts/bench/rate.ts'
 import { Ledger, ledgerTotal, SpendStop, takeLock } from '../scripts/bench/spend.ts'
-import { refereePairs } from '../scripts/bench/vote.ts'
 import { loadRecordings } from '../packages/core/src/recordings.ts'
 
 const dirs: string[] = []
@@ -313,16 +312,6 @@ describe('the fit', () => {
     expect(gamesFor('design', pairs, o, state)).toEqual([{ ...pairs[0]!, winner: 'x' }, { ...pairs[1]!, winner: 'same' }])
     expect(gamesFor('designOnly', pairs, o, state)).toEqual([{ ...pairs[1]!, winner: 'same' }])
     expect(gamesFor('in20s', pairs, o, state)).toEqual([{ ...pairs[0]!, winner: 'same' }, { ...pairs[1]!, winner: 'z' }])
-  })
-
-  test('the referee gets the pairs the judges split on first', () => {
-    const pairs = roundPairs(['p.d.home'], ['a', 'b', 'c', 'd'], 6).filter((p) => !p.swap)
-    const v = (judge: string, a: string, b: string, verdict: 'A' | 'B'): Vote => ({ id: judge + a + b, judge, brief: 'p.d.home', a, b, swap: false, marks: [], verdict, why: '', usd: 0, ms: 0, at: '' })
-    const [p0, p1] = [pairs[4]!, pairs[5]!]
-    const one = [v('s', p0.a, p0.b, 'A'), v('s', p1.a, p1.b, 'A')], two = [v('h', p0.a, p0.b, 'B'), v('h', p1.a, p1.b, 'A')]
-    const ref = refereePairs(pairs, one, two, 3)
-    expect(ref.length).toBe(3)
-    expect(ref[0]).toEqual(p0)
   })
 })
 

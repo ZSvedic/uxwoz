@@ -100,7 +100,7 @@ describe('3. failed-mock losses come from the pairs really asked', () => {
     expect(readAsked(dir, 'sonnet').length).toBe(2)
   })
 
-  test('the referee\'s games are only on its pairs; rate() never rebuilds a pairing', () => {
+  test('a judge\'s games are only on the pairs it was asked; rate() never rebuilds a pairing', () => {
     const dir = temp()
     const b = 'plants.small-phone.home'
     put(dir, 'x', b); put(dir, 'y', b, { failed: true }); put(dir, 'z', b)

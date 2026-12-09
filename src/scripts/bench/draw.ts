@@ -22,7 +22,8 @@ import {
   type Bench, type CacheEntry, type Device, type Fetch, type ModelId, type Recording, type Version,
 } from '@uxwoz/core'
 import { createServer, type DrawEvent } from '@uxwoz/web/src/server.ts'
-import { ROUND1, SETTINGS, configFor, worstUsd, type Setting } from './settings.ts'
+import type { FollowBrief as Brief, Mock as MockRecord, Slot } from './pairs.ts'
+import { SETTINGS, configFor, worstUsd, type Setting } from './settings.ts'
 import { Ledger, SpendStop, keyUsage, takeLock, type What } from './spend.ts'
 
 /** A mock slower than this is marked late: a visitor would have had an error. */
@@ -31,15 +32,8 @@ const AT_ONCE = 6
 const RETRY_S = [5, 20, 60]
 const DEVICES: Device[] = ['small-phone', 'laptop']
 
-export type Slot = 'home' | 'f1' | 'f2'
-export interface Brief { name: string; line: string; label: string; action: string }
-export interface MockRecord {
-  setting: string; project: string; device: Device; slot: Slot; brief: Brief | null; ok: boolean; error?: string
-  reply: string; html: string; chars: number; firstChunkMs: number | null; totalMs: number | null; late: boolean
-  costUsd: number | null; servedModel: string | null; at: string
-  /** The setting's system prompt carried hints (settings.ts). */
-  hints?: true
-}
+/** One record a mock: <run>/mocks/<setting>/<project>.<device>.<slot>.json, and frozen/<project>.<device>.json. */
+export type { MockRecord }
 
 export interface RunOptions {
   dir: string
@@ -172,7 +166,7 @@ async function drawOne(o: RunOptions, job: Job, money: Ledger, scratch: string, 
   const cache = new ScreenCache(cacheFile)
   const worst = worstUsd(st)
   const lines: string[] = []
-  const bench: Bench = { models: { [st.id]: configFor(st) }, chars: st.chars, deadlineMs: st.deadlineMs, maxTokens: st.maxTokens, ...(st.hints && { hints: st.hints }) }
+  const bench: Bench = { models: { [st.id]: configFor(st) }, deadlineMs: st.deadlineMs, maxTokens: st.maxTokens }
   const env = o.env ?? { OPENROUTER_API_KEY: process.env.OPENROUTER_API_KEY }
   // One call at a time on this server: each attempt's own `spent`.
   let spent: (usd: number | null) => void = () => {}
@@ -182,7 +176,7 @@ async function drawOne(o: RunOptions, job: Job, money: Ledger, scratch: string, 
   })
   const fail = (error: string): MockRecord => ({
     setting: st.id, project, device, slot, brief, ok: false, error, reply: '', html: '', chars: 0, firstChunkMs: null, totalMs: null, late: false,
-    costUsd: null, servedModel: null, at: new Date().toISOString(), ...(st.hints && { hints: true as const }),
+    costUsd: null, servedModel: null, at: new Date().toISOString(),
   })
   try {
     const body = { app: s.prompt, model: st.id, device, ...(brief && { action: brief.action, from: screenKey(s.prompt, null), label: brief.label }) }
@@ -210,7 +204,6 @@ async function drawOne(o: RunOptions, job: Job, money: Ledger, scratch: string, 
     return {
       setting: st.id, project, device, slot, brief, ok: true, reply: v.html, html: framed(cache, cache.get(d.entry.key) ?? d.entry), chars: v.html.length,
       firstChunkMs: v.firstChunkMs, totalMs: v.totalMs, late: v.totalMs > LATE_MS, costUsd: v.costUsd, servedModel: v.servedModel, at: new Date().toISOString(),
-      ...(st.hints && { hints: true as const }),
     }
   } finally {
     server.stop(true)
@@ -284,7 +277,7 @@ async function probe(o: RunOptions, settings: Setting[], money: Ledger, log: (m:
 /** The whole step: the probe, or the frozen Homes then every setting's draws. */
 export async function run(o: RunOptions & { probe?: boolean }) {
   const log = o.log ?? ((m: string) => console.log(m))
-  const settings = o.settings ?? ROUND1, projects = o.projects ?? STARTERS.map((s) => s.id), devices = o.devices ?? DEVICES
+  const settings = o.settings ?? SETTINGS, projects = o.projects ?? STARTERS.map((s) => s.id), devices = o.devices ?? DEVICES
   projects.forEach(projectOf)
   const release = takeLock(o.root)
   try {
