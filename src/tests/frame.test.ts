@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { DEVICES, FRAME_SANDBOX, SYSTEM_PROMPT, extractFragment, framePage, hasVisibleText, scrollsFirst, swipeStep, type Swipe } from '@uxwoz/core'
+import { DEVICES, FRAME_SANDBOX, SYSTEM_PROMPT, extractFragment, finishedParts, framePage, growInto, hasVisibleText, inert, scrollsFirst, swipeStep, type Swipe } from '@uxwoz/core'
 
 describe('the wheel over a screen', () => {
   const rail = { overflowX: 'auto', overflowY: 'hidden', scrollLeft: 0, scrollTop: 0, scrollWidth: 900, scrollHeight: 200, clientWidth: 340, clientHeight: 200 }
@@ -313,5 +313,169 @@ describe('a mock scrolls inside its frame', () => {
     key('Digit1', '!', { shiftKey: true }); key('Digit2', '@', { shiftKey: true }); key('Digit3', '#', { shiftKey: true })
     key('Escape', 'Escape'); key('Equal', '=', { metaKey: true })
     expect(f.of('key').map((m) => m.key)).toEqual(['!', 'Escape', '='])
+  })
+})
+
+describe('a mock while it streams: only finished parts show', () => {
+  test('a table, a list or a paragraph shows only once closed; a container shows its finished children', () => {
+    expect(finishedParts('<h1>Sleep</h1><table><tr><th>Night</th><th>Hours</th></tr><tr><td>Mon</td><td>7')).toBe('<h1>Sleep</h1>')
+    expect(finishedParts('<h1>Sleep</h1><table><tr><td>Mon</td></tr></table><ul><li>a</li>')).toBe('<h1>Sleep</h1><table><tr><td>Mon</td></tr></table>')
+    expect(finishedParts('<p>Half a sent')).toBe('')
+    expect(finishedParts('<section><article><h2>A</h2><p>one</p><p>tw')).toBe('<section><article><h2>A</h2><p>one</p></article></section>')
+    expect(finishedParts('<section><article><h2>A</h2></article></section><div>')).toBe('<section><article><h2>A</h2></article></section>')
+    // A container with nothing finished in it yet is not shown.
+    expect(finishedParts('<h1>A</h1><section>\n  <article>\n')).toBe('<h1>A</h1>')
+    expect(finishedParts('<h1 id="t">A</h1><butt')).toBe('<h1 id="t">A</h1>')
+    expect(finishedParts('<svg viewBox="0 0 10 10"><rect width="5" height="5"/>')).toBe('')
+  })
+
+  test('a row of columns shows once finished: a new column would move the earlier ones', () => {
+    const row = '<div class="grid"><article>One</article><article>Two</article>'
+    expect(finishedParts(`<h1>A</h1>${row}`)).toBe('<h1>A</h1>')
+    expect(finishedParts(`<h1>A</h1>${row}</div>`)).toBe(`<h1>A</h1>${row}</div>`)
+    for (const attrs of ['role="group"', 'style="display: flex; gap: 8px"', 'style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr))"',
+      'style="position:fixed;bottom:0"', 'data-component="tab-bar"', 'style="display:flex;flex-direction:column;justify-content:center"',
+      'style="display:grid;grid-template-columns:1fr 1fr;align-items:center"']) {
+      expect(finishedParts(`<p>x</p><div ${attrs}><button>A</button>`)).toBe('<p>x</p>')
+    }
+    // Fixed columns or a column of parts do not move what came before: their children show as they come.
+    expect(finishedParts('<div style="display:grid;grid-template-columns:200px 1fr"><aside><h3>Menu</h3><p>a')).toBe('<div style="display:grid;grid-template-columns:200px 1fr"><aside><h3>Menu</h3></aside></div>')
+    expect(finishedParts('<div style="display:flex;flex-direction:column"><p>a</p><p>b')).toBe('<div style="display:flex;flex-direction:column"><p>a</p></div>')
+  })
+
+  test('a script or a style mid-way stops there; a finished script is left out, a finished style kept', () => {
+    expect(finishedParts('<h1>A</h1><script>const t = "<table>"; if (a < b) {')).toBe('<h1>A</h1>')
+    expect(finishedParts('<h1>A</h1><script>const t = "<p>"</script><p>B</p>')).toBe('<h1>A</h1><p>B</p>')
+    expect(finishedParts('<h1>A</h1><style>p { color: red')).toBe('<h1>A</h1>')
+    expect(finishedParts('<style>p{color:red}</style><p>B</p>')).toBe('<style>p{color:red}</style><p>B</p>')
+    expect(finishedParts('<title>Nights</title><meta name="idea" content="a > b"><h1>N</h1>')).toBe('<title>Nights</title><meta name="idea" content="a > b"><h1>N</h1>')
+  })
+
+  test('a line of inline parts and text shows only whole, once a block or its container\'s end follows', () => {
+    // A taller button joining the line would drop the name before it.
+    expect(finishedParts('<article><strong>Monstera</strong>\n<button>View plant</button>')).toBe('')
+    expect(finishedParts('<article><strong>Monstera</strong>\n<button>View plant</button></article>')).toBe('<article><strong>Monstera</strong>\n<button>View plant</button></article>')
+    expect(finishedParts('<div><small>Due</small> <span>3 days</span><p>Water')).toBe('<div><small>Due</small> <span>3 days</span></div>')
+    expect(finishedParts('<form><label>Name <input name="n"></label><label>Mail')).toBe('')
+    expect(finishedParts('<form><label>Name <input name="n"></label><hr>')).toBe('<form><label>Name <input name="n"></label><hr></form>')
+    expect(finishedParts('<section><h2>A</h2>Some <em>text</em> here<section>')).toBe('<section><h2>A</h2>Some <em>text</em> here</section>')
+  })
+
+  test('text outside elements shows with its line; a lone < is text', () => {
+    expect(finishedParts('<div>Hello <b>wor')).toBe('')
+    expect(finishedParts('<div>Hello <b>world</b><p>x')).toBe('<div>Hello <b>world</b></div>')
+    expect(finishedParts('<div>Hello there')).toBe('')
+    expect(finishedParts('<div>1 < 2 <br></div>')).toBe('<div>1 < 2 <br></div>')
+    expect(finishedParts('<div><!-- note --><p>A</p><!-- unfin')).toBe('<div><p>A</p></div>')
+    expect(finishedParts('<section><p>A</p></section ')).toBe('<section><p>A</p></section>')
+  })
+
+  test('end tags HTML lets a writer leave out end where the parser ends them', () => {
+    // A block ends an open <p>; the rest goes on showing.
+    expect(finishedParts('<main><p>Intro<section><h2>A</h2></section><section><p>b')).toBe('<main><p>Intro</p><section><h2>A</h2></section></main>')
+    expect(finishedParts('<div><p>One<p>Two</div>')).toBe('<div><p>One</p><p>Two</p></div>')
+    expect(finishedParts('<div><p>One <b>bold<div>x</div>')).toBe('<div><p>One <b>bold</p><div>x</div></div>')
+    expect(finishedParts('<p>Still writ')).toBe('')
+    expect(finishedParts('<p>One <span')).toBe('')
+    // In a container: a list item, a row, a cell end at the next of their kind or the parent's end.
+    expect(finishedParts('<div><li>a<li>b</div>')).toBe('<div><li>a</li><li>b</li></div>')
+    expect(finishedParts('<div><option>x<option>y')).toBe('<div><option>x</option></div>')
+    // In a table or a list the table's or list's own end tag still decides.
+    expect(finishedParts('<table><tr><td>1<td>2<tr><td>3</table><h2>B')).toBe('<table><tr><td>1<td>2<tr><td>3</table>')
+    expect(finishedParts('<ul><li>a<li>b')).toBe('')
+  })
+
+  test('nothing that runs a script reaches a streaming frame, a pasted component\'s included', () => {
+    expect(finishedParts('<div><img src=x onerror="go()"><p>a</p></div>')).toContain('onerror') // finishedParts keeps markup…
+    expect(inert('<div><img src=x onerror="go()"><p onclick=\'a()\' class="c">a</p><svg onload=go() /></div>')).toBe('<div><img src=x><p class="c">a</p><svg/></div>')
+    expect(inert('<h1>A</h1><nav><script>steal()</script><a href="#">B</a></nav>')).toBe('<h1>A</h1><nav><a href="#">B</a></nav>')
+    expect(inert('<p>x</p><script>half')).toBe('<p>x</p>')
+    expect(inert('<iframe title="t" srcdoc="&lt;script&gt;go()&lt;/script&gt;"></iframe>')).toBe('<iframe title="t"></iframe>')
+    expect(inert('<button data-action="@one" aria-label="Done">Done</button>')).toBe('<button data-action="@one" aria-label="Done">Done</button>')
+  })
+
+  test('each longer reply gives the same parts or more, and the whole reply all of it but its script', () => {
+    const whole = '<title>T</title><header><h1>Nights</h1><nav><a data-action="back">Back</a></nav></header><main><section><table><tr><td>1</td></tr></table><div style="display:flex"><button>A</button><button>B</button></div></section></main><script>go()</script>'
+    let before = ''
+    for (let n = 0; n <= whole.length; n++) {
+      const now = finishedParts(whole.slice(0, n))
+      // What showed before is still there: only parts are added (the closers aside).
+      expect(now.startsWith(before.replace(/(<\/[a-z]+>)+$/, ''))).toBe(true)
+      before = now
+    }
+    expect(before).toBe(whole.replace('<script>go()</script>', ''))
+  })
+})
+
+// A small DOM for growInto: elements with attributes, and text.
+class N {
+  childNodes: N[] = []
+  parent: N | null = null
+  constructor(public nodeType: number, public nodeName: string, public data?: string, public attrs: Record<string, string> = {}) {}
+  getAttributeNames() { return Object.keys(this.attrs) }
+  getAttribute(n: string) { return this.attrs[n] ?? null }
+  append(n: N) { n.remove(); n.parent = this; this.childNodes.push(n) }
+  remove() { if (this.parent) this.parent.childNodes.splice(this.parent.childNodes.indexOf(this), 1); this.parent = null }
+  cloneNode(): N { const c = new N(this.nodeType, this.nodeName, this.data, { ...this.attrs }); for (const k of this.childNodes) c.append(k.cloneNode()); return c }
+}
+const tree = (tag: string, attrs: Record<string, string>, ...kids: (N | string)[]) => {
+  const n = new N(1, tag.toUpperCase(), undefined, attrs)
+  for (const k of kids) n.append(typeof k === 'string' ? new N(3, '#text', k) : k)
+  return n
+}
+
+describe('a streaming page grows in place', () => {
+  test('nodes already shown are kept; new ones are added; a changed one is replaced from there on', () => {
+    const h1 = tree('h1', {}, 'Nights'), sec = tree('section', {}, tree('p', {}, 'one'))
+    const main = tree('main', {}, h1, sec)
+    const p1 = sec.childNodes[0]!
+    let was = main.cloneNode()
+    const now = tree('main', {}, tree('h1', {}, 'Nights'), tree('section', {}, tree('p', {}, 'one'), tree('p', {}, 'two')), tree('table', {}))
+    growInto(main, was, now)
+    was = now
+    expect(main.childNodes[0]).toBe(h1)
+    expect(main.childNodes[1]).toBe(sec)
+    expect(sec.childNodes[0]).toBe(p1)
+    expect(sec.childNodes.map((n) => n.childNodes[0]!.data)).toEqual(['one', 'two'])
+    expect(main.childNodes.map((n) => n.nodeName)).toEqual(['H1', 'SECTION', 'TABLE'])
+    expect(now.childNodes).toHaveLength(3) // copies were added: the source stays whole for the next step
+    // Another attribute is another element.
+    growInto(main, was, tree('main', {}, tree('h1', { id: 'x' }, 'Nights')))
+    expect(main.childNodes).toHaveLength(1)
+    expect(main.childNodes[0]).not.toBe(h1)
+  })
+
+  test('a part the person changed while it streams stays as they left it: sources are compared, not the page', () => {
+    const details = tree('details', {}, tree('summary', {}, 'More'), tree('p', {}, 'x'))
+    const main = tree('main', {}, details)
+    const was = main.cloneNode()
+    details.attrs.open = '' // opened by the person
+    growInto(main, was, tree('main', {}, tree('details', {}, tree('summary', {}, 'More'), tree('p', {}, 'x')), tree('p', {}, 'next')))
+    expect(main.childNodes[0]).toBe(details)
+    expect(details.attrs).toEqual({ open: '' })
+    expect(main.childNodes.map((n) => n.nodeName)).toEqual(['DETAILS', 'P'])
+  })
+
+  test('the frame grows its page on a stream message from its parent only, and only while it streams', () => {
+    const run = (final: boolean, from: 'parent' | 'other') => {
+      const main = tree('main', {}, tree('h1', {}, 'A'))
+      const h1 = main.childNodes[0]
+      const script = framePage('', '', final).match(/<script>([\s\S]*?)<\/script>/)![1]!
+      const on: Record<string, ((e: object) => void)[]> = {}
+      const add = (n: string, f: (e: object) => void) => { (on[n] ??= []).push(f) }
+      const parent = { postMessage: () => {} }
+      const parsed = (h: string) => (h === '<h1>A</h1><p>B</p>' ? tree('x', {}, tree('h1', {}, 'A'), tree('p', {}, 'B')) : tree('x', {}))
+      const document = {
+        addEventListener: add, querySelector: (s: string) => (s === 'body > main' ? main : null), querySelectorAll: () => [],
+        createElement: () => ({ content: tree('x', {}), set innerHTML(h: string) { this.content = parsed(h) } }),
+      }
+      new Function('addEventListener', 'window', 'document', 'parent', 'navigator', 'getComputedStyle', 'requestAnimationFrame', 'ResizeObserver', 'innerWidth', 'innerHeight', 'Element', script)(
+        add, { addEventListener: add }, document, parent, {}, () => ({}), (f: () => void) => f(), class { observe() {} }, 300, 500, N)
+      for (const f of on.message ?? []) f({ source: from === 'parent' ? parent : {}, data: { uxwoz: 'stream', html: '<h1>A</h1><p>B</p>' } })
+      return { kept: main.childNodes[0] === h1, tags: main.childNodes.map((n) => n.nodeName) }
+    }
+    expect(run(false, 'parent')).toEqual({ kept: true, tags: ['H1', 'P'] })
+    expect(run(false, 'other').tags).toEqual(['H1'])
+    expect(run(true, 'parent').tags).toEqual(['H1'])
   })
 })

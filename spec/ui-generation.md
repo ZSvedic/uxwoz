@@ -54,9 +54,11 @@ Before it shows a stored screen, the app makes two changes to its HTML, and stor
   look larger than the app around them.
 - **Inline the theme CSS** into the srcdoc. A null-origin frame cannot be relied on to fetch a
   stylesheet (one browser skipped it), and web fonts in it need CORS headers or `data:` URLs.
-- **Streaming:** rebuild the srcdoc at most every 300 ms while chunks arrive (each rebuild reloads
-  the frame), then once at the end. The script runs on the final build, so controls work only then.
-  First visible UI came at 1.1-1.6 s, fully rendered at 3.5-5 s.
+- **Streaming:** the srcdoc loads once, at the first finished parts (`finishedParts`); at most every
+  300 ms the newly finished parts reach the loaded page by a message and are grown into it in place
+  (`growInto`), then the final build loads once at the end. The script runs on the final build, so
+  controls work only then. Until 2026-12 every update rebuilt the srcdoc (17 to 48 loads a mock), and
+  what showed jumped: a table's columns moved as each cell arrived, a pinned bar hopped.
 - **Strip only a markdown fence** if a model adds one; never patch the code.
 
 ## Themes
