@@ -22,11 +22,11 @@ export const CAPS: Caps = {
 }
 /** What a call whose cost never arrived is charged; what one picked screen costs, for "screens left". */
 export const UNKNOWN_USD = 0.008
-export const SCREEN_USD = 0.011
+export const SCREEN_USD = 0.01
 /** The share of the public's day (`dayUsd`) past which visitors stop; registered users go on to the whole. */
 export const GUESTS_SHARE = 0.7
 /** What a live call holds from its start until its cost arrives. */
-export const RESERVE_USD = 0.011
+export const RESERVE_USD = 0.015
 /** A code's life and its wrong tries; how many `arrived` an address counts a day; idle days before a visitor goes; the default answer. */
 export const CODE_MS = 15 * 60_000
 export const CODE_TRIES = 5

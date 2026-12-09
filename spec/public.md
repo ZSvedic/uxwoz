@@ -11,7 +11,7 @@ choice was made: `process/plans/2026-11-11-public-users.md`.
 POST /api/screen {app: "a dog walking app"}     no cookie
   → a person is made (a visitor, $0.25), Set-Cookie: uxwoz_who=<token>
   → a design by the default model streams; the call's cost is taken from the person when it ends
-GET /api/me → {role: "visitor", left: 0.2384, allowance: 0.25, screensLeft: 21, more: 36, …}
+GET /api/me → {role: "visitor", left: 0.2384, allowance: 0.25, screensLeft: 23, more: 40, …}
 …
 POST /api/screen → 402 {error: "Your free mocks are used up.", reason: "allowance"}
 POST /api/signin {email} → 204, a six-digit code by email
@@ -73,7 +73,7 @@ store's methods take and give USD. Times are milliseconds since 1970, days and m
   key) never call it.
 - **Every live call is checked when it starts**, whatever route, race or background work started it:
   streams, filing, visits and their redraws alike. A person's `Io` has an `allow` that
-  reserves $0.011 for the call (`RESERVE_USD`, `reserve` in `people.ts`, held in memory) or throws the reason's words
+  reserves $0.015 for the call (`RESERVE_USD`, `reserve` in `people.ts`, held in memory) or throws the reason's words
   below; its `spent` frees the reservation, adds a `calls` row, adds to the person's `spent`, and to the
   day's address row when the person is a visitor. A call in the background is charged to the address of
   the person's last request.
@@ -142,7 +142,7 @@ the index.
 
 - `GET /api/me` → `{role: "owner" | "user" | "visitor" | "new", email?, left, allowance, screensLeft,
   more?, request?: {at, answer?}, paused, may: {share, exportZip}}`. `left` is allowance minus spent, never below 0;
-  `screensLeft` is `floor(left / SCREEN_USD)`, with `SCREEN_USD` $0.011 (`people.ts`); `more`, for `new` and
+  `screensLeft` is `floor(left / SCREEN_USD)`, with `SCREEN_USD` $0.01 (`people.ts`); `more`, for `new` and
   `visitor` only, is the screens a new account adds, `floor(topup / SCREEN_USD)`; `paused` is true when a paid
   request would get `paused`.
 - `POST /api/step {step}` → 204 for `arrived` and `toured` (the tour's last mock came into view); another step

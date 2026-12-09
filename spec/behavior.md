@@ -647,8 +647,8 @@ page before it, so the app teaches itself. Shapes and limits: [public.md](public
   press outside closes it, for good: what was typed stays, but a card closed while it waits for a
   code opens at the email next time (still filled in), not at the code. Enter sends; a
   refusal (*Sign-ups are full for today.*) shows in the card in the server's words.
-  - A visitor: *You have used your free mocks. Register to get about 37 more.* (from
-    **Register**: *Register to get about 37 more free mocks.*; for the network's day: *This
+  - A visitor: *You have used your free mocks. Register to get about 40 more.* (from
+    **Register**: *Register to get about 40 more free mocks.*; for the network's day: *This
     network has used today's free mocks. Register to carry on.*; for the guests' day: *Today's
     free mocks for guests are used up. Register to carry on.*) The number is what a new account
     adds, as `/api/me` says (`more`). An email field, **Send the code**, and *No password: we
@@ -656,7 +656,7 @@ page before it, so the app teaches itself. Shapes and limits: [public.md](public
   - Then *We sent a code to ana@example.com.*, a field for it, **Verify** and *Send a new one*. A
     wrong code says *That code is not right.*
   - Verified, a new account: its free mocks are there at once, and the card says *Thanks. You
-    have about 37 more free mocks.*, the number it promised; it leaves by itself after 3 s, or
+    have about 40 more free mocks.*, the number it promised; it leaves by itself after 3 s, or
     at a press outside.
   - Verified, an account that exists: the card closes and the projects made as a visitor are in
     Recent.
