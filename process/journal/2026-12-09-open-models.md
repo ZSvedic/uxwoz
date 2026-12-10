@@ -5,7 +5,8 @@
 You asked whether an open-weight model can draw mocks as well and as fast as GPT-6.1 Terra for less
 money. We had never tested one. On 9 December, 19:40 to 20:00, I read the lists, timed ten models
 and had the judges compare the best three with Terra. At 20:55 you said yes to the recommendation:
-DeepSeek V4.1 Flash is the chooser's sixth and last model, on `design-bench`, not released.
+DeepSeek V4.1 Flash is the chooser's sixth and last model. On 10 December at 09:51 you said
+release, and it is live.
 
 - **DeepSeek V4.1 Flash matches Terra's designs and costs a quarter less**: 0.24 cents a mock
   against 0.31. The two judges outside Terra's family chose it on 53 of 100 pairs.
@@ -149,7 +150,18 @@ Broken mocks of 42: DeepSeek one too wide; GLM-5.4 one script error and two too 
   (5 cents). `bun run check` green, 497 tests.
 - The look on port 3210: the menu's chooser lists the six, DeepSeek last. It drew a dog walker's
   Home on a small phone in 4.1 s, first stroke after 3.5 s, for 0.17 cents.
-- Not released: a push to main deploys, and that waits for your word.
+
+### Released, 10 December 09:51
+
+- A fresh backup of the live site first (`backups/screen-cache-2026-12-10-0951.zip`), `bun run
+  check` green, then `main` moved forward to `943830c` and pushed. Railway's deploy was SUCCESS
+  in 36 s.
+- The live site answers. A visitor is offered GPT-6.1 Terra alone, the owner the six with DeepSeek
+  V4.1 Flash last, Terra the default for both. The privacy sentence is as it was. The server's log
+  has no error.
+- Not done on the live site: a mock drawn by DeepSeek. It would cost 0.2 cents and leave a project
+  among yours. The live key is on the account that drew with it locally.
+- The OpenRouter account had $11.98 of credit left before the push.
 
 ### Left open
 
