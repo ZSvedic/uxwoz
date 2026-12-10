@@ -106,15 +106,17 @@ with max tokens 16,000 (Haiku 8,000); OpenRouter reports the billed cost.
   Terra is the default: Sol drew twice as slowly on the morning of 2026-12-09, and Terra costs half.
 - As a screen model Terra has an id of its own, `gpt-6.1-terra-screens`: the call the benchmark
   measured, through OpenRouter. The background model below keeps `gpt-6.1-terra` and its own call.
-- The public draws with the default.
+- The public chooses from three: Terra (the default), Sol and Haiku ([public.md](public.md),
+  The meter). Each line of its Model select says how many mocks the balance still pays for with that
+  model, at `SCREEN_USD` plus the model's median a mock less Terra's.
 - Hydrogen starts drawing after about 5 s, and about 1 mock in 40 misses the 20 s deadline: the
   person sees the usual error and draws again.
 - The system prompt goes as one text part marked `cache_control: {type: "ephemeral"}`: Claude caches
   nothing without the mark (5 minutes, renewed by each read).
 - A mock drawn by a model no longer offered (GPT-6 Luna fast, GPT-6.1 Sol Ultrafast) keeps its
   model's id: Info shows the old name (`RETIRED_LABELS` in `models.ts`); its next Edit or Another
-  uses the model chosen in the menu, and the fixer's redraw uses the default. For the public the
-  fixer's redraw always uses the public's model, whichever model drew the mock.
+  uses the model chosen in New project, and the fixer's redraw uses the default. For the public the
+  fixer's redraw always uses the default, whichever model drew the mock.
 - **GPT-6.1 Terra** files each decision and is the fixer, in the background: OpenAI Responses API
   `gpt-6.1-terra`, standard tier, `reasoning: {effort: "low"}`, $1 in, $0.05 cached, $5 out per
   million tokens (an estimate from tokens), a 60 s deadline. It was the only model to pass the

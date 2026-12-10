@@ -15,7 +15,7 @@ import index from './index.html'
 import player from './player.html'
 import sheet from './design/sheet.html'
 import { people, type People } from './people.ts'
-import { PUBLIC_MODEL, clearCookie, gate, publicMode, setCookie, tokenOf } from './public.ts'
+import { PUBLIC_MODEL, PUBLIC_MODELS, clearCookie, gate, publicMode, publicModelOf, setCookie, tokenOf } from './public.ts'
 import { hostOf, sharing } from './share.ts'
 import { isTour, tourMap } from './tour.ts'
 
@@ -106,9 +106,9 @@ export function createServer(opts: ServerOptions = {}) {
 
   const pickers = (b: { model?: unknown; device?: unknown } | null, req: Request) => {
     const asked = b?.model ?? DEFAULT_MODEL, device = b?.device ?? DEFAULT_DEVICE
-    // The public draws with its one model whatever the request names (the gate refused an unknown id). A tab open
-    // across a release may still send a retired model: it draws with the default.
-    const model = pub?.isPublic(req) ? PUBLIC_MODEL : isRetired(asked) ? DEFAULT_MODEL : asked
+    // The public draws with the model it names when that is one of its three, else with its default (the gate refused
+    // an unknown id). A tab open across a release may still send a retired model: it draws with the default.
+    const model = pub?.isPublic(req) ? publicModelOf(asked) : isRetired(asked) ? DEFAULT_MODEL : asked
     if (!isModelId(model) && !(typeof model === 'string' && Object.hasOwn(extra, model))) return fail(`unknown model ${model}`)
     if (!isDevice(device)) return fail(`unknown device ${device}`)
     // A bench model's id stands where a ModelId does: the engine looks it up in the option (configOf).
@@ -203,11 +203,14 @@ export function createServer(opts: ServerOptions = {}) {
         return new Response(Bun.file(join(THEMES_DIR, `${name}.css`)), { headers: { 'Content-Type': 'text/css' } })
       },
       '/api/config': (req) => {
-        // In public mode the public gets one model; a request with no person yet has no desk.
-        const one = pub?.isPublic(req), warning = all.of(req)?.cache.warning
+        // In public mode the public gets its three models, each with what a mock is taken to cost and its note; a
+        // request with no person yet has no desk.
+        const three = pub?.isPublic(req), warning = all.of(req)?.cache.warning
+        const listed = (m: (typeof MODELS)[keyof typeof MODELS]) => ({ id: m.id, label: m.label, costEstimated: m.costEstimated })
         return json({
-          defaultModel: one ? PUBLIC_MODEL : DEFAULT_MODEL,
-          models: Object.values(MODELS).filter((m) => !m.background && (!one || m.id === PUBLIC_MODEL)).map((m) => ({ id: m.id, label: m.label, costEstimated: m.costEstimated })),
+          defaultModel: three ? PUBLIC_MODEL : DEFAULT_MODEL,
+          models: three ? PUBLIC_MODELS.map((p) => ({ ...listed(MODELS[p.id]), mockUsd: p.mockUsd, ...(p.note && { note: p.note }) }))
+            : Object.values(MODELS).filter((m) => !m.background).map(listed),
           themes: Object.entries(THEMES).map(([id, label]) => ({ id, label })),
           defaultTheme: 'mockup',
           devices: OFFERED_DEVICES.map((id) => ({ id, label: DEVICES[id].label, width: DEVICES[id].width })),

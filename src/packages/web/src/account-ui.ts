@@ -67,6 +67,20 @@ export function cardOf(me: Me, why: Why, step: CardStep, email: string, promised
   return view(LEADS[why](me.more ?? MORE), { field: { kind: 'email', placeholder: 'you@example.com' }, send: 'Send the code', note: 'No password: we email you a six-digit code.', privacy: true })
 }
 
+/** A model as /api/config lists it; the public's carry `mockUsd` (what one mock is taken to cost) and maybe a note. */
+export interface ModelOption { id: string; label: string; mockUsd?: number; note?: string }
+/** The heading over the public's models in New project's Model select. */
+export const MODELS_HEAD = 'Stronger models use more free mocks'
+
+/** How many mocks `left` dollars still pay for at `mockUsd` each, rounded down (in micro-dollars, so 0.2 / 0.008 is 25). */
+export const mocksOf = (left: number, mockUsd: number) => Math.max(0, Math.floor(Math.round(left * 1e6) / Math.round(mockUsd * 1e6)))
+
+/** A line of the Model select: the name, then for the public its note and the mocks the balance still pays for. */
+export function modelLineOf(m: ModelOption, left: number | undefined): string {
+  if (m.mockUsd == null || left == null) return m.label
+  return `${m.label} · ${m.note ? `${m.note}, ` : ''}${plural(mocksOf(left, m.mockUsd), 'mock')} left`
+}
+
 /** The account's line shows at all: the public app, for anyone but the owner. */
 export const shows = (me: Me | null, isPublic: boolean) => isPublic && !!me && me.role !== 'owner'
 
@@ -74,10 +88,10 @@ export type Row = { kind: 'text' | 'email' | 'register' | 'ask' | 'signout' | 'd
 
 /**
  * The account in the menu, top to bottom: a visitor's one line (the free mocks and Register); a registered user's
- * email, the screens left, Ask for more (at none, while no request waits for its answer), Sign out and Delete.
+ * email, the mocks left (counted with the chosen model's `mockUsd`, so it agrees with the Model select), Ask for more (at none, while no request waits for its answer), Sign out and Delete.
  */
-export function lineOf(me: Me): Row[] {
-  const n = me.screensLeft ?? 0
+export function lineOf(me: Me, mockUsd?: number): Row[] {
+  const n = mockUsd && me.left != null ? mocksOf(me.left, mockUsd) : me.screensLeft ?? 0
   const left = n > 0 ? plural(n, 'free mock') : 'No free mocks left'
   if (me.role !== 'user') return [{ kind: 'register', text: `👤 ${left} · Register` }]
   return [
@@ -144,6 +158,8 @@ export interface AccountDeps {
 let deps: AccountDeps | null = null
 let isPublic = false
 let me: Me | null = null
+/** The models /api/config listed, for the Model select's words. */
+let models: ModelOption[] = []
 /** The card's own state, kept while it is closed: why it opened, the step, what was typed, the last error. */
 const card = { why: 'register' as Why, step: 'email' as CardStep, email: '', code: '', note: '', confirm: '', error: '', promised: MORE }
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
@@ -158,9 +174,10 @@ function keep() {
 }
 
 /** Start once the config is known: `me` loads; private mode shows none of it. */
-export function initAccount(d: AccountDeps, cfg: { public?: boolean }) {
+export function initAccount(d: AccountDeps, cfg: { public?: boolean; models: ModelOption[] }) {
   deps = d
   isPublic = !!cfg.public
+  models = cfg.models
   if (!isPublic) return
   // The first step of the count, once per browser.
   try {
@@ -202,8 +219,6 @@ export async function loadMe() {
 
 /** The person on this page is the public's (a visitor or a user), as /api/me last said. */
 export const isPublicMe = () => shows(me, isPublic)
-/** The owner: always in the private app; in public mode when /api/me says so. */
-export const isOwnerMe = () => !isPublic || me?.role === 'owner'
 
 /** Whether this person must sign in before `what`: the menu's items for it carry a 🔒. */
 export const locked = (what: 'share' | 'export') => shows(me, isPublic) && !(what === 'share' ? me!.may?.share : me!.may?.exportZip)
@@ -222,9 +237,21 @@ function renderLocks() {
 
 function setMe(m: Me) {
   me = m
+  renderModels()
   renderAccountLine()
   renderLocks()
   if (shows(me, isPublic) && !$('account').hidden) renderCard()
+}
+
+/** The chosen model's, as the config listed it. */
+const chosen = () => models.find((m) => m.id === $<HTMLSelectElement>('model').value)
+
+/** The Model select's lines (menu.ts fills it), written again whenever `me` changes: the mocks left with each model. */
+function renderModels() {
+  for (const o of $<HTMLSelectElement>('model').options) {
+    const m = models.find((x) => x.id === o.value)
+    if (m) o.text = modelLineOf(m, shows(me, isPublic) ? me!.left : undefined)
+  }
 }
 
 /** The account's line in the menu (menu.ts), built again whenever `me` changes. */
@@ -238,7 +265,7 @@ export function renderAccountLine() {
     signout: () => leave('/api/signout', {}),
     delete: () => { card.confirm = ''; openCard('ask', 'delete') },
   }
-  box.replaceChildren(...lineOf(me!).map((r) => {
+  box.replaceChildren(...lineOf(me!, chosen()?.mockUsd).map((r) => {
     if (!run[r.kind]) return Object.assign(document.createElement('p'), { textContent: r.text, title: r.text, className: `line ${r.kind}` })
     const b = Object.assign(document.createElement('button'), { className: 'item', type: 'button', textContent: r.text })
     b.addEventListener('click', () => { deps!.closeMenus(); run[r.kind]!() })

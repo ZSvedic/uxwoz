@@ -54,7 +54,7 @@ type Plan = { replay: Recorded } | 'nothing' | 'live'
 
 /**
  * The chains of every mockup, and the screens drawn with them. `may`: whether a live filing or visit may start now.
- * `only`: the one model this desk draws with (the public's), for the fixer's redraws.
+ * `only`: the model the fixer's redraws use on this desk (the public's default).
  */
 export function drawing(cache: ScreenCache, io: Omit<Io, 'log'>, log: (m: string) => void, fileWaitMs: number, may: () => boolean = () => true, only: ModelId | null = null) {
   /** Mockups that have had a live call since the server started. */

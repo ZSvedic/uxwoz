@@ -59,7 +59,8 @@ src/packages/web/src/        the server
   server.ts      Bun.serve and every route's entry; request checks; each route works on the request's desk
   drawing.ts     the work behind the routes: one design a stream, settle, filing and visits in one chain, replays
   desks.ts       a desk per person: their cache and drawing, opened on demand, closed when idle
-  public.ts      public mode: who a request is, the gate (roles, the meter, one at a time), /api/me, steps
+  public.ts      public mode: who a request is, the gate (roles, the meter, one at a time), /api/me, steps; the
+                 public's three models and what a mock is taken to cost with each
   people.ts      people and money over bun:sqlite: sessions, the meter, codes, caps, steps, share index; no routes
   account.ts     /api/signin, verify, signout, delete-account, ask; the owner's mail of requests
   admin.ts       /api/admin, /admin, /privacy
@@ -77,14 +78,15 @@ src/packages/web/src/        the page
   nav.ts         the current mock or box, ← → steps, the address followed, the map after filing
   address.ts     the address read and written (/m/…, box-…, /tour/…), the steps (no DOM, tested)
   bar.ts         the top bar, the name's dropdown, the zoom menu and keys; `treeRows`, `sizeFor` (no DOM, tested)
-  menu.ts        the menu panel and New project; Export project
+  menu.ts        the menu panel and New project (its row: Hold to talk, Design for, Model); Export project
   cards.ts       the cards a mock, box or component flips to (Edit, History, Info, Describe it differently); `boxOp`
   flip.ts        what the cards say (no DOM, tested)
   boxes.ts       the four boxes in the bar's order: their entries, editing in place (a field opens on a press on the
                  current box), *Making the change…* while the fixer works; scroll corners (`watchEdges`)
   voice.ts       hold to talk: `Talk` (no DOM, tested), the speech recognition, the 🎙️ button
   net.ts         fetches and NDJSON streams, theme CSS, the red pill, hints, the note while drawing
-  account-ui.ts  the public's account line and card; what each shows as functions (no DOM, tested)
+  account-ui.ts  the public's account line and card, the Model select's mocks left; what each shows as functions
+                 (no DOM, tested)
   sharing.ts     the menu's Share and Feedback pages, an edit link's token on every call
   comments.ts    the owner's comments: pins on the canvas, the list in Info, the jump to one
   pins.ts        anchors, pin numbers, the pin layer, the player's frame size and trail (no DOM, tested)

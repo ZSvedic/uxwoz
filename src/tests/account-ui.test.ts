@@ -1,7 +1,7 @@
 // The public's account button, menu and card (spec/behavior.md, The public): what each shows, given `me` and why
 // the card opened, and what a refused request leads to. No DOM.
 import { describe, expect, test } from 'bun:test'
-import { LIVE_HINT, cardOf, forget, liveHint, lineOf, refusalOf, shows, sideOf, type Me } from '../packages/web/src/account-ui.ts'
+import { LIVE_HINT, cardOf, forget, liveHint, lineOf, modelLineOf, mocksOf, refusalOf, shows, sideOf, type Me } from '../packages/web/src/account-ui.ts'
 
 const fresh: Me = { role: 'new', left: 0.1, allowance: 0.1, screensLeft: 14 }
 const visitor: Me = { role: 'visitor', left: 0.0984, allowance: 0.1, screensLeft: 14, more: 30, may: { share: false, exportZip: false } }
@@ -26,6 +26,32 @@ describe('the account\'s line in the menu', () => {
     expect(lineOf({ ...user, screensLeft: 5 }).map((r) => r.text)).toEqual(['👤 ana@example.com', '5 free mocks left', 'Sign out', 'Delete my account…'])
     expect(lineOf({ ...user, request: { at: 1 } }).some((r) => r.kind === 'ask')).toBe(false)
     expect(lineOf({ ...user, request: { at: 1, answer: 'refused' } }).some((r) => r.kind === 'ask')).toBe(true)
+  })
+})
+
+describe('the Model select\'s lines', () => {
+  const terra = { id: 'gpt-6.1-terra-screens', label: 'GPT-6.1 Terra', mockUsd: 0.008 }
+  const sol = { id: 'gpt-6.2-sol', label: 'GPT-6.2 Sol', mockUsd: 0.0115, note: 'best' }
+  const haiku = { id: 'claude-haiku-5.5', label: 'Claude Haiku 5.5', mockUsd: 0.0054, note: 'fastest' }
+
+  test('the public: the name, the note and the mocks the balance still pays for, rounded down', () => {
+    expect(modelLineOf(terra, 0.2)).toBe('GPT-6.1 Terra · 25 mocks left')
+    expect(modelLineOf(sol, 0.2)).toBe('GPT-6.2 Sol · best, 17 mocks left')
+    expect(modelLineOf(haiku, 0.2)).toBe('Claude Haiku 5.5 · fastest, 37 mocks left')
+    expect(modelLineOf(sol, 0.0115)).toBe('GPT-6.2 Sol · best, 1 mock left')
+    expect(modelLineOf(sol, 0.0114)).toBe('GPT-6.2 Sol · best, 0 mocks left')
+    expect(modelLineOf(terra, 0)).toBe('GPT-6.1 Terra · 0 mocks left')
+  })
+
+  test('the owner and the private app: the plain name; no balance known yet, the plain name too', () => {
+    expect(modelLineOf({ id: 'gemini-4-hydrogen', label: 'Gemini 4 Hydrogen' }, 0.2)).toBe('Gemini 4 Hydrogen')
+    expect(modelLineOf(sol, undefined)).toBe('GPT-6.2 Sol')
+  })
+
+  test('the menu\'s line counts with the chosen model, so the two agree', () => {
+    expect(mocksOf(0.2, 0.008)).toBe(25)
+    expect(lineOf({ ...visitor, left: 0.2 }, sol.mockUsd)[0]!.text).toBe('👤 17 free mocks · Register')
+    expect(lineOf({ ...user, left: 0.2 }, haiku.mockUsd)[1]!.text).toBe('37 free mocks left')
   })
 })
 

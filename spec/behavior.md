@@ -94,7 +94,7 @@ the bar has no room for. Esc, ✕ (on the same disc as a card's) or a press outs
     the project, then opens the newest other project, or the tour when there is none. Both ask
     first.
 - **UXWoz**: **🎨 Theme** (see Choices), **🔈 Sound** (on or off), the account (the public's, see
-  The public), **Privacy**. The owner has **Model** here too.
+  The public), **Privacy**. Model is in New project, not here.
 
 ### Export
 
@@ -124,9 +124,14 @@ shows what was open before.
 - **The examples**: seven cards with their names (*Plant care*, *Split a bill*). A tap opens that
   project at the size in **Design for** and replays a recording (see The public).
 - **The prompt box** takes a product description (up to 2,000 characters) and grows with it; Enter
-  draws, Shift+Enter adds a line. 🎙️ **Hold to talk** is beside it (see Voice).
+  draws, Shift+Enter adds a line.
+- **One row under it**: 🎙️ **Hold to talk** at the left (see Voice), then **Design for** and
+  **Model** at the right, two small choosers, Model at most 210 px wide and cut short with an ellipsis.
+  Under 720 px Hold to talk goes across the panel, and the two choosers sit side by side under it,
+  each under its word.
 - **Design for** picks the size of the project's mocks (see A mock). It starts at this window's
   size, so a laptop can design a phone app.
+- **Model** picks the model that draws (see Choices). Everyone sees it.
 - **Draw it** makes the project and draws Home.
 
 A newcomer (no projects) sees the heading *Turn one sentence into a clickable mock*, the line *Pick
@@ -539,10 +544,16 @@ newer app is left as it is: the app says so in the red pill and saves nothing.
   font and wobbly borders, so a mock reads as a sketch; even the model's chart colours turn grey,
   except the blue of controls that open a mock. Clean is plain Pico with neutral buttons and
   links. Switching restyles the mocks at once; the model never sees the theme.
-- **Model** (the menu, the owner only): GPT-6.1 Terra (default), GPT-6.2 Sol, Gemini 4 Hydrogen,
-  Claude Sonnet 5.5, Claude Haiku 5.5, DeepSeek V4.1 Flash. It applies to the next design made; stored mocks stay as they are, with their maker in Info,
-  also a model no longer offered (its next Edit or Another uses the model chosen here; the fixer's
-  redraw uses the default). The public always gets the default, for the fixer's redraws too.
+- **Model** (New project, everyone): for the owner and the private app GPT-6.1 Terra (default),
+  GPT-6.2 Sol, Gemini 4 Hydrogen, Claude Sonnet 5.5, Claude Haiku 5.5, DeepSeek V4.1 Flash, by
+  name. It applies to the next design made, and later mocks, Edit and Another keep using it; stored
+  mocks stay as they are, with their maker in Info, also a model no longer offered (its next Edit
+  or Another uses the model chosen here; the fixer's redraw uses the default). The public chooses
+  from three, under the heading *Stronger models use more free mocks*: *GPT-6.1 Terra · 25 mocks
+  left* (the default), *GPT-6.2 Sol · best, 17 mocks left*, *Claude Haiku 5.5 · fastest, 37 mocks
+  left*. The number is how many mocks the balance still pays for with that model, rounded down
+  (*1 mock left*, *0 mocks left*), written again whenever the count is read again (see The
+  public). The fixer's redraws on the public's projects use the default.
 
 The choices are remembered in this browser.
 
@@ -636,14 +647,16 @@ page before it, so the app teaches itself. Shapes and limits: [public.md](public
   recording: the mock draws at the speed it was first made, and no model is called. In an example,
   Home and every mock Home links to are recorded at all four sizes, two designs each, so clicks
   and the first 🎲 are free there.
-- **Live designs.** A visitor's own sentence, Draw again, an Edit, a box's Edit, Run fixer, and a
+- **Live designs.** They draw with the model chosen in New project, one of three (see Choices,
+  Model); a stronger model's design costs more, so it uses more of the free mocks. A visitor's own sentence, Draw again, an Edit, a box's Edit, Run fixer, and a
   click or 🎲 with no recording behind it call the models, and count against the visitor's free
   mocks. The first time a mock's design is made by a model (it cost more than 0), a hint at the
   bottom of the canvas says *This design was drawn fresh for you, so it used one of your free
   mocks.*, until the visitor's next click, Edit, Undo or a press on it. It is the only hint: the
   tour teaches the rest.
 - **The account** is a line in the menu, for the public only (not the owner). A visitor's reads
-  *👤 25 free mocks · Register* (*No free mocks left* at none); a registered user's shows the
+  *👤 25 free mocks · Register* (*No free mocks left* at none), counted with the model chosen in
+  New project, so it agrees with the Model chooser; a registered user's shows the
   email, cut short at the panel's edge, the mocks left, **Ask for more** (at none), **Sign out**
   and **Delete my account…**. The count is read again after every live call ends (for a filing or
   a visit, when it ends), after a refusal, and when the tab gets focus, so a gift from the owner
@@ -693,8 +706,8 @@ page before it, so the app teaches itself. Shapes and limits: [public.md](public
   address as the server sees it*; and whether the examples were recorded with today's prompt.
 - **Privacy** (`/privacy`, everyone): a short page on what is stored (the email, sentences and
   projects, a scrambled network address for one day, counts of steps), who else handles it
-  (Railway the host, Resend the mail service, OpenAI, directly and through OpenRouter, the
-  model providers), how long (a visitor's projects 30 days after the last visit, an account's
+  (Railway the host, Resend the mail service, the model providers: OpenAI, directly and through
+  OpenRouter, and Anthropic, through OpenRouter, when its model is chosen), how long (a visitor's projects 30 days after the last visit, an account's
   until it is deleted), and whom to write to.
 
 ## Colours

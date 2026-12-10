@@ -10,7 +10,7 @@ choice was made: `process/plans/2026-11-11-public-users.md`.
 ```
 POST /api/screen {app: "a dog walking app"}     no cookie
   → a person is made (a visitor, $0.20), Set-Cookie: uxwoz_who=<token>
-  → a design by the default model streams; the call's cost is taken from the person when it ends
+  → a design by the default model (or the one of the public's three it names) streams; the call's cost is taken from the person when it ends
 GET /api/me → {role: "visitor", left: 0.1912, allowance: 0.2, screensLeft: 23, more: 40, …}
 …
 POST /api/screen → 402 {error: "Your free mocks are used up.", reason: "allowance"}
@@ -106,11 +106,16 @@ help. The 21st new visitor from an address in a day gets 402 `address` at their 
   answer at once and are not held. Background work (filing, a visit) starts only while a paid request
   of the person would pass (no 402 reason), and each of its calls is checked again as it starts. Two
   people share a cap (the address's, the day's) through the reservations, as one person's calls do.
-- The public's model is the default (`PUBLIC_MODEL` is `DEFAULT_MODEL`): `/api/config` lists only it
-  (and makes it `defaultModel`). Whatever model a request of the public names, offered or retired, it is
-  drawn with the public's model: a tab left open across a release still sends the model it knew. A `model`
+- The public chooses from three models (`PUBLIC_MODELS` in `public.ts`, in this order): GPT-6.1 Terra
+  (`PUBLIC_MODEL`, the default, `DEFAULT_MODEL`), GPT-6.2 Sol and Claude Haiku 5.5. A request of the public
+  draws with the model it names when that is one of the three; any other model, offered to the owner or
+  retired, draws with the default: a tab left open across a release still sends the model it knew. A `model`
   nobody knows is 403 *That model is not open to the public.* on any route. The fixer's redraws on a
-  person's desk use the public's model too.
+  person's desk use the default. The meter is the same for all three: each call's real cost, so Sol takes
+  more. Each model's `mockUsd` is what one mock is taken to cost with it, for the words *N mocks left*:
+  Terra `SCREEN_USD` $0.008, Sol $0.0115, Haiku $0.0054 (`SCREEN_USD` plus the model's median a mock less
+  Terra's, [ui-generation.md](ui-generation.md), Models). The page counts `floor(left / mockUsd)` for each
+  line of its Model select and for the menu's account line; emails and the sign-up card count with `SCREEN_USD`.
 - Defaults, each changeable on the admin's page: visitor allowance $0.20, top-up $0.32 at sign-up,
   $0.60 a day per address for visitors, 20 new visitors and 3 new accounts a day per address, $3 a day
   and $20 a month for the public as a whole, 100 emails a day (Resend's free plan).
@@ -195,11 +200,13 @@ the index.
 - `GET /admin` (owner: anyone else gets 403, as at `/design`; the page itself is served from a path with a
   secret made per process, which only the server's own fetch knows), `GET /privacy` (everyone): pages. The privacy page names `UXWOZ_OPERATOR` as who
   runs the site and `UXWOZ_CONTACT` (else `UXWOZ_ADMIN_EMAIL`) as whom to write to, and who handles the data:
-  Railway (the host), Resend (mail), OpenAI, directly and through OpenRouter (the models). An email address there is
+  Railway (the host), Resend (mail), the model providers (OpenAI, directly and through OpenRouter, and
+  Anthropic, through OpenRouter, when its model is chosen). An email address there is
   kept from scrapers: the HTML holds it backwards in two pieces and as words (*name at site dot com*),
   and a script builds the link in the browser.
 - `GET /api/config` gains `public: true`, `starters: Starter[]` (both only in public mode, the owner's
-  too) and, for the public, one model.
+  too) and, for the public, its three models (`defaultModel` Terra), each `{id, label, costEstimated,
+  mockUsd, note?}`; `note` is `best` (Sol) or `fastest` (Haiku).
 - `GET /api/backup` in public mode is a zip, `uxwoz-backup.zip`: `screen-cache.json` (the owner's), `uxwoz.db`
   (a snapshot of the database) and `users/<id>.json` for every person with a cache, open or on disk.
   `src/scripts/backup.sh` keeps either kind.

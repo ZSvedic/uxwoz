@@ -86,7 +86,6 @@
   <h3>UXWoz</h3>
   <label class="item"><i>🎨</i> Theme <select id="themeSelect"></select></label>
   <button id="sound" class="item sound off" aria-pressed="false"><i>🔈</i> Sound: <span id="soundState">off</span></button>
-  <label class="item" id="modelLine"><i>🤖</i> Model <select id="model"></select></label>
   <div id="accountLine" class="account-line" hidden></div>
   <a class="item" href="/privacy" target="_blank">Privacy</a>
   <section id="menuPage" class="menu-page share-pane" hidden>
@@ -106,8 +105,10 @@
     <h3 id="ownTitle" hidden>or describe your own</h3>
     <textarea id="prompt" name="prompt" rows="2" maxlength="2000" required
       placeholder="Describe a product, e.g. a cat litter box app"></textarea>
-    <div class="gen-row" id="promptTalk"></div>
-    <label class="gen-for">Design for <select id="device" title="The size of the project's mocks"></select></label>
+    <div class="gen-row" id="promptTalk">
+      <label class="gen-for">Design for <select id="device" class="pick" title="The size of the project's mocks"></select></label>
+      <label class="gen-for">Model <select id="model" class="pick long"></select></label>
+    </div>
     <button type="submit" class="primary go">Draw it</button>
     <div class="gen-list" id="startersBox">
       <h3 id="startersTitle">Examples</h3>

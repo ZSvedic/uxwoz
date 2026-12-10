@@ -1,6 +1,6 @@
 // The menu (spec/behavior.md, The menu): the panel at the window's left edge that the logo opens, with New project,
-// Recent, Tour, This project and UXWoz (Theme, Sound, the account, Model in the private app, Privacy); and the New
-// project panel (the examples, the prompt box, Design for, Draw it), which also opens on `uxwoz:new-project`.
+// Recent, Tour, This project and UXWoz (Theme, Sound, the account, Privacy); and the New project panel (the
+// examples, the prompt box, a row of Hold to talk, Design for and Model, Draw it), which also opens on `uxwoz:new-project`.
 
 import { normalizePrompt } from '@uxwoz/core/keys'
 import { STARTERS } from '../../core/src/starters.ts'
@@ -12,7 +12,7 @@ import { talkButton } from './voice.ts'
 import { shareToken, showPage } from './sharing.ts'
 import { beginHint, hint, showError, themeCss } from './net.ts'
 import { draw } from './screens.ts'
-import { isOwnerMe, needsAccount, renderAccountLine } from './account-ui.ts'
+import { MODELS_HEAD, needsAccount, renderAccountLine, type ModelOption } from './account-ui.ts'
 import { $, deviceSelect, enterSubmits, generate, modelSelect, promptInput, state, store } from './state.ts'
 
 // ---- The panel
@@ -31,16 +31,15 @@ export function openMenu() {
 }
 export const closeMenu = () => { panel.hidden = true }
 /** What an edit link's menu leaves out (Share and Feedback too, sharing.ts). */
-const EDIT_HIDES = ['menuNew', 'menuRecentHead', 'menuRecent', 'menuTour', 'exportProject', 'startOver', 'deleteApp', 'modelLine', 'accountLine']
+const EDIT_HIDES = ['menuNew', 'menuRecentHead', 'menuRecent', 'menuTour', 'exportProject', 'startOver', 'deleteApp', 'accountLine']
 
 $('menuClose').addEventListener('click', closeMenus)
 $('menuNew').addEventListener('click', () => { closeMenus(); openGenerate() })
 $('menuTour').addEventListener('click', () => { closeMenus(); openTour().catch((e) => showError(String(e))) })
 
-/** This project only with a project open (not the tour); Model only in the private app; the sound's word. */
+/** This project only with a project open (not the tour); the sound's word. */
 function renderMenu() {
   $('menuProject').hidden = !state.app || state.tour
-  $('modelLine').hidden = !isOwnerMe()
   $('soundState').textContent = $('sound').getAttribute('aria-pressed') === 'true' ? 'on' : 'off'
   $<HTMLSelectElement>('themeSelect').value = state.theme
 }
@@ -102,7 +101,7 @@ addEventListener('keydown', (e: KeyboardEvent) => {
   if (state.flip) closeCard()
 })
 
-// ---- UXWoz: Theme and Model
+// ---- UXWoz: Theme; New project's Model
 
 /** Theme: every mock redraws in it at once; kept in this browser. */
 $('themeSelect').addEventListener('change', (e) => {
@@ -114,11 +113,16 @@ $('themeSelect').addEventListener('change', (e) => {
 
 modelSelect.addEventListener('change', () => store.set('uxwoz:model', modelSelect.value))
 
-/** Once the config is known: the themes, the models (the private app only), the sizes, the model last chosen here. */
-export function initMenu(cfg: { public?: boolean; models: { id: string; label: string }[]; defaultModel: string; themes: { id: string; label: string }[]; devices: { id: string; label: string }[]; defaultDevice: string }) {
+/**
+ * Once the config is known: the themes, the models, the sizes, the model last chosen here. The public's models (they
+ * carry `mockUsd`) sit under one heading; account-ui.ts writes their mocks left.
+ */
+export function initMenu(cfg: { public?: boolean; models: ModelOption[]; defaultModel: string; themes: { id: string; label: string }[]; devices: { id: string; label: string }[]; defaultDevice: string }) {
   const theme = $<HTMLSelectElement>('themeSelect')
   for (const t of cfg.themes) theme.add(new Option(t.label, t.id))
-  for (const m of cfg.models) modelSelect.add(new Option(m.label, m.id))
+  const options = cfg.models.map((m) => new Option(m.label, m.id))
+  if (cfg.models.some((m) => m.mockUsd != null)) modelSelect.append(Object.assign(el('optgroup'), { label: MODELS_HEAD }))
+  ;(modelSelect.querySelector('optgroup') ?? modelSelect).append(...options)
   const saved = store.get('uxwoz:model')
   modelSelect.value = cfg.models.some((m) => m.id === saved) ? saved! : cfg.defaultModel
   for (const s of cfg.devices) deviceSelect.add(new Option(s.label, s.id))
@@ -156,8 +160,8 @@ generate.addEventListener('submit', (e) => {
   if (app) start(app).catch((err) => showError(String(err)))
 })
 enterSubmits(promptInput, generate)
-// 🎙️ Hold to talk beside the prompt box, where the browser can turn speech into text.
-$('promptTalk').append(...[talkButton(promptInput, (m) => showError(m))].filter((b) => b != null))
+// 🎙️ Hold to talk under the prompt box, first in its row, where the browser can turn speech into text.
+$('promptTalk').prepend(...[talkButton(promptInput, (m) => showError(m))].filter((b) => b != null))
 $('genClose').addEventListener('click', closeGenerate)
 document.addEventListener('uxwoz:new-project', () => openGenerate())
 

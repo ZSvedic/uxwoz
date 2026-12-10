@@ -1,16 +1,28 @@
 // The public app (spec/public.md: Modes, Who a request is, The meter, What a role may do): who a request
 // is (the owner's cookie, a person's `uxwoz_who`, or nobody yet), the address, and the gate a person's
-// /api request passes onto their own desk: the role table, the default model only, the meter (402), one paid request
+// /api request passes onto their own desk: the role table, the public's three models, the meter (402), one paid request
 // at a time (409), the 5 MB file (413) and the steps the server counts. /api/me and
 // /api/step live here. share.ts's `wrap` sends every non-owner request through `route`.
 
 import { DEFAULT_MODEL, STARTERS, canonicalAction, isModelId, isRetired, normalizePrompt, type Io, type ModelId } from '@uxwoz/core'
-import { screensOf, type People, type Person, type Reason, type Step } from './people.ts'
+import { SCREEN_USD, screensOf, type People, type Person, type Reason, type Step } from './people.ts'
 import { closedOf, meOf, moreOf } from './account.ts'
 import type { Desk, Desks } from './desks.ts'
 
-/** The public's one model: the default. */
+/** The public's default model, and the fixer's on a person's desk. */
 export const PUBLIC_MODEL: ModelId = DEFAULT_MODEL
+/**
+ * The models the public may choose, in the select's order, the default first. `mockUsd`, what one mock is taken to
+ * cost with it, for "N mocks left": SCREEN_USD plus the model's median a mock less Terra's (spec/ui-generation.md,
+ * Models). The meter charges each call's real cost whatever this says. `note`, the select's word after the name.
+ */
+export const PUBLIC_MODELS: { id: ModelId; mockUsd: number; note?: string }[] = [
+  { id: PUBLIC_MODEL, mockUsd: SCREEN_USD },
+  { id: 'gpt-6.2-sol', mockUsd: 0.0115, note: 'best' },
+  { id: 'claude-haiku-5.5', mockUsd: 0.0054, note: 'fastest' },
+]
+/** The model a public request draws with: the one it names when the public may choose it, else the default. */
+export const publicModelOf = (asked: unknown): ModelId => PUBLIC_MODELS.find((m) => m.id === asked)?.id ?? PUBLIC_MODEL
 /** The person's cookie; its value is the session token (32 hex). */
 export const COOKIE = 'uxwoz_who'
 /** A person's cache file stops taking new screens past this. */
@@ -200,7 +212,7 @@ export function gate(o: GateOptions) {
     if (OWNERS.has(path)) return answer(fail('Only the owner can do this.', 403))
     if (path === '/api/share' && b?.role === 'edit') return answer(fail('Edit links are the owner\'s only.', 403))
     if (REGISTER.has(path) && !person.email) return answer(fail(path === '/api/export' ? 'Register to export it.' : 'Register to share a mockup.', 403, { reason: 'register' }))
-    // The public draws with one model whatever model a request names (server.ts's pickers); an id nobody knows is refused.
+    // The public draws with one of its three models (server.ts's pickers), any other with the default; an id nobody knows is refused.
     if (b?.model != null && !isModelId(b.model) && !isRetired(b.model)) return answer(fail('That model is not open to the public.', 403))
 
     // A settle is never refused (the click may lead to a stored screen): its filing and visit start only while `may` says so.

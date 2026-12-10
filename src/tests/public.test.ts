@@ -7,11 +7,12 @@ import { join } from 'node:path'
 import { DEFAULT_MODEL, MODELS, ScreenCache, isModelId, type Fetch } from '@uxwoz/core'
 import { CAPS, UNKNOWN_USD, people, screensOf, type People } from '../packages/web/src/people.ts'
 import { createServer } from '@uxwoz/web/src/server.ts'
+import { PUBLIC_MODELS } from '../packages/web/src/public.ts'
 
 const env = { OPENROUTER_API_KEY: 'fake', OPENAI_API_KEY: 'fake' }
 const COST = 0.01
 /** A screen model the public may not pick. */
-const OTHER = Object.values(MODELS).find((m) => !m.background && m.id !== DEFAULT_MODEL)!.id
+const OTHER = Object.values(MODELS).find((m) => !m.background && !PUBLIC_MODELS.some((p) => p.id === m.id))!.id
 const reply = (html: string) => `data: ${JSON.stringify({ model: MODELS[DEFAULT_MODEL].model, choices: [{ delta: { content: html }, finish_reason: 'stop' }], usage: { cost: COST } })}\n\n`
 const OWNER = { cookie: 'uxwoz_owner=sesame' }
 
@@ -95,12 +96,18 @@ describe('public mode', () => {
     expect(personOf(ana).steps).toEqual(['own'])
     const cfg = await (await ana.get('/api/config')).json()
     expect(cfg).toMatchObject({ public: true, defaultModel: DEFAULT_MODEL })
-    expect(cfg.models.map((m: any) => m.id)).toEqual([DEFAULT_MODEL])
+    // The public's three models, the default first, each with what a mock is taken to cost and its note.
+    expect(cfg.models).toEqual([
+      { id: DEFAULT_MODEL, label: 'GPT-6.1 Terra', costEstimated: MODELS[DEFAULT_MODEL].costEstimated, mockUsd: 0.008 },
+      { id: 'gpt-6.2-sol', label: 'GPT-6.2 Sol', costEstimated: MODELS['gpt-6.2-sol'].costEstimated, mockUsd: 0.0115, note: 'best' },
+      { id: 'claude-haiku-5.5', label: 'Claude Haiku 5.5', costEstimated: MODELS['claude-haiku-5.5'].costEstimated, mockUsd: 0.0054, note: 'fastest' },
+    ])
     expect(cfg.starters.length).toBe(7)
     // The owner sees every screen model, the default first, and has no meter.
     const owner = await (await fetch(url('/api/config'), { headers: OWNER })).json()
     expect(owner.models.map((m: any) => m.id)).toEqual(Object.keys(MODELS).filter(isModelId))
     expect(owner.models[0].id).toBe(DEFAULT_MODEL)
+    expect(owner.models.some((m: any) => 'mockUsd' in m)).toBe(false)
     expect(await (await fetch(url('/api/me'), { headers: OWNER })).json()).toMatchObject({ role: 'owner' })
     // A cross-site first POST makes nobody.
     const evil = browser('10.0.0.9')
@@ -247,6 +254,21 @@ describe('public mode', () => {
     expect((await ana.get('/api/backup')).status).toBe(403)
     // The owner may do all of it.
     expect((await fetch(url('/api/backup'), { headers: OWNER })).status).toBe(200)
+  })
+
+  test('a visitor draws with the model the request names when it is one of the public\'s three, else with the default', async () => {
+    start()
+    const ana = browser()
+    for (const m of PUBLIC_MODELS) expect((await screen(ana, `With ${m.id}`, { model: m.id })).status).toBe(200)
+    expect(asked).toEqual(PUBLIC_MODELS.map((m) => MODELS[m.id].model))
+    const made = await screen(ana, 'Owner only', { model: OTHER })
+    expect(made.status).toBe(200)
+    expect(asked.at(-1)).toBe(MODELS[DEFAULT_MODEL].model)
+    // Edit and Another too.
+    const again = await ana.post('/api/revise', { key: made.key, prompt: 'Again', model: 'claude-haiku-5.5' })
+    expect(again.status).toBe(200)
+    expect((await lines(again)).at(-1).type).toBe('done')
+    expect(asked.at(-1)).toBe(MODELS['claude-haiku-5.5'].model)
   })
 
   test('a tab left open across a release sends a retired model: a visitor draws with the default; an unknown model is refused', async () => {
