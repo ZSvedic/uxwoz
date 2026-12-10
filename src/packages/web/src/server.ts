@@ -107,8 +107,10 @@ export function createServer(opts: ServerOptions = {}) {
   const pickers = (b: { model?: unknown; device?: unknown } | null, req: Request) => {
     const asked = b?.model ?? DEFAULT_MODEL, device = b?.device ?? DEFAULT_DEVICE
     // The public draws with the model it names when that is one of its three, else with its default (the gate refused
-    // an unknown id). A tab open across a release may still send a retired model: it draws with the default.
-    const model = pub?.isPublic(req) ? publicModelOf(asked) : isRetired(asked) ? DEFAULT_MODEL : asked
+    // an unknown id). Through an edit link (`guard` let only a working one through) the owner pays and there is no
+    // meter: the public's default, whatever it names. A tab open across a release may still send a retired model: it
+    // draws with the default.
+    const model = pub?.isPublic(req) ? (req.headers.get('x-uxwoz-share') ? PUBLIC_MODEL : publicModelOf(asked)) : isRetired(asked) ? DEFAULT_MODEL : asked
     if (!isModelId(model) && !(typeof model === 'string' && Object.hasOwn(extra, model))) return fail(`unknown model ${model}`)
     if (!isDevice(device)) return fail(`unknown device ${device}`)
     // A bench model's id stands where a ModelId does: the engine looks it up in the option (configOf).

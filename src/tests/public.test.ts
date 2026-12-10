@@ -271,6 +271,26 @@ describe('public mode', () => {
     expect(asked.at(-1)).toBe(MODELS['claude-haiku-5.5'].model)
   })
 
+  test('through the owner\'s edit link a visitor draws with the public\'s default whatever it names; on their own project, the model named', async () => {
+    start()
+    const o = (p: string, body: object) => fetch(url(p), { method: 'POST', headers: { 'Content-Type': 'application/json', ...OWNER }, body: JSON.stringify(body) })
+    const home = (await lines(await o('/api/screen', { app: 'The owner\'s' })))[0].key
+    expect((await o('/api/settle', { key: home })).status).toBe(200)
+    const link = await (await o('/api/share', { app: 'The owner\'s', role: 'edit' })).json()
+    const ana = browser(), h = { 'x-uxwoz-share': link.token }
+    asked = []
+    const click = await ana.post('/api/screen', { app: 'The owner\'s', action: '@nights', from: home, label: 'Nights', model: 'gpt-6.2-sol' }, h)
+    expect(click.status).toBe(200)
+    expect((await lines(click)).at(-1).type).toBe('done')
+    const again = await ana.post('/api/revise', { key: home, prompt: 'Again', model: 'gpt-6.2-sol' }, h)
+    expect(again.status).toBe(200)
+    expect((await lines(again)).at(-1).type).toBe('done')
+    expect(asked).toEqual([MODELS[DEFAULT_MODEL].model, MODELS[DEFAULT_MODEL].model])
+    // The same visitor on their own project gets Sol.
+    expect((await screen(ana, 'Mine', { model: 'gpt-6.2-sol' })).status).toBe(200)
+    expect(asked.at(-1)).toBe(MODELS['gpt-6.2-sol'].model)
+  })
+
   test('a tab left open across a release sends a retired model: a visitor draws with the default; an unknown model is refused', async () => {
     start()
     const ana = browser()

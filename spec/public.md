@@ -38,7 +38,7 @@ the address, the cookie, and the gate below; `createServer` takes `public`, `own
   `{shares: [], feedback: [], trips: []}`, neither making a person; `/api/apps` answers `{apps: []}`; any other route is
   401 `{error, reason: "new"}`. The first `POST /api/screen` (from this app's page: a cross-site one is
   refused first) makes a person (a visitor) and sets the cookie, whatever it answers.
-- An edit link (`x-uxwoz-share`) works as before: the owner's mockup, the public's model, its cap.
+- An edit link (`x-uxwoz-share`) works as before: the owner's mockup, the public's default model, its cap.
 
 A person has an id (hex, the name of their cache file, never sent to a browser), an email once
 registered, an allowance and what they spent, both in USD. A visitor is a person with no email.
@@ -110,7 +110,8 @@ help. The 21st new visitor from an address in a day gets 402 `address` at their 
   (`PUBLIC_MODEL`, the default, `DEFAULT_MODEL`), GPT-6.2 Sol and Claude Haiku 5.5. A request of the public
   draws with the model it names when that is one of the three; any other model, offered to the owner or
   retired, draws with the default: a tab left open across a release still sends the model it knew. A `model`
-  nobody knows is 403 *That model is not open to the public.* on any route. The fixer's redraws on a
+  nobody knows is 403 *That model is not open to the public.* on any route. Through an edit link (the
+  owner's mockup, no meter) a request draws with the default whatever it names. The fixer's redraws on a
   person's desk use the default. The meter is the same for all three: each call's real cost, so Sol takes
   more. Each model's `mockUsd` is what one mock is taken to cost with it, for the words *N mocks left*:
   Terra `SCREEN_USD` $0.008, Sol $0.0115, Haiku $0.0054 (`SCREEN_USD` plus the model's median a mock less
