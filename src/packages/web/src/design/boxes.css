@@ -25,6 +25,8 @@
 /* While the fixer works on a box: *Making the change…* (or *Visiting…* on Fixer) at the header's right. */
 .box h3 .busy { color: var(--mark); font-size: 13px; font-weight: 600; }
 .box-hint { margin: 0; color: var(--muted); font-size: 13px; }
+/* After the user changed Rules or Data: a line and ▶️ Apply to the mocks now, under the box's page. */
+.box-offer { margin: 8px 0 0; color: var(--muted); font-size: 13px; }
 .box-btn { padding: 1px 8px; font-size: 12px; color: var(--muted); }
 .box-btn:hover { color: var(--text); border-color: var(--current); }
 /* Fixer, the fixer's notes: a visit per entry, each change with its note and Undo. */

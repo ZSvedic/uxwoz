@@ -1,7 +1,7 @@
 // The address in the browser (spec/behavior.md, Navigation: The address), with no DOM.
 import { describe, expect, test } from 'bun:test'
 import type { CacheEntry } from '@uxwoz/core'
-import { addStep, addressOf, addressStep, entryAt, landing, readAddress, stepTo } from '../packages/web/src/address.ts'
+import { addStep, addressOf, addressStep, entryAt, landing, readAddress, restoreTrail, stepTo } from '../packages/web/src/address.ts'
 import { DEFAULT_MODEL } from '@uxwoz/core'
 
 const v = { html: '', model: DEFAULT_MODEL, servedModel: null, createdAt: '', costUsd: 0, costEstimated: false, firstChunkMs: null, totalMs: 0, finishReason: 'stop' } as const
@@ -71,6 +71,15 @@ describe('the address', () => {
 })
 
 describe('← and →', () => {
+  test('a reload keeps the steps when it shows the mock they were on, so ← is not grey', () => {
+    const saved = JSON.stringify({ steps: ['home', 'stats'], at: 1 })
+    expect(restoreTrail(saved, 'stats')).toEqual({ steps: ['home', 'stats'], at: 1 })
+    expect(restoreTrail(saved, 'home')).toEqual({ steps: ['home'], at: 0 })
+    expect(restoreTrail(null, 'home')).toEqual({ steps: ['home'], at: 0 })
+    expect(restoreTrail('not json', null)).toEqual({ steps: [], at: -1 })
+    expect(restoreTrail(JSON.stringify({ steps: [1], at: 0 }), 'home')).toEqual({ steps: ['home'], at: 0 })
+  })
+
   test('are the browser\'s steps: one per mock or box reached, the ones after cut by a new one, a deleted mock skipped', () => {
     let t = { steps: [] as string[], at: -1 }
     for (const s of ['home', 'a', 'box:rules', 'b', 'b']) t = addStep(t, s)

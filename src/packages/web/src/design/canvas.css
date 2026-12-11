@@ -55,6 +55,8 @@
 .surface.far .card .name { padding: 0 .3em; }
 .surface:not(.loose) .card.current .name { border-color: var(--current); box-shadow: 0 0 calc(8px / var(--z)) var(--current); }
 .card.streaming .screen { opacity: .8; }
+/* A mock getting a new version keeps its old design, dimmed, until the new one comes. */
+.card.changing .screen { opacity: .45; }
 
 /* The four buttons under the current mock, centred, at the canvas's scale: narrow parchment cards, an icon over the
    word, room between them. The pressed one is dark; grey while a design is drawn, and in the tour. */

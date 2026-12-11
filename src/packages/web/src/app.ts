@@ -74,7 +74,7 @@ async function openProject(app: string, make: boolean, sid: string | null | unde
   noBoxes()
   state.app = app
   state.tour = false
-  state.flip = state.box = state.component = state.boxEdit = null
+  state.flip = state.box = state.component = state.boxEdit = state.offer = null
   store.set('uxwoz:app', app)
   generate.classList.remove('open')
   applyMap(map)
@@ -110,7 +110,7 @@ export async function openTour(at: { at?: string | null; box?: Box | null } = {}
     if (!app) throw new Error('the tour is missing')
     stopMaking()
     noBoxes()
-    Object.assign(state, { app, tour: true, flip: null, box: null, component: null, boxEdit: null })
+    Object.assign(state, { app, tour: true, flip: null, box: null, component: null, boxEdit: null, offer: null })
     generate.classList.remove('open')
     applyMap(map)
     const l = landing(app, state.entries, at.at ?? null, true)
@@ -136,7 +136,7 @@ export function closeMockup() {
   state.busy?.abort()
   store.set('uxwoz:app', '')
   noBoxes()
-  Object.assign(state, { app: null, tour: false, entries: new Map(), filing: false, visiting: false, boxEdit: null, current: null, box: null, making: null, revising: null, flip: null, component: null })
+  Object.assign(state, { app: null, tour: false, entries: new Map(), filing: false, visiting: false, boxEdit: null, offer: null, current: null, box: null, making: null, revising: null, flip: null, component: null })
   resetTrail()
   loadRecent()
   draw()

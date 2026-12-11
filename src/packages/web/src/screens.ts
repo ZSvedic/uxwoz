@@ -8,10 +8,10 @@ import type { CacheEntry, Version } from '@uxwoz/core'
 import { renderSide } from './boxes.ts'
 import type { ScreenView } from './canvas.ts'
 import { canvas, closeMockup, side, start } from './app.ts'
-import { boxOp, renderCards } from './cards.ts'
+import { applyOffer, boxOp, renderCards } from './cards.ts'
 import { pressedOf } from './flip.ts'
 import { commentCount } from './comments.ts'
-import { endHint, liveDesign, showLasting, post, showError, hint, note, stream, streamInto, themeCss, type StreamRenderer } from './net.ts'
+import { endHint, liveDesign, showLasting, post, showError, hint, note, stream, streamInto, themeCss } from './net.ts'
 import { applyMap, filed, saveCurrent, setCurrent, syncAddress } from './nav.ts'
 import { renderToolbar } from './bar.ts'
 import { loadRecent, openGenerate } from './menu.ts'
@@ -54,12 +54,22 @@ export function views(): ScreenView[] {
   for (const e of state.entries.values()) {
     const v = e.versions.at(-1)
     if (!v) continue
-    const view = { key: e.key, device: v.device, current: current === e.key, streaming: state.revising?.key === e.key, tour: state.tour }
+    const changing = state.revising?.key === e.key
+    const view = { key: e.key, device: v.device, current: current === e.key, streaming: changing, changing, tour: state.tour }
     if (isComponent(e)) out.push({ ...view, current: state.box === 'components' && state.component === e.key, parent: null, name: e.name!, component: true, fresh: !e.seen && !state.tour, line: e.action ?? undefined })
     else out.push({ ...view, parent: treeParent(e.key), name: labelOf(e), pressed: view.current ? pressed : null, comments: view.current ? commentCount(e.key) : 0 })
   }
-  if (m && !state.entries.has(m.key)) out.push({ key: m.key, parent: m.parent, name: m.version?.name || m.name, device: m.device, current: true, streaming: !m.version, tour: state.tour })
+  if (m && !state.entries.has(m.key)) out.push({ key: m.key, parent: makingParent(m), name: m.version?.name || m.name, device: m.device, current: true, streaming: !m.version, tour: state.tour })
   return out
+}
+
+/** Where a new mock hangs while it is drawn: where it will hang once stored, so it does not jump when it is. A planned
+ *  mock is in the tree already; once drawn it hangs under the mock clicked in when that is as near Home as its place
+ *  in the tree, else where the tree has it (a link from Home to it puts it in Home's row of children). */
+function makingParent(m: Making): string | null {
+  const node = state.tree.get(m.key), from = m.parent ? state.tree.get(m.parent) : undefined
+  if (!node?.parent || (from && from.level === node.level - 1)) return m.parent
+  return node.parent
 }
 
 /** Draw every mock and put each stored design in its frame. Streaming frames are left to their streams. */
@@ -67,7 +77,7 @@ export async function draw() {
   syncAddress()
   state.tree = screenTree(all())
   side.el.hidden = !state.app || !state.entries.size || !state.boxes
-  if (state.boxes) renderSide(side, { boxes: state.boxes, components: components(), current: state.box, tour: state.tour, making: state.boxEdit, visiting: state.visiting }, boxOp)
+  if (state.boxes) renderSide(side, { boxes: state.boxes, components: components(), current: state.box, tour: state.tour, making: state.boxEdit, visiting: state.visiting, offer: state.offer, apply: applyOffer }, boxOp)
   canvas.render(views(), !!state.busy)
   generate.hidden = !!state.app && !generate.classList.contains('open')
   renderCards()
@@ -255,11 +265,9 @@ export async function revise(key: string, change: string | null, prompt?: string
   refused = null
   let done: CacheEntry | null = null
   note(change ? 'Making the change…' : `Drawing ${prompt ? 'a new design' : 'another design'} of ${labelOf(e)}…`)
-  let frame: StreamRenderer | null = null
-  await stream('/api/revise', { key, ...(change && { change }), ...(prompt && { prompt }), model: modelSelect.value }, change ? 'make the change' : 'draw another design', (ev, css) => {
-    if (ev.type === 'chunk') (frame ??= streamInto(key, css, isComponent(e))).push(ev.text)
-    else if (ev.type === 'done') {
-      frame?.cancel()
+  // Nothing streams into the mock: its old design stays, dimmed, until the new one comes (or the old one stays).
+  await stream('/api/revise', { key, ...(change && { change }), ...(prompt && { prompt }), model: modelSelect.value }, change ? 'make the change' : 'draw another design', (ev) => {
+    if (ev.type === 'done') {
       keep(ev.entry)
       done = ev.entry
       if (ev.filing) { state.filing = true; filed() }
@@ -267,10 +275,8 @@ export async function revise(key: string, change: string | null, prompt?: string
       if (!isComponent(e) && ev.entry.versions.at(-1)?.costUsd !== 0) liveDesign()
     }
   }, (failed, answered) => {
-    frame?.cancel()
     note(null)
     if (failed && answered) refused = { app: state.app, run: () => revise(key, change, prompt) }
-    // After a failure, draw() puts the mock as it was back into its frame.
     if (state.revising?.key === key) state.revising = null
   })
   const d = done as CacheEntry | null
@@ -284,7 +290,10 @@ export async function undo(key: string, at?: string) {
   if (state.busy) return hint()
   const res = await post('/api/undo', { key, ...(at && { at }) }).catch(() => null)
   if (!res?.ok) return showError('Nothing to undo')
-  keep((await res.json()).entry)
+  // The whole project comes back with it: an Edit undone takes back what its filing added to the boxes.
+  const body = await res.json()
+  if (Array.isArray(body.entries) && state.app && state.entries.has(key)) return applyMap(body)
+  keep(body.entry)
   draw()
 }
 

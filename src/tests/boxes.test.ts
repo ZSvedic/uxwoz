@@ -96,7 +96,7 @@ describe('filing', () => {
   test('a component takes its part, and the screen pastes it there: it looks the same as before', () => {
     const { cache, key, file } = mockup()
     const out = file('component tab-bar from part 3: every main screen\nrule calm-words: Screens speak calmly.\ntable nights: night | score\nrow nights: Mon | 4\nrow nights: Tue | 6')
-    expect(out).toEqual({ added: ['tab-bar', 'calm-words', 'nights'], changed: [], refused: [] })
+    expect(out).toEqual({ added: ['tab-bar', 'calm-words', 'nights'], changed: [], refused: [], undo: [{ drop: 'components', id: 'tab-bar' }, { drop: 'rules', id: 'calm-words' }, { drop: 'data', id: 'nights' }] })
     const bar = cache.component('Snore', 'tab-bar')!
     expect(bar).toMatchObject({ kind: 'component', name: 'tab-bar', action: 'every main screen', by: 'filing', seen: false, parent: { key } })
     expect(bar.versions[0]!.html).toBe('<nav><a data-action="@home">Tonight</a><a data-action="@history: every night">History</a></nav>')
@@ -152,6 +152,41 @@ describe('filing', () => {
     cache.addVersion(key, ver('<h1>Edited meanwhile</h1>'))
     expect(file('component tab-bar from part 3: every screen').added).toEqual(['tab-bar'])
     expect(cache.get(key)!.versions.at(-1)!.html).toBe('<h1>Edited meanwhile</h1>')
+  })
+
+  /** A mock with rule calm, then an Edit filed with `reply` (`feedback` null: an Another). */
+  function edited(reply: string, feedback: string | null = 'Use dark mode') {
+    const { cache, key, file } = mockup()
+    cache.setBox('Snore', 'add', 'rules', { id: 'calm', text: 'Calm.' }, 'filing')
+    const v = { ...ver(HOME.replace('Ready.', 'Dark.')), createdAt: '2026-11-08T00:00:00Z', ...(feedback && { feedback }) }
+    cache.addVersion(key, v)
+    const filed = file(reply, v.html)
+    cache.noteFiling(key, { ...filed, at: v.createdAt, screen: 'home', ms: 0, costUsd: null, version: v.createdAt })
+    const rules = () => cache.boxesOf('Snore').rules.map((r) => `${r.id}: ${r.text}`)
+    return { cache, key, v, rules }
+  }
+
+  test('Undo of an Edit takes back what its filing added and changed, as one change; Redo does not file it again', () => {
+    const { cache, key, v, rules } = edited('rule dark-mode: Use dark mode across the app.\nchange rule calm: Very calm.\ncomponent tab-bar from part 3: every screen')
+    expect(rules()).toEqual(['calm: Very calm.', 'dark-mode: Use dark mode across the app.'])
+    cache.undo(key)
+    expect(rules()).toEqual(['calm: Calm.'])
+    expect(cache.component('Snore', 'tab-bar')).toBeUndefined()
+    expect(cache.get(key)!.filed).toMatchObject({ undone: true, added: ['dark-mode', 'tab-bar'] })
+    expect(cache.past('Snore').rules.at(-1)!.what).toBe('You undid the Edit of home')
+    cache.undo(key, v.createdAt)
+    expect(rules()).toEqual(['calm: Calm.'])
+  })
+
+  test('an entry the user rewrote since stays; Undo of an Another takes nothing back', () => {
+    const a = edited('rule dark-mode: Use dark mode across the app.')
+    a.cache.setBox('Snore', 'set', 'rules', { id: 'dark-mode', text: 'Dark mode, mine.' }, 'user')
+    a.cache.undo(a.key)
+    expect(a.rules()).toEqual(['calm: Calm.', 'dark-mode: Dark mode, mine.'])
+    const b = edited('rule dark-mode: Use dark mode across the app.', null)
+    b.cache.undo(b.key)
+    expect(b.rules()).toEqual(['calm: Calm.', 'dark-mode: Use dark mode across the app.'])
+    expect(b.cache.get(b.key)!.filed!.undone).toBeUndefined()
   })
 })
 

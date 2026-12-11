@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs'
 import type { Boxes, CacheEntry, Version } from '@uxwoz/core'
 import {
   ago, anotherAsks, boxButtons, boxFields, boxRows, boxTitle, boxUndoLive, componentFields, edgesOf, mockFields, pressedOf, redoAt, titleOf,
-  undoLive, versionRows,
+  offerAsk, offerWords, undoLive, versionRows,
 } from '../packages/web/src/flip.ts'
 import { BOX_ORDER } from '../packages/web/src/boxes.ts'
 import { DEFAULT_MODEL } from '@uxwoz/core'
@@ -121,6 +121,15 @@ describe('the buttons under a box', () => {
     expect(names(boxButtons('data'))).toEqual(['➕ Add table', '✏️ Edit', '⏪ History', 'ℹ️ Info'])
     expect(names(boxButtons('notes'))).toEqual(['▶️ Run fixer', '✏️ Edit', '⏪ History', 'ℹ️ Info'])
     expect(names(boxButtons('components'))).toEqual(['✏️ Edit', '⏪ History', 'ℹ️ Info'])
+  })
+})
+
+describe('Apply to the mocks now', () => {
+  test('the user\'s changes to Rules or Data, in one Edit that redraws the mocks and leaves the box as it is', () => {
+    const what = [offerWords({ op: 'set', box: 'rules', id: 'streak', text: 'A streak ends after two missed days.' }), offerWords({ op: 'delete', box: 'rules', id: 'calm' })]
+    expect(what).toEqual(['changed rule streak: A streak ends after two missed days.', 'deleted rule calm'])
+    expect(offerAsk({ box: 'rules', what })).toBe('I changed rule streak: A streak ends after two missed days; deleted rule calm. Redraw the mocks that break the rules now so they follow Rules as it is now. Change no entry of the box.')
+    expect(offerWords({ op: 'set', box: 'data', id: 'prices' })).toBe('changed table prices')
   })
 })
 

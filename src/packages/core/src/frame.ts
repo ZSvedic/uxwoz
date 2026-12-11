@@ -101,8 +101,17 @@ export function swipeStep(s: Swipe, x: number, y: number, takes: (dx: number, dy
 
 // Our script, before the model's markup: clicks on data-action controls become messages to the app,
 // and the frame never navigates. While the screen streams (`final` false), controls do nothing.
-const bootstrap = (final: boolean) => `(() => {
+const bootstrap = (final: boolean, key: string) => `(() => {
   const final = ${final}
+  // A mock's own script runs in this page too, after this one. It must not be able to open a mock (a paid draw): so
+  // this script takes out of its reach, before it runs, what a click message needs: its key (the app ignores an
+  // action without it, so this script's text leaves the page at once), the app's window (\`parent\` can be replaced),
+  // and the browser's own word on a real click (a page can fake \`navigator.userActivation\`, not \`isTrusted\`).
+  const key = ${JSON.stringify(key)}, host = parent, apply = Reflect.apply
+  document.currentScript?.remove()
+  const ua = navigator.userActivation, uaActive = ua && Object.getOwnPropertyDescriptor(Object.getPrototypeOf(ua), 'isActive')?.get
+  const clicked = (e) => !!e.isTrusted && (!ua || (uaActive ? apply(uaActive, ua, []) : !!ua.isActive))
+  const tell = (m) => host.postMessage(key ? { ...m, key } : m, '*')
   // The sandbox gives a frame no storage: reading localStorage or sessionStorage throws, and a mock's script would
   // stop there. Each gets a store of its own that lasts as long as the frame.
   const stores = (win) => {
@@ -123,10 +132,9 @@ const bootstrap = (final: boolean) => `(() => {
   }
   stores(window)
   // Only a real click opens a screen: a script cannot start paid generations.
-  const go = (prompt, label, part) => {
-    if (!final || typeof prompt !== 'string' || !prompt.trim()) return
-    if (navigator.userActivation && !navigator.userActivation.isActive) return
-    parent.postMessage({ uxwoz: 'action', prompt: prompt.trim().slice(0, 500), label: String(label || '').slice(0, 80), part }, '*')
+  const go = (e, prompt, label, part) => {
+    if (!final || typeof prompt !== 'string' || !prompt.trim() || !clicked(e)) return
+    tell({ uxwoz: 'action', prompt: prompt.trim().slice(0, 500), label: String(label || '').slice(0, 80), part })
   }
   const labelOf = (el) => { const w = (n) => n.nodeType === 8 ? '' : n.childNodes?.length ? [...n.childNodes].map(w).join(' ') : n.textContent || ''; return el ? (el.getAttribute('aria-label') || w(el).trim() || el.value || '').trim().replace(/\\s+/g, ' ') : '' }
   addEventListener('pointerdown', () => parent.postMessage({ uxwoz: 'touch' }, '*'), true)
@@ -167,7 +175,7 @@ const bootstrap = (final: boolean) => `(() => {
   const sourceNow = () => { const m = document.querySelector('body > main'); if (m && !source) source = m.cloneNode(true) }
   if (!final) document.addEventListener('DOMContentLoaded', sourceNow)
   addEventListener('message', (e) => {
-    const d = e.source === parent && e.data
+    const d = e.source === host && e.data
     if (!d) return
     if (d.uxwoz === 'stream' && !final && typeof d.html === 'string') {
       const main = document.querySelector('body > main'), t = document.createElement('template')
@@ -218,7 +226,7 @@ const bootstrap = (final: boolean) => `(() => {
     if (!el) return
     if (!final) { e.preventDefault(); e.stopImmediatePropagation(); return }
     const prompt = el.getAttribute('data-action')
-    if (prompt) { e.preventDefault(); go(prompt, labelOf(el), describe(el)) }
+    if (prompt) { e.preventDefault(); go(e, prompt, labelOf(el), describe(el)) }
   }, true)
   // A followed link would show another page in the frame. A link to a full web address asks the app to open it
   // (a real click only); one the screen's own script or a data-action took, or with no address, does nothing here.
@@ -227,15 +235,14 @@ const bootstrap = (final: boolean) => `(() => {
     if (!a) return
     const taken = e.defaultPrevented
     e.preventDefault()
-    if (taken || !final || a.hasAttribute('data-action')) return
-    if (navigator.userActivation && !navigator.userActivation.isActive) return
+    if (taken || !final || a.hasAttribute('data-action') || !clicked(e)) return
     const url = (a.getAttribute('href') || '').trim()
-    if (/^https?:\\/\\/\\S+$/i.test(url) && url.length <= 2000) parent.postMessage({ uxwoz: 'open', url }, '*')
+    if (/^https?:\\/\\/\\S+$/i.test(url) && url.length <= 2000) tell({ uxwoz: 'open', url })
   })
   document.addEventListener('submit', (e) => {
     const p = e.target.getAttribute('data-action') || e.submitter?.getAttribute('data-action')
     const by = e.submitter || e.target.querySelector('button,[type=submit]') || e.target
-    if (p) { e.preventDefault(); go(p, labelOf(e.submitter) || labelOf(e.target.querySelector('button,[type=submit]')), describe(by)) }
+    if (p) { e.preventDefault(); go(e, p, labelOf(e.submitter) || labelOf(e.target.querySelector('button,[type=submit]')), describe(by)) }
   }, true)
   // A sandboxed submit would blank the frame; the model's handlers run first.
   window.addEventListener('submit', (e) => e.preventDefault())
@@ -262,7 +269,19 @@ const bootstrap = (final: boolean) => `(() => {
   const edgesSoon = () => { if (!queued) { queued = true; requestAnimationFrame(edgesNow) } }
   addEventListener('scroll', edgesSoon, { passive: true })
   addEventListener('resize', edgesSoon)
+  // A row of a mock wider than its screen wraps instead of running off the right edge; a part made to scroll sideways
+  // (a card rail, a date strip), and a row inside one, stays as it is.
+  const unspill = (els, css) => {
+    const sideways = (el) => { for (let p = el; p && p !== document.body; p = p.parentElement) if (/auto|scroll|hidden|clip/.test(css(p).overflowX)) return true; return false }
+    for (const el of els) {
+      const s = css(el)
+      if (/flex/.test(s.display) && s.flexWrap === 'nowrap' && s.flexDirection.startsWith('row') && (el.scrollWidth > el.clientWidth + 1 || el.getBoundingClientRect().right > innerWidth + 1) && !sideways(el)) el.style.flexWrap = 'wrap'
+    }
+  }
+  const unspillNow = () => { if (final) unspill(document.querySelectorAll('body > main *'), getComputedStyle) }
   addEventListener('load', () => {
+    unspillNow()
+    new ResizeObserver(unspillNow).observe(document.documentElement)
     edgesNow()
     const seen = new ResizeObserver(edgesSoon)
     seen.observe(document.body)
@@ -320,6 +339,33 @@ const bootstrap = (final: boolean) => `(() => {
     pinch.start = false
   }, { passive: false })
   addEventListener('gesturestart', (e) => e.preventDefault()) // Safari's own pinch would zoom the page
+  // A mouse drags a mock's content as a finger does on a phone: a press anywhere but on a control or a field, then a
+  // drag, scrolls the part under it while it can (the wheel's rule); then the rest of the drag moves the canvas
+  // (swipeStep). A drag selects no text and clicks nothing.
+  const FIRM = 'a,button,input,select,textarea,label,summary,option,[contenteditable],[data-action],[role=button],[tabindex]'
+  let drag = null, dragged = false
+  addEventListener('pointerdown', (e) => {
+    drag = null
+    if (e.pointerType !== 'mouse' || e.button !== 0 || naming || !(e.target instanceof Element) || e.target.closest(FIRM)) return
+    drag = { s: { x: e.screenX, y: e.screenY, x0: e.screenX, y0: e.screenY, across: null, canvas: false }, t: e.target, on: false }
+  }, true)
+  addEventListener('pointermove', (e) => {
+    if (!drag) return
+    if (!(e.buttons & 1)) return void (drag = null)
+    const d = drag, dx = d.s.x - e.screenX, dy = d.s.y - e.screenY
+    const step = swipeStep(d.s, e.screenX, e.screenY, (x, y) => scrollsFirst(chain(d.t), x, y))
+    if (d.s.across == null) return
+    if (!d.on) { d.on = true; try { document.documentElement.setPointerCapture(e.pointerId) } catch {} }
+    getSelection()?.removeAllRanges()
+    if (step) { if (step.dx || step.dy) parent.postMessage({ uxwoz: 'wheel', dx: step.dx, dy: step.dy }, '*'); return }
+    const sx = d.s.across ? dx : 0, sy = d.s.across ? 0 : dy
+    for (let el = d.t; el; el = el.parentElement) {
+      if (el === document.body || el === document.documentElement) { page().scrollBy(sx, sy); break }
+      if (scrollsFirst(chain(el).slice(0, 1), sx, sy)) { el.scrollBy(sx, sy); break }
+    }
+  }, true)
+  addEventListener('pointerup', () => { dragged = !!drag?.on; drag = null; if (dragged) setTimeout(() => { dragged = false }) }, true)
+  window.addEventListener('click', (e) => { if (dragged) { dragged = false; e.preventDefault(); e.stopImmediatePropagation() } }, true)
 })()`
 
 // Controls that open another screen are blue in every theme, the rest a neutral ink, so Pico's own
@@ -344,18 +390,19 @@ export const SCREEN_CSS = `body > main { width: 100%; margin: 0; padding: 20px 2
   --pico-block-spacing-vertical: .75rem; --pico-block-spacing-horizontal: 1rem;
   --pico-form-element-spacing-vertical: .5rem; --pico-form-element-spacing-horizontal: .75rem; }`
 // In the frame the page scrolls inside the device's size and fills it at least, so a bar pinned to the bottom sits
-// at the frame's bottom; vh units are the frame's own.
-const FRAME_CSS = `html { overscroll-behavior: contain; }\nhtml, body { margin: 0; }\nbody > main { min-height: 100vh; }\n${SCREEN_CSS}`
+// at the frame's bottom; vh units are the frame's own. A fieldset is as wide as its screen, not as its widest row
+// (the browser's default), so a row in it wraps or scrolls inside the screen.
+const FRAME_CSS = `html { overscroll-behavior: contain; }\nhtml, body { margin: 0; }\nbody > main { min-height: 100vh; }\nfieldset { min-inline-size: 0; }\n${SCREEN_CSS}`
 
 /**
  * The iframe's srcdoc: theme CSS inlined, our script, the fragment in <main>. The frame has its device's size (the
  * caller sets it) and the page scrolls inside.
  */
-export function framePage(fragment: string, css: string, final: boolean): string {
+export function framePage(fragment: string, css: string, final: boolean, key = ''): string {
   const style = css.replace(/<\/style/gi, '<\\/style')
   return `<!doctype html><html data-theme="light"><head><meta charset="utf-8">`
     + `<meta name="viewport" content="width=device-width, initial-scale=1">`
-    + `<style>${style}</style><style>${FRAME_CSS}\n${NAV_CSS}</style><script>${bootstrap(final)}</script></head>`
+    + `<style>${style}</style><style>${FRAME_CSS}\n${NAV_CSS}</style><script>${bootstrap(final, key)}</script></head>`
     + `<body${final ? '' : ' style="cursor:progress"'}><main>${fragment}</main></body></html>`
 }
 

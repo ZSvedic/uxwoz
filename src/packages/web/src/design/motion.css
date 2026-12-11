@@ -4,6 +4,9 @@
 /* A box straightens smoothly when it becomes current. */
 .box { transition: transform .2s; }
 
+/* A mock dims while it gets a new version, and comes back as the new one arrives. */
+.card .screen { transition: opacity .3s; }
+
 /* A design that streams in appears out of a blur. */
 .card.streaming .screen { animation: summon .8s ease-out both; }
 @keyframes summon {

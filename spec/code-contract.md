@@ -133,8 +133,9 @@ scheme from `X-Forwarded-Proto` (its first value) when present, else the request
   the screen is being drawn; `error` if the model fails or the screen was deleted meanwhile.
 - `POST /api/undo {key, at?}`: show another version. Without `at`, the one before the one showing;
   with `at` (a version's `createdAt`), that one, so Redo sends the next one's. Versions newer than
-  the one showing move to `redo`, so the last of `versions` is always the one showing. `{entry}`,
-  or 404 when there is no such version.
+  the one showing move to `redo`, so the last of `versions` is always the one showing. Undo of an
+  Edit also takes back what filing added from it (`takeBackFiling`). `{entry, root, entries,
+  boxes, …}` (the entry and the map), or 404 when there is no such version.
 - `GET /api/map?app=…[&wait=1]`: `{root, entries: CacheEntry[], boxes: Boxes, past, filing, visiting}`
   (`past`: each box's changes that Undo can take back, oldest first, `{what, at}`)
   for one mockup, oldest first, components included; with `wait=1` once its running filing and
@@ -235,8 +236,10 @@ The script we add to every screen talks to the app with `postMessage`; the app a
 only from a card's own frame.
 
 ```ts
-{ uxwoz: 'action', prompt, label, part } // a click on a control with an action prompt
-{ uxwoz: 'open', url }               // a click on a link to a full web address (http or https): the app opens it in a new tab
+{ uxwoz: 'action', prompt, label, part, key } // a real click on a control with an action prompt
+{ uxwoz: 'open', url, key }               // a real click on a link to a full web address (http or https): the app opens it in a new tab
+// `key`: the one the app gave `framePage` for this load; the app drops 'action' and 'open' without it. The frame's
+// script holds it out of the mock's script's reach and sends these only for a trusted event (`isTrusted`).
 { uxwoz: 'touch' }                   // any press in the screen: it becomes the current screen
 { uxwoz: 'key', key, code, shift, mod } // a zoom key (⌘/Ctrl with + − 0), ⌘[ ⌘], ⇧1 outside a text field,
                                      // or Esc: the app handles it as if pressed outside the screen

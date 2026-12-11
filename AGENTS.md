@@ -55,7 +55,8 @@ src/packages/core/src/       engine; frame.ts, keys.ts, models.ts and tree.ts al
   tree.ts        the tree worked out: links, planned screens, shortest-path levels, the paper's titles and lines
   cache.ts       the screens: entries and versions, Undo and Redo, draws, settle, rename, delete, the JSON file (v6), IDs
   cache-boxes.ts the boxes: components as entries, rules, tables, a box's states and Undo, the fixer's notes, the paper
-  frame.ts       the page inside a mock's frame and its script (clicks, scroll, swipe, pinch, parts for comments); the sizes;
+  frame.ts       the page inside a mock's frame and its script (real clicks with the page's key, scroll, swipe, mouse
+                 drag, pinch, rows that wrap, parts for comments); the sizes;
                  while it streams, its finished parts and growing them in place
   zip.ts         a zip of stored entries, for Export project
 src/packages/web/src/        the server
@@ -79,10 +80,11 @@ src/packages/web/src/        the page
                  glide, touch
   screens.ts     a mock's life: draw and stream, clicks in a mock, Another, Edit, Undo, delete; `labelOf`
   nav.ts         the current mock or box, ← → steps, the address followed, the map after filing
-  address.ts     the address read and written (/m/…, box-…, /tour/…), the steps (no DOM, tested)
+  address.ts     the address read and written (/m/…, box-…, /tour/…), the steps and their reload (no DOM, tested)
   bar.ts         the top bar, the name's dropdown, the zoom menu and keys; `treeRows`, `sizeFor` (no DOM, tested)
   menu.ts        the menu panel and New project (its row: Hold to talk, Design for, Model); Export project
-  cards.ts       the cards a mock, box or component flips to (Edit, History, Info, Describe it differently); `boxOp`
+  cards.ts       the cards a mock, box or component flips to (Edit, History, Info, Describe it differently); `boxOp`;
+                 Apply to the mocks now
   flip.ts        what the cards say (no DOM, tested)
   boxes.ts       the four boxes in the bar's order: their entries, editing in place (a field opens on a press on the
                  current box), *Making the change…* while the fixer works; scroll corners (`watchEdges`)

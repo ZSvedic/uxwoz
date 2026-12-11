@@ -6,7 +6,7 @@
 import type { BoxName, Boxes, CacheEntry, Table } from '@uxwoz/core'
 import { LIMITS, VISIT_EVERY, tableMarkdown } from '@uxwoz/core/keys'
 import { BOXES as BAR } from './bar.ts'
-import { boxTitle, edgesOf } from './flip.ts'
+import { OFFER, boxTitle, edgesOf } from './flip.ts'
 
 /** A box: the three the models read, and the fixer's notes. */
 export type Box = BoxName | 'notes'
@@ -60,6 +60,8 @@ function editable<E extends HTMLElement>(e: E, save: (text: string) => void, ope
   e.addEventListener('keydown', (k) => {
     if (!e.isContentEditable) { if (k.key === 'Enter' && fromKeys()) k.preventDefault(); return }
     if (k.key === 'Enter') { k.preventDefault(); e.blur() }
+    // Select all selects the field's text, not the page's: typing then replaces it (some browsers did nothing).
+    if ((k.metaKey || k.ctrlKey) && !k.altKey && k.key.toLowerCase() === 'a') { k.preventDefault(); getSelection()?.selectAllChildren(e) }
     if (k.key === 'Escape') { e.textContent = was(); e.blur(); k.stopPropagation() }
   })
   e.addEventListener('blur', () => {
@@ -111,7 +113,7 @@ export function createSide() {
   const sections = {} as Record<Box, HTMLElement>
   for (const name of BOX_ORDER) {
     const body = el('div', 'box-body')
-    const s = el('section', `box box-${name}`, el('h3'), el('p', 'box-hint', HINTS[name]), body, el('div', 'acts box-acts'))
+    const s = el('section', `box box-${name}`, el('h3'), el('p', 'box-hint', HINTS[name]), body, el('p', 'box-offer'), el('div', 'acts box-acts'))
     s.dataset.box = name
     watchEdges(body)
     sections[name] = s
@@ -154,8 +156,16 @@ export const workOf = (name: Box, making: Box | null | undefined, visiting: bool
   making === name ? 'Making the change…' : name === 'notes' && visiting ? 'Visiting…' : ''
 
 /** Draw the boxes' headers, the rules, the tables and the fixer's notes. A box the user is typing in is left alone. */
-export function renderSide(side: ReturnType<typeof createSide>, v: { boxes: Boxes; components: CacheEntry[]; current: Box | null; tour?: boolean; making?: Box | null; visiting?: boolean }, op: (o: BoxOp) => void) {
+export function renderSide(side: ReturnType<typeof createSide>, v: { boxes: Boxes; components: CacheEntry[]; current: Box | null; tour?: boolean; making?: Box | null; visiting?: boolean
+  offer?: { box: Box } | null; apply?: (box: 'rules' | 'data') => void }, op: (o: BoxOp) => void) {
   readOnly = !!v.tour
+  // After the user changed Rules or Data, that box offers to apply it to the mocks now; not while the fixer visits.
+  for (const name of BOX_ORDER) {
+    const p = side.sections[name].querySelector<HTMLElement>('.box-offer')!, on = !readOnly && !v.visiting && v.offer?.box === name && (name === 'rules' || name === 'data')
+    if (on && !p.childElementCount) p.replaceChildren(OFFER.line, ' ', button(OFFER.button, 'The fixer redraws the mocks your change touches', () => v.apply?.(name)))
+    if (!on) p.replaceChildren()
+    p.hidden = !on
+  }
   const visits = [...v.boxes.visits ?? []].reverse()
   markBox(side, v.current)
   for (const name of BOX_ORDER) {

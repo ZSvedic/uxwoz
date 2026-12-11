@@ -274,8 +274,10 @@ export function createServer(opts: ServerOptions = {}) {
       '/api/undo': {
         POST: api(async (b, req) => {
           const at_ = typeof b?.at === 'string' ? b.at : undefined
-          const entry = at(req).cache.undo(String(b?.key ?? ''), at_)
-          return entry ? json({ entry }) : fail('no such screen, or no such version', 404)
+          const { cache, mapOf } = at(req)
+          const entry = cache.undo(String(b?.key ?? ''), at_)
+          // With the whole mockup: undoing an Edit may take back what its filing put in the boxes.
+          return entry ? json({ entry, ...mapOf(entry.app) }) : fail('no such screen, or no such version', 404)
         }),
       },
       '/api/map': async (req) => {

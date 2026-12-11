@@ -95,9 +95,11 @@ const fmtUsd = (v: number) => `$${v < 0.01 ? v.toFixed(4) : v.toFixed(3)}`
 export function mockFields(e: CacheEntry, parent: { name: string; label: string } | null, model: (id: string) => string): Fields {
   const v = e.versions.at(-1)!
   const f = e.filed
+  const what = f && [...f.added, ...f.changed.map((x) => `${x} (changed)`)].join(', ')
   const filed = !f ? 'Nothing yet: a mock is filed the first time you click on from it'
     : f.error ? `Filing failed: ${f.error}`
-    : [...f.added, ...f.changed.map((x) => `${x} (changed)`)].join(', ') || 'Nothing new'
+    : f.undone ? `Nothing now: Undo took back ${what || 'what its Edit added'}`
+    : what || 'Nothing new'
   return [
     ['Asked for', v.prompt ?? e.action ?? e.app],
     ['Drawn as', v.idea || '–'],
@@ -136,6 +138,21 @@ export function boxFields(box: Box, b: Boxes, components: CacheEntry[], past: Pa
     ['Undo', `${past.length} of the last ${BOX_STATES} changes can be taken back`],
   ]
 }
+
+/** A change the user made to a rule or a table, in words for the fixer: *changed rule one-tap: Checking off…*. */
+export function offerWords(o: { op: 'add' | 'set' | 'delete'; box: 'rules' | 'data'; id?: string; text?: string }): string {
+  const what = o.box === 'rules' ? 'rule' : 'table'
+  if (o.op === 'delete') return `deleted ${what} ${o.id}`
+  if (o.op === 'add') return `added ${what} "${o.text ?? ''}"`
+  return o.box === 'rules' ? `changed rule ${o.id}: ${o.text ?? ''}` : `changed table ${o.id}`
+}
+
+/** What the box offers after the user changed it, and the line under it. */
+export const OFFER = { line: 'Old mocks show it once the fixer redraws them.', button: '▶️ Apply to the mocks now' }
+
+/** The Edit of the box that applies the user's changes: the fixer redraws the mocks that show them. */
+export const offerAsk = (o: { box: 'rules' | 'data'; what: string[] }) =>
+  `I ${o.what.map((w) => w.replace(/[.\s]+$/, '')).join('; ')}. Redraw the mocks that ${o.box === 'rules' ? 'break the rules now' : 'show this data'} so they follow ${o.box === 'rules' ? 'Rules' : 'Data'} as it is now. Change no entry of the box.`
 
 /** The card's title: *Edit Monstera*, *History of Rules*, *Info on tab-bar*. */
 export function titleOf(tool: Tool, name: string): string {

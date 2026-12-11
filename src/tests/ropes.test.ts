@@ -1,6 +1,6 @@
 // The canvas worked out with no page: rows of equal height, the 100% scale, where a glide ends, and the ropes.
 import { describe, expect, test } from 'bun:test'
-import { BOX_MAX_W, BUTTONS_H, NAME_H, ROPE_SHOW, boxHundred, boxWidth, curve, edges, fingersAt, frameOf, glideAt, glideZoom, headH, hundred, landing, pinchPoint, placeTree, rope, sizeOf, touchStep } from '../packages/web/src/canvas.ts'
+import { BOX_MAX_W, BUTTONS_H, NAME_H, READABLE, ROPE_SHOW, boxHundred, boxWidth, curve, edges, fingersAt, frameOf, glideAt, glideZoom, headH, hundred, landing, pinchPoint, placeTree, rope, sizeOf, touchStep } from '../packages/web/src/canvas.ts'
 
 describe('two fingers over a mock (pinchPoint)', () => {
   test('the first step is put on the window by the frame; later steps by the screen, whatever the frame did since', () => {
@@ -89,18 +89,25 @@ describe('100%', () => {
     expect(fits(z, 375, 700, small)).toBe(true)
   })
 
-  test('a laptop mock on a laptop is about its real size; on a phone it is scaled down to fit', () => {
+  test('a laptop mock on a laptop is about its real size; on a phone, where fitting it would show it below half its size, it is its real size', () => {
     const z = hundred(1440, 780, laptop)
     expect(z).toBeGreaterThan(0.9)
     expect(z).toBeLessThanOrEqual(1.1)
     expect(fits(z, 1440, 780, laptop)).toBe(true)
-    expect(hundred(375, 700, laptop)).toBeLessThan(0.3)
+    expect(hundred(375, 700, laptop)).toBe(1)
+    // Half its size still fits: fitted, as before.
+    const z6 = hundred(60 + laptop.w * 0.6, 2000, laptop)
+    expect(z6).toBeGreaterThanOrEqual(READABLE)
+    expect(z6).toBeLessThan(1)
+    // A phone mock on a large window is still larger than real.
+    expect(hundred(1700, 1200, small)).toBeGreaterThan(1)
   })
 
   test('100% is the largest scale at which the name, the mock, its buttons and a little rope fit, at most 1.5×', () => {
     // Canvases (the window less the bar) of a phone, a laptop and a large screen, for both sizes of project.
     for (const [w, h] of [[390, 708], [1280, 668], [1700, 848]] as const) for (const mock of [small, laptop]) {
       const z = hundred(w, h, mock), f = frameOf({ x: 0, y: 0, ...mock }, z)
+      if (z === 1 && mock === laptop && w < 720) continue // too small fitted: its real size (the test above)
       expect(f.w * z).toBeLessThanOrEqual(w - 2 * (w < 720 ? 8 : 24))
       expect(f.h * z).toBeLessThanOrEqual(h - 2 * (w < 720 ? 8 : 24) + 1)
       // One step larger no longer fits, unless 1.5× is reached.

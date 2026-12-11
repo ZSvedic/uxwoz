@@ -23,6 +23,10 @@ export const boxName = (b: Box) => { const [, icon, name] = BOXES.find(([x]) => 
 export const NAME_ROOM = 120
 /** Whether the boxes fit the bar: the other buttons, the boxes and the name's room within its width (all in px). */
 export const boxesFit = (bar: number, rest: number, boxes: number, name = NAME_ROOM) => rest + boxes + name <= bar
+/** How the boxes show in a wide bar: with their words, as their icons alone (with their counts) when the words do not
+ *  fit (half a laptop screen), else not at all (they are in the dropdown). `words` and `icons`: their widths in px. */
+export const boxesShow = (bar: number, rest: number, words: number, icons: number): 'words' | 'icons' | 'none' =>
+  boxesFit(bar, rest, words) ? 'words' : boxesFit(bar, rest, icons) ? 'icons' : 'none'
 
 export interface TreeRow { key: string; depth: number; planned: boolean; current: boolean }
 
@@ -189,15 +193,20 @@ function renderDrop() {
   }))
 }
 
-/** A wide window shows the boxes in the bar while they fit beside the other buttons and the name's room. */
+/** A wide window shows the boxes in the bar while they fit beside the other buttons and the name's room: with their
+ *  words, else as icons. */
 function fitBar() {
   const bar = $('bar'), boxes = $('barBoxes')
   if (!d || !bar) return
-  bar.classList.remove('no-boxes')
+  bar.classList.remove('no-boxes', 'box-icons')
   if (innerWidth < WIDE || !bar.classList.contains('has-boxes')) return void bar.classList.add('no-boxes')
   const gap = parseFloat(getComputedStyle(bar).columnGap) || 0
   const items = [...bar.children].filter((c) => (c as HTMLElement).offsetParent && c !== boxes && c.id !== 'namePop') as HTMLElement[]
   const rest = items.reduce((s, c) => s + c.getBoundingClientRect().width, 0) + gap * (items.length + 1)
   const pad = parseFloat(getComputedStyle(bar).paddingLeft) + parseFloat(getComputedStyle(bar).paddingRight)
-  if (!boxesFit(bar.clientWidth - pad, rest, boxes.scrollWidth)) bar.classList.add('no-boxes')
+  const words = boxes.scrollWidth
+  bar.classList.add('box-icons')
+  const show = boxesShow(bar.clientWidth - pad, rest, words, boxes.scrollWidth)
+  bar.classList.toggle('box-icons', show === 'icons')
+  bar.classList.toggle('no-boxes', show === 'none')
 }

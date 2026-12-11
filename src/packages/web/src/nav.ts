@@ -5,7 +5,7 @@ import { normalizePrompt } from '@uxwoz/core/keys'
 import { isComponent } from '@uxwoz/core/tree'
 import type { CacheEntry } from '@uxwoz/core'
 import type { Box } from './boxes.ts'
-import { addStep as addStepTo, addressOf, addressStep, landing, readAddress, stepTo, type Trail } from './address.ts'
+import { addStep as addStepTo, addressOf, addressStep, landing, readAddress, restoreTrail, stepTo, type Trail } from './address.ts'
 import { canvas, openLast, openTour, side, start } from './app.ts'
 import { focusBox, lookAt, seenSoon } from './cards.ts'
 import { hint, mapOf, post, showError } from './net.ts'
@@ -42,11 +42,21 @@ const stepNow = () => (state.box ? `box:${state.box}` : state.current)
 /** Reaching a mock or box any way but ← and → ends the steps here, as a browser's history does. */
 function addStep() {
   const s = stepNow()
-  if (s && !walk.moving) trail = addStepTo(trail, s)
+  if (s && !walk.moving) setTrail(addStepTo(trail, s))
 }
 
+/** The steps, kept for this tab and project so a reload keeps them (`restoreTrail`). */
+const trailKey = () => `uxwoz:trail:${state.app ?? ''}`
+function setTrail(t: Trail) {
+  trail = t
+  try { if (state.app) sessionStorage.setItem(trailKey(), JSON.stringify(t)) } catch { /* private mode */ }
+}
+
+/** A project opened (a reload too): its steps as this tab left them when the mock showing is where they were. */
 export function resetTrail() {
-  trail = { steps: stepNow() ? [stepNow()!] : [], at: stepNow() ? 0 : -1 }
+  let saved: string | null = null
+  try { saved = state.app ? sessionStorage.getItem(trailKey()) : null } catch { /* private mode */ }
+  setTrail(restoreTrail(saved, stepNow()))
   walk.pending = null
 }
 
@@ -71,7 +81,7 @@ export function walkTrail(dir: 1 | -1) {
     walk.pending = i
     return history.go(i - trail.at)
   }
-  trail = { ...trail, at: i }
+  setTrail({ ...trail, at: i })
   walk.moving = true
   try { goTo(trail.steps[i]!) } finally { walk.moving = false }
 }
@@ -191,7 +201,7 @@ export async function followAddress() {
     const p = walk.pending
     walk.pending = null
     const i = p != null && trail.steps[p] === s ? p : trail.steps.lastIndexOf(s)
-    if (i >= 0) trail = { ...trail, at: i }
+    if (i >= 0) setTrail({ ...trail, at: i })
     walk.moving = i >= 0
     try { goTo(s) } finally { walk.moving = false }
     renderToolbar()

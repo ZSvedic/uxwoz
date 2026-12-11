@@ -24,8 +24,10 @@ export interface Boxes {
   settled?: number
 }
 
-/** A filing: when, on which screen, what it added, changed and refused, its time and cost. */
-export interface Filing { at: string; screen: string; ms: number; costUsd: number | null; added: string[]; changed: string[]; refused: string[]; error?: string }
+/** A filing: when, on which screen, what it added, changed and refused, its time and cost. `version`: the createdAt of
+ *  the version it filed; `undo`: how to take each change back, in order; `undone`: taken back with an Undo of its Edit. */
+export interface Filing { at: string; screen: string; ms: number; costUsd: number | null; added: string[]; changed: string[]; refused: string[]; error?: string
+  version?: string; undo?: Undo[]; undone?: boolean }
 /** A box as it was before a change (`what` it was, `at` when): its entries and the IDs it had used. It keeps the last BOX_STATES. */
 export interface BoxState { list: Entry[]; gone: string[]; what?: string; at?: string }
 /** A change Undo can take back: what it was, when. */
@@ -114,14 +116,49 @@ export class ScreenCache extends ScreenCacheBase {
   }
 
   private undoOne(app: string, at: string, i: number): string | null {
-    const b = this.own(app), c = b.visits?.find((v) => v.at === at)?.changes[i], u = c?.undo
+    const c = this.own(app).visits?.find((v) => v.at === at)?.changes[i], u = c?.undo
     if (!c || !u || c.undone) return 'nothing to undo'
+    const why = this.applyUndo(app, u, 'fixer')
+    if (why) return why
+    c.undone = true
+    this.save()
+    return null
+  }
+
+  /**
+   * Show another version (see ScreenCacheBase.undo). An Edit whose version it hides takes back what filing added
+   * from that Edit (`takeBackFiling`).
+   */
+  override undo(key: string, at?: string): CacheEntry | undefined {
+    const e = super.undo(key, at)
+    if (e) this.takeBackFiling(key)
+    return e
+  }
+
+  /**
+   * The last filing of a screen came from an Edit whose version no longer shows (an Undo, a tap on an older version):
+   * what it added goes, what it changed comes back, as one change of the boxes; an entry the user rewrote since stays.
+   * Its Info says so. Redo does not file it again. True when it took something back.
+   */
+  takeBackFiling(key: string): boolean {
+    const e = this.entries.get(key), f = e?.filed
+    const v = f?.version ? e!.redo?.find((x) => x.createdAt === f.version) : undefined
+    if (!e || !f?.undo?.length || f.undone || !v?.feedback || v.by) return false
+    this.group(() => [...f.undo!].reverse().forEach((u) => this.applyUndo(e.app, u, 'filing')), undefined, `You undid the Edit of ${e.name ?? HOME_NAME}`)
+    f.undone = true
+    this.save()
+    return true
+  }
+
+  /** Undo one change made by the fixer or by filing (`by`). Returns why not, or null. */
+  private applyUndo(app: string, u: Undo, by: 'fixer' | 'filing'): string | null {
+    const b = this.own(app)
     // An entry already back, or one changed and gone since, counts as undone; so does a version the user already undid.
     if ('put' in u) {
       // A merge, a remove or a change (`over`): the entry comes back where it was, with its ID.
       const e = u.entry, id = idOf(e), list = this.list(app, u.put), here = list.findIndex((x) => idOf(x) === id)
       if ((here >= 0) === !u.over) { /* nothing left to undo */ }
-      else if (u.over && list[here]!.by !== 'fixer') return `you changed ${id} since`
+      else if (u.over && list[here]!.by !== by) return `you changed ${id} since`
       else if (!u.over && list.length >= LIMITS[u.put]) return `${u.put} is full (${LIMITS[u.put]})`
       else {
         this.keep(app, u.put)
@@ -147,8 +184,6 @@ export class ScreenCache extends ScreenCacheBase {
         if (!e.redo?.length) delete e.redo
       }
     }
-    c.undone = true
-    this.save()
     return null
   }
 

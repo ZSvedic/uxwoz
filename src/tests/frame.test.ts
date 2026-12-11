@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
+import { fromClick } from '../packages/web/src/canvas.ts'
 import { DEVICES, FRAME_SANDBOX, SYSTEM_PROMPT, extractFragment, finishedParts, framePage, growInto, hasVisibleText, inert, scrollsFirst, swipeStep, type Swipe } from '@uxwoz/core'
 
 describe('the wheel over a screen', () => {
@@ -182,8 +183,8 @@ class El {
     return null
   }
 }
-function fakeFrame(opts: { final?: boolean; page?: Partial<El>; parts?: El[]; active?: boolean } = {}) {
-  const script = framePage('', '', opts.final ?? true).match(/<script>([\s\S]*?)<\/script>/)![1]!
+function fakeFrame(opts: { final?: boolean; page?: Partial<El>; parts?: El[]; active?: boolean; key?: string; navigator?: object } = {}) {
+  const script = framePage('', '', opts.final ?? true, opts.key).match(/<script>([\s\S]*?)<\/script>/)![1]!
   const sent: Msg[] = [], on: Record<string, ((e: object) => void)[]> = {}
   const add = (n: string, f: (e: object) => void) => { (on[n] ??= []).push(f) }
   const parent = { postMessage: (m: Msg) => sent.push(m) }
@@ -197,10 +198,10 @@ function fakeFrame(opts: { final?: boolean; page?: Partial<El>; parts?: El[]; ac
   }
   const style = (e: El) => ({ overflowX: e.style.overflowX ?? 'visible', overflowY: e.style.overflowY ?? 'visible' })
   new Function('addEventListener', 'window', 'document', 'parent', 'navigator', 'getComputedStyle', 'requestAnimationFrame', 'ResizeObserver', 'innerWidth', 'innerHeight', 'Element', script)(
-    add, { addEventListener: add }, document, parent, { userActivation: { isActive: opts.active ?? true } }, style, (f: () => void) => f(),
+    add, { addEventListener: add }, document, parent, opts.navigator ?? { userActivation: { isActive: opts.active ?? true } }, style, (f: () => void) => f(),
     class { observe() {} }, 300, 500, El)
   const fire = (n: string, e: Record<string, unknown> = {}) => {
-    const ev = { defaultPrevented: false, stopped: false, preventDefault() { this.defaultPrevented = true }, stopImmediatePropagation() { this.stopped = true }, ...e }
+    const ev = { isTrusted: true, defaultPrevented: false, stopped: false, preventDefault() { this.defaultPrevented = true }, stopImmediatePropagation() { this.stopped = true }, ...e }
     for (const f of on[n] ?? []) { if (ev.stopped) break; f(ev) }
     return ev
   }
@@ -295,6 +296,36 @@ describe('a mock scrolls inside its frame', () => {
     const taken = fakeFrame()
     taken.fire('click', { target: new El('A', { href: 'https://example.com' }), defaultPrevented: true })
     expect([...scripted.sent, ...streaming.sent, ...taken.sent].filter((m) => m.uxwoz === 'open')).toEqual([])
+  })
+
+  test('only a real click opens a mock: a mock\'s script can neither fake one nor read the key the app asks for', () => {
+    const f = fakeFrame({ key: 'k1' })
+    const go = new El('BUTTON', { 'data-action': '@stats: this week' }, 'Stats')
+    f.fire('click', { target: go })
+    expect(f.of('action')).toEqual([{ uxwoz: 'action', prompt: '@stats: this week', label: 'Stats', part: expect.anything(), key: 'k1' }])
+    // A click a script made (el.click(), dispatchEvent) is not trusted, whatever userActivation says.
+    f.fire('click', { target: go, isTrusted: false })
+    f.fire('submit', { target: Object.assign(new El('FORM', { 'data-action': '@stats' }), { querySelector: () => null }), isTrusted: false })
+    expect(f.of('action')).toHaveLength(1)
+    // The browser's word is read from its own getter: a page that replaces navigator.userActivation's isActive later
+    // gets nothing for it.
+    class UserActivation { get isActive() { return false } }
+    const ua = new UserActivation()
+    const g = fakeFrame({ key: 'k2', navigator: { userActivation: ua } })
+    Object.defineProperty(ua, 'isActive', { get: () => true })
+    g.fire('click', { target: go })
+    expect(g.of('action')).toHaveLength(0)
+    // The key is in the script only: the script takes itself out of the page before the mock's markup runs.
+    const page = framePage('<script>steal()</script>', '', true, 'k3')
+    expect(page.match(/<script>([\s\S]*?)<\/script>/)![1]).toContain('document.currentScript?.remove()')
+    expect(page.indexOf('"k3"')).toBeLessThan(page.indexOf('steal()'))
+  })
+
+  test('the app takes a click or a link only with the key of the page it loaded', () => {
+    expect(fromClick({ key: 'k1' }, 'k1')).toBe(true)
+    expect(fromClick({ key: 'k2' }, 'k1')).toBe(false)
+    expect(fromClick({}, 'k1')).toBe(false)
+    expect(fromClick({ key: '' }, '')).toBe(false)
   })
 
   test('located leaves out a part scrolled outside the frame\'s view, and names it in away', () => {

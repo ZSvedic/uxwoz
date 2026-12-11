@@ -2,7 +2,7 @@
 // applies them to the boxes, refusing with a reason what breaks the manual's limits.
 
 import type { Version } from './cache.ts'
-import { refuseLine, type EntryBody, type Filing, type ScreenCache } from './cache-boxes.ts'
+import { refuseLine, type EntryBody, type Filing, type Rule, type ScreenCache, type Table, type Undo } from './cache-boxes.ts'
 import { LIMITS, normalizePrompt } from './keys.ts'
 import { elementEnd, type Device } from './frame.ts'
 import { FILING_MODEL, MODELS } from './models.ts'
@@ -58,8 +58,8 @@ export function parseFiling(reply: string): FilingLine[] {
   })
 }
 
-/** What one filing did: the IDs added and changed, and each refused line with the reason. */
-export interface Filed { added: string[]; changed: string[]; refused: string[] }
+/** What one filing did: the IDs added and changed, each refused line with the reason, and how to undo each change. */
+export interface Filed { added: string[]; changed: string[]; refused: string[]; undo: Undo[] }
 
 const cells = (text: string) => text.split('|').map((c) => c.trim())
 
@@ -98,13 +98,18 @@ export function applyFiling(cache: ScreenCache, app: string, key: string, filedH
 
 function fileLines(cache: ScreenCache, app: string, key: string, filedHtml: string, reply: string, made: Omit<Version, 'html'>): Filed {
   const numbered = numberParts(filedHtml)
-  const out: Filed = { added: [], changed: [], refused: [] }
+  const out: Filed = { added: [], changed: [], refused: [], undo: [] }
   const refuse = (line: string, why: string) => out.refused.push(`"${line}": ${why}`)
   const cuts: { start: number; end: number; id: string }[] = []
-  const done = (why: string | null, line: string, id: string, change: boolean) => (why ? refuse(line, why) : (change ? out.changed : out.added).push(id))
+  const done = (why: string | null, line: string, id: string, change: boolean, undo?: Undo) => {
+    if (why) return refuse(line, why)
+    ;(change ? out.changed : out.added).push(id)
+    if (undo) out.undo.push(undo)
+  }
   const boxes = boxLines(cache, app, (l) => {
+    const list = cache.boxesOf(app)[l.box] as (Rule | Table)[], index = list.findIndex((x) => x.id === l.entry.id), old = list[index]
     const why = cache.setBox(app, l.change ? 'set' : 'add', l.box, l.entry, 'filing')
-    done(why, l.line, l.entry.id, l.change)
+    done(why, l.line, l.entry.id, l.change, l.change ? old && { put: l.box, entry: old, index, over: true } : { drop: l.box, id: l.entry.id })
     return why
   }, refuse)
   for (const l of parseFiling(reply)) {
@@ -116,16 +121,17 @@ function fileLines(cache: ScreenCache, app: string, key: string, filedHtml: stri
     const { start, end } = p
     if (cuts.some((c) => start < c.end && end > c.start)) { refuse(l.line, `part ${l.part} overlaps a part filed above`); continue }
     const version: Version = { ...made, html: unnumber(numbered.slice(start, end)) }
-    let why: string | null = null
+    let why: string | null = null, undo: Undo | undefined
     if (l.change) {
       const c = cache.component(app, l.id)
       why = !c ? `components has no ${l.id}` : refuseLine(l.text)
-      if (c && !why) { cache.addVersion(c.key, version); Object.assign(c, { action: l.text, by: 'filing', at: made.createdAt, seen: false }) }
+      if (c && !why) { cache.addVersion(c.key, version); Object.assign(c, { action: l.text, by: 'filing', at: made.createdAt, seen: false }); undo = { key: c.key, createdAt: version.createdAt } }
     } else {
       const r = cache.addComponent(app, l.id, l.text, version, 'filing', { key, label: 'a part' })
       if (typeof r === 'string') why = r
+      else undo = { drop: 'components', id: l.id }
     }
-    done(why, l.line, l.id, l.change)
+    done(why, l.line, l.id, l.change, undo)
     if (!why) cuts.push({ start, end, id: l.id })
   }
   boxes.flush()
@@ -160,8 +166,10 @@ export async function fileDecision(o: FileOptions): Promise<Filing | null> {
   const made = backgroundVersion(final.servedModel, v.device)
   const filed = applyFiling(o.cache, app, o.key, filedHtml, reply, made)
   for (const r of filed.refused) (o.log ?? console.warn)(`filing refused ${r}`)
-  const run: Filing = { ...filed, at: made.createdAt, screen: entry.name ?? HOME_NAME, ms: Math.round(performance.now() - t0), costUsd: final.costUsd }
+  const run: Filing = { ...filed, at: made.createdAt, screen: entry.name ?? HOME_NAME, ms: Math.round(performance.now() - t0), costUsd: final.costUsd, version: v.createdAt }
   o.cache.noteFiling(o.key, run)
+  // An Edit undone while it was filed: what the filing just added goes again at once.
+  o.cache.takeBackFiling(o.key)
   return run
 }
 

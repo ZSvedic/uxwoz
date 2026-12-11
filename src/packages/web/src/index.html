@@ -44,15 +44,15 @@
     </span>
     <button id="trailForward" class="trail" title="Forward again (⌘])" aria-label="Forward">→</button>
     <span id="barBoxes" class="bar-boxes">
-      <button type="button" data-look="rules" title="Rules: what every mock must follow"><i>📐</i> Rules <b></b></button>
-      <button type="button" data-look="components" title="Components: parts pasted into mocks"><i>🧩</i> Components <b></b></button>
-      <button type="button" data-look="data" title="Data: the sample data"><i>🗄️</i> Data <b></b></button>
-      <button type="button" data-look="notes" title="Fixer: what the fixer changed, and Undo"><i>🕵️</i> Fixer <b></b></button>
+      <button type="button" data-look="rules" title="Rules: what every mock must follow" aria-label="Rules"><i>📐</i> <span class="word">Rules</span><b></b></button>
+      <button type="button" data-look="components" title="Components: parts pasted into mocks" aria-label="Components"><i>🧩</i> <span class="word">Components</span><b></b></button>
+      <button type="button" data-look="data" title="Data: the sample data" aria-label="Data"><i>🗄️</i> <span class="word">Data</span><b></b></button>
+      <button type="button" data-look="notes" title="Fixer: what the fixer changed, and Undo" aria-label="Fixer"><i>🕵️</i> <span class="word">Fixer</span><b></b></button>
     </span>
     <i class="sep zoom-sep" aria-hidden="true"></i>
     <button data-zoom="out" class="wide-only" title="Zoom out (⌘−)" aria-label="Zoom out">−</button>
     <span class="pop zoom-pop">
-      <button id="zoomValue" class="menu-button" aria-haspopup="menu" aria-expanded="false" title="Zoom"><span id="zoomPct">100%</span> <span class="caret"></span></button>
+      <button id="zoomValue" class="menu-button" aria-haspopup="menu" aria-expanded="false" title="Zoom: 100% is the current mock fitted to the window"><span id="zoomPct">100%</span> <span class="caret"></span></button>
       <div id="zoomMenu" class="menu" role="menu" hidden>
         <button class="item" data-zoom="in">Zoom in <kbd>⌘+</kbd></button>
         <button class="item" data-zoom="out">Zoom out <kbd>⌘−</kbd></button>

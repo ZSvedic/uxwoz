@@ -29,6 +29,7 @@
 .bar-boxes { flex: none; display: flex; gap: 2px; }
 .bar .wide-only, .bar-boxes, .bar.no-boxes .bar-boxes { display: none; }
 .bar-boxes button.current { box-shadow: inset 0 -3px 0 var(--current); }
+.bar.box-icons .bar-boxes .word { display: none; } /* too narrow for their words (bar.ts): the icons and counts */
 :is(.bar-boxes, .drop-boxes) button { position: relative; }
 :is(.bar-boxes, .drop-boxes) b { position: absolute; top: -4px; right: -4px; min-width: 18px; padding: 0 5px; border-radius: 99px;
   background: var(--badge); color: var(--on-badge); font: 600 11px/18px system-ui, sans-serif; text-align: center; }

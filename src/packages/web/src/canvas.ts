@@ -76,8 +76,18 @@ export function hundred(stageW: number, stageH: number, mock: { w: number; h: nu
   const m = margin(stageW), W = stageW - 2 * m, H = stageH - 2 * m, k = mock.h + BUTTONS_H + 2 * ROPE_SHOW
   let zh = (H - NAME_H) / k
   if (zh > 1) zh = Math.max(1, H / (k + NAME_H))
-  return Math.max(0.05, Math.floor(Math.min(MAX_REAL, W / mock.w, zh) * 100) / 100)
+  const z = Math.floor(Math.min(MAX_REAL, W / mock.w, zh) * 100) / 100
+  // Fitted below half its real size (a laptop mock on a phone), a mock is shown at its real size instead: one mock
+  // pixel is one screen pixel, about as big in inches on any screen. The view opens on its top left corner (`landing`).
+  return z < READABLE ? 1 : z
 }
+
+/** A mock fitted smaller than this many times its real size is shown at its real size (`hundred`). */
+export const READABLE = 0.5
+
+/** Room kept free at the bottom of the stage for the note and the hint (net.ts's pill), so 100% never puts the
+ *  buttons under a mock beneath them: the pill's top is about 46 px up, and the margin is room already. */
+export const noteRoom = (stageW: number) => Math.max(0, 46 - margin(stageW))
 
 /** The scale of 100% for a box (`frame`: the box with its buttons) on a stage w × h: the mocks' 100% (`base`), smaller
  *  when the box would not fit at it. */
@@ -214,6 +224,9 @@ export interface ScreenView {
   current: boolean
   /** A design streams into it: its controls do nothing, and 🎲 ✏️ ⏪ are grey. */
   streaming: boolean
+  /** A drawn mock getting a new version (Edit, Another, Draw again): its old design stays, dimmed, until the new one
+   *  comes; nothing streams into it. */
+  changing?: boolean
   /** In the Components box, not the tree. */
   component?: boolean
   /** Changed since the user last looked at its box. */
@@ -256,7 +269,7 @@ function newCard(key: string) {
   const pins = el('div', 'pins')
   const screen = el('div', 'screen', frame, pins)
   const card = { el: el('article', 'card', el('div', 'head', name, idea), screen), name, idea, screen, frame, pins, key, view: null as ScreenView | null,
-    w: 0, h: 0, k: 1, shown: null as { html: string; final: boolean; css: string } | null, loaded: false }
+    w: 0, h: 0, k: 1, shown: null as { html: string; final: boolean; css: string } | null, loaded: false, secret: '' }
   // A streaming page that loaded gets the parts that came while it loaded.
   frame.addEventListener('load', () => { card.loaded = true; if (card.shown && !card.shown.final) grow(card) })
   return card
@@ -275,6 +288,12 @@ function unzoom(frame: HTMLIFrameElement, z: number, k = 1) {
 }
 
 const reduced = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
+
+/** A new key for a mock's page each time it loads: its own script puts it on a click's message, and keeps it out of
+ *  the reach of the mock's script (see the frame's script). */
+const secret = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('')
+/** A click or a link from a mock's frame counts only with the key of the page it loaded (`secret`). */
+export const fromClick = (d: { key?: unknown }, key: string) => !!key && d.key === key
 
 export class Canvas {
   private surface = el('div', 'surface')
@@ -404,13 +423,16 @@ export class Canvas {
   }
 
   /** The scale of 100% on this stage for this project's mocks. */
-  private base = () => hundred(this.stage.clientWidth || innerWidth, this.stage.clientHeight || innerHeight, this.mock)
+  private base = () => hundred(this.stage.clientWidth || innerWidth, this.roomH(), this.mock)
+
+  /** The stage's height a fit may use: all but the room kept for the note at its bottom (`noteRoom`). */
+  private roomH = () => { const w = this.stage.clientWidth || innerWidth; return (this.stage.clientHeight || innerHeight) - noteRoom(w) }
 
   /** The scale of a target's 100%: a mock's (`base`); a box with its buttons is also made to fit the stage, as wide as it is. */
   private hundredOf(t: Target): number {
     const b = this.base(), f = t instanceof HTMLElement ? this.frame(t) : undefined
     if (!f) return b
-    return boxHundred(this.stage.clientWidth || innerWidth, this.stage.clientHeight || innerHeight, f, b)
+    return boxHundred(this.stage.clientWidth || innerWidth, this.roomH(), f, b)
   }
 
   /** The current box's element, else the current mock's key. */
@@ -541,11 +563,11 @@ export class Canvas {
         const e = this.box()
         if (!e) return
         const m = margin(st.clientWidth), b = this.base()
-        const z = Math.min(MAX_ZOOM * b, Math.max(MIN_ZOOM * b, Math.floor(Math.min((st.clientWidth - 2 * m) / e.w, (st.clientHeight - 2 * m) / e.h, MAX_REAL) * 100) / 100))
+        const z = Math.min(MAX_ZOOM * b, Math.max(MIN_ZOOM * b, Math.floor(Math.min((st.clientWidth - 2 * m) / e.w, (this.roomH() - 2 * m) / e.h, MAX_REAL) * 100) / 100))
         if (Math.abs(z - this.z) < 0.001) break
         this.applyZoom(z)
       }
-      const e = this.box()!, to = landing(e, this.z, st.clientWidth, st.clientHeight)
+      const e = this.box()!, to = landing(e, this.z, st.clientWidth, this.roomH())
       this.stopGlide()
       st.scrollTo({ left: to.left, top: to.top })
       this.fitted = false
@@ -558,7 +580,7 @@ export class Canvas {
     this.setLoose(false)
     const f = this.frame(key)
     if (!f) return
-    const to = landing(f, this.z, st.clientWidth, st.clientHeight)
+    const to = landing(f, this.z, st.clientWidth, this.roomH())
     this.stopGlide()
     st.scrollTo({ left: to.left, top: to.top })
     this.fitted = true
@@ -611,7 +633,7 @@ export class Canvas {
     if (Math.abs(h - this.z) >= 0.001) this.zoomAround(h, st.clientWidth / 2, st.clientHeight / 2)
     const f = this.frame(key)
     if (!f) return
-    const to = landing(f, this.z, st.clientWidth, st.clientHeight)
+    const to = landing(f, this.z, st.clientWidth, this.roomH())
     // The canvas can show no more than its own size: the glide ends where the scroll can go.
     to.left = Math.max(0, Math.min(to.left, st.scrollWidth - st.clientWidth))
     to.top = Math.max(0, Math.min(to.top, st.scrollHeight - st.clientHeight))
@@ -623,13 +645,17 @@ export class Canvas {
     this.gliding = 0
   }
 
+  /** Where the glide under way ends: a layout that moves its target moves it too (`layout`). */
+  private glideTo = { left: 0, top: 0 }
+
   private glide(to: { left: number; top: number }, smooth: boolean) {
     this.stopGlide()
     const st = this.stage, from = { left: st.scrollLeft, top: st.scrollTop }
     if (!smooth || (Math.abs(to.left - from.left) < 1 && Math.abs(to.top - from.top) < 1)) return st.scrollTo(to)
     const t0 = performance.now()
+    this.glideTo = to
     const tick = (now: number) => {
-      const t = (now - t0) / GLIDE_MS, p = glideAt(from, to, t)
+      const t = (now - t0) / GLIDE_MS, p = glideAt(from, this.glideTo, t)
       st.scrollTo(p)
       this.gliding = t < 1 ? requestAnimationFrame(tick) : 0
     }
@@ -664,7 +690,7 @@ export class Canvas {
         if (s.component) c.el.style.width = `${size.w * k}px`
         unzoom(c.frame, this.z, k)
       }
-      for (const [cls, on] of Object.entries({ fresh: s.fresh, streaming: s.streaming, current: s.current })) c.el.classList.toggle(cls, !!on)
+      for (const [cls, on] of Object.entries({ fresh: s.fresh, streaming: s.streaming && !s.changing, changing: s.changing, current: s.current })) c.el.classList.toggle(cls, !!on)
       c.name.textContent = s.name
       c.name.title = s.name
       c.name.hidden = !s.name
@@ -690,7 +716,8 @@ export class Canvas {
     // The scroll corners stay until the new page says its own (it always does once loaded): cleared here, they would
     // flick round and flat each time a page is loaded.
     pinHook.rebuilt(c.key)
-    c.frame.srcdoc = framePage(html, css, final)
+    c.secret = secret()
+    c.frame.srcdoc = framePage(html, css, final, c.secret)
   }
 
   /** A mock's card and its screen, where cards.ts lays the card it flips to. */
@@ -720,7 +747,7 @@ export class Canvas {
   /** Place the tree, the boxes and the buttons, size the canvas, draw the ropes; `keep`: a current mock or box that
    *  was in view stays in view. */
   private layout(keep = true) {
-    const t = keep ? this.currentTarget() : undefined, was = keep && !this.gliding && this.seen(t)
+    const t = keep ? this.currentTarget() : undefined, was = keep && !this.gliding && this.seen(t), before = t && this.frame(t)
     const z = this.z, mock = this.mock
     const screens = this.screens.filter((s) => !s.component)
     // A box is as wide as a mock, at most BOX_MAX_W; its height follows its content (boxes.css).
@@ -747,7 +774,13 @@ export class Canvas {
     this.surface.style.width = `${w}px`
     this.surface.style.height = `${h}px`
     this.drawLines(p.kids)
-    if (was && t && !this.seen(t)) this.reveal(t, false)
+    // The current mock or box moved (a box grew, a new mock found its place in the tree): the view moves with it, so
+    // what was in view stays where it was on the screen, and a glide to it still ends on it.
+    const after = t && this.frame(t), dx = before && after ? (after.x - before.x) * z : 0, dy = before && after ? (after.y - before.y) * z : 0
+    if (Math.abs(dx) + Math.abs(dy) >= 1 && (this.gliding || was)) {
+      if (this.gliding) this.glideTo = { left: this.glideTo.left + dx, top: this.glideTo.top + dy }
+      else st.scrollBy(dx, dy)
+    } else if (was && t && !this.seen(t)) this.reveal(t, false)
   }
 
   /** The four buttons under the current mock, centred; none with nothing current, or a box or a component current. */
@@ -756,7 +789,10 @@ export class Canvas {
     this.acts.hidden = !b || this.loose
     if (!s || !b) return void delete this.acts.dataset.key
     this.acts.dataset.key = s.key
-    Object.assign(this.acts.style, { left: `${b.x}px`, top: `${b.y + b.h}px`, width: `${b.w}px`, height: `${BUTTONS_H}px` })
+    // A mock wider than the window (shown at its real size on a phone) has its buttons under the part of it the view
+    // opens on, its left, not under its middle off the screen.
+    const st = this.stage, seen = st.clientWidth ? (st.clientWidth - 2 * margin(st.clientWidth)) / this.z : b.w
+    Object.assign(this.acts.style, { left: `${b.x}px`, top: `${b.y + b.h}px`, width: `${Math.min(b.w, seen)}px`, height: `${BUTTONS_H}px` })
     for (const btn of this.acts.querySelectorAll<HTMLButtonElement>('.act')) {
       const name = btn.dataset.act!
       const off = !!s.tour || ((this.busy || s.streaming) && name !== 'info')
@@ -851,6 +887,8 @@ export class Canvas {
       this.fitted = this.whole = false
       this.stopGlide()
       this.stage.scrollBy(Number(d.dx) || 0, Number(d.dy) || 0)
+    } else if ((d.uxwoz === 'open' || d.uxwoz === 'action') && !fromClick(d, c.secret)) {
+      // Not from the frame's own script on a real click (a mock's script posted it): nothing opens, nothing is drawn.
     } else if (d.uxwoz === 'open' && typeof d.url === 'string' && /^https?:\/\/\S+$/i.test(d.url) && d.url.length <= 2000) {
       open(d.url, '_blank', 'noopener,noreferrer')
     } else if (d.uxwoz === 'action' && c.view?.component) {

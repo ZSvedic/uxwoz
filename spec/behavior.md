@@ -62,15 +62,16 @@ least 36 px high. A thin groove parts the menu, the steps (← the name →), th
 - **← and →**: back to the mock or box looked at before, and forward again, like a browser. Every
   mock or box that becomes current is a step, and reaching one any other way drops the steps ahead.
   Mocks deleted since are skipped. ⌘[ and ⌘] do the same, and so do the mouse's back and forward
-  buttons and the browser's own (see The address).
+  buttons and the browser's own (see The address). A reload keeps the steps of that tab.
   In the tour, → on a mock with no step ahead goes on to the next mock, as the mock's button does.
 - **The zoom** shows the level. Its menu: Zoom in ⌘+, Zoom out ⌘−, 50%, 100% ⌘0, 200%, Fit all ⇧1.
   The keys work anywhere outside a text field (Ctrl in place of ⌘ off a Mac), also while a mock has
   the focus. Where the device cannot hover, menus leave out their keys.
 - **A window 720 px or wider** adds, while they fit: the four boxes as buttons with their counts,
   right of **→**, and **−**, **+** and **⌖** (100%, the current mock, ⌘0) around the zoom. Fit all
-  stays in the zoom's menu and on ⇧1. When the boxes do not fit they stay in the dropdown only. The
-  bar never scrolls sideways.
+  stays in the zoom's menu and on ⇧1. When the boxes' words do not fit (half a laptop screen), the
+  buttons show their icons and counts alone; when those do not fit either, the boxes stay in the
+  dropdown only. The bar never scrolls sideways. Hovering the zoom says what 100% is.
 
 Menus close on Esc, on a press outside them, or on a click into a mock.
 
@@ -126,7 +127,8 @@ shows what was open before.
 - **The prompt box** takes a product description (up to 2,000 characters) and grows with it; Enter
   draws, Shift+Enter adds a line.
 - **One row under it**: 🎙️ **Hold to talk** at the left (see Voice), then **Design for** and
-  **Model** at the right, two small choosers, Model at most 210 px wide and cut short with an ellipsis.
+  **Model** at the right, two small choosers shown whole; where they do not fit beside Hold to talk
+  they go to a second row.
   Under 720 px Hold to talk goes across the panel, and the two choosers sit side by side under it,
   each under its word.
 - **Design for** picks the size of the project's mocks (see A mock). It starts at this window's
@@ -195,6 +197,9 @@ when the user branches.
   nothing current: no ring, no buttons, and the bar's name stays.
 - **100%** is the starting view: the current mock as a card with its name above, its buttons under
   and its ropes showing, as large as the canvas allows, at most 1.5 times the mock's real size.
+  Where that would show it below half its real size (a laptop mock on a phone), 100% is its real
+  size instead, from its top left corner, with its buttons under the part in view: the person pans,
+  or pinches out to see all of it. The note at the bottom of the canvas never covers the buttons.
   Opening a project, choosing a mock and a tap on a link all show the current mock this way, at
   the zoom the user has. The zoom goes from 10% to 200%. On a phone 100% fits the part of the
   window the browser's own bars leave free, so the buttons under the mock show.
@@ -205,7 +210,8 @@ when the user branches.
   zoom is below 75% of its 100%, the glide ends at 75%; it never zooms out. A tap on a mock or a
   click inside one keeps the zoom.
 - **Pan and zoom** with a mouse or trackpad: scroll or drag the sky to pan. Over a mock the scroll
-  moves the mock's content first while it can, then the canvas. Pinch or Ctrl/Cmd + scroll zooms
+  moves the mock's content first while it can, then the canvas. A mouse drags a mock's content as a
+  finger does (a press anywhere but on a control or a field); a drag clicks nothing. Pinch or Ctrl/Cmd + scroll zooms
   around the pointer, also over a mock. The zoom menu, **+**, **−** and the keys zoom around the
   current mock or box. The stars zoom with the canvas.
 - **Touch**: one finger on a mock belongs to the mock: it scrolls its content, and a tap clicks.
@@ -219,7 +225,9 @@ when the user branches.
   the fingers or the pointer: the canvas grows there as much as it needs, and gives the room back
   as a pan leaves it (or at the next 100%, Fit all or glide).
 - **The window**: when its size really changes (or it moves to another display), the canvas shows
-  the current mock or box at 100% again, unless the user zoomed or panned by hand since. A
+  the current mock or box at 100% again, unless the user zoomed or panned by hand since. When the
+  current mock or box moves in the tree (a new mock finds its place, a box grows), the view moves
+  with it. A
   keyboard that opens on a phone moves nothing. Nothing makes the page wider than the window.
 - **Errors** show in a red pill at the bottom of the canvas until closed, or until the next mock
   or change starts.
@@ -238,16 +246,21 @@ A mock is a frame of fixed size, like a real device, drawn as a white card with 
   | Monitor | 1920 × 780 | 1600 px and wider |
 
   Each is its window less what the app needs around a mock. A project keeps its size on every
-  device: a laptop project opened on a phone is scaled down to fit. Projects made before the
-  rework keep their 390 × 844 and 1024 × 768.
-- **Its content scrolls inside** with one finger or the wheel. What the mock pins (a tab bar)
-  stays at the frame's bottom.
+  device (see 100% in Canvas for one too large to fit). Projects made before the rework keep their
+  390 × 844 and 1024 × 768.
+- **Its content scrolls inside** with one finger, the wheel or a mouse drag. What the mock pins (a
+  tab bar) stays at the frame's bottom. A row wider than the mock wraps rather than run off its
+  right edge, unless it is made to scroll sideways (a card rail).
 - **Scroll corners**: an edge with more content beyond it has flat corners and fades into the sky.
   At the top of a long mock the bottom is flat and fades; at its end the top is; in the middle both.
 - **It works**: controls that open another mock are blue, in both themes; everything else keeps
-  the theme's own ink. Filters and inputs work inside the mock.
+  the theme's own ink. Filters and inputs work inside the mock. Only a real click or tap opens a
+  mock (a paid draw): the mock's own script cannot.
 - **Drawing**: a new mock streams into its place while a note at the bottom of the canvas says
   *Drawing Care log…*. Until it is done its controls do nothing, and 🎲 ✏️ ⏪ are grey; ℹ️ works.
+  While it is drawn, it sits where it will stay in the tree.
+- **A new version** (Edit, Another, Draw again) does not stream: the old design stays, dimmed,
+  until the new one arrives, and stays as it was if the draw fails.
 - **A design that fails** (see Streaming and timing) shows its reason in the red pill. A new mock
   that failed is not kept: the canvas glides back to where the click came from, and the mock stays
   planned, so the same link draws it again. A first Home that failed opens New project with the
@@ -272,9 +285,11 @@ mock flips back first.
   draws a design from the new words. Then 🎲 gives one more, and the press after that asks again.
   An Edit does not reset the count. For Home the words are the project's sentence, and the project
   takes the new sentence as its name; a sentence another project already has is refused.
-- **✏️ Edit**: *What should change?*, a field, **Make the change** (or Enter) and 🎙️ **Hold to
-  talk**. The card flips back, the mock's note says *Making the change…*, and the model returns
-  the same mock with only that change, as a new version in place. At the card's bottom, **Delete
+- **✏️ Edit**: *What should change?*, a field (its example: *e.g. Make the main button bigger*),
+  **Make the change** (or Enter) and 🎙️ **Hold to talk**. Sent empty, it says *Say what should
+  change first.* The card flips back, the mock's note says *Making the change…*, and the model
+  returns the same mock with only that change, as a new version in place. If the draw fails, the
+  card opens again with the words still in it (so does **Describe it differently**). At the card's bottom, **Delete
   this mock…** asks, then deletes the mock and the mocks only it leads to. A mock that a link in
   another mock also reaches stays, under that mock. Home's card has no Delete: the project's is in
   the menu.
@@ -283,7 +298,9 @@ mock flips back first.
   a camera with one big button*, *Another design*, *First design*, each with when. Undo shows the
   version before the one showing, Redo the one after, and a tap on a version shows that one. The
   card flips back to it. A mock keeps its last 10 versions; a new version goes to the end of the
-  list. Everything else (links, the tree, Export, the player) reads the version showing.
+  list. Undo of an Edit also takes back what filing added to the boxes from that Edit (a rule, a
+  table, a component), as one change, unless the user changed that entry since; Info then says so
+  in **Added to the boxes**. Redo shows the Edit's design again but does not file it again. Everything else (links, the tree, Export, the player) reads the version showing.
 - **ℹ️ Info**: **Asked for** (the words the model was told to draw, from the link that opened the
   mock or from the user), **Drawn as** (the model's own line about what it drew), **Link ID**
   (*@plant-page*), **Reached by** (the links that lead here: *A plant's row in Home*), **Model**
@@ -357,7 +374,12 @@ are a mock's four with its own action in 🎲's place:
   line says *Making the change…* and Fixer's says *Visiting…* (as on any visit; after a reload
   during it, Fixer's line alone says so). Each change gets its line and Undo in Fixer, under *You
   asked: …*. While a visit runs, Make the change and Run fixer wait (Add rule and Add table do
-  not). An Edit asked for before Home is drawn says *Wait for Home.*
+  not). An Edit asked for before Home is drawn says *Wait for Home.* Sent empty, it says *Say what
+  should change first.*; if the request fails the card keeps its words.
+- **Apply to the mocks now**: after the user adds, changes or deletes a rule or a table, that box
+  says *Old mocks show it once the fixer redraws them.* with ▶️ **Apply to the mocks now**. It asks
+  the fixer, as an Edit of the box, to redraw the mocks that the changes touch and to change no
+  entry. A visit or an Edit of the box ends the offer.
 - **⏪ History** flips to **↶ Undo** and the changes it can take back, newest first, each with
   what it was and when: *Edit: merge the two score rules*, *Visit*, *Filing after home*, *You
   changed score-direction*. Undo puts the box back as it was before its last change, whoever made

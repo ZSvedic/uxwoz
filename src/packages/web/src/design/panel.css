@@ -9,8 +9,9 @@
 :is(.generate, .side-menu) .close { flex: none; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; background: var(--close); color: var(--text); font-size: 16px; }
 #prompt { width: 100%; resize: none; padding: 10px 12px; border: 2px solid var(--border); border-radius: 10px; background: var(--field);
   font-size: 15px; field-sizing: content; min-height: 3.2em; max-height: 14em; }
-/* Under the prompt box, one row: Hold to talk at the left, Design for and Model pushed to the right. */
-.gen-row { display: flex; align-items: center; justify-content: flex-end; gap: 8px 16px; }
+/* Under the prompt box, one row: Hold to talk at the left, Design for and Model pushed to the right; where the two
+   choosers do not fit whole, they go to a second row rather than be cut. */
+.gen-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px 16px; }
 .gen-row .talk { min-height: 36px; margin-right: auto; }
 .gen-for { display: flex; gap: 8px; align-items: center; color: var(--muted); white-space: nowrap; min-width: 0; }
 /* A compact chooser: as wide as its words, with a small arrow that has room on both sides. */
@@ -19,7 +20,7 @@
   background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%);
   background-position: right 17px top 50%, right 12px top 50%; background-size: 5px 5px; background-repeat: no-repeat; }
 .pick:hover { border-color: var(--current); }
-select.pick.long { max-width: 210px; }
+select.pick.long { max-width: 100%; }
 /* A phone: Hold to talk across, then the two choosers side by side, each under its word. */
 @media (max-width: 719px) {
   .gen-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 8px; align-items: end; }

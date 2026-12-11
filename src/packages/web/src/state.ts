@@ -45,6 +45,8 @@ export const state = {
   visiting: false,
   /** The box whose Edit the fixer's visit is making: it says *Making the change…* until the visit ends. */
   boxEdit: null as Box | null,
+  /** The user changed Rules or Data (`what`, in words): that box offers to apply it to the mocks now (cards.ts). */
+  offer: null as { box: 'rules' | 'data'; what: string[] } | null,
   /** The project a filed() loop is waiting for, for its filing or a visit to end. */
   waiting: null as string | null,
   /** Counts changes this page applied, so a map fetched before one of them is not applied after it. */

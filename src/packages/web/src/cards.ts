@@ -19,7 +19,7 @@ import { commentsList, commentsSig, showRing } from './comments.ts'
 import { talkButton } from './voice.ts'
 import { $, enterSubmits, state } from './state.ts'
 import {
-  anotherAsks, boxButtons, boxFields, boxRows, boxTitle, boxUndoLive, componentFields, mockFields, pressedOf, redoAt, titleOf,
+  anotherAsks, boxButtons, offerAsk, offerWords, boxFields, boxRows, boxTitle, boxUndoLive, componentFields, mockFields, pressedOf, redoAt, titleOf,
   undoLive, versionRows, type Fields, type Row, type Tool,
 } from './flip.ts'
 
@@ -39,11 +39,32 @@ export async function boxOp(o: BoxOp | { op: 'seen'; box: Box; ids: string[] }):
   if (body?.entries && app === state.app) applyMap(body)
   // A box's Edit and Run fixer call the models: the free screens left.
   if (o.op === 'edit' || o.op === 'visit') loadMe()
-  if (res?.ok && !body?.error) return true
+  if (res?.ok && !body?.error) { if (app === state.app) noteOffer(o); return true }
   if (res && refused(res.status, body)) { draw(); return false }
   showError(`Could not change the box: ${body?.error ?? 'no answer'}`)
   draw()
   return false
+}
+
+/** The user changed a rule or a table: the box offers to apply it to the mocks now (`applyOffer`), listing what changed
+ *  since it last offered; a visit or an Edit of the box, asked for any way, ends the offer. */
+function noteOffer(o: BoxOp | { op: 'seen' }) {
+  if (o.op === 'visit' || o.op === 'edit') return void (state.offer = null)
+  if ((o.op !== 'add' && o.op !== 'set' && o.op !== 'delete') || (o.box !== 'rules' && o.box !== 'data') || state.tour) return
+  const what = offerWords({ ...o, box: o.box })
+  const was = state.offer?.box === o.box ? state.offer.what : []
+  state.offer = { box: o.box, what: [...was.filter((w) => w !== what), what] }
+  draw()
+}
+
+/** Apply the change: an Edit of the box that asks the fixer to redraw the mocks it touches. */
+export async function applyOffer(box: 'rules' | 'data') {
+  const o = state.offer
+  if (!o || o.box !== box) return
+  if (state.visiting) return hint('The fixer is visiting now.')
+  const ok = await boxOp({ op: 'edit', box, text: offerAsk(o).slice(0, 1000) })
+  if (ok && state.visiting) state.boxEdit = box
+  draw()
 }
 
 /** What is new in a box since the user last looked: entries by ID, visits by when they started. */
@@ -252,8 +273,9 @@ function build(t: Target, tool: Tool): Node[] {
   return [head, ...tool === 'edit' ? editCard(t) : tool === 'describe' ? describeCard(t) : tool === 'history' ? historyCard(t) : infoCard(t)]
 }
 
-/** A field, then its button and 🎙️ Hold to talk right of it, in a form: Enter sends, Shift+Enter adds a line. */
-function fieldForm(t: Target, label: string, text: string, go: string, send: (text: string) => void, placeholder = '') {
+/** A field, then its button and 🎙️ Hold to talk right of it, in a form: Enter sends, Shift+Enter adds a line. Sent
+ *  empty, it says `empty`. What was typed stays for the card until `send` says it was done, so a failed draw keeps it. */
+function fieldForm(t: Target, label: string, text: string, go: string, send: (text: string) => Promise<boolean>, placeholder = '', empty = 'Say what should change first.') {
   const id = `${idOf(t)}|${state.flip}`
   const field = el('textarea')
   Object.assign(field, { rows: 4, maxLength: state.flip === 'describe' ? 500 : 1000, placeholder, value: drafts.get(id) ?? text })
@@ -264,10 +286,10 @@ function fieldForm(t: Target, label: string, text: string, go: string, send: (te
   form.addEventListener('submit', (ev) => {
     ev.preventDefault()
     const v = field.value.trim()
-    if (!v) return field.focus()
+    if (!v) { hint(empty); return field.focus() }
     if (make.disabled) return hint(t.kind === 'box' ? 'The fixer is visiting now.' : undefined)
-    drafts.delete(id)
-    send(v)
+    drafts.set(id, field.value)
+    send(v).then((done) => { if (done && drafts.get(id) === field.value) drafts.delete(id) })
   })
   enterSubmits(field, form)
   return form
@@ -277,10 +299,10 @@ function editCard(t: Target): Node[] {
   const e = entryOf(t)
   const form = fieldForm(t, t.kind === 'box' ? `What should change in ${boxTitle(t.box)}?` : 'What should change?', '', 'Make the change', (text) => {
     // The card flips back at once when the visit starts; the box says Making the change… until it ends.
-    if (t.kind === 'box') return void boxOp({ op: 'edit', box: t.box, text }).then((ok) => { if (ok && state.visiting) state.boxEdit = t.box; if (ok) closeCard(); draw() })
+    if (t.kind === 'box') return boxOp({ op: 'edit', box: t.box, text }).then((ok) => { if (ok && state.visiting) state.boxEdit = t.box; if (ok) closeCard(); draw(); return ok })
     closeCard()
-    revise(t.key, text)
-  }, t.kind === 'box' ? 'e.g. Merge the two rules about scores' : 'e.g. Show one level indicator, not four')
+    return revise(t.key, text).then((d) => !!d)
+  }, t.kind === 'box' ? 'e.g. Merge the two rules about scores' : 'e.g. Make the main button bigger')
   // Delete at the bottom, asked in the card; Home has none (the project's is in the menu), nor an edit link's Home.
   const home = !!e && !!state.app && e.key === screenKey(state.app, null)
   if (!e || home) return [form]
@@ -296,10 +318,10 @@ function editCard(t: Target): Node[] {
 function describeCard(t: Target): Node[] {
   const e = entryOf(t)!
   const v = e.versions.at(-1)
-  return [el('p', '', 'Neither design fits? Say what this mock should be.'), fieldForm(t, 'The mock\'s words', v?.prompt ?? e.action ?? e.app, 'Draw again', async (words) => {
+  return [el('p', '', 'Neither design fits? Say what this mock should be.'), fieldForm(t, 'The mock\'s words', v?.prompt ?? e.action ?? e.app, 'Draw again', (words) => {
     closeCard()
-    revise(e.key, null, words)
-  })]
+    return revise(e.key, null, words).then((d) => !!d)
+  }, '', 'Say what this mock should be first.')]
 }
 
 function historyCard(t: Target): Node[] {

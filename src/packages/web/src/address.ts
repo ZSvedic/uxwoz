@@ -78,6 +78,16 @@ export function stepTo(t: Trail, dir: 1 | -1, now: string | null, there: (s: str
   return null
 }
 
+/** The steps kept for this tab over a reload (`saved`, as JSON): kept when the step showing is still `now`, so ← is
+ *  not grey after a reload (the browser keeps its history entries too); else a trail of `now` alone. */
+export function restoreTrail(saved: string | null, now: string | null): Trail {
+  try {
+    const t = JSON.parse(saved ?? '') as Trail
+    if (Array.isArray(t.steps) && t.steps.every((s) => typeof s === 'string') && Number.isInteger(t.at) && now && t.steps[t.at] === now) return { steps: t.steps.slice(-200), at: t.at - Math.max(0, t.steps.length - 200) }
+  } catch { /* none, or not ours */ }
+  return { steps: now ? [now] : [], at: now ? 0 : -1 }
+}
+
 /** How the address changes: not at all, in place of this step (a reload, Back and Forward), or as a new step. */
 export function addressStep(now: string, want: string | null, inPlace: boolean): 'push' | 'replace' | null {
   if (want == null || want === now) return null
