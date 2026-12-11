@@ -20,5 +20,22 @@ Seen by: all four.
 ![The menu, HN engineer](pics/XWZ004-b.png)
 *The menu, HN engineer*
 
+## The fix (Zel, 2026-12-11)
+
+Show the balance in dollars, in round amounts, and turn each model's price around.
+
+- **Round amounts.** A visitor starts with **$0.50** of free credit (today $0.20). Registering adds **$0.50** (today $0.32), so a registered person has **$1.00**.
+- **The balance is dollars everywhere**, two decimals: the menu says *$0.50 free credit*, the offer *Register for $0.50 more free credit*, the thanks *Thanks. You now have $1.00.* No count of mocks left anywhere, so nothing can disagree.
+- **The Model list says mocks per $1**, worked out from each model's price: *Haiku · fastest · 185 mocks per $1*, *Terra · 125 mocks per $1*, *Sol · best · 86 mocks per $1*. The line does not change as the balance goes down.
+- **Info on a mock** keeps its exact cost (*$0.0005*).
+- Later, *Add $5* fits with no new words.
+
+To settle while building:
+
+- **The caps were sized for $0.20.** A network's visitors share $0.60 a day, so two visitors on one network now use it up. All the public shares $3 a day and $20 a month: six full visitors end the day. Raise them with the allowance, or the Hacker News day stops early.
+- **People who already have a balance**: leave it, or lift it to the new amounts.
+- The messages that say *free mocks* (*You have used your free mocks*, *used one of your free mocks*) change to *free credit*.
+
 ## Thread
+- 2026-12-11 Claude: added the fix Zel chose: dollars for the balance, $0.50 then $0.50 more, mocks per $1 in the Model list.
 - 2026-12-11 Claude: filed. First-time test round, four Opus 5.5 testers on a local copy of the public app.
