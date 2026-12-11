@@ -26,8 +26,8 @@ in its tab bar.
    \`score-direction: A higher snore score is worse.\` Data has the table \`nights\`, five rows.
 3. You study \`home\`, the screen the tap came from.
 4. You draw two variants of the whole \`nights\` screen, one with a list and one with a calendar.
-   Both paste \`tab-bar\`, show the five nights from Data and mark high scores as bad. Every night
-   opens \`night-details\`.
+   Both paste \`tab-bar\`, show the five nights from Data and mark high scores as bad. The first
+   night opens \`night-details\`; the others are no links.
 5. The user picks the variant with the list. You ask the three filing questions and find
    nothing new.
 
@@ -68,8 +68,10 @@ You were asked for one screen. Spend a minute on the paper, then draw.
    - Show Data rows where the screen shows that data, and make up the rest.
    - Every button and link leads somewhere: a screen on the paper, a new screen (give it an ID
      and its one line), or back. A button that saves or buys leads somewhere too.
-   - One purpose, one screen. Controls that do the same thing for different items (rows of a
-     list, pins on a map, cards in a grid) open the same screen, drawn once for one example item.
+   - One purpose, one screen. Of items that would do the same thing (rows of a list, pins on a
+     map, cards or choices in a grid), only the first is a link: it opens a screen drawn for that
+     item. The others are no links and lead nowhere. Controls that lead to different things
+     never share one link.
 
 ## After the user decides
 
@@ -119,14 +121,16 @@ Every request holds the paper as text: the app and its device, the screens' titl
 Drawing and changing get HTML; filing and a visit get plain lines. Reply with one variant only, as one HTML fragment with plain JavaScript, styled by classless Pico.css (already loaded; do not load anything else). The app asks for each of the two variants in a request of its own. No markdown fences, no prose, no <html>/<head>/<body> tags.
 
 - Begin a screen with <title>Name</title>: a name of 1-4 words, e.g. <title>Night details</title>. Then add <meta name="idea" content="...">: one short sentence naming the idea of this variant, e.g. <meta name="idea" content="Nights as a list, newest first">. A component has neither.
-- Write no CSS and no classes: use semantic HTML that Pico styles (h1-h3, p, small, label + input, select, button, article for cards, table, fieldset, mark, progress). A few inline style attributes for layout (e.g. grid columns) are fine.
+- Write no CSS and no classes: use semantic HTML that Pico styles (h1-h3, p, small, label + input, select, button, article for cards, table, fieldset, mark, progress). A few inline style attributes for layout (e.g. grid columns), or for a look a rule asks for, are fine.
 - Logic in one <script> element at the end, standard DOM APIs only; update every result immediately on input events.
 - Everything must work offline: no fetch, no external images or fonts. Draw charts as inline SVG.
 - Show values formatted for humans (e.g. toLocaleString / toFixed).
 - Be brief: keep the whole reply under about 2,500 characters: no comments, minimal markup. Start small, with 2-4 items per list.
 - A control that opens a screen on the paper gets data-action="@id", e.g. <button data-action="@night-details">Details</button>. A control that opens a new screen gets data-action="@id: its one line", e.g. <a data-action="@export: export every night as a file">Export</a>. A control that goes back gets data-action="back".
 - Paste a component with an empty element that names its ID: <div data-component="tab-bar"></div>. The app puts the component there.
-- The screen fills the device's width: set no width on the page.
+- The screen fills the device's width: set no width on the page. On a laptop or a monitor, use the width: put parts side by side in grid columns, and make a field no wider than what goes in it.
+- Draw what the app's idea and this screen's line ask for, and add no feature they did not ask for.
+- Nothing reaches the device: no real camera, microphone or file picker. Draw a camera view as a placeholder box and a chosen file as its name.
 - Every screen except Home has a control that goes back, near its top: the paper's component for it where it has one.
 
 ## Filing
@@ -156,7 +160,7 @@ row ID: value | value | ...
 redraw screen-id: one sentence that says what to change
 redraw component-id: one sentence that says what to change
 note: why, for the change above it
-The parts of each screen carry numbers, like data-part="7": name a part by its screen and its number. A table's rows follow it, and a changed table takes the rows that follow it. Every text after a colon is at most 120 characters. A visit redraws at most 5 screens and components: pick the ones that matter most. When the user asks for a change in one box, the request comes just before the visit's last line.`
+The parts of each screen carry numbers, like data-part="7": name a part by its screen and its number. A table's rows follow it, and a changed table takes the rows that follow it. Every text after a colon is at most 120 characters. A visit redraws at most 5 screens and components: pick the ones that matter most. When the user asks for a change in one box, the request comes just before the visit's last line. A redraw is a request another designer carries out later: its sentence and its note say what to change, never that it is done.`
 
 /** Asked of one side of every A OR B (a random one), so the two designs are not near copies. */
 export const ALTERNATIVE_REQUEST = "Design this as a clearly different alternative to the obvious layout: arrange this screen's content another way, not just the wording."
@@ -196,7 +200,7 @@ export function paperText(p: Paper): string {
 }
 
 /** In every Draw, after the paper: in the system prompt Haiku ignored it (spec/prompt-screen.md). */
-export const AI_LINE = 'This is a 2026 product: where it helps the user, show AI as part of the screen (a draft, a summary, a suggestion, a question box), not a chatbot on every screen. At most one AI thing on a screen, its finished result written out, never a loading state.'
+export const AI_LINE = 'This is a 2026 product: where the idea asks for AI, show it as part of the screen (a draft, a summary, a suggestion, a question box), not a chatbot on every screen. At most one AI thing on a screen, its finished result written out, never a loading state.'
 
 /** Draw one variant of a screen, from the screen the click came from (none for the first screen). */
 export function drawRequest(p: Paper, target: { id: string; line: string }, from: (Shown & { label: string }) | null, alternative = false): string {

@@ -89,14 +89,70 @@ export function playerFit(device: Device | undefined, room: number) {
   return { w: d.width, h: d.height, k }
 }
 
-/** Draw or update the pins in `host`, a layer over a frame: one per spot with a number, at its top right corner, inside the layer. */
+/** Where a pin sits by its part: just outside the part's top left corner, where its words start, so it covers none of
+ * them, kept inside a layer W × H. (A part is often a block as wide as its column, a heading or a row: its right corner
+ * can be beside another part.) */
+export function pinAt(s: Spot, W: number, H: number) {
+  const clamp = (v: number, max: number) => Math.max(0, Math.min(v, Math.max(0, max - PIN)))
+  return { left: clamp(s.x - PIN, W), top: clamp(s.y - PIN, H) }
+}
+
+/** Every pin's place (`pinAt`), in the order given: a pin that would cover one placed before it (nested parts share a
+ * corner: a row and its first cell, an item and the link at its start) steps right along the part's top edge, so each
+ * can be seen and clicked. */
+export function pinSpots(spots: Spot[], W: number, H: number): Map<string, { left: number; top: number }> {
+  const out = new Map<string, { left: number; top: number }>()
+  const right = W ? Math.max(0, W - PIN) : Infinity
+  for (const s of spots) {
+    let at = pinAt(s, W, H)
+    const covers = (p: { left: number; top: number }) => [...out.values()].some((q) => Math.abs(q.left - p.left) < PIN && Math.abs(q.top - p.top) < PIN)
+    for (let i = 0; i < 50 && covers(at); i++) {
+      const left = at.left + PIN + 2
+      // At the right edge it goes back to the left side, one row lower.
+      at = left > right ? { left: 0, top: at.top + PIN + 2 } : { left, top: at.top }
+    }
+    out.set(s.id, at)
+  }
+  return out
+}
+
+/** Whether the player scrolls a card it opens into view: when some of it is outside the room between `top` (the strip
+ * at the top's bottom edge, or 0 when the strip scrolled away) and `bottom` (the dock's top edge). A card in full view
+ * stays put. Only after the click that opened it, so the page never moves under a click being aimed. */
+export const scrollToCard = (r: { top: number; bottom: number }, room: { top: number; bottom: number }) =>
+  r.top < room.top || r.bottom > room.bottom
+
+/** The player's tab title: the mock's name and Home's name, never the sentence the project was started with. Home
+ * itself: its name and UXWoz. */
+export const tabTitle = (mock: string, home: string) => `${mock} · ${home && home !== mock ? home : 'UXWoz'}`
+
+/** How Copy on a share link hands it over: the system's share sheet on a phone that has one, else the clipboard,
+ * else the link selected in its field for the person to copy. */
+export const copyWay = (nav: { share?: unknown; clipboard?: unknown }, touch: boolean): 'share' | 'clipboard' | 'select' =>
+  touch && typeof nav.share === 'function' ? 'share' : nav.clipboard ? 'clipboard' : 'select'
+
+/** A button's own words, kept while it says something else for a moment, and the timer that gives them back. */
+const flashes = new WeakMap<object, { label: string; timer?: ReturnType<typeof setTimeout> }>()
+/** Say `text` on a button for `ms`, then its own words again; a second flash inside the moment starts the moment again
+ * and still gives back the button's own words, not `text`. */
+export function flash(b: { textContent: string | null }, text: string, ms = 1500) {
+  const f = flashes.get(b) ?? { label: b.textContent ?? '' }
+  flashes.set(b, f)
+  clearTimeout(f.timer)
+  b.textContent = text
+  f.timer = setTimeout(() => { b.textContent = f.label; flashes.delete(b) }, ms)
+}
+
+/** Draw or update the pins in `host`, a layer over a frame: one per spot with a number, by its top left corner (`pinSpots`). */
 export function pinLayer(host: HTMLElement, spots: Spot[], numbers: Map<string, number>, onClick: (id: string) => void) {
   const old = new Map([...host.querySelectorAll<HTMLButtonElement>('button.pin')].map((b) => [b.dataset.id!, b]))
   const keep = new Set<string>()
   const W = host.clientWidth, H = host.clientHeight
-  for (const s of spots) {
-    const n = numbers.get(s.id)
-    if (n == null || keep.has(s.id) || (W && H && !inLayer(s, W, H))) continue
+  const shown = spots.filter((s) => numbers.get(s.id) != null && !(W && H && !inLayer(s, W, H)))
+    .filter((s, i, all) => all.findIndex((x) => x.id === s.id) === i)
+  const places = pinSpots(shown, W, H)
+  for (const s of shown) {
+    const n = numbers.get(s.id)!
     keep.add(s.id)
     let b = old.get(s.id)
     if (!b) {
@@ -108,9 +164,9 @@ export function pinLayer(host: HTMLElement, spots: Spot[], numbers: Map<string, 
     }
     b.textContent = String(n)
     b.title = `Comment ${n}`
-    const clamp = (v: number, max: number) => Math.max(0, Math.min(v, Math.max(0, max - PIN)))
-    b.style.left = `${clamp(s.x + s.w - PIN / 2, W)}px`
-    b.style.top = `${clamp(s.y - PIN / 2, H)}px`
+    const at = places.get(s.id)!
+    b.style.left = `${at.left}px`
+    b.style.top = `${at.top}px`
   }
   for (const [id, b] of old) if (!keep.has(id)) b.remove()
 }

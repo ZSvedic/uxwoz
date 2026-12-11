@@ -7,7 +7,7 @@ import { join } from 'node:path'
 import { DEFAULT_MODEL, ScreenCache, type Fetch, type Version } from '@uxwoz/core'
 import { accountRoutes, startAsks, ASKS_MAIL_MS, type AccountExtras } from '../packages/web/src/account.ts'
 import { RESEND_URL } from '../packages/web/src/mail.ts'
-import { CAPS, people, screensOf, type People } from '../packages/web/src/people.ts'
+import { CAPS, people, type People } from '../packages/web/src/people.ts'
 
 const ADDR = '203.0.113.7'
 /** A visitor's allowance with sign-up's top-up, in whole micro-dollars as the store keeps it. */
@@ -86,7 +86,7 @@ test('a visitor registers and the top-up comes with the code: no wait, no mail b
   const { me, created } = await r.json() as any
   expect(created).toBe(true)
   // The top-up's screens at once.
-  expect(me).toEqual({ role: 'user', email: 'ana@example.com', left: CAPS.topup, allowance: SIGNED, screensLeft: screensOf(CAPS.topup), paused: false, may: { share: true, exportZip: true } })
+  expect(me).toEqual({ role: 'user', email: 'ana@example.com', left: CAPS.topup, allowance: SIGNED, paused: false, may: { share: true, exportZip: true } })
   const t = cookieOf(r)
   expect(store.byToken(t)!.id).toBe(v.person.id)
   // The mockups stay where they are; the steps are counted.
@@ -104,7 +104,7 @@ test('a visitor registers and the top-up comes with the code: no wait, no mail b
 
 test('a first account from a second browser gets the visitor\'s allowance and the top-up', async () => {
   const r = await signIn('new@example.com', null)
-  expect(((await r.json()) as any).me).toMatchObject({ left: SIGNED, allowance: SIGNED, screensLeft: screensOf(CAPS.visitor + CAPS.topup) })
+  expect(((await r.json()) as any).me).toMatchObject({ left: SIGNED, allowance: SIGNED })
 })
 
 test('an account signs in from a second browser: the visitor\'s mockups move in, a prompt it has stays its own', async () => {

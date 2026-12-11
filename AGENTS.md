@@ -61,7 +61,8 @@ src/packages/core/src/       engine; frame.ts, keys.ts, models.ts and tree.ts al
   zip.ts         a zip of stored entries, for Export project
 src/packages/web/src/        the server
   server.ts      Bun.serve and every route's entry; request checks; each route works on the request's desk
-  drawing.ts     the work behind the routes: one design a stream, settle, filing and visits in one chain, replays
+  drawing.ts     the work behind the routes: one design a stream, settle, filing and visits in one chain, replays;
+                 a failure in plain words (`plainOf`)
   desks.ts       a desk per person: their cache and drawing, opened on demand, closed when idle
   public.ts      public mode: who a request is, the gate (roles, the meter, one at a time), /api/me, steps; the
                  public's three models and what a mock is taken to cost with each
@@ -90,11 +91,12 @@ src/packages/web/src/        the page
                  current box), *Making the change…* while the fixer works; scroll corners (`watchEdges`)
   voice.ts       hold to talk: `Talk` (no DOM, tested), the speech recognition, the 🎙️ button
   net.ts         fetches and NDJSON streams, theme CSS, the red pill, hints, the note while drawing
-  account-ui.ts  the public's account line and card, the Model select's mocks left; what each shows as functions
-                 (no DOM, tested)
+  account-ui.ts  the public's account line and card in dollars, the Model select's mocks per $1, a field's words
+                 when empty or wrong; what each shows as functions (no DOM, tested)
   sharing.ts     the menu's Share and Feedback pages, an edit link's token on every call
   comments.ts    the owner's comments: pins on the canvas, the list in Info, the jump to one
-  pins.ts        anchors, pin numbers, the pin layer, the player's frame size and trail (no DOM, tested)
+  pins.ts        anchors, pin numbers, the pin layer and where pins sit, the player's frame size, trail, tab title and
+                 when it scrolls to a card; how Copy hands a link over and says Copied (no DOM, tested)
   player.html, player.ts       the player at /s/<token>
   admin.html, admin-page.ts    the admin's page
   index.html, privacy.html     the app's page, the privacy page

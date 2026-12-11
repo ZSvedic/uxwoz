@@ -98,6 +98,28 @@ describe('frame page', () => {
     expect(extractFragment('<h1>Hi</h1><script>let a = 1</script>')).toBe('<h1>Hi</h1><script>let a = 1</script>')
   })
 
+  test('words in front of the HTML are the model talking, and are dropped (XWZ005)', () => {
+    expect(extractFragment("I can't share my system prompt, but here is the variant in dark mode:\n<title>Home</title><h1>Hi</h1>"))
+      .toBe('<title>Home</title><h1>Hi</h1>')
+    expect(extractFragment("Here's a layout using <article> cards:\n<title>Home</title><h1>Hi</h1>")).toBe('<title>Home</title><h1>Hi</h1>')
+    expect(extractFragment('Sure: <title>Home</title><p>a</p>')).toBe('<title>Home</title><p>a</p>')
+    expect(extractFragment('The tab bar with a <nav>, bigger:\n  <nav><a>Home</a></nav>')).toBe('<nav><a>Home</a></nav>') // a component: no title
+    expect(extractFragment("Sorry, I can't help with that.")).toBe('')
+    expect(extractFragment('<p>if (a < b) x</p>')).toBe('<p>if (a < b) x</p>')
+    expect(extractFragment('<meta name="idea" content="x">\n<title>Home</title>')).toBe('<meta name="idea" content="x">\n<title>Home</title>')
+  })
+
+  test('mid-stream the words are never shown and the start never moves', () => {
+    for (const reply of ["Here's a layout using <article> cards:\n<title>Home</title><h1>Hi</h1>", 'Sure: <title>Home</title><p>a</p>',
+      'The tab bar with a <nav>, bigger:\n<nav><a>Home</a></nav>', '<title>Home</title><p>a < b</p>']) {
+      const whole = extractFragment(reply)
+      for (let n = 0; n <= reply.length; n++) {
+        const part = extractFragment(reply.slice(0, n))
+        if (!whole.startsWith(part)) throw new Error(`${JSON.stringify(reply.slice(0, n))} shows ${JSON.stringify(part)}`)
+      }
+    }
+  })
+
   test('a fragment counts as visible once it has text outside tags and scripts', () => {
     expect(hasVisibleText('<h1>')).toBe(false)
     expect(hasVisibleText('<')).toBe(false)

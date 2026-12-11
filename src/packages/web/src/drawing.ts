@@ -5,7 +5,7 @@
 import {
   ALTERNATIVE_REQUEST, DEFAULT_DEVICE, DEFAULT_MODEL, HOME_LINE, HOME_NAME, canonicalAction, drawRequest, editRequest,
   fileDecision, generateScreen, isComponent, isDevice, isModelId, normalizePrompt, plannedScreens, promptFromLabel, recordedDesign,
-  recordedFiling, recordedHtml, recordingFor, screenKey, screenRef, VISIT_EVERY, visitPaper,
+  ProviderError, recordedFiling, recordedHtml, recordingFor, screenKey, screenRef, VISIT_EVERY, visitPaper,
   type CacheEntry, type Device, type Io, type ModelId, type Recorded, type Recording, type ScreenCache, type Version, type VisitOptions,
 } from '@uxwoz/core'
 
@@ -23,6 +23,24 @@ export type Revise = { change: string } | { prompt: string } | null
 const shown = (e: CacheEntry) => ({ id: e.name ?? HOME_NAME, line: e.action ?? HOME_LINE, html: e.versions.at(-1)?.html ?? '' })
 const message = (err: unknown) => (err instanceof Error ? err.message : String(err))
 
+/** A refusal in our own words (the meter's, thrown by a person's `allow`): `plainOf` passes it as it is. */
+export class Refusal extends Error {}
+
+/**
+ * What the browser reads when a design fails (the page puts it after *Could not draw this mock:*): plain words, never
+ * the provider's own error, its JSON, a parse error or a network error, which only the log keeps. A `Refusal` is ours
+ * already and passes as it is; anything else that is not a provider's gets the generic phrase.
+ */
+export function plainOf(err: unknown): string {
+  if (err instanceof Refusal) return err.message
+  if (!(err instanceof ProviderError)) return 'something went wrong, try again'
+  const m = err.message
+  if (/is not set|^no model/.test(m)) return 'live designs are not set up on this server'
+  if (/^no complete screen within/.test(m)) return 'the model took too long, try again'
+  if (err.status != null || /stream error/.test(m)) return 'the model is busy, try again in a minute'
+  return 'the design came back unfinished, try again'
+}
+
 export function ndjson(events: AsyncIterable<ScreenEvent>): Response {
   const enc = new TextEncoder()
   const body = new ReadableStream({
@@ -37,7 +55,7 @@ export function ndjson(events: AsyncIterable<ScreenEvent>): Response {
         for await (const ev of events) send(ev)
       } catch (err) {
         console.warn(`screen stream failed: ${err}`)
-        send({ type: 'error', message: message(err) })
+        send({ type: 'error', message: plainOf(err) })
       } finally {
         if (open) try { controller.close() } catch { /* already closed */ }
       }
@@ -57,6 +75,8 @@ type Plan = { replay: Recorded } | 'nothing' | 'live'
  * `only`: the model the fixer's redraws use on this desk (the public's default).
  */
 export function drawing(cache: ScreenCache, io: Omit<Io, 'log'>, log: (m: string) => void, fileWaitMs: number, may: () => boolean = () => true, only: ModelId | null = null) {
+  /** A failure's words for the browser; the benchmark keeps the provider's own, for its records. */
+  const said = (err: unknown) => (io.bench ? message(err) : plainOf(err))
   /** Mockups that have had a live call since the server started. */
   const lived = new Set<string>()
   /** The screens being drawn now (a new screen, a revise), by key. */
@@ -129,7 +149,7 @@ export function drawing(cache: ScreenCache, io: Omit<Io, 'log'>, log: (m: string
       .catch((err) => {
         log(`filing failed: ${message(err)}`)
         if (cache.removedSince(root, since)) unsettle()
-        if (cache.get(root) && !cache.removedSince(root, since)) cache.noteFiling(key, { at: new Date().toISOString(), screen: e.name ?? HOME_NAME, ms: Math.round(performance.now() - t0), costUsd: null, added: [], changed: [], refused: [], error: message(err) })
+        if (cache.get(root) && !cache.removedSince(root, since)) cache.noteFiling(key, { at: new Date().toISOString(), screen: e.name ?? HOME_NAME, ms: Math.round(performance.now() - t0), costUsd: null, added: [], changed: [], refused: [], error: said(err) })
       })
       .finally(() => count(root, -1))
     return true
@@ -197,7 +217,7 @@ export function drawing(cache: ScreenCache, io: Omit<Io, 'log'>, log: (m: string
       })
       .catch((err) => {
         log(`visit failed: ${message(err)}`)
-        if (cache.get(root) && !cache.removedSince(root, since)) cache.noteVisit(app, { at: new Date().toISOString(), ...(ask && { ask: ask.text }), ms: Math.round(performance.now() - t0), costUsd: null, screens: 0, changes: [], refused: [], error: message(err), seen: false })
+        if (cache.get(root) && !cache.removedSince(root, since)) cache.noteVisit(app, { at: new Date().toISOString(), ...(ask && { ask: ask.text }), ms: Math.round(performance.now() - t0), costUsd: null, screens: 0, changes: [], refused: [], error: said(err), seen: false })
       })
       .finally(() => {
         if (visits.get(root) === p) visits.delete(root)
@@ -283,7 +303,7 @@ export function drawing(cache: ScreenCache, io: Omit<Io, 'log'>, log: (m: string
     } catch (err) {
       if (signal.aborted) return
       log(`screen failed (${model}): ${message(err)}`)
-      yield { type: 'error', message: message(err) }
+      yield { type: 'error', message: said(err) }
     }
   }
 
@@ -329,7 +349,7 @@ export function drawing(cache: ScreenCache, io: Omit<Io, 'log'>, log: (m: string
     } catch (err) {
       if (signal.aborted) return
       log(`revise failed (${model}): ${message(err)}`)
-      yield { type: 'error', message: message(err) }
+      yield { type: 'error', message: said(err) }
     }
   }
 

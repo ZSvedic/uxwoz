@@ -61,11 +61,18 @@ describe('a visit\'s reply', () => {
     const out = visit(['remove devices', 'add rule score-direction: A higher score is worse.', 'add component tab-bar from home part 2: every main screen',
       'add component nope from nights part 1: x', 'redraw nights: x', 'redraw home: x', 'redraw home: again', ...more.map((n) => `redraw ${n}: x`)].join('\n'))
     expect(out.changes.map((c) => c.text)).toEqual(['removed devices', 'added rule score-direction: A higher score is worse.', 'added component tab-bar from home',
-      'redrawing home: x', ...more.slice(0, MAX_REDRAWS - 1).map((n) => `redrawing ${n}: x`)])
+      'redrawing home, asked: x', ...more.slice(0, MAX_REDRAWS - 1).map((n) => `redrawing ${n}, asked: x`)])
     expect(out.refused.map((r) => r.split('": ')[1])).toEqual(['the visit did not read a screen nights', 'no screen nights', 'home is redrawn once a visit', 'a visit redraws at most 5 screens'])
     expect(cache.component('Snore', 'tab-bar')).toMatchObject({ by: 'fixer', seen: false, parent: { key: home.key }, versions: [{ html: '<nav><a data-action="@history: every night">History</a></nav>' }] })
     expect(cache.boxesOf('Snore').rules.at(-1)).toMatchObject({ id: 'score-direction', by: 'fixer' })
     expect(out.redraws.map((r) => [r.key, r.sentence])[0]).toEqual([home.key, 'x'])
+  })
+
+  test('a redraw\'s change says what the fixer asked for, not that it is done (XWZ007)', () => {
+    const { visit } = paper()
+    const [c] = visit('redraw home: each service must open the matching booking').changes
+    expect(c!.text).toBe('redrawing home, asked: each service must open the matching booking')
+    expect(c!.text.replace('redrawing', 'redrew')).toBe('redrew home, asked: each service must open the matching booking')
   })
 
   test('a component that goes, merged or removed, leaves its HTML in the screens that paste it', () => {
@@ -91,7 +98,7 @@ describe('the forms an Edit of a box needs', () => {
       'table plans: plan | price', 'row plans: Free | $0', 'row plans: Pro | $5', 'redraw back: make it bigger'].join('\n'))
     expect(out.refused).toEqual([])
     expect(out.changes.map((c) => [c.text, c.note])).toEqual([['changed rule score-scale: Scores run from 0 to 100.', 'The app scores in percent.'],
-      ['changed table devices', undefined], ['added table plans', undefined], ['redrawing back: make it bigger', undefined]])
+      ['changed table devices', undefined], ['added table plans', undefined], ['redrawing back, asked: make it bigger', undefined]])
     expect(cache.boxesOf('Snore').data).toMatchObject([{ id: 'devices', columns: ['name', 'kind'], rows: [['Watch', 'wrist']], by: 'fixer' }, { id: 'plans', rows: [['Free', '$0'], ['Pro', '$5']] }])
     expect(out.redraws.map((r) => r.key)).toEqual([cache.component('Snore', 'back')!.key])
     cache.noteVisit('Snore', { at: 'v', ms: 1, costUsd: 0, screens: 2, changes: out.changes, refused: [], seen: false })
@@ -331,7 +338,7 @@ describe('the visit in the server', () => {
       p.open()
       const m = await map(true)
       expect(p.asked).toEqual(['file', 'file', 'file', 'file', 'file', 'visit'])
-      expect(m).toMatchObject({ visiting: false, boxes: { rules: [], visits: [{ screens: 5, seen: false, changes: [{ text: 'removed old-rule', note: 'No screen needs it.' }, { text: 'redrew home: add a Back' }] }] } })
+      expect(m).toMatchObject({ visiting: false, boxes: { rules: [], visits: [{ screens: 5, seen: false, changes: [{ text: 'removed old-rule', note: 'No screen needs it.' }, { text: 'redrew home, asked: add a Back' }] }] } })
       const home = m.entries.find((e: { key: string }) => e.key === 'snore')
       expect(home.versions.at(-1)).toMatchObject({ feedback: 'add a Back', by: 'fixer' })
       expect(m.boxes.visits[0].changes[1].undo).toEqual({ key: 'snore', createdAt: home.versions.at(-1).createdAt })

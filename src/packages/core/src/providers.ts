@@ -15,7 +15,8 @@ export interface Io {
   log?: (msg: string) => void
   /** Called with each live call that reached its final event, as it was said. */
   record?: (r: Recorded, call: { model: ModelId; user: string }) => void
-  /** Called once per live call that was sent, when it ends, however it ends; `usd` is null when the cost never arrived.
+  /** Called once per live call that was sent, when it ends, however it ends; `usd` is null when the cost never arrived,
+   * 0 when the provider refused it with an HTTP error before it ran.
    * Never for a replay, nor for a call that failed before it was sent (no key) or that `allow` refused. */
   spent?: (usd: number | null, model: ModelId) => void
   /** Called right before a live call is sent, never for a replay; if it throws, the call ends with that error. */
@@ -70,7 +71,10 @@ interface StreamOptions extends Io {
 
 const noFinal = (): FinalEvent => ({ type: 'final', servedModel: null, finishReason: null, inputTokens: null, cachedInputTokens: null, outputTokens: null, costUsd: null })
 
-export class ProviderError extends Error {}
+/** A provider's failure; `status`, the HTTP status when the provider refused the call before it ran (nothing billed). */
+export class ProviderError extends Error {
+  constructor(message: string, readonly status?: number) { super(message) }
+}
 
 /** Yield the payload of each `data:` line; SSE comments and event names are skipped. */
 async function* sseData(body: ReadableStream<Uint8Array>): AsyncGenerator<string> {
@@ -105,7 +109,7 @@ async function post(f: Fetch, url: string, body: unknown, headers: Record<string
   })
   if (!res.ok || !res.body) {
     const text = await res.text().catch(() => '')
-    throw new ProviderError(`${new URL(url).host} HTTP ${res.status}: ${text.slice(0, 300)}`)
+    throw new ProviderError(`${new URL(url).host} HTTP ${res.status}: ${text.slice(0, 300)}`, res.status)
   }
   return res.body
 }
@@ -199,7 +203,7 @@ export function streamModel(o: StreamOptions): AsyncGenerator<StreamEvent> {
 /** A live call: its cost to `spent` once however it ends, if it was sent; the whole call to `record` when it reached its end. */
 async function* metered(events: AsyncGenerator<StreamEvent>, o: StreamOptions, state: { sent: boolean }): AsyncGenerator<StreamEvent> {
   const t0 = performance.now(), said: [number, string][] = []
-  let ended = false
+  let ended = false, refused = false
   try {
     for await (const ev of events) {
       if (ev.type === 'text') said.push([Math.round(performance.now() - t0), ev.text])
@@ -210,8 +214,12 @@ async function* metered(events: AsyncGenerator<StreamEvent>, o: StreamOptions, s
       }
       yield ev
     }
+  } catch (err) {
+    // The provider answered with an HTTP error before the call ran (a 429, a 503): nothing was billed.
+    refused = err instanceof ProviderError && err.status != null
+    throw err
   } finally {
-    if (!ended && state.sent) o.spent?.(null, o.model)
+    if (!ended && state.sent) o.spent?.(refused ? 0 : null, o.model)
   }
 }
 

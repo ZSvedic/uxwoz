@@ -3,7 +3,7 @@
 // The server registers the routes and gives what the store does not know in `AccountExtras`.
 
 import type { Io } from '@uxwoz/core'
-import { left, normalEmail, screensOf, validEmail, NOTE_CHARS, type People, type Person } from './people.ts'
+import { left, normalEmail, validEmail, NOTE_CHARS, type People, type Person } from './people.ts'
 
 type Env = Record<string, string | undefined>
 import { codeMail, contactOf, mailReady, requestMail, send, type Mail } from './mail.ts'
@@ -57,15 +57,15 @@ async function body(req: Request): Promise<Record<string, unknown> | null> {
   } catch { return null }
 }
 
-/** The screens a new account adds, for `more` in /api/me. */
-export const moreOf = (store: People) => screensOf(store.settings().caps.topup)
+/** The free credit a new account adds, in USD, for `more` in /api/me. */
+export const moreOf = (store: People) => store.settings().caps.topup
 
 /** `/api/me` for a person (spec/public.md, Routes). */
 export function meOf(store: People, p: Person) {
   const l = left(p), r = store.lastRequest(p.id), registered = p.email !== null
   return {
     role: registered ? 'user' : 'visitor', ...(p.email ? { email: p.email } : {}),
-    left: l, allowance: p.allowance, screensLeft: screensOf(l), ...(registered ? {} : { more: moreOf(store) }),
+    left: l, allowance: p.allowance, ...(registered ? {} : { more: moreOf(store) }),
     ...(r ? { request: { at: r.at, ...(r.answer ? { answer: r.answer } : {}) } } : {}),
     paused: store.paused(), may: { share: registered, exportZip: registered },
   }

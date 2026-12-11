@@ -61,6 +61,12 @@ export function playerMap(cache: ScreenCache, root: string) {
   }
 }
 
+/** The player's page as a dead link shows it: no stage, the strip says UXWoz, the note and its way to the site. */
+export const deadHtml = (html: string) => html
+  .replace('id="stage"', 'id="stage" hidden')
+  .replace('<b id="name">Loading…</b>', '<b id="name">UXWoz</b>')
+  .replace(/<div id="note" class="note" hidden><\/div>/, '<div id="note" class="note"><p>This link does not work any more.</p><a href="/">Go to UXWoz</a></div>')
+
 /** `pub`: the public's gate (public mode): a request without the owner's cookie goes through it onto its person's desk. */
 export function sharing(desks: Desks, api: Api, pages: { app: Route; player: Route }, owner = process.env.UXWOZ_OWNER, pub?: Gate) {
   const linkOf = (req: Request, s: Share) => ({ ...s, url: `${publicOrigin(req)}/s/${s.token}` })
@@ -71,6 +77,11 @@ export function sharing(desks: Desks, api: Api, pages: { app: Route; player: Rou
   const isOwner = (req: Request) => !owner || req.headers.get('cookie')?.split(/;\s*/).includes(`uxwoz_owner=${owner}`)
   /** Proxy one of our own pages (the app or the player), so a link keeps its own address; from this server itself, never from the request's Host. */
   const page = (server: { port?: number }, path: string) => fetch(`http://127.0.0.1:${server.port}${path}`)
+  /** A dead link's page: the player's, read once, already saying *This link does not work any more.* with a way to the
+   * site, its stage never shown. */
+  let dead: Promise<string> | null = null
+  const deadPage = (server: { port?: number }) => (dead ??= page(server, '/_player').then((r) => r.text()).then((html) => deadHtml(html))
+    .catch((e) => { dead = null; throw e }))
   /** Visitors write often: save each person's file at most once a second. */
   const saving = new WeakMap<ScreenCache, ReturnType<typeof setTimeout>>()
   const saveSoon = (cache: ScreenCache) => { if (!saving.has(cache)) saving.set(cache, setTimeout(() => { saving.delete(cache); cache.save() }, 1000)) }
@@ -94,7 +105,7 @@ export function sharing(desks: Desks, api: Api, pages: { app: Route; player: Rou
     '/_player': pages.player,
     '/s/:token': (req: Request & { params: Record<string, string> }, server: { port?: number }) => {
       const f = found(req)
-      if (!f) return new Response('This link does not work any more.', { status: 404, headers: { 'Content-Type': 'text/plain; charset=utf-8' } })
+      if (!f) return deadPage(server).then((html) => new Response(html, { status: 404, headers: { 'Content-Type': 'text/html;charset=utf-8' } }))
       if (f.share.role === 'edit') return page(server, '/_app')
       // Crawlers ignore a relative og:image: give it this link's own origin, as linkOf does.
       const origin = publicOrigin(req)

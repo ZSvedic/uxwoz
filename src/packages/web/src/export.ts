@@ -10,8 +10,16 @@ import {
 
 const THEMES_DIR = resolve(import.meta.dir, '../themes')
 
-/** The file name of a mockup: letters, digits and dashes from its prompt, at most 40; accents go, as in nameFrom ("čišćenje" is "ciscenje"). */
-export const slugOf = (app: string) => app.normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 40).replace(/^-+|-+$/g, '') || 'mockup'
+const SLUG_MAX = 40
+/** The file name of a mockup: letters, digits and dashes from its prompt, at most 40, cut at a whole word; accents go,
+ *  as in nameFrom ("čišćenje" is "ciscenje"). */
+export function slugOf(app: string): string {
+  const s = app.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
+  if (s.length <= SLUG_MAX) return s || 'mockup'
+  // Cut at the last whole word that fits, when that keeps half the limit or more; else (a long word) at the limit.
+  const cut = s.lastIndexOf('-', SLUG_MAX)
+  return s.slice(0, cut >= SLUG_MAX / 2 ? cut : SLUG_MAX)
+}
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 /** The prompt's first line, cut at a word to at most `n` characters. */

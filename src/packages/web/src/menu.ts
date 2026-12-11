@@ -12,7 +12,7 @@ import { talkButton } from './voice.ts'
 import { shareToken, showPage } from './sharing.ts'
 import { beginHint, hint, showError, themeCss } from './net.ts'
 import { draw } from './screens.ts'
-import { MODELS_HEAD, needsAccount, renderAccountLine, type ModelOption } from './account-ui.ts'
+import { MODELS_HEAD, fieldWords, needsAccount, renderAccountLine, type ModelOption } from './account-ui.ts'
 import { $, deviceSelect, enterSubmits, generate, modelSelect, promptInput, state, store } from './state.ts'
 
 // ---- The panel
@@ -129,18 +129,32 @@ export function initMenu(cfg: { public?: boolean; models: ModelOption[]; default
   sizeHere(cfg.defaultDevice)
 }
 
-/** Design for starts at this window's size, so a laptop can design a phone app. */
+/** A size picked by hand in Design for: it stays until the page reloads (so a failed draw finds it again). */
+let picked = false
+deviceSelect.addEventListener('change', () => { picked = true })
+
+/** Design for starts at this window's size, so a laptop can design a phone app; a size picked by hand stays. */
 function sizeHere(fallback = deviceSelect.value) {
+  if (picked) return
   const want = sizeFor(innerWidth)
   deviceSelect.value = [...deviceSelect.options].some((o) => o.value === want) ? want : fallback
 }
 
 // ---- This project: Export project (Share…, Feedback and Export the boxes are wired in sharing.ts and cards.ts)
 
-/** Export project: the whole project as a zip for a coding or design agent, from the server; a brief hint names the file. */
+/** What Export project's zip is and who it is for, said with the file's name once it is saved. */
+export const EXPORT_SAYS = 'the whole project, for your developer or your coding agent to build from'
+
+/** Export project: the whole project as a zip for a coding or design agent, from the server; a hint names the file and
+ *  says what it is. One who registers first gets the zip after. */
 $('exportProject').addEventListener('click', () => {
   closeMenus()
-  if (!state.app || state.tour || needsAccount('export')) return
+  if (!state.app || state.tour || needsAccount('export', exportProject)) return
+  exportProject()
+})
+/** `thanks`: a sign-up's thanks, said again before the file's line so the hint does not hide it. */
+function exportProject(thanks = '') {
+  if (!state.app || state.tour) return
   fetch(`/api/export?app=${encodeURIComponent(state.app)}`).then(async (res) => {
     if (!res.ok) throw new Error(((await res.json().catch(() => null)) as { error?: string } | null)?.error ?? `HTTP ${res.status}`)
     const a = el('a')
@@ -148,16 +162,20 @@ $('exportProject').addEventListener('click', () => {
     a.href = URL.createObjectURL(await res.blob())
     a.click()
     setTimeout(() => URL.revokeObjectURL(a.href), 1000)
-    hint(`Saved ${a.download} to your downloads.`)
+    hint(`${thanks ? `${thanks} ` : ''}Saved ${a.download}: ${EXPORT_SAYS}.`, { ms: 8000, wrap: true })
   }).catch((e) => showError(`Could not export: ${e.message}`))
-})
+}
 
 // ---- New project
 
+// The browser's own check would stop an empty box without a word we choose: ours says it.
+generate.noValidate = true
 generate.addEventListener('submit', (e) => {
   e.preventDefault()
   const app = promptInput.value.trim()
-  if (app) start(app).catch((err) => showError(String(err)))
+  const wrong = fieldWords('prompt', app)
+  if (wrong) { promptInput.focus(); return hint(wrong) }
+  start(app).catch((err) => showError(String(err)))
 })
 enterSubmits(promptInput, generate)
 // 🎙️ Hold to talk under the prompt box, first in its row, where the browser can turn speech into text.
@@ -171,7 +189,12 @@ $('starters').replaceChildren(...STARTERS.map((s) => {
   b.type = 'button'
   b.title = s.prompt
   b.append(el('b', '', s.label))
-  b.addEventListener('click', () => { start(s.prompt).catch((err) => showError(String(err))) })
+  // Its sentence shows while it draws, so the example says what was asked for.
+  b.addEventListener('click', () => {
+    showError(null) // a new project starts: the pill of the last one goes, so the sentence shows
+    hint(`“${s.prompt}”`, { ms: 15_000, wrap: true, untilDrawn: true })
+    start(s.prompt).catch((err) => showError(String(err)))
+  })
   return b
 }))
 

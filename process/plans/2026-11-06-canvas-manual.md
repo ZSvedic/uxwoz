@@ -20,8 +20,8 @@ in its tab bar.
    `score-direction: A higher snore score is worse.` Data has the table `nights`, five rows.
 3. You study `home`, the screen the tap came from.
 4. You draw two variants of the whole `nights` screen, one with a list and one with a calendar.
-   Both paste `tab-bar`, show the five nights from Data and mark high scores as bad. Every night
-   opens `night-details`.
+   Both paste `tab-bar`, show the five nights from Data and mark high scores as bad. The first
+   night opens `night-details`; the others are no links.
 5. The user picks the variant with the list. You ask the three filing questions and find
    nothing new.
 
@@ -62,8 +62,10 @@ You were asked for one screen. Spend a minute on the paper, then draw.
    - Show Data rows where the screen shows that data, and make up the rest.
    - Every button and link leads somewhere: a screen on the paper, a new screen (give it an ID
      and its one line), or back. A button that saves or buys leads somewhere too.
-   - One purpose, one screen. Controls that do the same thing for different items (rows of a
-     list, pins on a map, cards in a grid) open the same screen, drawn once for one example item.
+   - One purpose, one screen. Of items that would do the same thing (rows of a list, pins on a
+     map, cards or choices in a grid), only the first is a link: it opens a screen drawn for that
+     item. The others are no links and lead nowhere. Controls that lead to different things
+     never share one link.
 
 ## After the user decides
 

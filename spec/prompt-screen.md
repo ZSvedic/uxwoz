@@ -33,7 +33,7 @@ Last night | 4.2
 The screen the click came from, home (the first screen):
 <title>Home</title> ...
 
-This is a 2026 product: where it helps the user, show AI as part of the screen (a draft, a summary, a suggestion, a question box), not a chatbot on every screen. At most one AI thing on a screen, its finished result written out, never a loading state.
+This is a 2026 product: where the idea asks for AI, show it as part of the screen (a draft, a summary, a suggestion, a question box), not a chatbot on every screen. At most one AI thing on a screen, its finished result written out, never a loading state.
 
 Draw this screen: history: every night with its snore score, newest first
 The click came from "History" on home.
@@ -46,6 +46,8 @@ The jobs, each after the paper:
   before *Draw this screen*: in the system prompt Haiku ignored it (0 of 6 designs showed AI), here
   it followed it (6 of 6), and then put AI on nearly every screen, two on some. Its second sentence
   fixed that: 10 of 16 app designs showed AI, never two on one screen, and plain lists stayed plain.
+  On 2026-12-11 *where it helps the user* became *where the idea asks for AI*: first-time testers
+  found AI summaries and suggestions on an uptime monitor and a todo app that never asked for them.
   Edit and File do not carry it. Another adds: *Design this as a clearly different alternative to
   the obvious layout: arrange this screen's content another way, not just the wording.* (one side
   of an A OR B in a mockup made before adds it too). Draw again sends the screen's request with
@@ -83,6 +85,14 @@ came from the app: without them Terra asked for 11 redraws on a real paper, and 
 the 120 characters code takes. Code sets every screen to its mockup's frame. The line about a
 control that goes back came from the design benchmark of 2026-12-08: without it Haiku left 7 of 28
 follow-up screens with no way back, with it none.
+The first-time test round of 2026-12-11 added four lines: a laptop or monitor uses its width
+(Laptop mocks came out as one stack of 1,200 px fields); no feature the idea did not ask for;
+nothing reaches the device (a scan mock said *Camera unavailable*); inline styles for a look a rule
+asks for (a dark-mode rule was left out of a new draw). It changed the manual's *One purpose, one
+screen* and its example: of items that would open the same screen only the first is a link, to a
+screen drawn for that item (*View record* on one patient opened another's), and controls that lead
+to different things do not share a link. The visit's last sentence came from the same round: the
+fixer's redraw sentence read as a change made, and the redraw did not do it.
 
 ```text
 # Lean UI canvas manual
@@ -107,8 +117,8 @@ in its tab bar.
    `score-direction: A higher snore score is worse.` Data has the table `nights`, five rows.
 3. You study `home`, the screen the tap came from.
 4. You draw two variants of the whole `nights` screen, one with a list and one with a calendar.
-   Both paste `tab-bar`, show the five nights from Data and mark high scores as bad. Every night
-   opens `night-details`.
+   Both paste `tab-bar`, show the five nights from Data and mark high scores as bad. The first
+   night opens `night-details`; the others are no links.
 5. The user picks the variant with the list. You ask the three filing questions and find
    nothing new.
 
@@ -149,8 +159,10 @@ You were asked for one screen. Spend a minute on the paper, then draw.
    - Show Data rows where the screen shows that data, and make up the rest.
    - Every button and link leads somewhere: a screen on the paper, a new screen (give it an ID
      and its one line), or back. A button that saves or buys leads somewhere too.
-   - One purpose, one screen. Controls that do the same thing for different items (rows of a
-     list, pins on a map, cards in a grid) open the same screen, drawn once for one example item.
+   - One purpose, one screen. Of items that would do the same thing (rows of a list, pins on a
+     map, cards or choices in a grid), only the first is a link: it opens a screen drawn for that
+     item. The others are no links and lead nowhere. Controls that lead to different things
+     never share one link.
 
 ## After the user decides
 
@@ -200,14 +212,16 @@ Every request holds the paper as text: the app and its device, the screens' titl
 Drawing and changing get HTML; filing and a visit get plain lines. Reply with one variant only, as one HTML fragment with plain JavaScript, styled by classless Pico.css (already loaded; do not load anything else). The app asks for each of the two variants in a request of its own. No markdown fences, no prose, no <html>/<head>/<body> tags.
 
 - Begin a screen with <title>Name</title>: a name of 1-4 words, e.g. <title>Night details</title>. Then add <meta name="idea" content="...">: one short sentence naming the idea of this variant, e.g. <meta name="idea" content="Nights as a list, newest first">. A component has neither.
-- Write no CSS and no classes: use semantic HTML that Pico styles (h1-h3, p, small, label + input, select, button, article for cards, table, fieldset, mark, progress). A few inline style attributes for layout (e.g. grid columns) are fine.
+- Write no CSS and no classes: use semantic HTML that Pico styles (h1-h3, p, small, label + input, select, button, article for cards, table, fieldset, mark, progress). A few inline style attributes for layout (e.g. grid columns), or for a look a rule asks for, are fine.
 - Logic in one <script> element at the end, standard DOM APIs only; update every result immediately on input events.
 - Everything must work offline: no fetch, no external images or fonts. Draw charts as inline SVG.
 - Show values formatted for humans (e.g. toLocaleString / toFixed).
 - Be brief: keep the whole reply under about 2,500 characters: no comments, minimal markup. Start small, with 2-4 items per list.
 - A control that opens a screen on the paper gets data-action="@id", e.g. <button data-action="@night-details">Details</button>. A control that opens a new screen gets data-action="@id: its one line", e.g. <a data-action="@export: export every night as a file">Export</a>. A control that goes back gets data-action="back".
 - Paste a component with an empty element that names its ID: <div data-component="tab-bar"></div>. The app puts the component there.
-- The screen fills the device's width: set no width on the page.
+- The screen fills the device's width: set no width on the page. On a laptop or a monitor, use the width: put parts side by side in grid columns, and make a field no wider than what goes in it.
+- Draw what the app's idea and this screen's line ask for, and add no feature they did not ask for.
+- Nothing reaches the device: no real camera, microphone or file picker. Draw a camera view as a placeholder box and a chosen file as its name.
 - Every screen except Home has a control that goes back, near its top: the paper's component for it where it has one.
 
 ## Filing
@@ -237,7 +251,7 @@ row ID: value | value | ...
 redraw screen-id: one sentence that says what to change
 redraw component-id: one sentence that says what to change
 note: why, for the change above it
-The parts of each screen carry numbers, like data-part="7": name a part by its screen and its number. A table's rows follow it, and a changed table takes the rows that follow it. Every text after a colon is at most 120 characters. A visit redraws at most 5 screens and components: pick the ones that matter most. When the user asks for a change in one box, the request comes just before the visit's last line.
+The parts of each screen carry numbers, like data-part="7": name a part by its screen and its number. A table's rows follow it, and a changed table takes the rows that follow it. Every text after a colon is at most 120 characters. A visit redraws at most 5 screens and components: pick the ones that matter most. When the user asks for a change in one box, the request comes just before the visit's last line. A redraw is a request another designer carries out later: its sentence and its note say what to change, never that it is done.
 ```
 
 ## Changing it

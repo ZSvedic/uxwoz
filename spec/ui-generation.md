@@ -59,7 +59,23 @@ Before it shows a stored screen, the app makes two changes to its HTML, and stor
   (`growInto`), then the final build loads once at the end. The script runs on the final build, so
   controls work only then. Until 2026-12 every update rebuilt the srcdoc (17 to 48 loads a mock), and
   what showed jumped: a table's columns moved as each cell arrived, a pinned bar hopped.
-- **Strip only a markdown fence** if a model adds one; never patch the code.
+- **Strip only a markdown fence** if a model adds one, and words in front of the HTML: a screen
+  starts with a tag, so a sentence in front of it is the model talking (*Here is the variant…*, a
+  refusal). After such words the HTML starts at `<title>`, or else at the first tag that begins a
+  line, so a tag inside the sentence (*a layout using <article> cards*) is not taken for it. While
+  streaming nothing shows until that start is found, and it never moves back. A reply with no start
+  is an empty screen, an error. Never patch the code.
+- **Our layout rules** (`SCREEN_CSS`, in the frame and the export), beyond the 16 px:
+  - A part with its own `data-theme` gets its background painted (Pico paints only the page's), in
+    Clean. Mockup keeps such a part paper and ink: the sketch has one look.
+  - A wrapper that is a screen's own look (a `main`, `div` or `section` with `data-theme`, or a
+    `main` with an inline background) reaches the screen's sides, and its top or bottom when nothing
+    shows above or below it, whatever components sit beside it. In the frame only, it also grows to
+    fill the frame.
+  - A card in a bulleted list gets no bullet; a numbered list keeps its numbers.
+  - In a frame 900 px or wider a field or a submit button is at most 36 rem wide, so a Laptop screen
+    that stacks its fields is not a row of 1,200 px bars.
+  - Each rule that uses `:has()` stands alone, so a browser without it loses that rule only.
 
 ## Themes
 
@@ -70,7 +86,8 @@ by the app at `/themes/comic-neue-{400,700}.woff2` with `Access-Control-Allow-Or
 frame has no origin) and a year's cache, `font-display: swap`. Before it loads, and where it
 cannot (an exported page opened from disk), the handwriting fonts the system has stand in, then
 sans-serif: not `cursive`, which on Android is a script font. A hand-drawn wireframe look needs a
-handwriting font, thick dark borders and irregular corners (`border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px`). Clean keeps the
+handwriting font, thick dark borders and irregular corners (`border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px`),
+except on a control whose inline style sets its own radius (a round shutter stays round). Clean keeps the
 model's colours; Mockup turns them grey with a filter on each topmost part of the screen that holds
 no control opening another screen. Those controls are blue in both themes (our frame CSS), and
 Pico's own blue becomes a neutral ink, so blue always means "opens a screen". Blue links have no
