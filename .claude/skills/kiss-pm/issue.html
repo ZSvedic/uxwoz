@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Issue</title>
+<link rel="stylesheet" href="/_kiss/kiss.css">
+<script src="/_kiss/marked.min.js"></script>
+</head>
+<body class="issue">
+<header>
+  <a href="/" class="back">← Board</a>
+  <span class="id" id="iid"></span>
+  <span class="grow"></span>
+  <span id="saved"></span>
+  <span id="controls">
+    <select id="type" title="type"><option>bug</option><option>feature</option><option>decision</option></select>
+    <select id="priority" title="priority"><option>high</option><option>mid</option><option>low</option></select>
+    <select id="status" title="column on the board">
+      <option value="needs-human">needs you</option><option value="todo">todo</option>
+      <option value="doing">doing</option><option value="done">done</option>
+    </select>
+    <button id="resolve">Resolve</button>
+  </span>
+</header>
+<div id="note"></div>
+<main>
+  <article id="body"></article>
+  <form id="say">
+    <textarea id="text" rows="1"></textarea>
+    <button>Add</button>
+  </form>
+</main>
+
+<script>
+const $ = s => document.querySelector(s);
+const path = decodeURIComponent(location.pathname);
+const isDoc = /\.md$/i.test(path);                    // any other Markdown file of the repo: just show it
+const id = isDoc ? null : path.split("/").pop().toUpperCase();
+const COLUMN = {"needs-human": "Needs you", todo: "Todo", doing: "Doing", done: "Done"};
+let issue = null, last = "", busy = false;
+
+// Markdown may hold HTML. Keep the harmless part: no scripts, no handlers, no odd link kinds.
+function safe(html) {
+  const t = document.createElement("template");
+  t.innerHTML = html;
+  t.content.querySelectorAll("script,style,iframe,object,embed,link,meta,base,form,button,textarea,select,svg,math," +
+    "template,frame,audio,video,input:not([type=checkbox])").forEach(e => e.remove());
+  for (const e of t.content.querySelectorAll("*")) {
+    for (const a of [...e.attributes]) {
+      let bad = /^on/i.test(a.name) || a.name === "srcdoc" || a.name === "style";
+      if (/^(href|src|action|formaction|xlink:href)$/i.test(a.name)) {
+        let kind = "";
+        try { kind = new URL(a.value, location.href).protocol; } catch (err) {}
+        const picture = a.name === "src" && /^data:image\/(png|jpe?g|gif|webp);/i.test(a.value.trim());
+        bad = !["http:", "https:", "mailto:"].includes(kind) && !picture;
+      }
+      if (bad) e.removeAttribute(a.name);
+    }
+  }
+  return t.content;
+}
+
+function show(markdown) {
+  const body = $("#body");
+  body.replaceChildren(safe(marked.parse(markdown.replace(/<!--[\s\S]*?-->/g, ""))));
+  body.querySelectorAll("a[href]").forEach(a => { if (a.host !== location.host) { a.target = "_blank"; a.rel = "noopener"; } });
+  return body;
+}
+
+// "see KPM004" becomes a link to that issue.
+function linkIds(body) {
+  const re = new RegExp("\\b" + id.replace(/\d+$/, "") + "\\d{3,}\\b", "g");
+  const walker = document.createTreeWalker(body, NodeFilter.SHOW_TEXT), found = [];
+  while (walker.nextNode()) {
+    const n = walker.currentNode;
+    if (!n.parentElement.closest("a,code,pre,h1") && n.data.search(re) >= 0) found.push(n);
+  }
+  for (const n of found) {
+    const parts = document.createDocumentFragment();
+    let at = 0;
+    for (const m of n.data.matchAll(re)) {
+      parts.append(n.data.slice(at, m.index));
+      if (m[0] === id) parts.append(m[0]);
+      else { const a = document.createElement("a"); a.href = "/" + m[0]; a.textContent = m[0]; parts.append(a); }
+      at = m.index + m[0].length;
+    }
+    parts.append(n.data.slice(at));
+    n.replaceWith(parts);
+  }
+}
+
+function options(body) {
+  const head = [...body.querySelectorAll("h2")].find(h => /^options\b/i.test(h.textContent.trim()));
+  if (!head) return;
+  const wrap = document.createElement("div");
+  wrap.className = "options";
+  let el = head.nextElementSibling, cur = null;
+  while (el && el.tagName !== "H2") {
+    const next = el.nextElementSibling;
+    if (el.tagName === "H3") {
+      const m = el.textContent.trim().match(/^([A-Za-z0-9]{1,3})\s*[:.)–—-]\s*(.*)$/);
+      cur = document.createElement("section");
+      cur.className = "option";
+      cur.dataset.id = id;
+      cur.dataset.option = m ? m[1] : el.textContent.trim();
+      cur.dataset.label = m ? m[2] : "";
+      wrap.appendChild(cur);
+    }
+    if (cur) cur.appendChild(el);
+    el = next;
+  }
+  if (!wrap.children.length) return;
+  body.insertBefore(wrap, el);
+  for (const o of wrap.children) {
+    const picked = issue.picked && issue.picked === o.dataset.option;
+    o.classList.toggle("picked", picked);
+    const b = document.createElement("button");
+    b.className = "pick";
+    b.type = "button";
+    b.disabled = picked;
+    b.textContent = picked ? "Picked " + o.dataset.option + " ✓" : "Pick " + o.dataset.option;
+    b.title = id + " option " + o.dataset.option;
+    b.onclick = () => post({action: "pick", option: o.dataset.option, label: o.dataset.label});
+    o.appendChild(b);
+  }
+  wrap.classList.toggle("has-pick", !!wrap.querySelector(".picked"));
+}
+
+function draw() {
+  const text = $("#text"), typing = document.activeElement === text, at = [text.selectionStart, text.selectionEnd];
+  $("main").append($("#say"));                       // keep the comment box (and what is typed) out of the redraw
+  document.title = issue.id + " " + issue.title;
+  $("#iid").textContent = issue.id;
+  for (const f of ["type", "priority", "status"]) $("#" + f).value = issue[f];
+  $("#resolve").textContent = issue.done ? "Reopen" : "Resolve";
+  $("#note").className = "ok";
+  $("#note").textContent = issue.done ? "Done" + (issue.closed ? ", closed " + issue.closed : "") + "." : "";
+  text.placeholder = `Comment on ${issue.id} · Enter to add`;
+  const body = show(issue.body);
+  options(body);
+  linkIds(body);
+  const thread = [...body.querySelectorAll("h2")].find(h => /^thread\b/i.test(h.textContent.trim()));
+  if (thread) thread.after($("#say"));               // newest comment lands right under the box
+  if (typing) { text.focus(); text.setSelectionRange(...at); }
+}
+
+function say(message, bad) {
+  const s = $("#saved");
+  s.textContent = message;
+  s.className = bad ? "bad" : "";
+  clearTimeout(say.timer);
+  say.timer = setTimeout(() => s.textContent = "", bad ? 6000 : 2500);
+}
+
+async function load() {
+  let r;
+  try { r = await fetch("/api/issue/" + id); } catch (e) { return; }
+  const text = await r.text();
+  if (text === last) return;
+  last = text;
+  const got = JSON.parse(text);
+  if (got.error) {
+    document.title = got.error;
+    $("#note").className = "";
+    $("#note").textContent = got.error + ".";
+    $("#controls").classList.add("hide"); $("#say").classList.add("hide"); $("#body").replaceChildren();
+    return;
+  }
+  if (issue && got.done !== issue.done) return location.replace("/" + id);   // it moved: pictures moved too
+  issue = got;
+  draw();
+}
+
+async function post(body) {
+  if (busy) return false;                            // a double click saves once
+  busy = true;
+  try {
+    const r = await fetch("/api/issue/" + id, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
+    if (!r.ok) { say((await r.json().catch(() => ({}))).error || "Could not save.", true); return false; }
+    const was = issue.status;
+    await load();
+    say(issue.status !== was ? "Saved ✓ now in " + COLUMN[issue.status] : "Saved ✓");
+    return true;
+  } finally { busy = false; }
+}
+
+// Click a picture to see it large. Click again or press Esc to close.
+$("#body").addEventListener("click", e => {
+  if (e.target.tagName !== "IMG" || e.target.closest("a")) return;
+  const box = document.createElement("div"), img = document.createElement("img");
+  box.id = "zoom";
+  img.src = e.target.src;
+  img.alt = e.target.alt;
+  box.append(img);
+  box.onclick = () => box.remove();
+  document.body.append(box);
+});
+document.addEventListener("keydown", e => { if (e.key === "Escape" && $("#zoom")) $("#zoom").remove(); });
+
+if (isDoc) {
+  $("#controls").classList.add("hide"); $("#say").classList.add("hide");
+  $("#iid").textContent = path.replace(/^\//, "");
+  document.title = path.split("/").pop();
+  fetch(location.pathname + "?raw").then(r => r.text()).then(t => show(t.replace(/^---\n[\s\S]*?\n---\n/, "")));
+} else {
+  for (const f of ["type", "priority", "status"]) $("#" + f).onchange = e => post({action: "set", field: f, value: e.target.value});
+  $("#resolve").onclick = () => post({action: issue.done ? "reopen" : "done"});
+  $("#say").onsubmit = async e => {
+    e.preventDefault();
+    const text = $("#text").value.trim();
+    if (!text) { $("#text").value = ""; return; }
+    if (await post({action: "comment", text})) $("#text").value = "";
+  };
+  $("#text").addEventListener("keydown", e => {
+    if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); $("#say").requestSubmit(); }
+  });
+  load();
+  setInterval(load, 2000);
+}
+</script>
+</body>
+</html>

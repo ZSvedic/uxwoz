@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Board</title>
+<link rel="stylesheet" href="/_kiss/kiss.css">
+</head>
+<body class="board">
+<header>
+  <b id="repo"></b>
+  <span class="legend"><span class="mark decision">◆</span> decision <span class="mark bug">●</span> bug <span class="mark feature">■</span> feature</span>
+  <span class="grow"></span>
+  <select id="filter" aria-label="Show type">
+    <option value="">all types</option>
+    <option value="decision">◆ decisions</option>
+    <option value="bug">● bugs</option>
+    <option value="feature">■ features</option>
+  </select>
+</header>
+<div id="warn"></div>
+<main id="cols"></main>
+<footer>Drag a card to another column to move it. Click a card to open it. Cards sort by priority.</footer>
+
+<script>
+const COLS = [["needs-human", "Needs you"], ["todo", "Todo"], ["doing", "Doing"], ["done", "Done"]];
+const MARK = {decision: "◆", bug: "●", feature: "■"};
+const PRIO = {high: 0, mid: 1, low: 2};
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+let last = "", data = null, dragging = false, doneOpen = false;
+try {
+  doneOpen = localStorage.getItem("kiss-done-open") === "1";
+  $("#filter").value = localStorage.getItem("kiss-filter") || "";
+} catch (e) {}
+
+function card(i) {
+  return `<a class="card" href="/${i.id}" draggable="true" data-id="${i.id}" data-type="${i.type}" title="${esc(i.summary)}">
+    <span class="top"><span class="mark ${i.type}" title="${i.type}">${MARK[i.type]}</span>
+    <span class="id">${i.id}</span><span class="grow"></span><span class="prio ${i.priority}" title="priority: ${i.priority}">${i.priority}</span></span>
+    <span class="title">${esc(i.title)}</span>
+    ${i.picked ? `<span class="picked">picked ${esc(i.picked)}</span>`
+      : i.options && !i.done ? `<span class="hint">${i.options} options to pick from</span>` : ""}</a>`;
+}
+
+function draw() {
+  document.title = data.repo + " board";
+  $("#repo").textContent = data.repo;
+  $("#warn").textContent = data.warnings.join(" ");
+  const type = $("#filter").value, cols = $("#cols");
+  cols.classList.toggle("done-open", doneOpen);
+  cols.innerHTML = COLS.map(([key, label]) => {
+    const items = data.issues.filter(i => i.status === key && (!type || i.type === type));
+    if (key === "done") items.sort((a, b) => (b.closed + b.id).localeCompare(a.closed + a.id));
+    else items.sort((a, b) => PRIO[a.priority] - PRIO[b.priority] || a.id.localeCompare(b.id));
+    const folded = key === "done" && !doneOpen;
+    const body = folded ? "" : (items.map(card).join("") || `<div class="empty">${
+      data.issues.length ? "nothing" : data.ready ? "No issues yet." : "No issues/NEXT-ID in this repo yet."}</div>`);
+    return `<section class="col ${key}${folded ? " folded" : ""}" data-status="${key}">
+      <h2>${label} <span class="n">${items.length}</span>${
+      key === "done" ? (doneOpen ? " ‹" : " ›") : ""}</h2>${body}</section>`;
+  }).join("");
+}
+
+async function load(force) {
+  if (dragging) return;
+  let text;
+  try { text = await (await fetch("/api/issues")).text(); } catch (e) { return; }
+  if (!force && text === last) return;
+  last = text; data = JSON.parse(text); draw();
+}
+
+async function post(id, body) {
+  const r = await fetch("/api/issue/" + id, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
+  if (!r.ok) alert((await r.json().catch(() => ({}))).error || "Could not save.");
+  load(true);
+}
+
+$("#filter").onchange = () => {
+  try { localStorage.setItem("kiss-filter", $("#filter").value); } catch (e) {}
+  if (data) draw();
+};
+const cols = $("#cols");
+cols.addEventListener("click", e => {
+  if (e.target.closest(".col.done h2")) {
+    doneOpen = !doneOpen;
+    try { localStorage.setItem("kiss-done-open", doneOpen ? "1" : "0"); } catch (err) {}
+    draw();
+  }
+});
+cols.addEventListener("dragstart", e => {
+  const c = e.target.closest(".card");
+  if (!c) return;
+  dragging = true;
+  e.dataTransfer.setData("text/plain", c.dataset.id);
+  e.dataTransfer.effectAllowed = "move";
+});
+cols.addEventListener("dragend", () => { dragging = false; document.querySelectorAll(".col.over").forEach(c => c.classList.remove("over")); });
+cols.addEventListener("dragover", e => {
+  const col = e.target.closest(".col");
+  if (!col) return;
+  e.preventDefault();
+  document.querySelectorAll(".col.over").forEach(c => c !== col && c.classList.remove("over"));
+  col.classList.add("over");
+});
+cols.addEventListener("drop", e => {
+  const col = e.target.closest(".col");
+  if (!col) return;
+  e.preventDefault();
+  dragging = false;
+  const id = e.dataTransfer.getData("text/plain");
+  const issue = data.issues.find(i => i.id === id);
+  if (issue && issue.status !== col.dataset.status) post(id, {action: "set", field: "status", value: col.dataset.status});
+  else draw();
+});
+
+load(true);
+setInterval(load, 2000);
+</script>
+</body>
+</html>
