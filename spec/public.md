@@ -9,13 +9,13 @@ choice was made: `process/plans/2026-11-11-public-users.md`.
 
 ```
 POST /api/screen {app: "a dog walking app"}     no cookie
-  → a person is made (a visitor, $0.20), Set-Cookie: uxwoz_who=<token>
+  → a person is made (a visitor, $0.50), Set-Cookie: uxwoz_who=<token>
   → a design by the default model (or the one of the public's three it names) streams; the call's cost is taken from the person when it ends
-GET /api/me → {role: "visitor", left: 0.1912, allowance: 0.2, screensLeft: 23, more: 40, …}
+GET /api/me → {role: "visitor", left: 0.4912, allowance: 0.5, more: 0.5, …}
 …
-POST /api/screen → 402 {error: "Your free mocks are used up.", reason: "allowance"}
+POST /api/screen → 402 {error: "Your free credit is used up.", reason: "allowance"}
 POST /api/signin {email} → 204, a six-digit code by email
-POST /api/verify {email, code} → {me, created?}; the $0.32 top-up is in the allowance at once
+POST /api/verify {email, code} → {me, created?}; the $0.50 top-up is in the allowance at once
 ```
 
 ## Modes
@@ -69,8 +69,9 @@ store's methods take and give USD. Times are milliseconds since 1970, days and m
   sent, never for a replay. If it throws, the call ends with that error and costs nothing.
 - `Io.spent?: (usd: number | null, model: ModelId) => void`: `streamModel` calls it once per call that
   was sent, when the call ends, however it ends. `null` means the cost never arrived; the server
-  charges $0.005 for it (`UNKNOWN_USD`). A replay, a call `allow` refused and a call that failed before it was sent (no
-  key) never call it.
+  charges $0.005 for it (`UNKNOWN_USD`). `0` when the provider refused the call with an HTTP error
+  before it ran (a 429, a 503: nothing was billed), so a draw that failed so costs nothing. A replay, a
+  call `allow` refused and a call that failed before it was sent (no key) never call it.
 - **Every live call is checked when it starts**, whatever route, race or background work started it:
   streams, filing, visits and their redraws alike. A person's `Io` has an `allow` that
   reserves $0.009 for the call (`RESERVE_USD`, `reserve` in `people.ts`, held in memory) or throws the reason's words
@@ -90,9 +91,9 @@ store's methods take and give USD. Times are milliseconds since 1970, days and m
 
 | `reason` | When | `error` |
 |---|---|---|
-| `allowance` | the person's `spent` is at or over their `allowance`, or with the running calls' reservations over it | *Your free mocks are used up.* |
-| `address` | a visitor, and visitors from this address spent $0.60 today | *This network has used today's free mocks. Register to carry on.* |
-| `guests` | a visitor, and the public spent 70% of the day's cap (`dayUsd`) today, the running calls' reservations counted | *Today's free mocks for guests are used up. Register to carry on.* |
+| `allowance` | the person's `spent` is at or over their `allowance`, or with the running calls' reservations over it | *Your free credit is used up.* |
+| `address` | a visitor, and visitors from this address spent $0.60 today | *This network has used today's free credit. Register to carry on.* |
+| `guests` | a visitor, and the public spent 70% of the day's cap (`dayUsd`) today, the running calls' reservations counted | *Today's free credit for guests is used up. Register to carry on.* |
 | `paused` | the mode is `starters`, or the public spent $3 today or $20 this month | *Live designs are paused for now. The examples still work.* |
 | `blocked` | the owner blocked the person | *This account is closed. Write to <contact>.* (`UXWOZ_CONTACT`, else `UXWOZ_ADMIN_EMAIL`; with neither, the first sentence only) |
 
@@ -113,13 +114,19 @@ help. The 21st new visitor from an address in a day gets 402 `address` at their 
   nobody knows is 403 *That model is not open to the public.* on any route. Through an edit link (the
   owner's mockup, no meter) a request draws with the default whatever it names. The fixer's redraws on a
   person's desk use the default. The meter is the same for all three: each call's real cost, so Sol takes
-  more. Each model's `mockUsd` is what one mock is taken to cost with it, for the words *N mocks left*:
-  Terra `SCREEN_USD` $0.008, Sol $0.0115, Haiku $0.0054 (`SCREEN_USD` plus the model's median a mock less
-  Terra's, [ui-generation.md](ui-generation.md), Models). The page counts `floor(left / mockUsd)` for each
-  line of its Model select and for the menu's account line; emails and the sign-up card count with `SCREEN_USD`.
-- Defaults, each changeable on the admin's page: visitor allowance $0.20, top-up $0.32 at sign-up,
-  $0.60 a day per address for visitors, 20 new visitors and 3 new accounts a day per address, $3 a day
-  and $20 a month for the public as a whole, 100 emails a day (Resend's free plan).
+  more. Each model's `mockUsd` is what one mock is taken to cost with it, for the words *N mocks per $1*:
+  Terra `SCREEN_USD` $0.008 (125), Sol $0.0115 (86), Haiku $0.0054 (185) (`SCREEN_USD` plus the model's
+  median a mock less Terra's, [ui-generation.md](ui-generation.md), Models). The page counts
+  `floor(1 / mockUsd)` for each line of its Model select, whatever the balance. **Everywhere else the
+  balance is dollars**, two decimals, rounded down to the cent (the menu, the account card, the emails):
+  no count of mocks left anywhere, so nothing can disagree. The menu's Ask for more comes when the
+  balance no longer pays for one mock with the chosen model.
+- Defaults, each changeable on the admin's page: visitor allowance $0.50, top-up $0.50 at sign-up (so a
+  registered person starts with $1.00), $0.60 a day per address for visitors, 20 new visitors and 3 new accounts a day per address, $3 a day
+  and $20 a month for the public as a whole, 100 emails a day (Resend's free plan). Until 11 December 2026
+  the allowances were $0.20 and $0.32: a database whose saved caps hold exactly those (the admin's form
+  saves every cap) gets the new defaults when the server starts; another amount the owner chose stays.
+  People's allowances stay as they are: someone who came before has what they had.
 - **The address** is the header named by `UXWOZ_ADDRESS_HEADER` (default `x-real-ip`), else the
   socket's. Of a list the first value counts, except for `x-forwarded-for`, whose last value counts:
   the one the proxy added (the ones before it are the client's own claim). An IPv6 address counts by its /64. It is stored only as an HMAC under a salt made new each
@@ -148,11 +155,10 @@ the index.
 
 ## Routes
 
-- `GET /api/me` → `{role: "owner" | "user" | "visitor" | "new", email?, left, allowance, screensLeft,
-  more?, request?: {at, answer?}, paused, may: {share, exportZip}}`. `left` is allowance minus spent, never below 0;
-  `screensLeft` is `floor(left / SCREEN_USD)`, with `SCREEN_USD` $0.008 (`people.ts`); `more`, for `new` and
-  `visitor` only, is the screens a new account adds, `floor(topup / SCREEN_USD)`; `paused` is true when a paid
-  request would get `paused`.
+- `GET /api/me` → `{role: "owner" | "user" | "visitor" | "new", email?, left, allowance,
+  more?, request?: {at, answer?}, paused, may: {share, exportZip}}`, money in USD. `left` is allowance minus
+  spent, never below 0; `more`, for `new` and `visitor` only, is what a new account adds (`topup`); `paused` is
+  true when a paid request would get `paused`.
 - `POST /api/step {step}` → 204 for `arrived` and `toured` (the tour's last mock came into view); another step
   is 400. The other steps (`starter`, `picked`, `own`, `limit`, `asked`, `verified`) the server counts itself,
   each once per person: `starter` and `own` at a `POST /api/screen` for a Home not in the person's cache, with
@@ -173,7 +179,7 @@ the index.
   key, 503 when the email did not go. The code is never logged in production.
 - `POST /api/verify {email, code}` → `{me}` and a new session cookie, with `created: true` when the code made a
   new account (the card thanks it; for an account that existed it closes). A new email takes over the
-  visitor's person (the mockups stay where they are) and adds the top-up (`topup`, $0.32) to its
+  visitor's person (the mockups stay where they are) and adds the top-up (`topup`, $0.50) to its
   allowance at once; with no visitor it makes a person with the visitor's allowance and the top-up. An email with
   an account signs in to it: the visitor's mockups move in, except those whose prompt the account
   already has, and the visitor's person is deleted; signing in again adds nothing. 400 *That code is not right.* (each wrong one counts

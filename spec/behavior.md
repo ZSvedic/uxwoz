@@ -99,9 +99,10 @@ the bar has no room for. Esc, ✕ (on the same disc as a card's) or a press outs
 ### Export
 
 Once a project is final, **Export project…** downloads it as one zip
-(*nicesnore-a-snore-app-with-recording-as.zip*) for a coding agent or a design agent to build the
-real front end from. Once it is saved, a brief hint names the file (*Saved nicesnore-….zip to your
-downloads.*), and a failure shows in the red pill. It holds the product, not the process: no
+(*nicesnore-a-snore-app-with-recording-as.zip*, the sentence cut after a whole word) for a coding
+agent or a design agent to build the real front end from. Once it is saved, a hint names the file
+and says in one line what it is, for 8 s (*Saved nicesnore-….zip: the whole project, for your
+developer or your coding agent to build from.*), and a failure shows in the red pill. It holds the product, not the process: no
 fixer's notes and no older versions.
 
 - `HANDOFF.md`: one page for the agent: what the folder is, that the rules bind, that the data is
@@ -122,7 +123,9 @@ A panel over the canvas, from the menu and from the tour's last button. Esc or �
 shows what was open before.
 
 - **The examples**: seven cards with their names (*Plant care*, *Split a bill*). A tap opens that
-  project at the size in **Design for** and replays a recording (see The public).
+  project at the size in **Design for** and replays a recording (see The public). While its Home
+  draws, the example's sentence shows in quotes at the bottom of the canvas, wrapped over lines
+  (5 s at least, 15 s at most), so the person sees what was asked for.
 - **The prompt box** takes a product description (up to 2,000 characters) and grows with it; Enter
   draws, Shift+Enter adds a line.
 - **One row under it**: 🎙️ **Hold to talk** at the left (see Voice), then **Design for** and
@@ -130,9 +133,11 @@ shows what was open before.
   Under 720 px Hold to talk goes across the panel, and the two choosers sit side by side under it,
   each under its word.
 - **Design for** picks the size of the project's mocks (see A mock). It starts at this window's
-  size, so a laptop can design a phone app.
+  size, so a laptop can design a phone app; a size picked by hand stays until the page reloads, so
+  New project after a failed first Home shows the size, the model and the sentence as they were.
 - **Model** picks the model that draws (see Choices). Everyone sees it.
-- **Draw it** makes the project and draws Home.
+- **Draw it** makes the project and draws Home. With the box empty it draws nothing and a hint
+  says *Type what your product does first, or pick an example.*
 
 A newcomer (no projects) sees the heading *Turn one sentence into a clickable mock*, the line *Pick
 an example, or describe your own.*, the examples first and the box under *or describe your own*. A
@@ -248,7 +253,9 @@ A mock is a frame of fixed size, like a real device, drawn as a white card with 
   the theme's own ink. Filters and inputs work inside the mock.
 - **Drawing**: a new mock streams into its place while a note at the bottom of the canvas says
   *Drawing Care log…*. Until it is done its controls do nothing, and 🎲 ✏️ ⏪ are grey; ℹ️ works.
-- **A design that fails** (see Streaming and timing) shows its reason in the red pill. A new mock
+- **A design that fails** (see Streaming and timing) shows its reason in the red pill, in one plain
+  sentence (*Could not draw this mock: the model is busy, try again in a minute.*), never the
+  provider's own error. A new mock
   that failed is not kept: the canvas glides back to where the click came from, and the mock stays
   planned, so the same link draws it again. A first Home that failed opens New project with the
   sentence still in it.
@@ -549,11 +556,11 @@ newer app is left as it is: the app says so in the red pill and saves nothing.
   name. It applies to the next design made, and later mocks, Edit and Another keep using it; stored
   mocks stay as they are, with their maker in Info, also a model no longer offered (its next Edit
   or Another uses the model chosen here; the fixer's redraw uses the default). The public chooses
-  from three, under the heading *Stronger models use more free mocks*: *GPT-6.1 Terra · 25 mocks
-  left* (the default), *GPT-6.2 Sol · best, 17 mocks left*, *Claude Haiku 5.5 · fastest, 37 mocks
-  left*. The number is how many mocks the balance still pays for with that model, rounded down
-  (*1 mock left*, *0 mocks left*), written again whenever the count is read again (see The
-  public). The fixer's redraws on the public's projects use the default.
+  from three, under the heading *Stronger models cost more a mock*: *GPT-6.1 Terra · 125 mocks
+  per $1* (the default), *GPT-6.2 Sol · best · 86 mocks per $1*, *Claude Haiku 5.5 · fastest · 185
+  mocks per $1*. The number is how many mocks one dollar of credit pays for with that model, rounded
+  down; it does not change as the balance goes down (see The public). The fixer's redraws on the
+  public's projects use the default.
 
 The choices are remembered in this browser.
 
@@ -648,16 +655,18 @@ page before it, so the app teaches itself. Shapes and limits: [public.md](public
   Home and every mock Home links to are recorded at all four sizes, two designs each, so clicks
   and the first 🎲 are free there.
 - **Live designs.** They draw with the model chosen in New project, one of three (see Choices,
-  Model); a stronger model's design costs more, so it uses more of the free mocks. A visitor's own sentence, Draw again, an Edit, a box's Edit, Run fixer, and a
-  click or 🎲 with no recording behind it call the models, and count against the visitor's free
-  mocks. The first time a mock's design is made by a model (it cost more than 0), a hint at the
-  bottom of the canvas says *This design was drawn fresh for you, so it used one of your free
-  mocks.*, until the visitor's next click, Edit, Undo or a press on it. It is the only hint: the
+  Model); a stronger model's design costs more, so it uses more of the free credit. A visitor's own sentence, Draw again, an Edit, a box's Edit, Run fixer, and a
+  click or 🎲 with no recording behind it call the models, and are paid from the visitor's free
+  credit. A design that fails costs nothing when the provider refused it (see the red pill, A mock).
+  The first time a mock's design is made by a model (it cost more than 0), a hint at the
+  bottom of the canvas says *This design was drawn fresh for you, so it used some of your free
+  credit.*, until the visitor's next click, Edit, Undo or a press on it. It is the only hint: the
   tour teaches the rest.
 - **The account** is a line in the menu, for the public only (not the owner). A visitor's reads
-  *👤 25 free mocks · Register* (*No free mocks left* at none), counted with the model chosen in
-  New project, so it agrees with the Model chooser; a registered user's shows the
-  email, cut short at the panel's edge, the mocks left, **Ask for more** (at none), **Sign out**
+  *👤 $0.50 free credit · Register*: the balance in dollars, two decimals, rounded down to the cent
+  (*$0.00 free credit* at none). No count of mocks left anywhere; Info on a mock keeps its exact cost.
+  A registered user's shows the email, cut short at the panel's edge, *$1.00 free credit*, **Ask for
+  more** (when the credit no longer pays for a mock with the model chosen), **Sign out**
   and **Delete my account…**. The count is read again after every live call ends (for a filing or
   a visit, when it ends), after a refusal, and when the tab gets focus, so a gift from the owner
   shows without a reload. **Delete my account…** opens the account card: *Delete your account? Its
@@ -672,20 +681,24 @@ page before it, so the app teaches itself. Shapes and limits: [public.md](public
   press outside closes it, for good: what was typed stays, but a card closed while it waits for a
   code opens at the email next time (still filled in), not at the code. Enter sends; a
   refusal (*Sign-ups are full for today.*) shows in the card in the server's words.
-  - A visitor: *You have used your free mocks. Register to get about 40 more.* (from
-    **Register**: *Register to get about 40 more free mocks.*; for the network's day: *This
-    network has used today's free mocks. Register to carry on.*; for the guests' day: *Today's
-    free mocks for guests are used up. Register to carry on.*) The number is what a new account
+  - A visitor: *You have used your free credit. Register for $0.50 more.* (from
+    **Register**: *Register for $0.50 more free credit.*; for the network's day: *This
+    network has used today's free credit. Register to carry on.*; for the guests' day: *Today's
+    free credit for guests is used up. Register to carry on.*) The amount is what a new account
     adds, as `/api/me` says (`more`). An email field, **Send the code**, and *No password: we
-    email you a six-digit code.* with a link to Privacy.
+    email you a six-digit code.* with a link to Privacy. Send the code with the field empty says
+    *Type your email first.*, with an email that does not look right *That email does not look
+    right.*, in the card, before anything is sent; an empty or short code says what a code is.
   - Then *We sent a code to ana@example.com.*, a field for it, **Verify** and *Send a new one*. A
     wrong code says *That code is not right.*
-  - Verified, a new account: its free mocks are there at once, and the card says *Thanks. You
-    have about 40 more free mocks.*, the number it promised; it leaves by itself after 3 s, or
-    at a press outside.
+  - Verified, a new account: its credit is there at once, and the card says *Thanks. You now
+    have $1.00.*, the balance it has; it leaves by itself after 3 s, or at a press outside. When
+    the card opened from Share, Feedback or Export project, it closes at once, the thanks is a
+    brief hint, and what was pressed goes on: the menu opens at Share (or Feedback), or the zip
+    is saved.
   - Verified, an account that exists: the card closes and the projects made as a visitor are in
     Recent.
-  - A registered user with none left: *You have used your free mocks.* A field *What are you
+  - A registered user with none left: *You have used your free credit.* A field *What are you
     building?*, **Ask for more**, then *Asked. The answer comes by email.*
 - **Paused.** When the owner switched the public to examples only, or the day's or the month's cap
   is reached, a live design answers with the red pill: *Live designs are paused for now. The

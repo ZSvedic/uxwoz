@@ -4,10 +4,11 @@ import { afterEach, describe, expect, test } from 'bun:test'
 import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { DEFAULT_MODEL, MODELS, ScreenCache, isModelId, type Fetch } from '@uxwoz/core'
-import { CAPS, UNKNOWN_USD, people, screensOf, type People } from '../packages/web/src/people.ts'
+import { DEFAULT_MODEL, MODELS, ProviderError, ScreenCache, isModelId, type Fetch } from '@uxwoz/core'
+import { CAPS, UNKNOWN_USD, people, type People } from '../packages/web/src/people.ts'
 import { createServer } from '@uxwoz/web/src/server.ts'
 import { PUBLIC_MODELS } from '../packages/web/src/public.ts'
+import { plainOf } from '../packages/web/src/drawing.ts'
 
 const env = { OPENROUTER_API_KEY: 'fake', OPENAI_API_KEY: 'fake' }
 const COST = 0.01
@@ -19,11 +20,14 @@ const OWNER = { cookie: 'uxwoz_owner=sesame' }
 /** Every call counted by provider; a screen waits for `gate` when one is set. Terra (filing) fails at once: its cost never arrives. */
 let calls = { draws: 0, terra: 0 }
 let gate: Promise<void> | null = null
+/** When set, every screen call gets OpenRouter's 429 with this JSON body. */
+let busy: string | null = null
 /** The model each screen call asked the provider for. */
 let asked: string[] = []
 const fakeFetch: Fetch = async (url, init) => {
-  if (String(url).includes('openai.com')) { calls.terra++; return new Response('down', { status: 503 }) }
+  if (String(url).includes('openai.com')) { calls.terra++; return new Response('data: {"type":"error"}\n\n') }
   calls.draws++
+  if (busy) return new Response(busy, { status: 429 })
   asked.push(JSON.parse(String(init?.body ?? '{}')).model)
   if (gate) await gate
   return new Response(reply(`<title>Home</title><h1>Home ${Math.random()}</h1>`))
@@ -31,7 +35,7 @@ const fakeFetch: Fetch = async (url, init) => {
 
 let server: ReturnType<typeof createServer> | null = null
 let store: People
-afterEach(() => { server?.stop(true); server = null; gate = null; calls = { draws: 0, terra: 0 }; asked = [] })
+afterEach(() => { server?.stop(true); server = null; gate = null; busy = null; calls = { draws: 0, terra: 0 }; asked = [] })
 const start = (o: { usersDir?: string; idleMs?: number; public?: boolean } = {}) => {
   store = people(':memory:')
   server = createServer({ port: 0, cache: new ScreenCache(), fetch: fakeFetch, env, log: () => {}, fileWaitMs: 0, public: true, owner: 'sesame', people: store, ...o })
@@ -71,7 +75,7 @@ describe('public mode', () => {
   test('a visitor\'s first screen makes the visitor and its cookie; /api/me and /api/config answer for them', async () => {
     start()
     const ana = browser()
-    expect(await ana.me()).toMatchObject({ role: 'new', left: CAPS.visitor, allowance: CAPS.visitor, screensLeft: screensOf(CAPS.visitor), more: screensOf(CAPS.topup), paused: false, may: { share: false, exportZip: false } })
+    expect(await ana.me()).toMatchObject({ role: 'new', left: CAPS.visitor, allowance: CAPS.visitor, more: CAPS.topup, paused: false, may: { share: false, exportZip: false } })
     // With no person yet: an empty Recent and nothing else.
     expect(await (await ana.get('/api/apps')).json()).toEqual({ apps: [] })
     // Opening a mockup reads its map first: an empty one, and no person is made.
@@ -89,7 +93,7 @@ describe('public mode', () => {
     expect((await lines(res)).at(-1).type).toBe('done')
     expect(calls.draws).toBe(1)
     const me = await ana.me()
-    expect(me).toMatchObject({ role: 'visitor', allowance: CAPS.visitor, screensLeft: screensOf(CAPS.visitor - COST), more: screensOf(CAPS.topup) })
+    expect(me).toMatchObject({ role: 'visitor', allowance: CAPS.visitor, left: CAPS.visitor - COST, more: CAPS.topup })
     expect(me.left).toBeCloseTo(CAPS.visitor - COST, 6)
     expect(me.email).toBeUndefined()
     // `arrived` came before there was a person: counted for the day only.
@@ -139,7 +143,7 @@ describe('public mode', () => {
     expect(personOf(ana).spent).toBeCloseTo(0.02, 6)
     expect((await ana.me()).left).toBe(0)
     const r = await screen(ana, 'App three')
-    expect(r).toMatchObject({ status: 402, body: { reason: 'allowance', error: 'Your free mocks are used up.' } })
+    expect(r).toMatchObject({ status: 402, body: { reason: 'allowance', error: 'Your free credit is used up.' } })
     expect(personOf(ana).steps).toContain('limit')
     // A cache hit is free.
     expect((await screen(ana, 'App one')).status).toBe(200)
@@ -161,7 +165,7 @@ describe('public mode', () => {
     expect((await screen(browser('10.0.0.2'), 'Cy\'s app')).status).toBe(200)
     // At 70% of the day's cap guests stop, before their allowance or address is asked.
     store.setCaps({ dayUsd: store.spent().today / 0.8 })
-    expect((await screen(browser('10.0.0.4'), 'Ed\'s app')).body).toEqual({ reason: 'guests', error: 'Today\'s free mocks for guests are used up. Register to carry on.' })
+    expect((await screen(browser('10.0.0.4'), 'Ed\'s app')).body).toEqual({ reason: 'guests', error: 'Today\'s free credit for guests is used up. Register to carry on.' })
     // The day's cap pauses everyone.
     store.setCaps({ dayUsd: store.spent().today })
     expect((await screen(browser('10.0.0.3'), 'Di\'s app')).body).toMatchObject({ reason: 'paused' })
@@ -271,6 +275,24 @@ describe('public mode', () => {
     expect(asked.at(-1)).toBe(MODELS['claude-haiku-5.5'].model)
   })
 
+  test('a draw the provider refuses (429) says one plain sentence, not its JSON, and costs nothing (XWZ002)', async () => {
+    start()
+    const ana = browser()
+    expect((await screen(ana, 'First')).status).toBe(200)
+    const before = personOf(ana).spent
+    busy = '{"error":{"message":"OpenRouter could not verify available credits","code":429}}'
+    for (const res of [await ana.post('/api/screen', { app: 'Second' }), await ana.post('/api/revise', { key: 'first', model: 'gpt-6.2-sol' })]) {
+      expect(res.status).toBe(200)
+      const last = (await lines(res)).at(-1)
+      expect(last).toEqual({ type: 'error', message: 'the model is busy, try again in a minute' })
+    }
+    expect(calls.draws).toBe(3)
+    expect(personOf(ana).spent).toBe(before)
+    expect((await ana.me()).left).toBeCloseTo(CAPS.visitor - COST, 6)
+    // Nothing of a failed design is kept.
+    expect((await (await ana.get('/api/apps')).json()).apps.map((a: { app: string }) => a.app)).toEqual(['First'])
+  })
+
   test('through the owner\'s edit link a visitor draws with the public\'s default whatever it names; on their own project, the model named', async () => {
     start()
     const o = (p: string, body: object) => fetch(url(p), { method: 'POST', headers: { 'Content-Type': 'application/json', ...OWNER }, body: JSON.stringify(body) })
@@ -374,6 +396,18 @@ describe('public mode', () => {
     expect((await fetch(url('/'))).status).toBe(200)
     expect((await fetch(url('/design'))).status).toBe(403)
     expect((await fetch(url('/design'), { headers: OWNER })).status).toBe(200)
+  })
+})
+
+describe('a failure in plain words (XWZ002)', () => {
+  test('a provider\'s error is one plain phrase; our own words pass as they are', () => {
+    expect(plainOf(new ProviderError('openrouter.ai HTTP 429: {"error":{}}', 429))).toBe('the model is busy, try again in a minute')
+    expect(plainOf(new ProviderError('api.openai.com HTTP 503: down', 503))).toBe('the model is busy, try again in a minute')
+    expect(plainOf(new ProviderError('OpenRouter stream error: {"message":"overloaded"}'))).toBe('the model is busy, try again in a minute')
+    expect(plainOf(new ProviderError('no complete screen within 20 s'))).toBe('the model took too long, try again')
+    expect(plainOf(new ProviderError('the screen was cut off (length)'))).toBe('the design came back unfinished, try again')
+    expect(plainOf(new ProviderError('OPENROUTER_API_KEY is not set in the root .env'))).toBe('live designs are not set up on this server')
+    expect(plainOf(new Error('Your free credit is used up.'))).toBe('Your free credit is used up.')
   })
 })
 

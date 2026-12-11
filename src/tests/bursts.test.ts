@@ -1,7 +1,7 @@
 // Bursts against the meter (spec/public.md, The meter): every live call is checked when it is about to be sent, so
 // requests sent together, background work and races cannot spend past the allowance by more than one reservation.
 // No cassette: a fake provider whose designs cost $0.003; Terra waits for `gate` when one is set, then fails
-// (its cost never arrives: UNKNOWN_USD). Replays do not wait.
+// mid-stream (its cost never arrives: UNKNOWN_USD; an HTTP refusal would cost 0). Replays do not wait.
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
 import { DEFAULT_MODEL, MODELS, STARTERS, ScreenCache, type Fetch } from '@uxwoz/core'
 import { UNKNOWN_USD, people, type People } from '../packages/web/src/people.ts'
@@ -15,7 +15,7 @@ const starter = (id: string) => STARTERS.find((s) => s.id === id)!.prompt
 let calls = { draws: 0, terra: 0 }
 let gate: Promise<void> | null = null
 const fakeFetch: Fetch = async (url) => {
-  if (String(url).includes('openai.com')) { calls.terra++; if (gate) await gate; return new Response('down', { status: 503 }) }
+  if (String(url).includes('openai.com')) { calls.terra++; if (gate) await gate; return new Response('data: {"type":"error"}\n\n') }
   calls.draws++
   return new Response(reply(`<title>Home</title><h1>Home ${Math.random()}</h1>`))
 }

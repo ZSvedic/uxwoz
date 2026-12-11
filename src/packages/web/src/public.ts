@@ -5,7 +5,7 @@
 // /api/step live here. share.ts's `wrap` sends every non-owner request through `route`.
 
 import { DEFAULT_MODEL, STARTERS, canonicalAction, isModelId, isRetired, normalizePrompt, type Io, type ModelId } from '@uxwoz/core'
-import { SCREEN_USD, screensOf, type People, type Person, type Reason, type Step } from './people.ts'
+import { SCREEN_USD, type People, type Person, type Reason, type Step } from './people.ts'
 import { closedOf, meOf, moreOf } from './account.ts'
 import type { Desk, Desks } from './desks.ts'
 
@@ -13,7 +13,7 @@ import type { Desk, Desks } from './desks.ts'
 export const PUBLIC_MODEL: ModelId = DEFAULT_MODEL
 /**
  * The models the public may choose, in the select's order, the default first. `mockUsd`, what one mock is taken to
- * cost with it, for "N mocks left": SCREEN_USD plus the model's median a mock less Terra's (spec/ui-generation.md,
+ * cost with it, for "N mocks per $1": SCREEN_USD plus the model's median a mock less Terra's (spec/ui-generation.md,
  * Models). The meter charges each call's real cost whatever this says. `note`, the select's word after the name.
  */
 export const PUBLIC_MODELS: { id: ModelId; mockUsd: number; note?: string }[] = [
@@ -29,10 +29,10 @@ export const COOKIE = 'uxwoz_who'
 export const FILE_CAP = 5 * 1024 * 1024
 
 export const REASONS: Record<Reason, string> = {
-  allowance: 'Your free mocks are used up.',
-  address: 'This network has used today\'s free mocks. Register to carry on.',
+  allowance: 'Your free credit is used up.',
+  address: 'This network has used today\'s free credit. Register to carry on.',
   paused: 'Live designs are paused for now. The starters still work.',
-  guests: 'Today\'s free mocks for guests are used up. Register to carry on.',
+  guests: 'Today\'s free credit for guests is used up. Register to carry on.',
   blocked: 'This account is closed.',
 }
 
@@ -166,7 +166,7 @@ export function gate(o: GateOptions) {
     if (w.role === 'owner') return { role: 'owner', paused, may: { share: true, exportZip: true } }
     if (w.role === 'new') {
       const a = store.settings().caps.visitor
-      return { role: 'new', left: a, allowance: a, screensLeft: screensOf(a), more: moreOf(store), paused, may: { share: false, exportZip: false } }
+      return { role: 'new', left: a, allowance: a, more: moreOf(store), paused, may: { share: false, exportZip: false } }
     }
     return meOf(store, store.person(w.person.id) ?? w.person)
   }

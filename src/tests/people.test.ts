@@ -107,8 +107,8 @@ describe('the meter', () => {
   test('micro-dollars: many small calls add up exactly', () => {
     const { s } = store()
     const p = visitor(s)
-    for (let i = 0; i < 125; i++) spend(s, p, 0.002)
-    expect(s.person(p.id)!.spent).toBe(0.25)
+    for (let i = 0; i < 250; i++) spend(s, p, 0.002)
+    expect(s.person(p.id)!.spent).toBe(0.5)
     expect(s.mayCall(p, IP)).toBe('allowance')
   })
 
@@ -388,9 +388,28 @@ describe('verify: takeover and merge', () => {
     const s = people(file)
     expect(s.person(a.id)!.allowance).toBe(SIGNED)
     expect(s.person(b.id)!.allowance).toBe(CAPS.visitor)
-    expect(s.settings().caps).toEqual({ ...CAPS, visitor: 0.2 })
+    // The old visitor allowance, saved with the caps, goes back to the default.
+    expect(s.settings().caps).toEqual(CAPS)
     s.close()
     expect(people(file).person(a.id)!.allowance).toBe(SIGNED)
+  })
+
+  test('caps saved with the old allowances ($0.20, $0.32) get the new ones; the other caps and people\'s balances stay', () => {
+    expect([CAPS.visitor, CAPS.topup]).toEqual([0.5, 0.5])
+    const dir = mkdtempSync(join(tmpdir(), 'uxwoz-old-'))
+    const file = join(dir, 'old.db')
+    const old = people(file)
+    old.setCaps({ visitor: 0.2, topup: 0.32, dayUsd: 4 })
+    const p = old.makeVisitor(IP)!.person
+    expect(p.allowance).toBe(0.2)
+    old.close()
+    const s = people(file)
+    expect(s.settings().caps).toEqual({ ...CAPS, dayUsd: 4 })
+    expect(s.person(p.id)!.allowance).toBe(0.2)
+    // An amount the owner chose that is not the old default stays.
+    s.setCaps({ visitor: 0.3 })
+    s.close()
+    expect(people(file).settings().caps.visitor).toBe(0.3)
   })
 
   test('an existing account: both ids come back and the visitor is gone', async () => {

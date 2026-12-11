@@ -1,7 +1,6 @@
 // Mail through Resend (spec/public.md, Mail) and the texts of the emails the public app sends.
 
 import type { Io } from '@uxwoz/core'
-import { screensOf } from './people.ts'
 
 export const RESEND_URL = 'https://api.resend.com/emails'
 export const MAIL_FROM = 'UXWoz <hello@mail.uxwoz.com>'
@@ -36,7 +35,6 @@ export async function send(mail: Mail, io: Io = {}): Promise<boolean> {
   return false
 }
 
-const about = (usd: number) => `about ${screensOf(usd)}`
 const money = (usd: number) => `$${usd.toFixed(2)}`
 
 /** The six-digit code. */
@@ -58,5 +56,5 @@ export const requestMail = (to: string, open: Asking[], adminUrl: string): Mail 
 
 /** The owner's answer to a quota request, to the user. */
 export const answerMail = (to: string, approved: boolean, usd: number, appUrl: string): Mail => approved
-  ? { to, subject: 'You have more free mocks', text: `Your request was approved: ${about(usd)} more mocks are ready in UXWoz.\n\n${appUrl}\n` }
-  : { to, subject: 'About your request for more mocks', text: `Sorry, we cannot give more free mocks right now. Your projects stay open: look, click, export.\n\n${appUrl}\n` }
+  ? { to, subject: 'You have more free credit', text: `Your request was approved: ${money(usd)} more free credit is ready in UXWoz.\n\n${appUrl}\n` }
+  : { to, subject: 'About your request for more free credit', text: `Sorry, we cannot give more free credit right now. Your projects stay open: look, click, export.\n\n${appUrl}\n` }

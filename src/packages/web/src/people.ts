@@ -16,11 +16,12 @@ export interface Caps {
   dayUsd: number; monthUsd: number; mailPerDay: number
 }
 export const CAPS: Caps = {
-  visitor: 0.2, topup: 0.32,
+  visitor: 0.5, topup: 0.5,
   addressUsd: 0.6, addressVisitors: 20, addressAccounts: 3,
   dayUsd: 3, monthUsd: 20, mailPerDay: 100,
 }
-/** What a call whose cost never arrived is charged; what one picked screen costs, for "screens left". */
+/** What a call whose cost never arrived is charged; what one mock with the default model is taken to cost (the admin's
+ *  *about N mocks*, Terra's `mockUsd`). */
 export const UNKNOWN_USD = 0.005
 export const SCREEN_USD = 0.008
 /** The share of the public's day (`dayUsd`) past which visitors stop; registered users go on to the whole. */
@@ -58,6 +59,9 @@ export const normalEmail = (e: string) => e.trim().toLowerCase()
 export const validEmail = (e: string) => e.length <= 254 && EMAIL.test(normalEmail(e))
 export const left = (p: Person) => Math.max(0, usd(micros(p.allowance) - micros(p.spent)))
 export const screensOf = (dollars: number) => Math.floor(micros(dollars) / micros(SCREEN_USD))
+/** The allowances before 11 December 2026 ($0.20, then $0.32 at sign-up): a database whose caps hold these, saved
+ *  by the admin's form with every cap, gets today's defaults. People's balances stay as they are. */
+const OLD_ALLOWANCES = { visitor: 0.2, topup: 0.32 } as const
 
 /** The network an address stands for: IPv4 as it is, IPv6 by its /64, an IPv4-mapped IPv6 as its IPv4. */
 export function network(raw: string): string {
@@ -188,6 +192,12 @@ export function people(file: string, opts: { now?: () => Date } = {}) {
   }
   const requestOf = (r: any): Request => ({ ...r, usd: r.usd === null ? null : usd(r.usd) })
 
+  // Caps saved with the old allowances: those two go back to the defaults.
+  {
+    const saved = JSON.parse(get('caps') ?? '{}') as Record<string, unknown>
+    const old = Object.entries(OLD_ALLOWANCES).filter(([k, v]) => saved[k] === v)
+    if (old.length) { for (const [k] of old) delete saved[k]; put('caps', JSON.stringify(saved)) }
+  }
   // A database from when the top-up waited 12 hours: a waiting one arrives now, and the column goes.
   if ((db.query('PRAGMA table_info(people)').all() as { name: string }[]).some((c) => c.name === 'topupDue')) db.transaction(() => {
     db.query('UPDATE people SET allowance = allowance + ? WHERE topupDue IS NOT NULL').run(micros(caps().topup))

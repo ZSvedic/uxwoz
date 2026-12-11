@@ -7,10 +7,10 @@
 export interface Me {
   role: 'owner' | 'user' | 'visitor' | 'new'
   email?: string
+  /** The free credit left, in USD. */
   left?: number
   allowance?: number
-  screensLeft?: number
-  /** A visitor's: about how many free mocks a new account adds. */
+  /** A visitor's: the free credit a new account adds, in USD. */
   more?: number
   request?: { at: number; answer?: string }
   paused?: boolean
@@ -24,18 +24,19 @@ export type Why = 'allowance' | 'address' | 'guests' | 'register' | 'share' | 'e
  */
 export type CardStep = 'email' | 'code' | 'thanks' | 'asked' | 'delete'
 
-/** What a new account adds when /api/me does not say. */
-export const MORE = 21
+/** What a new account adds, in USD, when /api/me does not say. */
+export const MORE = 0.5
+/** Dollars as the page shows them: two decimals, rounded down to the cent, so it never shows more than there is. */
+export const usd = (n: number) => `$${(Math.floor(Math.round(Math.max(0, n) * 1e6) / 1e4) / 100).toFixed(2)}`
 const LEADS: Record<Why, (more: number) => string> = {
-  allowance: (n) => `You have used your free mocks. Register to get about ${n} more.`,
-  address: () => 'This network has used today\'s free mocks. Register to carry on.',
-  guests: () => 'Today\'s free mocks for guests are used up. Register to carry on.',
-  register: (n) => `Register to get about ${n} more free mocks.`,
+  allowance: (n) => `You have used your free credit. Register for ${usd(n)} more.`,
+  address: () => 'This network has used today\'s free credit. Register to carry on.',
+  guests: () => 'Today\'s free credit for guests is used up. Register to carry on.',
+  register: (n) => `Register for ${usd(n)} more free credit.`,
   share: () => 'Register to share a project.',
   export: () => 'Register to export it.',
-  ask: (n) => `Register to get about ${n} more free mocks.`,
+  ask: (n) => `Register for ${usd(n)} more free credit.`,
 }
-const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`
 
 export interface CardView {
   lead: string
@@ -54,13 +55,16 @@ export interface CardView {
 
 const view = (lead: string, rest: Partial<CardView> = {}): CardView => ({ lead, field: null, send: null, note: null, privacy: false, again: false, cancel: false, ...rest })
 
-/** What the card shows for `me`, given why it opened and where the sign-in is; `promised`, the screens it promised. */
-export function cardOf(me: Me, why: Why, step: CardStep, email: string, promised = me.more ?? MORE): CardView {
+/** The thanks after a sign-up: the balance the new account has. */
+export const thanksOf = (left: number) => `Thanks. You now have ${usd(left)}.`
+
+/** What the card shows for `me`, given why it opened and where the sign-in is. */
+export function cardOf(me: Me, why: Why, step: CardStep, email: string): CardView {
   if (step === 'delete') return view('Delete your account? Its projects and its links go at once, for good. Type your email once more.', { field: { kind: 'confirm', placeholder: 'Your email' }, send: 'Delete', cancel: true })
-  if (step === 'thanks') return view(`Thanks. You have about ${plural(promised, 'more free mock')}.`)
+  if (step === 'thanks') return view(thanksOf(me.left ?? 0))
   if (me.role === 'user') {
     if (step === 'asked' || (me.request && !me.request.answer)) return view('Asked. The answer comes by email.')
-    return view('You have used your free mocks.', { field: { kind: 'note', label: 'What are you building?', placeholder: 'e.g. a booking app for my dog walking business' }, send: 'Ask for more' })
+    return view('You have used your free credit.', { field: { kind: 'note', label: 'What are you building?', placeholder: 'e.g. a booking app for my dog walking business' }, send: 'Ask for more' })
   }
   // The email's hyphens are shown as non-breaking ones, so the line never breaks inside the address.
   if (step === 'code') return view(`We sent a code to ${email.replaceAll('-', '\u2011')}.`, { field: { kind: 'code', placeholder: 'Six digits' }, send: 'Verify', again: true })
@@ -70,15 +74,15 @@ export function cardOf(me: Me, why: Why, step: CardStep, email: string, promised
 /** A model as /api/config lists it; the public's carry `mockUsd` (what one mock is taken to cost) and maybe a note. */
 export interface ModelOption { id: string; label: string; mockUsd?: number; note?: string }
 /** The heading over the public's models in New project's Model select. */
-export const MODELS_HEAD = 'Stronger models use more free mocks'
+export const MODELS_HEAD = 'Stronger models cost more a mock'
 
-/** How many mocks `left` dollars still pay for at `mockUsd` each, rounded down (in micro-dollars, so 0.2 / 0.008 is 25). */
-export const mocksOf = (left: number, mockUsd: number) => Math.max(0, Math.floor(Math.round(left * 1e6) / Math.round(mockUsd * 1e6)))
+/** How many mocks `dollars` pay for at `mockUsd` each, rounded down (in micro-dollars, so 1 / 0.008 is 125). */
+export const mocksOf = (dollars: number, mockUsd: number) => Math.max(0, Math.floor(Math.round(dollars * 1e6) / Math.round(mockUsd * 1e6)))
 
-/** A line of the Model select: the name, then for the public its note and the mocks the balance still pays for. */
-export function modelLineOf(m: ModelOption, left: number | undefined): string {
-  if (m.mockUsd == null || left == null) return m.label
-  return `${m.label} · ${m.note ? `${m.note}, ` : ''}${plural(mocksOf(left, m.mockUsd), 'mock')} left`
+/** A line of the Model select: the name, then for the public its note and the mocks $1 pays for; it never changes. */
+export function modelLineOf(m: ModelOption): string {
+  if (m.mockUsd == null) return m.label
+  return `${m.label} · ${m.note ? `${m.note} · ` : ''}${mocksOf(1, m.mockUsd)} mocks per $1`
 }
 
 /** The account's line shows at all: the public app, for anyone but the owner. */
@@ -87,17 +91,17 @@ export const shows = (me: Me | null, isPublic: boolean) => isPublic && !!me && m
 export type Row = { kind: 'text' | 'email' | 'register' | 'ask' | 'signout' | 'delete'; text: string }
 
 /**
- * The account in the menu, top to bottom: a visitor's one line (the free mocks and Register); a registered user's
- * email, the mocks left (counted with the chosen model's `mockUsd`, so it agrees with the Model select), Ask for more (at none, while no request waits for its answer), Sign out and Delete.
+ * The account in the menu, top to bottom: a visitor's one line (the free credit and Register); a registered user's
+ * email, the free credit, Ask for more (when it no longer pays for a mock with the chosen model's `mockUsd`, while no
+ * request waits for its answer), Sign out and Delete.
  */
-export function lineOf(me: Me, mockUsd?: number): Row[] {
-  const n = mockUsd && me.left != null ? mocksOf(me.left, mockUsd) : me.screensLeft ?? 0
-  const left = n > 0 ? plural(n, 'free mock') : 'No free mocks left'
-  if (me.role !== 'user') return [{ kind: 'register', text: `👤 ${left} · Register` }]
+export function lineOf(me: Me, mockUsd = 0.008): Row[] {
+  const left = me.left ?? 0, credit = `${usd(left)} free credit`
+  if (me.role !== 'user') return [{ kind: 'register', text: `👤 ${credit} · Register` }]
   return [
     { kind: 'email', text: `👤 ${me.email ?? ''}` },
-    { kind: 'text', text: n > 0 ? `${left} left` : left },
-    ...n === 0 && !(me.request && !me.request.answer) ? [{ kind: 'ask', text: 'Ask for more' } as Row] : [],
+    { kind: 'text', text: credit },
+    ...mocksOf(left, mockUsd) === 0 && !(me.request && !me.request.answer) ? [{ kind: 'ask', text: 'Ask for more' } as Row] : [],
     { kind: 'signout', text: 'Sign out' },
     { kind: 'delete', text: 'Delete my account…' },
   ]
@@ -113,11 +117,11 @@ export function refusalOf(status: number, body: { error?: string; reason?: strin
 }
 
 /**
- * A side of an A OR B the meter refused (its message speaks of free screens or mocks): the button under the words, Register
+ * A side of an A OR B the meter refused (its message speaks of free credit): the button under the words, Register
  * for a visitor or Ask for more for a registered user, and why the card opens.
  */
 export function sideOf(message: string, me: Me | null): { text: string; why: Why } | null {
-  if (!me || me.role === 'owner' || !/free (screens|mocks)/i.test(message)) return null
+  if (!me || me.role === 'owner' || !/free (screens|mocks|credit)/i.test(message)) return null
   if (me.role === 'user') return { text: 'Ask for more', why: 'ask' }
   return { text: 'Register', why: /guests/i.test(message) ? 'guests' : /network/i.test(message) ? 'address' : 'allowance' }
 }
@@ -128,8 +132,17 @@ export function forget(s: Pick<Storage, 'length' | 'key' | 'removeItem'>) {
   for (const k of ours) s.removeItem(k)
 }
 
-/** The one hint (spec/behavior.md, The public): a model drew this design, so it cost a free mock. */
-export const LIVE_HINT = 'This design was drawn fresh for you, so it used one of your free mocks.'
+/** The one hint (spec/behavior.md, The public): a model drew this design, so it cost some free credit. */
+export const LIVE_HINT = 'This design was drawn fresh for you, so it used some of your free credit.'
+
+/** The words for a field left empty or not right (New project's box, the account card's field); '' when it may go. */
+export function fieldWords(kind: 'prompt' | 'email' | 'code' | 'note' | 'confirm', value: string): string {
+  const v = value.trim()
+  if (kind === 'prompt') return v ? '' : 'Type what your product does first, or pick an example.'
+  if (kind === 'email' || kind === 'confirm') return !v ? 'Type your email first.' : /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) ? '' : 'That email does not look right.'
+  if (kind === 'code') return /^\d{6}$/.test(v) ? '' : v ? 'The code is six digits.' : 'Type the six-digit code from the email.'
+  return v ? '' : 'Say in a line what you are building.'
+}
 /**
  * The hint's record in this browser (`uxwoz:hint`) after `event`: a live design brings it ('due', on show) until the
  * visitor's next click or key (`act`) ends it for good ('done'); a browser first seen with mockups in Recent
@@ -154,6 +167,8 @@ export interface AccountDeps {
   /** A brief hint (net.ts). */
   say: (text: string) => void
 }
+/** What to do once signed in, when the card opened for it (Share, Export): it runs at once, the card closed. */
+let after: (() => void) | null = null
 
 let deps: AccountDeps | null = null
 let isPublic = false
@@ -161,7 +176,7 @@ let me: Me | null = null
 /** The models /api/config listed, for the Model select's words. */
 let models: ModelOption[] = []
 /** The card's own state, kept while it is closed: why it opened, the step, what was typed, the last error. */
-const card = { why: 'register' as Why, step: 'email' as CardStep, email: '', code: '', note: '', confirm: '', error: '', promised: MORE }
+const card = { why: 'register' as Why, step: 'email' as CardStep, email: '', code: '', note: '', confirm: '', error: '' }
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
 /** The email and a code on its way also outlive a reload of this tab. */
 const KEPT = 'uxwoz:signin'
@@ -196,11 +211,13 @@ export function initAccount(d: AccountDeps, cfg: { public?: boolean; models: Mod
     if (typeof k?.email === 'string') Object.assign(card, { email: k.email, step: k.code ? 'code' : 'email' })
   } catch { /* none kept */ }
   const form = $<HTMLFormElement>('account')
+  // Our words for an empty or wrong field (`fieldWords`), not the browser's bubble that stops the form without one.
+  form.noValidate = true
   form.addEventListener('submit', (e) => { e.preventDefault(); send() })
   $('accountField').addEventListener('input', (e) => { const v = (e.target as HTMLInputElement).value; if (fieldKind()) card[fieldKind()!] = v })
   $('accountClose').addEventListener('click', () => dismiss())
   $('accountAgain').addEventListener('click', () => { if (card.step === 'delete') dismiss(); else signIn() })
-  // The free mocks left, read again when the tab comes back (the owner may have given more).
+  // The free credit, read again when the tab comes back (the owner may have given more).
   addEventListener('focus', () => loadMe())
   addEventListener('keydown', (e: KeyboardEvent) => { if (e.key === 'Escape' && !form.hidden) dismiss() })
   document.addEventListener('pointerdown', (e) => {
@@ -246,11 +263,11 @@ function setMe(m: Me) {
 /** The chosen model's, as the config listed it. */
 const chosen = () => models.find((m) => m.id === $<HTMLSelectElement>('model').value)
 
-/** The Model select's lines (menu.ts fills it), written again whenever `me` changes: the mocks left with each model. */
+/** The Model select's lines (menu.ts fills it): for the public, the mocks $1 pays for with each model. */
 function renderModels() {
   for (const o of $<HTMLSelectElement>('model').options) {
     const m = models.find((x) => x.id === o.value)
-    if (m) o.text = modelLineOf(m, shows(me, isPublic) ? me!.left : undefined)
+    if (m) o.text = shows(me, isPublic) ? modelLineOf(m) : m.label
   }
 }
 
@@ -283,7 +300,7 @@ async function leave(url: string, body: object) {
 
 /** The account card's Delete: the account goes, and with it everything this browser kept of ours. */
 function deleteAccount() {
-  if (!card.confirm.trim()) return $('accountField').focus()
+  if (wrong()) return
   return call('/api/delete-account', { email: card.confirm.trim() }, () => {
     $('account').hidden = true // so nothing is kept again before the reload
     try { forget(localStorage); forget(sessionStorage) } catch { /* private mode */ }
@@ -299,10 +316,12 @@ export function sideAct(message: string): { text: string; run: () => void } | un
   return s ? { text: s.text, run: () => openCard(s.why) } : undefined
 }
 
-/** A thing that needs an account: true (and the card opens) when this person may not do it yet. */
-export function needsAccount(what: 'share' | 'export'): boolean {
+/** A thing that needs an account: true (and the card opens) when this person may not do it yet; `then` runs once they
+ *  have signed in from that card, so Share opens Share. */
+export function needsAccount(what: 'share' | 'export', then?: () => void): boolean {
   if (!locked(what)) return false
   openCard(what)
+  after = then ?? null
   return true
 }
 
@@ -322,6 +341,7 @@ export function refused(status: number, body: { error?: string; reason?: string 
 }
 
 export function openCard(why: Why, step?: CardStep) {
+  after = null
   if (step) card.step = step
   else if (card.step === 'thanks' || card.step === 'asked' || card.step === 'delete') card.step = 'email'
   card.why = why
@@ -345,9 +365,19 @@ function dismiss() {
 
 const fieldKind = () => (me ? cardOf(me, card.why, card.step, card.email).field?.kind ?? null : null)
 
+/** The field's words when it is empty or wrong (`fieldWords`): shown in the card, the field focused. True when so. */
+function wrong(): boolean {
+  const k = fieldKind()
+  card.error = k ? fieldWords(k, card[k]) : ''
+  if (!card.error) return false
+  renderCard()
+  $('accountField').focus()
+  return true
+}
+
 function renderCard() {
   if (!me) return
-  const v = cardOf(me, card.why, card.step, card.email, card.promised)
+  const v = cardOf(me, card.why, card.step, card.email)
   $('accountLead').textContent = v.lead
   const f = $<HTMLInputElement>('accountField'), label = $('accountLabel')
   f.hidden = !v.field
@@ -395,21 +425,31 @@ async function call(url: string, body: object, ok: (res: Response) => unknown | 
 }
 
 function signIn() {
+  if (wrong()) return
   const email = card.email.trim()
-  if (!email) return $('accountField').focus()
   return call('/api/signin', { email }, () => { card.step = 'code'; card.code = '' })
 }
 
 function verify() {
-  if (!card.code.trim()) return $('accountField').focus()
+  if (wrong()) return
   return call('/api/verify', { email: card.email.trim(), code: card.code.trim() }, async (res) => {
     const { me: m, created } = await res.json() as { me: Me; created?: true }
     card.code = ''
-    // A new account has the screens the card promised at once and says so; one that existed takes the visitor's mockups.
-    card.promised = me?.more ?? MORE
+    // A new account has its credit at once and says so; one that existed takes the visitor's mockups.
     card.step = created ? 'thanks' : 'email'
     keep()
     setMe(m)
+    // The card opened for Share or Export: that goes on at once, the thanks a brief hint.
+    const next = after
+    after = null
+    if (next) {
+      if (created) deps!.say(thanksOf(m.left ?? 0))
+      card.step = 'email'
+      closeCard()
+      deps!.loadRecent()
+      deps!.signedUp()
+      return next()
+    }
     if (card.step === 'email') closeCard()
     else setTimeout(() => { if (card.step === 'thanks' && !$('account').hidden) closeCard() }, THANKS_MS)
     deps!.loadRecent()
@@ -418,6 +458,6 @@ function verify() {
 }
 
 function ask() {
-  if (!card.note.trim()) return $('accountField').focus()
+  if (wrong()) return
   return call('/api/ask', { note: card.note.trim() }, () => { card.step = 'asked'; card.note = ''; return loadMe() })
 }

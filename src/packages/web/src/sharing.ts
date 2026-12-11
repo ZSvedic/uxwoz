@@ -10,6 +10,7 @@ import { hint, post, showError } from './net.ts'
 import { draw, labelOf } from './screens.ts'
 import { closeMenus } from './bar.ts'
 import { needsAccount } from './account-ui.ts'
+import { openMenu } from './menu.ts'
 import { $, state } from './state.ts'
 import { dayOf, SHARE_REFRESH_MS, whileOpen } from './pins.ts'
 
@@ -189,8 +190,8 @@ function copy(url: string) {
   navigator.clipboard?.writeText(url).then(() => hint('Link copied'), () => {})
 }
 
-/** Share… and Feedback in the menu turn the panel to their page. */
+/** Share… and Feedback in the menu turn the panel to their page; one who registers first lands on it after. */
 for (const [id, p] of [['shareMenu', 'share'], ['feedbackMenu', 'feedback']] as const) $(id).addEventListener('click', () => {
-  if (needsAccount('share')) return closeMenus()
+  if (needsAccount('share', () => { openMenu(); showPage(p) })) return closeMenus()
   showPage(p)
 })

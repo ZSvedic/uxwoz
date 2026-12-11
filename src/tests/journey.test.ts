@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { Database } from 'bun:sqlite'
 import { DEFAULT_MODEL, MODELS, STARTERS, ScreenCache, type Fetch } from '@uxwoz/core'
-import { ASK_USD, CAPS, people, screensOf, type People } from '../packages/web/src/people.ts'
+import { ASK_USD, CAPS, people, type People } from '../packages/web/src/people.ts'
 import { createServer } from '@uxwoz/web/src/server.ts'
 
 /** Five own prompts spend a visitor's allowance to zero. */
@@ -96,13 +96,13 @@ describe('a person\'s journey', () => {
     // An own prompt is live and paid, down to zero; then 402.
     for (const app of ['Dog walks', 'Cat sits', 'Bird feeds', 'Horse rides', 'Goat milks']) expect((await screen(ana, app)).status).toBe(200)
     expect(personOf(ana).spent).toBeCloseTo(CAPS.visitor, 6)
-    expect(await ana.me()).toMatchObject({ role: 'visitor', left: 0, screensLeft: 0 })
+    expect(await ana.me()).toMatchObject({ role: 'visitor', left: 0 })
     expect(await screen(ana, 'Fish tanks')).toMatchObject({ status: 402, body: { reason: 'allowance' } })
     expect(personOf(ana).steps).toEqual(['starter', 'picked', 'own', 'limit'])
 
     // Sign up: the top-up arrives with the code, and the next screen draws at once.
     const me = await signUp(ana, 'ana@example.com')
-    expect(me).toMatchObject({ role: 'user', email: 'ana@example.com', allowance: CAPS.visitor + CAPS.topup, screensLeft: screensOf(CAPS.topup) })
+    expect(me).toMatchObject({ role: 'user', email: 'ana@example.com', allowance: CAPS.visitor + CAPS.topup, left: CAPS.topup })
     expect(me.left).toBeCloseTo(CAPS.topup, 6)
     expect(me).not.toHaveProperty('more')
     expect(mails.filter((m) => m.to[0] === 'ana@example.com').map((m) => m.subject)).toEqual([expect.stringMatching(/^Your UXWoz code/)])
