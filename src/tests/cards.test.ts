@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs'
 import type { Boxes, CacheEntry, Version } from '@uxwoz/core'
 import {
   ago, anotherAsks, boxButtons, boxFields, boxRows, boxTitle, boxUndoLive, componentFields, edgesOf, mockFields, pressedOf, redoAt, titleOf,
-  offerAsk, offerWords, undoLive, versionRows,
+  nextOffer, offerAsk, offerWords, undoLive, versionRows,
 } from '../packages/web/src/flip.ts'
 import { BOX_ORDER } from '../packages/web/src/boxes.ts'
 import { DEFAULT_MODEL } from '@uxwoz/core'
@@ -130,6 +130,16 @@ describe('Apply to the mocks now', () => {
     expect(what).toEqual(['changed rule streak: A streak ends after two missed days.', 'deleted rule calm'])
     expect(offerAsk({ box: 'rules', what })).toBe('I changed rule streak: A streak ends after two missed days; deleted rule calm. Redraw the mocks that break the rules now so they follow Rules as it is now. Change no entry of the box.')
     expect(offerWords({ op: 'set', box: 'data', id: 'prices' })).toBe('changed table prices')
+  })
+
+  test('changes join the offer; another box starts a new one; any Undo, a visit or an Edit ends it', () => {
+    const one = nextOffer(null, { op: 'delete', box: 'rules', id: 'calm' })
+    expect(one).toEqual({ box: 'rules', what: ['deleted rule calm'] })
+    const two = nextOffer(one, { op: 'add', box: 'rules', text: 'Big type.' })
+    expect(two!.what).toEqual(['deleted rule calm', 'added rule "Big type."'])
+    expect(nextOffer(two, { op: 'set', box: 'data', id: 'prices' })).toEqual({ box: 'data', what: ['changed table prices'] })
+    expect(nextOffer(two, { op: 'seen', box: 'rules' })).toBe(two)
+    for (const op of ['undo-box', 'undo', 'visit', 'edit']) expect(nextOffer(two, { op, box: 'rules' })).toBeNull()
   })
 })
 

@@ -1,7 +1,7 @@
 // The top bar (spec/behavior.md, Top bar and New project), with no DOM: the dropdown's rows, the size a window is
 // offered, when the boxes fit the bar.
 import { describe, expect, test } from 'bun:test'
-import { NAME_ROOM, boxName, boxesFit, keyOf, sizeFor, treeRows } from '../packages/web/src/bar.ts'
+import { NAME_ROOM, boxName, projectLabel, boxesFit, keyOf, sizeFor, treeRows } from '../packages/web/src/bar.ts'
 
 describe('the dropdown\'s tree', () => {
   // Home → Monstera → Care log (planned); Home → Schedule; Home → Add a plant → Scan a label (planned).
@@ -54,4 +54,10 @@ describe('the keys', () => {
     expect(keyOf(k('[', { metaKey: true }), false)).toBe('back')
     for (const e of [k('=', { metaKey: true }), k('0', { metaKey: true }), k('!', { shiftKey: true, code: 'Digit1' }), k(']', { metaKey: true })]) expect(keyOf(e, true)).toBeNull()
   })
+})
+
+test('a project is labelled by the name the model gave Home, else by the sentence typed', () => {
+  expect(projectLabel('an app for tracking how many glasses of water I drink each day', 'Water log')).toBe('Water log')
+  expect(projectLabel('an app for tracking water', null)).toBe('an app for tracking water')
+  expect(projectLabel('an app for tracking water', '  ')).toBe('an app for tracking water')
 })

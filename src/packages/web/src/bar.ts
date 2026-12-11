@@ -4,6 +4,7 @@
 // imports the page's other modules, and the DOM is touched only inside functions.
 
 import type { CacheEntry } from '@uxwoz/core'
+import { normalizePrompt } from '@uxwoz/core/keys'
 import type { Device } from '@uxwoz/core/frame'
 import type { Box } from './boxes.ts'
 
@@ -168,12 +169,16 @@ export function renderToolbar() {
   fitBar()
 }
 
+/** A project's label in the dropdown and Recent: the name the model gave its Home, else the sentence typed. */
+export const projectLabel = (app: string, home?: string | null) => home?.trim() || app
+
 /** The dropdown: the sentence, then the tree, the current mock marked; a planned mock is grey and says *not made yet*. */
 function renderDrop() {
   const v = d!.view()
-  $('dropSentence').textContent = v.app ?? ''
-  $('dropSentence').title = v.app ?? ''
   const byKey = new Map(v.mocks.map((e) => [e.key, e]))
+  const home = v.app ? byKey.get(normalizePrompt(v.app)) : undefined
+  $('dropSentence').textContent = v.app ? projectLabel(v.app, home?.versions.length ? d!.nameOf(home) : null) : ''
+  $('dropSentence').title = v.app ?? ''
   const rows = treeRows(v.mocks.map((e) => ({ key: e.key, planned: e.planned, component: e.kind === 'component' })), d!.parentOf, v.box ? null : v.current)
   $('dropTree').replaceChildren(...rows.map((r) => {
     const e = byKey.get(r.key)!

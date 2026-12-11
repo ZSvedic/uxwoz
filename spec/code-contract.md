@@ -149,7 +149,7 @@ scheme from `X-Forwarded-Proto` (its first value) when present, else the request
   visit, redraws included, have finished (at most a minute). Levels, the
   tree and planned screens are not stored: `screenTree` and `plannedScreens` in `core/src/tree.ts`
   work them out (server and browser).
-- `GET /api/apps`: `{apps: {app, id, screens, updatedAt}[]}`, every mockup once as first typed,
+- `GET /api/apps`: `{apps: {app, id, name?, screens, updatedAt}[]}`, every mockup once as first typed (`name`: the name the model gave Home, while it has one),
   most recently changed first, for the Recent mockups lists; `id` is the mockup's ID in its address,
   which the page looks up there.
 - `GET /m/:mockup`, `GET /m/:mockup/:screen`, `GET /tour` and `GET /tour/:name`: the app's page, as

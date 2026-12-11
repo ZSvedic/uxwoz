@@ -50,13 +50,14 @@ export const canvas = new Canvas($('stage'), {
 export async function start(app: string, make = true, at: { sid?: string | null; box?: Box | null; inPlace?: boolean; device?: Device } = {}) {
   // Its draws write no address until it is open: then one, as a new step unless in place.
   address.hold++
-  try { await openProject(app, make, at.sid, at.box ?? null, at.device) } finally { address.hold--; syncAddress(at.inPlace) }
+  try { await openProject(app, make, at.sid, at.box ?? null, at.device, !!at.inPlace) } finally { address.hold--; syncAddress(at.inPlace) }
 }
 
 /** A project's boxes and their Undo, as none: the map of the project opened brings its own. */
 const noBoxes = () => { state.boxes = null; state.past = { components: [], rules: [], data: [] } }
 
-async function openProject(app: string, make: boolean, sid: string | null | undefined, box: Box | null, device?: Device) {
+/** `restore`: opened by a reload or the browser's Back and Forward (in place), so the tab's steps come back. */
+async function openProject(app: string, make: boolean, sid: string | null | undefined, box: Box | null, device: Device | undefined, restore: boolean) {
   showError(null)
   const n = ++state.starts
   const res = await mapOf(app)
@@ -86,7 +87,7 @@ async function openProject(app: string, make: boolean, sid: string | null | unde
   if (l?.why) hint(l.why)
   const saved = named?.key ?? store.get(currentKey(app))
   state.current = saved && state.entries.get(saved)?.versions.length ? saved : state.entries.get(root)?.versions.length ? root : null
-  resetTrail()
+  resetTrail(restore)
   // A first Home: the address stays as it is until Home is stored (`start` writes it then).
   if (!state.entries.has(root)) return openScreen(null, null, null, device)
   await draw()

@@ -199,9 +199,15 @@ class El {
   getAttribute(n: string) { return this.attrs[n] ?? null }
   hasAttribute(n: string) { return n in this.attrs }
   getBoundingClientRect() { const r = this.rect; return { ...r, right: r.left + r.width, bottom: r.top + r.height } }
+  /** The selectors the frame's script asks for: a[href], [data-action], tag lists, and its submit controls. */
+  matches(sel: string): boolean {
+    if (sel === 'a[href]') return this.tagName === 'A' && 'href' in this.attrs
+    if (sel === '[data-action]') return 'data-action' in this.attrs
+    if (sel.includes(':not(')) return (this.tagName === 'BUTTON' && !['button', 'reset'].includes(this.attrs.type ?? '')) || (this.tagName === 'INPUT' && ['submit', 'image'].includes(this.attrs.type ?? ''))
+    return sel.split(',').some((t) => t.trim().toUpperCase() === this.tagName)
+  }
   closest(sel: string): El | null {
-    const is = (e: El) => sel === 'a[href]' ? e.tagName === 'A' && 'href' in e.attrs : sel === '[data-action]' ? 'data-action' in e.attrs : true
-    for (let e: El | null = this; e; e = e.parentElement) if (is(e)) return e
+    for (let e: El | null = this; e; e = e.parentElement) if (e.matches(sel)) return e
     return null
   }
 }
@@ -341,6 +347,36 @@ describe('a mock scrolls inside its frame', () => {
     const page = framePage('<script>steal()</script>', '', true, 'k3')
     expect(page.match(/<script>([\s\S]*?)<\/script>/)![1]).toContain('document.currentScript?.remove()')
     expect(page.indexOf('"k3"')).toBeLessThan(page.indexOf('steal()'))
+  })
+
+  test('a form opens its mock only on a submit right after a real press on its own button or Enter in its field', () => {
+    const f = fakeFrame({ key: 'k' })
+    const form = Object.assign(new El('FORM', { 'data-action': '@results: matching trips' }), { querySelector: () => go })
+    const field = new El('INPUT', { type: 'text' }), go = new El('BUTTON', {}, 'Search'), other = new El('FORM')
+    const other_go = new El('BUTTON', {}, 'Other')
+    field.parentElement = form; go.parentElement = form; other_go.parentElement = other
+    // A script's requestSubmit() after a real click elsewhere: a trusted submit, but no press on this form.
+    f.fire('click', { target: other_go })
+    expect(f.fire('submit', { target: form }).defaultPrevented).toBe(true)
+    f.fire('submit', { target: form })
+    // A click in the form's field is no submit.
+    f.fire('click', { target: field })
+    expect(f.of('action')).toHaveLength(0)
+    // A click a script made on the button arms nothing.
+    f.fire('click', { target: go, isTrusted: false })
+    f.fire('submit', { target: form, submitter: go })
+    expect(f.of('action')).toHaveLength(0)
+    // A real press on its button, then the submit it makes: one mock.
+    f.fire('click', { target: go })
+    f.fire('submit', { target: form, submitter: go })
+    expect(f.of('action')).toEqual([expect.objectContaining({ prompt: '@results: matching trips', label: 'Search', key: 'k' })])
+    // The press is used up: a second submit from a script opens nothing.
+    f.fire('submit', { target: form })
+    expect(f.of('action')).toHaveLength(1)
+    // Enter in its field works too.
+    f.fire('keydown', { target: field, key: 'Enter' })
+    f.fire('submit', { target: form })
+    expect(f.of('action')).toHaveLength(2)
   })
 
   test('the app takes a click or a link only with the key of the page it loaded', () => {

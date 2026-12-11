@@ -6,7 +6,7 @@ import { normalizePrompt } from '@uxwoz/core/keys'
 import { STARTERS } from '../../core/src/starters.ts'
 import { el } from './boxes.ts'
 import { openLast, openTour, start } from './app.ts'
-import { closeMenus, sizeFor } from './bar.ts'
+import { closeMenus, projectLabel, sizeFor } from './bar.ts'
 import { closeCard } from './cards.ts'
 import { talkButton } from './voice.ts'
 import { shareToken, showPage } from './sharing.ts'
@@ -48,7 +48,7 @@ function renderMenu() {
 $('sound').addEventListener('click', () => setTimeout(renderMenu))
 
 /** Every project, newest first. */
-let recentApps: { app: string; screens: number; id?: string }[] = []
+let recentApps: { app: string; screens: number; id?: string; name?: string }[] = []
 export const recent = () => recentApps
 
 /** Fill Recent, and place the examples for a newcomer or not. */
@@ -66,7 +66,8 @@ function renderRecent() {
   const now = state.app && !state.tour && normalizePrompt(state.app)
   $('menuRecent').replaceChildren(...recentApps.slice(0, 10).map((a) => {
     const here = normalizePrompt(a.app) === now
-    const b = item(`${here ? '✓ ' : ''}${a.app}`, () => { if (!here) open(a.app) })
+    const b = item(`${here ? '✓ ' : ''}${projectLabel(a.app, a.name)}`, () => { if (!here) open(a.app) })
+    b.title = a.app
     b.classList.toggle('current', here)
     return b
   }))

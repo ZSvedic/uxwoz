@@ -52,11 +52,13 @@ function setTrail(t: Trail) {
   try { if (state.app) sessionStorage.setItem(trailKey(), JSON.stringify(t)) } catch { /* private mode */ }
 }
 
-/** A project opened (a reload too): its steps as this tab left them when the mock showing is where they were. */
-export function resetTrail() {
+/** A project opened: one step, the mock showing. On a reload or the browser's Back and Forward (`restore`) its steps
+ *  as this tab left them, when the mock showing is where they were; never on an open from the menu, where the
+ *  browser's history behind the page is another project's. */
+export function resetTrail(restore = false) {
   let saved: string | null = null
   try { saved = state.app ? sessionStorage.getItem(trailKey()) : null } catch { /* private mode */ }
-  setTrail(restoreTrail(saved, stepNow()))
+  setTrail(restoreTrail(saved, stepNow(), restore))
   walk.pending = null
 }
 

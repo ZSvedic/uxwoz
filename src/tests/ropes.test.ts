@@ -1,6 +1,6 @@
 // The canvas worked out with no page: rows of equal height, the 100% scale, where a glide ends, and the ropes.
 import { describe, expect, test } from 'bun:test'
-import { BOX_MAX_W, BUTTONS_H, NAME_H, READABLE, ROPE_SHOW, boxHundred, boxWidth, curve, edges, fingersAt, frameOf, glideAt, glideZoom, headH, hundred, landing, pinchPoint, placeTree, rope, sizeOf, touchStep } from '../packages/web/src/canvas.ts'
+import { BOX_MAX_W, BUTTONS_H, buttonsAt, fitted, NAME_H, READABLE, ROPE_SHOW, boxHundred, boxWidth, curve, edges, fingersAt, frameOf, glideAt, glideZoom, headH, hundred, landing, pinchPoint, placeTree, rope, sizeOf, touchStep } from '../packages/web/src/canvas.ts'
 
 describe('two fingers over a mock (pinchPoint)', () => {
   test('the first step is put on the window by the frame; later steps by the screen, whatever the frame did since', () => {
@@ -101,6 +101,21 @@ describe('100%', () => {
     expect(z6).toBeLessThan(1)
     // A phone mock on a large window is still larger than real.
     expect(hundred(1700, 1200, small)).toBeGreaterThan(1)
+  })
+
+  test('a mock too large to fit keeps its four buttons in view: under the part seen, at the view\'s bottom over it', () => {
+    const laptopOnPhone = fitted(375, 500, laptop), monitor = { w: 1920, h: 780 }
+    expect(laptopOnPhone).toBeLessThan(READABLE)
+    expect(fitted(900, 650, monitor)).toBeLessThan(READABLE)
+    const b = { x: 100, y: 50, w: 1280, h: 560 }
+    // The view opens on the mock's top left: the row is as wide as the view, at its bottom.
+    expect(buttonsAt(b, { left: 92, top: 40, w: 359, h: 450 }, true)).toEqual({ left: 100, top: 40 + 450 - BUTTONS_H, width: 359 })
+    // Panned right and down to the mock's end: under it, below its bottom edge, still in view.
+    expect(buttonsAt(b, { left: 900, top: 400, w: 359, h: 450 }, true)).toEqual({ left: 900, top: 610, width: 359 })
+    // Past its right end the row stays on the mock.
+    expect(buttonsAt(b, { left: 2000, top: 0, w: 359, h: 450 }, true).left).toBe(100 + 1280 - 359)
+    // A mock that fits: under its middle as before, whatever the view.
+    expect(buttonsAt(b, { left: 0, top: 0, w: 2000, h: 300 }, false)).toEqual({ left: 100, top: 610, width: 1280 })
   })
 
   test('100% is the largest scale at which the name, the mock, its buttons and a little rope fit, at most 1.5×', () => {

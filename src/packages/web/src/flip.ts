@@ -147,6 +147,16 @@ export function offerWords(o: { op: 'add' | 'set' | 'delete'; box: 'rules' | 'da
   return o.box === 'rules' ? `changed rule ${o.id}: ${o.text ?? ''}` : `changed table ${o.id}`
 }
 
+/** The offer after a change to the boxes went through: a change to a rule or a table joins it (a new offer if it was
+ *  another box's); a visit, an Edit of a box or any Undo ends it, since what it would apply may be gone. */
+export function nextOffer<O extends { box: 'rules' | 'data'; what: string[] }>(offer: O | null, o: { op: string; box?: string; id?: string; text?: string }): O | { box: 'rules' | 'data'; what: string[] } | null {
+  if (o.op === 'visit' || o.op === 'edit' || o.op === 'undo' || o.op === 'undo-box') return null
+  if ((o.op !== 'add' && o.op !== 'set' && o.op !== 'delete') || (o.box !== 'rules' && o.box !== 'data')) return offer
+  const what = offerWords({ op: o.op, box: o.box, id: o.id, text: o.text })
+  const was = offer?.box === o.box ? offer.what : []
+  return { box: o.box, what: [...was.filter((w) => w !== what), what] }
+}
+
 /** What the box offers after the user changed it, and the line under it. */
 export const OFFER = { line: 'Old mocks show it once the fixer redraws them.', button: '▶️ Apply to the mocks now' }
 

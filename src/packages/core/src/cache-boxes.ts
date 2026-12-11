@@ -196,10 +196,12 @@ export class ScreenCache extends ScreenCacheBase {
     return null
   }
 
-  /** Each screen that pastes component `c` gets its HTML in its place. */
+  /** Every version that pastes component `c` gets its HTML in its place: the ones showing, and the ones in History
+   *  and waiting for Redo, so none shows a hole later. */
   private inline(app: string, c: CacheEntry) {
-    const html = c.versions.at(-1)?.html
-    for (const e of this.mockup(app)) { const v = e.versions.at(-1); if (v && html != null) v.html = pasteComponents(v.html, { [c.name!]: html }, 1) }
+    const html = c.versions.at(-1)?.html, tag = `data-component="${c.name}"`
+    if (html == null) return
+    for (const e of this.mockup(app)) for (const v of [...e.versions, ...(e.redo ?? [])]) if (v.html.includes(tag)) v.html = pasteComponents(v.html, { [c.name!]: html }, 1)
   }
 
   /** The paper every model call reads: the screens' titles and lines, and the three boxes in full. */

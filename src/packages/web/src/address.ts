@@ -78,10 +78,13 @@ export function stepTo(t: Trail, dir: 1 | -1, now: string | null, there: (s: str
   return null
 }
 
-/** The steps kept for this tab over a reload (`saved`, as JSON): kept when the step showing is still `now`, so ← is
- *  not grey after a reload (the browser keeps its history entries too); else a trail of `now` alone. */
-export function restoreTrail(saved: string | null, now: string | null): Trail {
+/** The steps of a project just opened. On a reload or the browser's Back and Forward (`restore`), the ones kept for
+ *  this tab (`saved`, as JSON) when the step showing is still `now`, so ← is not grey after a reload (the browser
+ *  keeps its history entries too); else, and always on an open from the menu (the history behind it is another
+ *  project's), a trail of `now` alone. */
+export function restoreTrail(saved: string | null, now: string | null, restore = true): Trail {
   try {
+    if (!restore) throw 0
     const t = JSON.parse(saved ?? '') as Trail
     if (Array.isArray(t.steps) && t.steps.every((s) => typeof s === 'string') && Number.isInteger(t.at) && now && t.steps[t.at] === now) return { steps: t.steps.slice(-200), at: t.at - Math.max(0, t.steps.length - 200) }
   } catch { /* none, or not ours */ }

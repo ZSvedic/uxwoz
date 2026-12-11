@@ -54,7 +54,8 @@ least 36 px high. A thin groove parts the menu, the steps (← the name →), th
     🕵️ **Fixer**. A tap moves the view to that box and makes it current. A number on a box's corner
     counts the entries filing or the fixer added or changed (for Fixer, the fixer's visits) since
     the user last looked. Three seconds after a look they count as seen and lose their *new* mark.
-  - **The project's sentence** on one line, cut short.
+  - **The project's name** on one line, cut short: the name the model gave Home, else the sentence
+    typed. Hovering it shows the sentence.
   - **The tree** of mocks, scrolling under the row. A step in is one click further from Home. The
     current mock is marked. A planned mock (see Navigation) is grey and says *not made yet*;
     choosing it makes it, as its link would. Choosing a drawn mock makes it current and the canvas
@@ -62,7 +63,8 @@ least 36 px high. A thin groove parts the menu, the steps (← the name →), th
 - **← and →**: back to the mock or box looked at before, and forward again, like a browser. Every
   mock or box that becomes current is a step, and reaching one any other way drops the steps ahead.
   Mocks deleted since are skipped. ⌘[ and ⌘] do the same, and so do the mouse's back and forward
-  buttons and the browser's own (see The address). A reload keeps the steps of that tab.
+  buttons and the browser's own (see The address). A reload, Back or Forward keeps the steps of that tab; opening a project from the menu starts them
+  over.
   In the tour, → on a mock with no step ahead goes on to the next mock, as the mock's button does.
 - **The zoom** shows the level. Its menu: Zoom in ⌘+, Zoom out ⌘−, 50%, 100% ⌘0, 200%, Fit all ⇧1.
   The keys work anywhere outside a text field (Ctrl in place of ⌘ off a Mac), also while a mock has
@@ -81,7 +83,8 @@ A tap on the logo opens a panel at the window's left edge, over the dimmed canva
 the bar has no room for. Esc, ✕ (on the same disc as a card's) or a press outside closes it.
 
 - **➕ New project** opens the New project panel (below).
-- **🕘 Recent**: the last ten projects, the open one ticked; choosing one opens it. The list comes
+- **🕘 Recent**: the last ten projects, each by the name the model gave its Home (else its sentence),
+  the open one ticked; choosing one opens it. The list comes
   from the server, so it is the same in every browser.
 - **🎓 Tour** opens the tour at its first mock.
 - **This project**, with a project open (not in the tour):
@@ -203,8 +206,9 @@ when the user branches.
 - **100%** is the starting view: the current mock as a card with its name above, its buttons under
   and its ropes showing, as large as the canvas allows, at most 1.5 times the mock's real size.
   Where that would show it below half its real size (a laptop mock on a phone), 100% is its real
-  size instead, from its top left corner, with its buttons under the part in view: the person pans,
-  or pinches out to see all of it. The note at the bottom of the canvas never covers the buttons.
+  size instead, from its top left corner, with its buttons always in view: under the part seen, and
+  at the view's bottom over the mock while its bottom is below. The person pans, or pinches out to
+  see all of it. The note at the bottom of the canvas never covers the buttons.
   Opening a project, choosing a mock and a tap on a link all show the current mock this way, at
   the zoom the user has. The zoom goes from 10% to 200%. On a phone 100% fits the part of the
   window the browser's own bars leave free, so the buttons under the mock show.
@@ -216,7 +220,8 @@ when the user branches.
   click inside one keeps the zoom.
 - **Pan and zoom** with a mouse or trackpad: scroll or drag the sky to pan. Over a mock the scroll
   moves the mock's content first while it can, then the canvas. A mouse drags a mock's content as a
-  finger does (a press anywhere but on a control or a field); a drag clicks nothing. Pinch or Ctrl/Cmd + scroll zooms
+  finger does: a press on a row, a link or a button too, then a move of a few px, scrolls it, and
+  that press clicks nothing. Never from a field, a chooser, a slider, a scrollbar or selected text. Pinch or Ctrl/Cmd + scroll zooms
   around the pointer, also over a mock. The zoom menu, **+**, **−** and the keys zoom around the
   current mock or box. The stars zoom with the canvas.
 - **Touch**: one finger on a mock belongs to the mock: it scrolls its content, and a tap clicks.
@@ -260,7 +265,8 @@ A mock is a frame of fixed size, like a real device, drawn as a white card with 
   At the top of a long mock the bottom is flat and fades; at its end the top is; in the middle both.
 - **It works**: controls that open another mock are blue, in both themes; everything else keeps
   the theme's own ink. Filters and inputs work inside the mock. Only a real click or tap opens a
-  mock (a paid draw): the mock's own script cannot.
+  mock (a paid draw): the mock's own script cannot. A form opens one only when sent right after a
+  real press on its own button or Enter in its field.
 - **Drawing**: a new mock streams into its place while a note at the bottom of the canvas says
   *Drawing Care log…*. Until it is done its controls do nothing, and 🎲 ✏️ ⏪ are grey; ℹ️ works.
   While it is drawn, it sits where it will stay in the tree.
@@ -386,7 +392,7 @@ are a mock's four with its own action in 🎲's place:
 - **Apply to the mocks now**: after the user adds, changes or deletes a rule or a table, that box
   says *Old mocks show it once the fixer redraws them.* with ▶️ **Apply to the mocks now**. It asks
   the fixer, as an Edit of the box, to redraw the mocks that the changes touch and to change no
-  entry. A visit or an Edit of the box ends the offer.
+  entry. A visit, an Edit of the box or any Undo of a box ends the offer.
 - **⏪ History** flips to **↶ Undo** and the changes it can take back, newest first, each with
   what it was and when: *Edit: merge the two score rules*, *Visit*, *Filing after home*, *You
   changed score-direction*. Undo puts the box back as it was before its last change, whoever made

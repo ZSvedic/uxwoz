@@ -120,6 +120,21 @@ const bootstrap = (final: boolean, key: string) => `(() => {
   const ua = navigator.userActivation, uaActive = ua && Object.getOwnPropertyDescriptor(Object.getPrototypeOf(ua), 'isActive')?.get
   const clicked = (e) => !!e.isTrusted && (!ua || (uaActive ? apply(uaActive, ua, []) : !!ua.isActive))
   const tell = (m) => host.postMessage(key ? { ...m, key } : m, '*')
+  // A form opens a mock only on a submit that follows, within a second, a real press on one of its own submit
+  // controls or Enter in one of its fields: a script's requestSubmit() makes a trusted submit event too. The DOM's
+  // own lookups are kept here, before the mock's script could replace them.
+  const closest = Element.prototype.closest, matches = Element.prototype.matches
+  const up = (el, sel) => el instanceof Element ? apply(closest, el, [sel]) : null
+  let armed = null
+  const arm = (e, form) => { if (e.isTrusted && form) armed = { form, at: performance.now() } }
+  addEventListener('click', (e) => {
+    const c = up(e.target, 'button,input')
+    if (c && apply(matches, c, ['button:not([type=button]):not([type=reset]),input[type=submit],input[type=image]'])) arm(e, up(c, 'form'))
+  }, true)
+  addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.isComposing && up(e.target, 'input')) arm(e, up(e.target, 'form'))
+  }, true)
+  const pressed = (form) => { const a = armed; armed = null; return !!a && a.form === form && performance.now() - a.at < 1000 }
   // The sandbox gives a frame no storage: reading localStorage or sessionStorage throws, and a mock's script would
   // stop there. Each gets a store of its own that lasts as long as the frame.
   const stores = (win) => {
@@ -230,8 +245,9 @@ const bootstrap = (final: boolean, key: string) => `(() => {
     parent.postMessage({ uxwoz: 'key', key: e.button === 3 ? '[' : ']', code: '', shift: false, mod: true }, '*')
   })
   document.addEventListener('click', (e) => {
-    const el = e.target instanceof Element && e.target.closest('[data-action]')
-    if (!el) return
+    const el = up(e.target, '[data-action]')
+    // A form with an action opens its mock on its submit (below), not on a click in it.
+    if (!el || el.tagName === 'FORM') return
     if (!final) { e.preventDefault(); e.stopImmediatePropagation(); return }
     const prompt = el.getAttribute('data-action')
     if (prompt) { e.preventDefault(); go(e, prompt, labelOf(el), describe(el)) }
@@ -250,7 +266,9 @@ const bootstrap = (final: boolean, key: string) => `(() => {
   document.addEventListener('submit', (e) => {
     const p = e.target.getAttribute('data-action') || e.submitter?.getAttribute('data-action')
     const by = e.submitter || e.target.querySelector('button,[type=submit]') || e.target
-    if (p) { e.preventDefault(); go(e, p, labelOf(e.submitter) || labelOf(e.target.querySelector('button,[type=submit]')), describe(by)) }
+    if (!p) return
+    e.preventDefault()
+    if (pressed(e.target)) go(e, p, labelOf(e.submitter) || labelOf(e.target.querySelector('button,[type=submit]')), describe(by))
   }, true)
   // A sandboxed submit would blank the frame; the model's handlers run first.
   window.addEventListener('submit', (e) => e.preventDefault())
@@ -347,14 +365,33 @@ const bootstrap = (final: boolean, key: string) => `(() => {
     pinch.start = false
   }, { passive: false })
   addEventListener('gesturestart', (e) => e.preventDefault()) // Safari's own pinch would zoom the page
-  // A mouse drags a mock's content as a finger does on a phone: a press anywhere but on a control or a field, then a
-  // drag, scrolls the part under it while it can (the wheel's rule); then the rest of the drag moves the canvas
-  // (swipeStep). A drag selects no text and clicks nothing.
-  const FIRM = 'a,button,input,select,textarea,label,summary,option,[contenteditable],[data-action],[role=button],[tabindex]'
+  // A mouse drags a mock's content as a finger does on a phone: a press anywhere (a row, a link, a button too) but on
+  // a field, a chooser, a slider, a scrollbar or text already selected, then a move of a few px, scrolls the part
+  // under it while it can (the wheel's rule); then the rest of the drag moves the canvas (swipeStep). A drag
+  // selects no text, drags no link, and clicks nothing.
+  const FIRM = 'input,select,textarea,option,[contenteditable],[role=slider],[draggable=true]'
+  // A scrollbar: the strip a scrollbar takes, or, where scrollbars float over the content (a Mac), the last 16 px of
+  // anything under the pointer that scrolls that way.
+  const BAR = 16
+  const onBar = (e, t) => {
+    const d = document.documentElement
+    if (e.clientX >= d.clientWidth || e.clientY >= d.clientHeight) return true
+    for (let el = t; el; el = el.parentElement) {
+      const page = el === d || el === document.body, s = getComputedStyle(el), p = page ? d : el
+      const r = page ? { left: 0, top: 0, right: d.clientWidth, bottom: d.clientHeight } : el.getBoundingClientRect()
+      const ys = p.scrollHeight > p.clientHeight + 1 && (page || /auto|scroll/.test(s.overflowY))
+      const xs = p.scrollWidth > p.clientWidth + 1 && (page || /auto|scroll/.test(s.overflowX))
+      if (ys && e.clientX >= r.right - BAR) return true
+      if (xs && e.clientY >= r.bottom - BAR) return true
+    }
+    return false
+  }
+  const inSelection = (t) => { const s = getSelection(); return !!s && !s.isCollapsed && s.containsNode(t, true) }
   let drag = null, dragged = false
+  addEventListener('dragstart', (e) => { if (drag) e.preventDefault() }, true)
   addEventListener('pointerdown', (e) => {
     drag = null
-    if (e.pointerType !== 'mouse' || e.button !== 0 || naming || !(e.target instanceof Element) || e.target.closest(FIRM)) return
+    if (e.pointerType !== 'mouse' || e.button !== 0 || naming || !(e.target instanceof Element) || up(e.target, FIRM) || onBar(e, e.target) || inSelection(e.target)) return
     drag = { s: { x: e.screenX, y: e.screenY, x0: e.screenX, y0: e.screenY, across: null, canvas: false }, t: e.target, on: false }
   }, true)
   addEventListener('pointermove', (e) => {

@@ -19,7 +19,7 @@ import { commentsList, commentsSig, showRing } from './comments.ts'
 import { talkButton } from './voice.ts'
 import { $, enterSubmits, state } from './state.ts'
 import {
-  anotherAsks, boxButtons, offerAsk, offerWords, boxFields, boxRows, boxTitle, boxUndoLive, componentFields, mockFields, pressedOf, redoAt, titleOf,
+  anotherAsks, boxButtons, nextOffer, offerAsk, boxFields, boxRows, boxTitle, boxUndoLive, componentFields, mockFields, pressedOf, redoAt, titleOf,
   undoLive, versionRows, type Fields, type Row, type Tool,
 } from './flip.ts'
 
@@ -49,11 +49,10 @@ export async function boxOp(o: BoxOp | { op: 'seen'; box: Box; ids: string[] }):
 /** The user changed a rule or a table: the box offers to apply it to the mocks now (`applyOffer`), listing what changed
  *  since it last offered; a visit or an Edit of the box, asked for any way, ends the offer. */
 function noteOffer(o: BoxOp | { op: 'seen' }) {
-  if (o.op === 'visit' || o.op === 'edit') return void (state.offer = null)
-  if ((o.op !== 'add' && o.op !== 'set' && o.op !== 'delete') || (o.box !== 'rules' && o.box !== 'data') || state.tour) return
-  const what = offerWords({ ...o, box: o.box })
-  const was = state.offer?.box === o.box ? state.offer.what : []
-  state.offer = { box: o.box, what: [...was.filter((w) => w !== what), what] }
+  if (state.tour) return
+  const next = nextOffer(state.offer, o)
+  if (next === state.offer) return
+  state.offer = next
   draw()
 }
 

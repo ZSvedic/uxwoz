@@ -120,6 +120,9 @@ describe('screen cache', () => {
       { app: 'Coffee app', id: cache.get('coffee app')!.mid, screens: 2, updatedAt: '2026-10-22T00:00:00Z' },
       { app: 'Tea app', id: cache.get('tea app')!.mid, screens: 1, updatedAt: '2026-10-21T00:00:00Z' },
     ])
+    // With the name the model gave Home, for the menu's Recent.
+    cache.get('tea app')!.versions.at(-1)!.name = 'Tea time'
+    expect(cache.apps().find((a) => a.app === 'Tea app')!.name).toBe('Tea time')
   })
 
   test('each mockup gets a short ID and each entry one within it, made once and kept in the file; an old cache gets them on load', () => {

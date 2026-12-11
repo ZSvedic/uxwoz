@@ -331,13 +331,15 @@ export abstract class ScreenCacheBase {
     return undefined
   }
 
-  /** Every mockup once, as first typed, with its number of screens; most recently changed first. */
-  apps(): { app: string; id?: string; screens: number; updatedAt: string }[] {
-    const byRoot = new Map<string, { app: string; id?: string; screens: number; updatedAt: string }>()
+  /** Every mockup once, as first typed, with its number of screens and the name the model gave Home (none while it
+   *  has none); most recently changed first. */
+  apps(): { app: string; id?: string; name?: string; screens: number; updatedAt: string }[] {
+    const byRoot = new Map<string, { app: string; id?: string; name?: string; screens: number; updatedAt: string }>()
     for (const e of this.entries.values()) {
       const root = normalizePrompt(e.app)
       const a = byRoot.get(root) ?? { app: e.app, screens: 0, updatedAt: '' }
       if (e.key === root && e.mid) a.id = e.mid
+      if (e.key === root && e.versions.at(-1)?.name) a.name = e.versions.at(-1)!.name!
       if (!isComponent(e)) a.screens++
       for (const v of [...e.versions, ...e.redo ?? []]) if (v.createdAt > a.updatedAt) a.updatedAt = v.createdAt
       byRoot.set(root, a)

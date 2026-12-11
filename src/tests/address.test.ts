@@ -78,6 +78,8 @@ describe('← and →', () => {
     expect(restoreTrail(null, 'home')).toEqual({ steps: ['home'], at: 0 })
     expect(restoreTrail('not json', null)).toEqual({ steps: [], at: -1 })
     expect(restoreTrail(JSON.stringify({ steps: [1], at: 0 }), 'home')).toEqual({ steps: ['home'], at: 0 })
+    // Opened from the menu (P, then Q, then P again): the steps start over, so ← cannot lead into Q's history.
+    expect(restoreTrail(saved, 'stats', false)).toEqual({ steps: ['stats'], at: 0 })
   })
 
   test('are the browser\'s steps: one per mock or box reached, the ones after cut by a new one, a deleted mock skipped', () => {

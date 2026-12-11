@@ -143,7 +143,7 @@ export function drawing(cache: ScreenCache, io: Omit<Io, 'log'>, log: (m: string
     /** A filing dropped because the project was renamed meanwhile: the screen, still here, is not filed, so its next click settles it again. */
     const unsettle = () => { if (cache.get(e.key) === e && e.settled === filedAt && !decision.change) { delete e.settled; cache.save() } }
     count(root, 1)
-    chain(root, () => fileDecision({ cache, key, decision, ...io, log, recorded: free(replay ?? null) }))
+    chain(root, () => fileDecision({ cache, key, decision, ...io, log, recorded: free(replay ?? null), ...('change' in decision && filedAt && { version: filedAt }) }))
       .then((run) => { if (!run) unsettle(); return run })
       .then((run) => run && log(`filed ${run.screen} in ${(run.ms / 1000).toFixed(1)} s for $${run.costUsd?.toFixed(4)}: added ${run.added.join(', ') || 'nothing'}, changed ${run.changed.join(', ') || 'nothing'}, refused ${run.refused.length}`))
       .catch((err) => {

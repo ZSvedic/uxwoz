@@ -151,12 +151,15 @@ interface FileOptions extends Io {
   decision: { other?: string } | { change: string }
   /** A recorded filing to replay in place of the model call. */
   recorded?: Recorded
+  /** The version an Edit made (its `createdAt`): filed only while it is still the one showing, so an Edit undone
+   *  before its filing starts is not filed at all, and never against the version before it. */
+  version?: string
 }
 
 /** File one decision: ask the filing model, apply its lines, note the run in the boxes. Null when the screen or its mockup went meanwhile. */
 export async function fileDecision(o: FileOptions): Promise<Filing | null> {
   const entry = o.cache.get(o.key), v = entry?.versions.at(-1)
-  if (!entry || !v) return null
+  if (!entry || !v || (o.version && v.createdAt !== o.version)) return null
   const { app } = entry
   const since = o.cache.now(), filedHtml = v.html, t0 = performance.now()
   const user = fileRequest(o.cache.paper(app, v.device), { id: entry.name ?? HOME_NAME, line: entry.action ?? HOME_LINE, html: numberParts(filedHtml) }, o.decision)

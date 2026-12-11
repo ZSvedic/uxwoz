@@ -4,7 +4,7 @@ import { describe, expect, test } from 'bun:test'
 import { mkdtempSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { DEFAULT_MODEL, MODELS, LIMITS, ScreenCache, applyFiling, elementEnd, markCurrent, numberParts, parseFiling, pasteComponents, type Fetch, type Version } from '@uxwoz/core'
+import { DEFAULT_MODEL, MODELS, LIMITS, ScreenCache, applyFiling, elementEnd, fileDecision, markCurrent, numberParts, parseFiling, pasteComponents, type Fetch, type Version } from '@uxwoz/core'
 import { createServer } from '@uxwoz/web/src/server.ts'
 import { boxesMarkdown, countLabel, nextVisit, visitLine, workOf } from '../packages/web/src/boxes.ts'
 
@@ -174,8 +174,24 @@ describe('filing', () => {
     expect(cache.component('Snore', 'tab-bar')).toBeUndefined()
     expect(cache.get(key)!.filed).toMatchObject({ undone: true, added: ['dark-mode', 'tab-bar'] })
     expect(cache.past('Snore').rules.at(-1)!.what).toBe('You undid the Edit of home')
+    // Redo shows the Edit's design whole: the part filing took for tab-bar is back in it, not a hole.
     cache.undo(key, v.createdAt)
     expect(rules()).toEqual(['calm: Calm.'])
+    const html = cache.get(key)!.versions.at(-1)!.html
+    expect(html).toContain('every night">History</a>')
+    expect(html).not.toMatch(/data-component="tab-bar"[^>]*><\/div>/)
+  })
+
+  test('an Edit undone before its filing starts is not filed, neither it nor the version before it', async () => {
+    const { cache, key } = mockup()
+    const v = { ...ver(HOME.replace('Ready.', 'Dark.')), createdAt: '2026-11-08T00:00:00Z', feedback: 'Use dark mode' }
+    cache.addVersion(key, v)
+    cache.undo(key)
+    let asked = 0
+    const fetch = (async () => { asked++; throw new Error('no model call expected') }) as unknown as Fetch
+    expect(await fileDecision({ cache, key, decision: { change: 'Use dark mode' }, version: v.createdAt, fetch, env: { OPENAI_API_KEY: 'x', OPENROUTER_API_KEY: 'x' } })).toBeNull()
+    expect(asked).toBe(0)
+    expect(cache.get(key)!.filed).toBeUndefined()
   })
 
   test('an entry the user rewrote since stays; Undo of an Another takes nothing back', () => {

@@ -73,13 +73,29 @@ export function edges(stageW: number, stageH: number, z: number, mock: { w: numb
  * of its ropes, as large as the stage allows, at most MAX_REAL. A name keeps its size on screen below scale 1.
  */
 export function hundred(stageW: number, stageH: number, mock: { w: number; h: number }): number {
+  // Fitted below half its real size (a laptop mock on a phone), a mock is shown at its real size instead: one mock
+  // pixel is one screen pixel, about as big in inches on any screen. The view opens on its top left corner (`landing`).
+  const z = fitted(stageW, stageH, mock)
+  return z < READABLE ? 1 : z
+}
+
+/** The scale that fits the mock with its name, buttons and some rope on the stage, at most MAX_REAL. */
+export function fitted(stageW: number, stageH: number, mock: { w: number; h: number }): number {
   const m = margin(stageW), W = stageW - 2 * m, H = stageH - 2 * m, k = mock.h + BUTTONS_H + 2 * ROPE_SHOW
   let zh = (H - NAME_H) / k
   if (zh > 1) zh = Math.max(1, H / (k + NAME_H))
-  const z = Math.floor(Math.min(MAX_REAL, W / mock.w, zh) * 100) / 100
-  // Fitted below half its real size (a laptop mock on a phone), a mock is shown at its real size instead: one mock
-  // pixel is one screen pixel, about as big in inches on any screen. The view opens on its top left corner (`landing`).
-  return z < READABLE ? 1 : z
+  return Math.floor(Math.min(MAX_REAL, W / mock.w, zh) * 100) / 100
+}
+
+/** Where the buttons under a mock go (canvas px): under it, as wide as it. A mock too large to fit (`hold`, shown at
+ *  its real size) keeps them in the part of the canvas in view (`view`): under the part of it seen and, while its
+ *  bottom is below the view, at the view's bottom over it, so the four never leave the screen. */
+export function buttonsAt(b: { x: number; y: number; w: number; h: number }, view: { left: number; top: number; w: number; h: number }, hold: boolean) {
+  const width = Math.min(b.w, view.w)
+  if (!hold) return { left: b.x, top: b.y + b.h, width }
+  const left = Math.max(b.x, Math.min(view.left, b.x + b.w - width))
+  const top = Math.max(b.y, Math.min(b.y + b.h, view.top + view.h - BUTTONS_H))
+  return { left, top, width }
 }
 
 /** A mock fitted smaller than this many times its real size is shown at its real size (`hundred`). */
@@ -322,6 +338,8 @@ export class Canvas {
   moved = 0
   /** The last view was 100% of the current mock or box, and nothing moved by hand since: a resize shows it so again. */
   private fitted = false
+  /** The current mock is too large to fit and its buttons follow the view (`buttonsAt`). */
+  private holding = false
   /** The last view was Fit all, and nothing moved by hand since: a resize fits all again. */
   private whole = false
 
@@ -342,7 +360,7 @@ export class Canvas {
     this.surface.style.setProperty('--z', '1')
     addEventListener('message', (e) => this.onFrameMessage(e))
     new ResizeObserver(() => this.queue()).observe(stage)
-    stage.addEventListener('scroll', () => this.trimSlack(), { passive: true })
+    stage.addEventListener('scroll', () => { this.trimSlack(); if (this.holding) this.placeButtons() }, { passive: true })
     // The window really changed size (or moved to another display): 100% again, unless the user zoomed or panned by
     // hand since. A keyboard that opens on a phone changes only the height while a field has the focus: no reason to move.
     let w0 = innerWidth, h0 = innerHeight, timer: ReturnType<typeof setTimeout> | undefined
@@ -789,10 +807,12 @@ export class Canvas {
     this.acts.hidden = !b || this.loose
     if (!s || !b) return void delete this.acts.dataset.key
     this.acts.dataset.key = s.key
-    // A mock wider than the window (shown at its real size on a phone) has its buttons under the part of it the view
-    // opens on, its left, not under its middle off the screen.
-    const st = this.stage, seen = st.clientWidth ? (st.clientWidth - 2 * margin(st.clientWidth)) / this.z : b.w
-    Object.assign(this.acts.style, { left: `${b.x}px`, top: `${b.y + b.h}px`, width: `${Math.min(b.w, seen)}px`, height: `${BUTTONS_H}px` })
+    // A mock too large to fit (shown at its real size on a phone) keeps its buttons in view (`buttonsAt`).
+    const st = this.stage, z = this.z, m = margin(st.clientWidth || innerWidth)
+    this.holding = fitted(st.clientWidth || innerWidth, this.roomH(), this.mock) < READABLE
+    const view = { left: (st.scrollLeft + m) / z, top: st.scrollTop / z, w: st.clientWidth ? (st.clientWidth - 2 * m) / z : b.w, h: (this.roomH() - m) / z }
+    const at = buttonsAt(b, view, this.holding)
+    Object.assign(this.acts.style, { left: `${at.left}px`, top: `${at.top}px`, width: `${at.width}px`, height: `${BUTTONS_H}px` })
     for (const btn of this.acts.querySelectorAll<HTMLButtonElement>('.act')) {
       const name = btn.dataset.act!
       const off = !!s.tour || ((this.busy || s.streaming) && name !== 'info')
