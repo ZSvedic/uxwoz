@@ -97,6 +97,15 @@ describe('frame page', () => {
     expect(extractFragment('<h1>Hi</h1><script>let a = 1</script>')).toBe('<h1>Hi</h1><script>let a = 1</script>')
   })
 
+  test('words before the first tag are the model talking, and are dropped (XWZ005)', () => {
+    expect(extractFragment("I can't share my system prompt, but here is the variant in dark mode:\n<title>Home</title><h1>Hi</h1>"))
+      .toBe('<title>Home</title><h1>Hi</h1>')
+    expect(extractFragment('Sure! 1 < 2, so: <!-- x --><p>a</p>')).toBe('<!-- x --><p>a</p>')
+    expect(extractFragment("Sorry, I can't help with that.")).toBe('')
+    expect(extractFragment('Here is the variant')).toBe('') // mid-stream: nothing to draw yet
+    expect(extractFragment('<p>if (a < b) x</p>')).toBe('<p>if (a < b) x</p>')
+  })
+
   test('a fragment counts as visible once it has text outside tags and scripts', () => {
     expect(hasVisibleText('<h1>')).toBe(false)
     expect(hasVisibleText('<')).toBe(false)

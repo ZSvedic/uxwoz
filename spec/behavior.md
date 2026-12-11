@@ -436,7 +436,8 @@ code refused and why, time and cost (the redraws included), and last *The next v
 more mocks.* Undo of a merge or a remove puts the entry back with its ID and place, of an added
 entry deletes it (unless the user rewrote it since), of a change puts the old entry back (unless
 the entry changed since), of a redraw shows the version before it. An undone change is struck
-through. A redraw reads *redrawing* until its version is stored.
+through. A redraw says what the fixer asked for, not that it is done: *redrawing booking, asked: …*
+until its version is stored, then *redrew booking, asked: …*.
 
 ## Navigation
 

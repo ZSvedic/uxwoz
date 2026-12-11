@@ -53,9 +53,10 @@ body { background: var(--sk-paper); letter-spacing: .01em; }
 :is(main, main :has([data-action], a[href])) > :not([data-action], a[href], :has([data-action], a[href])) { filter: grayscale(1); }
 button, input, select, textarea, article, fieldset, [role="button"] {
   border: 2px solid var(--sk-ink) !important;
-  border-radius: var(--sk-wobble) !important;
   box-shadow: 2px 3px 0 rgba(0, 0, 0, .15) !important;
 }
+/* A shape the screen gives itself (a round shutter, a pill) stays: only the others wobble. */
+:is(button, input, select, textarea, article, fieldset, [role="button"]):not([style*="radius"], [type="checkbox"], [type="radio"]) { border-radius: var(--sk-wobble) !important; }
 button, [role="button"], input[type="submit"], input[type="button"] {
   background: var(--sk-paper) !important;
   color: var(--sk-ink) !important;
