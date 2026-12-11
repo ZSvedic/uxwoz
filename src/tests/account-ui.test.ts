@@ -1,7 +1,7 @@
 // The public's account button, menu and card (spec/behavior.md, The public): what each shows, given `me` and why
 // the card opened, and what a refused request leads to. No DOM.
 import { describe, expect, test } from 'bun:test'
-import { LIVE_HINT, MODELS_HEAD, cardOf, fieldWords, forget, liveHint, lineOf, modelLineOf, mocksOf, refusalOf, shows, sideOf, thanksOf, usd, type Me } from '../packages/web/src/account-ui.ts'
+import { LIVE_HINT, MODELS_HEAD, cardOf, fieldWords, sendWords, forget, liveHint, lineOf, modelLineOf, mocksOf, refusalOf, shows, sideOf, thanksOf, usd, type Me } from '../packages/web/src/account-ui.ts'
 
 const fresh: Me = { role: 'new', left: 0.5, allowance: 0.5, more: 0.5 }
 const visitor: Me = { role: 'visitor', left: 0.4984, allowance: 0.5, more: 0.5, may: { share: false, exportZip: false } }
@@ -144,6 +144,16 @@ describe('a field left empty or not right says so (XWZ020)', () => {
     expect(fieldWords('code', '12a')).toBe('The code is six digits.')
     expect(fieldWords('code', '123456')).toBe('')
     expect(fieldWords('note', ' ')).toBe('Say in a line what you are building.')
+  })
+
+  test('each send checks what it sends, whatever field shows: Send a new one on the code step checks the email, not the code', () => {
+    const typed = { email: 'ana@example.com', code: '', note: '', confirm: '' }
+    expect(sendWords('signin', typed)).toBe('')
+    expect(sendWords('signin', { ...typed, email: 'ana' })).toBe('That email does not look right.')
+    expect(sendWords('verify', typed)).toBe('Type the six-digit code from the email.')
+    expect(sendWords('verify', { ...typed, code: '123456' })).toBe('')
+    expect(sendWords('ask', { ...typed, note: 'a vet app' })).toBe('')
+    expect(sendWords('delete', typed)).toBe('Type your email first.')
   })
 })
 

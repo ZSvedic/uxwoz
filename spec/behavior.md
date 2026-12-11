@@ -695,7 +695,7 @@ page before it, so the app teaches itself. Shapes and limits: [public.md](public
     have $1.00.*, the balance it has; it leaves by itself after 3 s, or at a press outside. When
     the card opened from Share, Feedback or Export project, it closes at once, the thanks is a
     brief hint, and what was pressed goes on: the menu opens at Share (or Feedback), or the zip
-    is saved.
+    is saved and its hint starts with the thanks (*Thanks. You now have $1.00. Saved ….zip: …*).
   - Verified, an account that exists: the card closes and the projects made as a visitor are in
     Recent.
   - A registered user with none left: *You have used your free credit.* A field *What are you

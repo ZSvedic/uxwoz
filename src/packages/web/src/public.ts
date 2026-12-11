@@ -8,6 +8,7 @@ import { DEFAULT_MODEL, STARTERS, canonicalAction, isModelId, isRetired, normali
 import { SCREEN_USD, type People, type Person, type Reason, type Step } from './people.ts'
 import { closedOf, meOf, moreOf } from './account.ts'
 import type { Desk, Desks } from './desks.ts'
+import { Refusal } from './drawing.ts'
 
 /** The public's default model, and the fixer's on a person's desk. */
 export const PUBLIC_MODEL: ModelId = DEFAULT_MODEL
@@ -143,7 +144,7 @@ export function gate(o: GateOptions) {
       allow: () => {
         const p = store.person(id)
         const r = p ? store.reserve(p, lastAddress.get(id) ?? 'unknown') : 'blocked'
-        if (typeof r === 'string') throw new Error(words(r))
+        if (typeof r === 'string') throw new Refusal(words(r))
         holds.push(r)
         base.allow?.()
       },

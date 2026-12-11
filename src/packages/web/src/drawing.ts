@@ -23,13 +23,17 @@ export type Revise = { change: string } | { prompt: string } | null
 const shown = (e: CacheEntry) => ({ id: e.name ?? HOME_NAME, line: e.action ?? HOME_LINE, html: e.versions.at(-1)?.html ?? '' })
 const message = (err: unknown) => (err instanceof Error ? err.message : String(err))
 
+/** A refusal in our own words (the meter's, thrown by a person's `allow`): `plainOf` passes it as it is. */
+export class Refusal extends Error {}
+
 /**
  * What the browser reads when a design fails (the page puts it after *Could not draw this mock:*): plain words, never
- * the provider's own error or its JSON, which only the log keeps. Other errors (the meter's words, a deleted screen)
- * are ours already and pass as they are.
+ * the provider's own error, its JSON, a parse error or a network error, which only the log keeps. A `Refusal` is ours
+ * already and passes as it is; anything else that is not a provider's gets the generic phrase.
  */
 export function plainOf(err: unknown): string {
-  if (!(err instanceof ProviderError)) return message(err)
+  if (err instanceof Refusal) return err.message
+  if (!(err instanceof ProviderError)) return 'something went wrong, try again'
   const m = err.message
   if (/is not set|^no model/.test(m)) return 'live designs are not set up on this server'
   if (/^no complete screen within/.test(m)) return 'the model took too long, try again'

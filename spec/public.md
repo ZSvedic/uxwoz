@@ -58,7 +58,7 @@ store's methods take and give USD. Times are milliseconds since 1970, days and m
 | `addresses` | per day and hashed address: usd spent by visitors, visitors made, accounts made, `arrived` counted. A new salt deletes the days before |
 | `requests` | a quota request: person, note, at, answer (`approved`, `refused` or null), answeredAt, usd |
 | `steps` | per day and step: how many people |
-| `settings` | the mode (`open` or `starters`), the caps, the day's salt, the day's count of emails sent, when the owner's last mail of requests went and which it told of |
+| `settings` | the mode (`open` or `starters`), the caps, the day's salt, the day's count of emails sent, when the owner's last mail of requests went and which it told of, `dollars` once the old allowances were replaced |
 | `shares` | share token → person |
 | `emails` | per UTC day and hashed email: codes asked, wrong tries, when it last asked. Kept apart from `codes`, whatever the mails did; the days before go |
 | `blocked` | hashed emails the owner blocked; it outlives the person |
@@ -125,7 +125,8 @@ help. The 21st new visitor from an address in a day gets 402 `address` at their 
   registered person starts with $1.00), $0.60 a day per address for visitors, 20 new visitors and 3 new accounts a day per address, $3 a day
   and $20 a month for the public as a whole, 100 emails a day (Resend's free plan). Until 11 December 2026
   the allowances were $0.20 and $0.32: a database whose saved caps hold exactly those (the admin's form
-  saves every cap) gets the new defaults when the server starts; another amount the owner chose stays.
+  saves every cap) gets the new defaults at its first start with this code, once (`settings` key
+  `dollars` marks it done), so $0.20 set on purpose later stays; another amount the owner chose stays.
   People's allowances stay as they are: someone who came before has what they had.
 - **The address** is the header named by `UXWOZ_ADDRESS_HEADER` (default `x-real-ip`), else the
   socket's. Of a list the first value counts, except for `x-forwarded-for`, whose last value counts:

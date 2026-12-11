@@ -135,6 +135,13 @@ export function forget(s: Pick<Storage, 'length' | 'key' | 'removeItem'>) {
 /** The one hint (spec/behavior.md, The public): a model drew this design, so it cost some free credit. */
 export const LIVE_HINT = 'This design was drawn fresh for you, so it used some of your free credit.'
 
+/** What each of the card's sends checks, whatever field shows: Send the code and *Send a new one* (on the code step)
+ *  the email typed before, Verify the code, Ask for more the note, Delete the email typed again. */
+export type Send = 'signin' | 'verify' | 'ask' | 'delete'
+export const CHECKS: Record<Send, 'email' | 'code' | 'note' | 'confirm'> = { signin: 'email', verify: 'code', ask: 'note', delete: 'confirm' }
+/** A send's words when what it sends is empty or not right; '' when it may go. */
+export const sendWords = (send: Send, typed: Record<'email' | 'code' | 'note' | 'confirm', string>) => fieldWords(CHECKS[send], typed[CHECKS[send]])
+
 /** The words for a field left empty or not right (New project's box, the account card's field); '' when it may go. */
 export function fieldWords(kind: 'prompt' | 'email' | 'code' | 'note' | 'confirm', value: string): string {
   const v = value.trim()
@@ -167,8 +174,9 @@ export interface AccountDeps {
   /** A brief hint (net.ts). */
   say: (text: string) => void
 }
-/** What to do once signed in, when the card opened for it (Share, Export): it runs at once, the card closed. */
-let after: (() => void) | null = null
+/** What to do once signed in, when the card opened for it (Share, Export): it runs at once, the card closed, with the
+ *  thanks a new account was told (a hint of its own may say it again, so it is not lost). */
+let after: ((thanks: string) => void) | null = null
 
 let deps: AccountDeps | null = null
 let isPublic = false
@@ -300,7 +308,7 @@ async function leave(url: string, body: object) {
 
 /** The account card's Delete: the account goes, and with it everything this browser kept of ours. */
 function deleteAccount() {
-  if (wrong()) return
+  if (wrong('delete')) return
   return call('/api/delete-account', { email: card.confirm.trim() }, () => {
     $('account').hidden = true // so nothing is kept again before the reload
     try { forget(localStorage); forget(sessionStorage) } catch { /* private mode */ }
@@ -318,7 +326,7 @@ export function sideAct(message: string): { text: string; run: () => void } | un
 
 /** A thing that needs an account: true (and the card opens) when this person may not do it yet; `then` runs once they
  *  have signed in from that card, so Share opens Share. */
-export function needsAccount(what: 'share' | 'export', then?: () => void): boolean {
+export function needsAccount(what: 'share' | 'export', then?: (thanks: string) => void): boolean {
   if (!locked(what)) return false
   openCard(what)
   after = then ?? null
@@ -365,10 +373,9 @@ function dismiss() {
 
 const fieldKind = () => (me ? cardOf(me, card.why, card.step, card.email).field?.kind ?? null : null)
 
-/** The field's words when it is empty or wrong (`fieldWords`): shown in the card, the field focused. True when so. */
-function wrong(): boolean {
-  const k = fieldKind()
-  card.error = k ? fieldWords(k, card[k]) : ''
+/** What `send` sends, when empty or wrong (`sendWords`): the words shown in the card, the field focused. True when so. */
+function wrong(send: Send): boolean {
+  card.error = sendWords(send, card)
   if (!card.error) return false
   renderCard()
   $('accountField').focus()
@@ -425,13 +432,13 @@ async function call(url: string, body: object, ok: (res: Response) => unknown | 
 }
 
 function signIn() {
-  if (wrong()) return
+  if (wrong('signin')) return
   const email = card.email.trim()
   return call('/api/signin', { email }, () => { card.step = 'code'; card.code = '' })
 }
 
 function verify() {
-  if (wrong()) return
+  if (wrong('verify')) return
   return call('/api/verify', { email: card.email.trim(), code: card.code.trim() }, async (res) => {
     const { me: m, created } = await res.json() as { me: Me; created?: true }
     card.code = ''
@@ -443,12 +450,13 @@ function verify() {
     const next = after
     after = null
     if (next) {
-      if (created) deps!.say(thanksOf(m.left ?? 0))
+      const thanks = created ? thanksOf(m.left ?? 0) : ''
+      if (thanks) deps!.say(thanks)
       card.step = 'email'
       closeCard()
       deps!.loadRecent()
       deps!.signedUp()
-      return next()
+      return next(thanks)
     }
     if (card.step === 'email') closeCard()
     else setTimeout(() => { if (card.step === 'thanks' && !$('account').hidden) closeCard() }, THANKS_MS)
@@ -458,6 +466,6 @@ function verify() {
 }
 
 function ask() {
-  if (wrong()) return
+  if (wrong('ask')) return
   return call('/api/ask', { note: card.note.trim() }, () => { card.step = 'asked'; card.note = ''; return loadMe() })
 }

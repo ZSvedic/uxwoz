@@ -384,6 +384,7 @@ describe('verify: takeover and merge', () => {
     const a = old.makeVisitor(IP)!.person, b = old.makeVisitor(IP)!.person
     old.db.query("UPDATE people SET email = 'a@example.com', topupDue = 1 WHERE id = ?").run(a.id)
     old.db.query("INSERT INTO settings (key, value) VALUES ('caps', '{\"topupHours\":12,\"visitor\":0.2}')").run()
+    old.db.query("DELETE FROM settings WHERE key = 'dollars'").run() // a database from before the dollars
     old.close()
     const s = people(file)
     expect(s.person(a.id)!.allowance).toBe(SIGNED)
@@ -400,16 +401,28 @@ describe('verify: takeover and merge', () => {
     const file = join(dir, 'old.db')
     const old = people(file)
     old.setCaps({ visitor: 0.2, topup: 0.32, dayUsd: 4 })
+    old.db.query("DELETE FROM settings WHERE key = 'dollars'").run() // a database from before the dollars
     const p = old.makeVisitor(IP)!.person
     expect(p.allowance).toBe(0.2)
     old.close()
     const s = people(file)
     expect(s.settings().caps).toEqual({ ...CAPS, dayUsd: 4 })
     expect(s.person(p.id)!.allowance).toBe(0.2)
-    // An amount the owner chose that is not the old default stays.
-    s.setCaps({ visitor: 0.3 })
+    // It runs once: $0.20 set on purpose afterwards stays across restarts.
+    s.setCaps({ visitor: 0.2, topup: 0.32 })
     s.close()
-    expect(people(file).settings().caps.visitor).toBe(0.3)
+    const again = people(file)
+    expect([again.settings().caps.visitor, again.settings().caps.topup]).toEqual([0.2, 0.32])
+    again.close()
+    expect(people(file).settings().caps.visitor).toBe(0.2)
+  })
+
+  test('a new database never takes an owner\'s $0.20 away', () => {
+    const file = join(mkdtempSync(join(tmpdir(), 'uxwoz-new-')), 'new.db')
+    const s = people(file)
+    s.setCaps({ visitor: 0.2 })
+    s.close()
+    expect(people(file).settings().caps.visitor).toBe(0.2)
   })
 
   test('an existing account: both ids come back and the visitor is gone', async () => {

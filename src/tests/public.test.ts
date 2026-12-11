@@ -8,7 +8,7 @@ import { DEFAULT_MODEL, MODELS, ProviderError, ScreenCache, isModelId, type Fetc
 import { CAPS, UNKNOWN_USD, people, type People } from '../packages/web/src/people.ts'
 import { createServer } from '@uxwoz/web/src/server.ts'
 import { PUBLIC_MODELS } from '../packages/web/src/public.ts'
-import { plainOf } from '../packages/web/src/drawing.ts'
+import { Refusal, plainOf } from '../packages/web/src/drawing.ts'
 
 const env = { OPENROUTER_API_KEY: 'fake', OPENAI_API_KEY: 'fake' }
 const COST = 0.01
@@ -22,12 +22,15 @@ let calls = { draws: 0, terra: 0 }
 let gate: Promise<void> | null = null
 /** When set, every screen call gets OpenRouter's 429 with this JSON body. */
 let busy: string | null = null
+/** When set, every screen call streams a line that is not JSON. */
+let garbage = false
 /** The model each screen call asked the provider for. */
 let asked: string[] = []
 const fakeFetch: Fetch = async (url, init) => {
   if (String(url).includes('openai.com')) { calls.terra++; return new Response('data: {"type":"error"}\n\n') }
   calls.draws++
   if (busy) return new Response(busy, { status: 429 })
+  if (garbage) return new Response('data: oops not json\n\n')
   asked.push(JSON.parse(String(init?.body ?? '{}')).model)
   if (gate) await gate
   return new Response(reply(`<title>Home</title><h1>Home ${Math.random()}</h1>`))
@@ -35,7 +38,7 @@ const fakeFetch: Fetch = async (url, init) => {
 
 let server: ReturnType<typeof createServer> | null = null
 let store: People
-afterEach(() => { server?.stop(true); server = null; gate = null; busy = null; calls = { draws: 0, terra: 0 }; asked = [] })
+afterEach(() => { server?.stop(true); server = null; gate = null; busy = null; garbage = false; calls = { draws: 0, terra: 0 }; asked = [] })
 const start = (o: { usersDir?: string; idleMs?: number; public?: boolean } = {}) => {
   store = people(':memory:')
   server = createServer({ port: 0, cache: new ScreenCache(), fetch: fakeFetch, env, log: () => {}, fileWaitMs: 0, public: true, owner: 'sesame', people: store, ...o })
@@ -293,6 +296,14 @@ describe('public mode', () => {
     expect((await (await ana.get('/api/apps')).json()).apps.map((a: { app: string }) => a.app)).toEqual(['First'])
   })
 
+  test('a reply that does not parse shows the generic phrase, never the parser\'s words', async () => {
+    start()
+    const ana = browser()
+    garbage = true
+    const res = await ana.post('/api/screen', { app: 'Garbled' })
+    expect((await lines(res)).at(-1)).toEqual({ type: 'error', message: 'something went wrong, try again' })
+  })
+
   test('through the owner\'s edit link a visitor draws with the public\'s default whatever it names; on their own project, the model named', async () => {
     start()
     const o = (p: string, body: object) => fetch(url(p), { method: 'POST', headers: { 'Content-Type': 'application/json', ...OWNER }, body: JSON.stringify(body) })
@@ -407,7 +418,10 @@ describe('a failure in plain words (XWZ002)', () => {
     expect(plainOf(new ProviderError('no complete screen within 20 s'))).toBe('the model took too long, try again')
     expect(plainOf(new ProviderError('the screen was cut off (length)'))).toBe('the design came back unfinished, try again')
     expect(plainOf(new ProviderError('OPENROUTER_API_KEY is not set in the root .env'))).toBe('live designs are not set up on this server')
-    expect(plainOf(new Error('Your free credit is used up.'))).toBe('Your free credit is used up.')
+    expect(plainOf(new Refusal('Your free credit is used up.'))).toBe('Your free credit is used up.')
+    // A parse error, a network error, anything not ours: the generic phrase, never its own text.
+    expect(plainOf(new SyntaxError('JSON Parse error: Unexpected identifier "oops"'))).toBe('something went wrong, try again')
+    expect(plainOf(new TypeError('Unable to connect. Is the computer able to access the url?'))).toBe('something went wrong, try again')
   })
 })
 

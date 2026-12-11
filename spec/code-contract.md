@@ -71,8 +71,9 @@ scheme from `X-Forwarded-Proto` (its first value) when present, else the request
   or its JSON (only the server's log keeps that; `plainOf` in `drawing.ts`): *the model is busy, try
   again in a minute* (an HTTP error or a stream error from the provider), *the model took too long, try
   again* (the 20 s deadline), *the design came back unfinished, try again* (cut off, empty), *live
-  designs are not set up on this server* (no key). The meter's words and our own pass as they are;
-  the benchmark (`bench`) keeps the provider's. `action` is
+  designs are not set up on this server* (no key), and *something went wrong, try again* for anything
+  else (a reply that does not parse, a network error). Only the meter's words (`Refusal`) pass as they
+  are; the benchmark (`bench`) keeps the provider's. `action` is
   `@name: prompt`, `@name` alone (a screen the mockup has or plans; one with no plan is made from the
   name and `label`); anything else but `home` is 400. A screen with that name is a cache hit: `meta`
   (cached true) and `done` only. `device` counts for a first screen only: every later screen takes
@@ -160,7 +161,7 @@ scheme from `X-Forwarded-Proto` (its first value) when present, else the request
   links, as in any mockup. Every other route refuses the tour's `app` (404), so nothing changes it.
 - `GET /api/export?app=…`: the mockup as a zip (`application/zip`, stored entries, written by
   `core/src/zip.ts`), `Content-Disposition: attachment; filename="<slug>.zip"`, the slug being the
-  prompt's letters, digits and dashes (40 at most, cut after a whole word; a single longer word is cut at 40). It holds one folder, `<slug>/`, with `HANDOFF.md`,
+  prompt's letters, digits and dashes (40 at most, cut after a whole word when that keeps 20 or more; else cut at 40). It holds one folder, `<slug>/`, with `HANDOFF.md`,
   `README.md`, `rules.md`, `data.md`, `components.md` and `screens/<name>.html` per drawn screen
   (the showing version, components pasted, Pico and `mockup.css` inlined, vh as pixels of the device's
   height, centred on a grey page, our link script in place of the frame's); see

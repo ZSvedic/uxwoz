@@ -152,7 +152,8 @@ $('exportProject').addEventListener('click', () => {
   if (!state.app || state.tour || needsAccount('export', exportProject)) return
   exportProject()
 })
-function exportProject() {
+/** `thanks`: a sign-up's thanks, said again before the file's line so the hint does not hide it. */
+function exportProject(thanks = '') {
   if (!state.app || state.tour) return
   fetch(`/api/export?app=${encodeURIComponent(state.app)}`).then(async (res) => {
     if (!res.ok) throw new Error(((await res.json().catch(() => null)) as { error?: string } | null)?.error ?? `HTTP ${res.status}`)
@@ -161,7 +162,7 @@ function exportProject() {
     a.href = URL.createObjectURL(await res.blob())
     a.click()
     setTimeout(() => URL.revokeObjectURL(a.href), 1000)
-    hint(`Saved ${a.download}: ${EXPORT_SAYS}.`, { ms: 8000, wrap: true })
+    hint(`${thanks ? `${thanks} ` : ''}Saved ${a.download}: ${EXPORT_SAYS}.`, { ms: 8000, wrap: true })
   }).catch((e) => showError(`Could not export: ${e.message}`))
 }
 
