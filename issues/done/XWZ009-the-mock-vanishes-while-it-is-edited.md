@@ -1,8 +1,9 @@
 ---
 type: feature
-status: todo
+status: done
 priority: mid
 created: 2026-12-11
+closed: 2026-12-11
 ---
 # XWZ009 The mock vanishes while it is edited
 
@@ -17,5 +18,10 @@ Seen by: Phone friend, Designer.
 ![While the change is made, phone](pics/XWZ009-a.png)
 *While the change is made, phone*
 
+![Fixed: while the change is made the old design stays, dimmed, with the note below the buttons](pics/XWZ009-fixed.png)
+*Fixed: while the change is made the old design stays, dimmed, with the note below the buttons*
+
 ## Thread
+- 2026-12-11 Claude: resolved. The old design stays dimmed while a change is made
+- 2026-12-11 Claude: verified on the live site at 750 px: after *Make the change* the old design stayed in place, dimmed, and *Making the change…* sat at the bottom, clear of the buttons, until the new design replaced it.
 - 2026-12-11 Claude: filed. First-time test round, four Opus 5.5 testers on a local copy of the public app.

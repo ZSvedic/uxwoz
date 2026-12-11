@@ -1,8 +1,9 @@
 ---
 type: feature
-status: todo
+status: done
 priority: mid
 created: 2026-12-11
+closed: 2026-12-11
 ---
 # XWZ007 In a list only the first row is blue; the fixer's notes say what it asked for
 
@@ -39,6 +40,11 @@ The prompt changes: `bun run test:record` (a few cents) and `bun run starters:re
 ![Choose bath, after the fixer](pics/XWZ007-b.png)
 *Choose bath, after the fixer*
 
+![Fixed: in the clinic list only the first patient (Maya Chen) is blue](pics/XWZ007-fixed.png)
+*Fixed: in the clinic list only the first patient (Maya Chen) is blue*
+
 ## Thread
+- 2026-12-11 Claude: resolved. Only the first row of a list opens a mock; the fixer's notes say what it asked
+- 2026-12-11 Claude: verified on the live site: in the Clinic front desk example only Maya Chen is blue, the other patients black; in two live draws (todo, uptime monitor) only the first row is blue. The fixer's note after *Apply to the mocks now* reads *redrew home, asked: Apply dark backgrounds and light text…*: it says what it asked.
 - 2026-12-11 Claude: rewritten after talking with Zel. Was a high bug, *the choice is not carried to the next mock*; now option A (first row blue) plus the fixer's wording, mid.
 - 2026-12-11 Claude: filed. First-time test round, four Opus 5.5 testers on a local copy of the public app.

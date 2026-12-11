@@ -1,8 +1,9 @@
 ---
 type: feature
-status: todo
+status: done
 priority: low
 created: 2026-12-11
+closed: 2026-12-11
 ---
 # XWZ012 A mock is never fitted below a readable size
 
@@ -25,6 +26,11 @@ The layout in the picture is its own issue: XWZ024.
 
 Seen by: HN engineer, Phone friend.
 
+![Fixed: a Laptop mock on a 375 px window opens at real size from its top left, buttons in view](pics/XWZ012-fixed.png)
+*Fixed: a Laptop mock on a 375 px window opens at real size from its top left, buttons in view*
+
 ## Thread
+- 2026-12-11 Claude: resolved. Below half its real size a mock opens at real size from its top left, buttons in view
+- 2026-12-11 Claude: verified on the live site at 375 × 812: the todo project's Laptop mock opened at real size (no scaling) from its top left, the four buttons readable at the bottom of the view.
 - 2026-12-11 Claude: rewritten. Was "the buttons are too small to tap"; Zel proposed the same size on every screen instead. Priority mid to low: a real phone rarely gets a Laptop mock.
 - 2026-12-11 Claude: filed. First-time test round, four Opus 5.5 testers on a local copy of the public app.

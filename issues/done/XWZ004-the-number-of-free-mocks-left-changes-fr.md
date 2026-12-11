@@ -1,8 +1,9 @@
 ---
 type: bug
-status: todo
+status: done
 priority: high
 created: 2026-12-11
+closed: 2026-12-11
 ---
 # XWZ004 The number of free mocks left changes from place to place
 
@@ -36,6 +37,11 @@ To settle while building:
 - **People who already have a balance**: leave it, or lift it to the new amounts.
 - The messages that say *free mocks* (*You have used your free mocks*, *used one of your free mocks*) change to *free credit*.
 
+![Fixed: the offer in dollars on the live site](pics/XWZ004-fixed.png)
+*Fixed: the offer in dollars on the live site*
+
 ## Thread
+- 2026-12-11 Claude: resolved. The balance is in dollars everywhere, $0.50 then $0.50 more; the Model list says mocks per $1
+- 2026-12-11 Claude: verified on the live site: the menu says *$0.09 free credit · Register* (then $0.06 after my draws), the offer says *Register for $0.50 more free credit*, the Model list says *GPT-6.1 Terra · 125 mocks per $1*, Sol 86, Haiku 185. A fresh visitor's /api/me gives $0.50. Locally, signing up said *Thanks. You now have $1.00.* No count of mocks anywhere. Note: the pane's own old visitor still has a $0.10 allowance, as designed (balances stay).
 - 2026-12-11 Claude: added the fix Zel chose: dollars for the balance, $0.50 then $0.50 more, mocks per $1 in the Model list.
 - 2026-12-11 Claude: filed. First-time test round, four Opus 5.5 testers on a local copy of the public app.
