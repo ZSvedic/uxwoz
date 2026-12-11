@@ -12,6 +12,9 @@
 | The product idea | [process/uxwoz-product-brief.md](process/uxwoz-product-brief.md) |
 | Past decisions and status reports | [process/journal/](process/journal/): read, don't rewrite |
 
+Bugs, features and decisions are issues: one file each in `issues/`, IDs `XWZ001` and up.
+Use the `kiss-pm` skill for them and for every reply to a human.
+
 Start a session with the latest file in `process/journal/`: it says where the work stands.
 
 **Words.** A person reads *mock* (one screen), *project* (the whole thing) and *UXWoz*. Code, routes
