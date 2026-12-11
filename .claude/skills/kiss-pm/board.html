@@ -11,6 +11,7 @@
   <b id="repo"></b>
   <span class="legend"><span class="mark decision">◆</span> decision <span class="mark bug">●</span> bug <span class="mark feature">■</span> feature</span>
   <span class="grow"></span>
+  <button id="add" type="button" title="File a new issue">+ New</button>
   <select id="filter" aria-label="Show type">
     <option value="">all types</option>
     <option value="decision">◆ decisions</option>
@@ -18,6 +19,13 @@
     <option value="feature">■ features</option>
   </select>
 </header>
+<form id="new" class="hide" autocomplete="off">
+  <select id="ntype" aria-label="Type"><option>bug</option><option selected>feature</option><option>decision</option></select>
+  <input id="ntitle" type="text" maxlength="120" placeholder="Title" aria-label="Title" required>
+  <button>Create</button>
+  <button type="button" id="ncancel">Cancel</button>
+  <textarea id="nsummary" rows="2" maxlength="2000" placeholder="Summary: one short paragraph (optional)" aria-label="Summary"></textarea>
+</form>
 <div id="warn"></div>
 <main id="cols"></main>
 <footer>Drag a card to another column to move it. Click a card to open it. Cards sort by priority.</footer>
@@ -47,6 +55,7 @@ function draw() {
   document.title = data.repo + " board";
   $("#repo").textContent = data.repo;
   $("#warn").textContent = data.warnings.join(" ");
+  $("#add").classList.toggle("hide", !data.ready);
   const type = $("#filter").value, cols = $("#cols");
   cols.classList.toggle("done-open", doneOpen);
   cols.innerHTML = COLS.map(([key, label]) => {
@@ -79,6 +88,24 @@ async function post(id, body) {
 $("#filter").onchange = () => {
   try { localStorage.setItem("kiss-filter", $("#filter").value); } catch (e) {}
   if (data) draw();
+};
+// "+ New": type, title and an optional summary make an issue file, then its page opens.
+function form(open) {
+  $("#new").classList.toggle("hide", !open);
+  if (open) $("#ntitle").focus(); else $("#new").reset();
+}
+$("#add").onclick = () => form($("#new").classList.contains("hide"));
+$("#ncancel").onclick = () => form(false);
+$("#new").addEventListener("keydown", e => { if (e.key === "Escape") form(false); });
+$("#new").onsubmit = async e => {
+  e.preventDefault();
+  const body = {type: $("#ntype").value, title: $("#ntitle").value.trim(), summary: $("#nsummary").value.trim()};
+  if (!body.title) return;
+  const r = await fetch("/api/new", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
+  const got = await r.json().catch(() => ({}));
+  if (!r.ok) return alert(got.error || "Could not save.");
+  form(false);
+  location.href = "/" + got.id;
 };
 const cols = $("#cols");
 cols.addEventListener("click", e => {

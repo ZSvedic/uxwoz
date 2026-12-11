@@ -11,6 +11,7 @@
 <header>
   <a href="/" class="back">← Board</a>
   <span class="id" id="iid"></span>
+  <span id="nav" class="hide"><a id="prev"></a><span id="pos"></span><a id="next"></a></span>
   <span class="grow"></span>
   <span id="saved"></span>
   <span id="controls">
@@ -38,7 +39,8 @@ const path = decodeURIComponent(location.pathname);
 const isDoc = /\.md$/i.test(path);                    // any other Markdown file of the repo: just show it
 const id = isDoc ? null : path.split("/").pop().toUpperCase();
 const COLUMN = {"needs-human": "Needs you", todo: "Todo", doing: "Doing", done: "Done"};
-let issue = null, last = "", busy = false;
+const PRIO = {high: 0, mid: 1, low: 2};
+let issue = null, last = "", busy = false, around = {};
 
 // Markdown may hold HTML. Keep the harmless part: no scripts, no handlers, no odd link kinds.
 function safe(html) {
@@ -136,8 +138,16 @@ function draw() {
   $("#resolve").textContent = issue.done ? "Reopen" : "Resolve";
   $("#note").className = "ok";
   $("#note").textContent = issue.done ? "Done" + (issue.closed ? ", closed " + issue.closed : "") + "." : "";
-  text.placeholder = `Comment on ${issue.id} · Enter to add`;
+  text.placeholder = `Comment on ${issue.id} · Enter to add · paste or drop a picture`;
   const body = show(issue.body);
+  body.querySelectorAll("li input[type=checkbox]").forEach((box, index) => {   // "- [ ]" lines: a click saves it
+    box.disabled = false;
+    box.title = "Click to save into the file";
+    const item = box.closest("li").cloneNode(true);
+    item.querySelectorAll("ul, ol").forEach(e => e.remove());
+    const text = item.textContent.trim().split("\n")[0];   // the words go along, so the right line is ticked
+    box.onchange = async () => { if (!await post({action: "check", index, checked: box.checked, text})) box.checked = !box.checked; };
+  });
   options(body);
   linkIds(body);
   const thread = [...body.querySelectorAll("h2")].find(h => /^thread\b/i.test(h.textContent.trim()));
@@ -153,11 +163,34 @@ function say(message, bad) {
   say.timer = setTimeout(() => s.textContent = "", bad ? 6000 : 2500);
 }
 
+// The header steps through the issue's column, in the order the board shows it.
+async function neighbours() {
+  let all;
+  try { all = (await (await fetch("/api/issues")).json()).issues; } catch (e) { return; }
+  let type = "";
+  try { type = localStorage.getItem("kiss-filter") || ""; } catch (e) {}
+  if (type !== issue.type) type = "";                // the board's type filter counts, if this issue passes it
+  const col = all.filter(i => i.status === issue.status && (!type || i.type === type));
+  if (issue.status === "done") col.sort((a, b) => (b.closed + b.id).localeCompare(a.closed + a.id));
+  else col.sort((a, b) => PRIO[a.priority] - PRIO[b.priority] || a.id.localeCompare(b.id));
+  const at = col.findIndex(i => i.id === issue.id);
+  around = {prev: col[at - 1], next: col[at + 1]};
+  for (const [key, text] of [["prev", i => "‹ " + i.id], ["next", i => i.id + " ›"]]) {
+    const a = $("#" + key), to = around[key];
+    a.textContent = to ? text(to) : key === "prev" ? "‹" : "›";
+    a.classList.toggle("off", !to);
+    a.title = to ? to.title + (key === "prev" ? "  (← key)" : "  (→ key)") : "";
+    if (to) a.href = "/" + to.id; else a.removeAttribute("href");
+  }
+  $("#pos").textContent = `${at + 1} of ${col.length} in ${COLUMN[issue.status]}`;
+  $("#nav").classList.toggle("hide", at < 0);
+}
+
 async function load() {
   let r;
   try { r = await fetch("/api/issue/" + id); } catch (e) { return; }
   const text = await r.text();
-  if (text === last) return;
+  if (text === last) return issue && neighbours();
   last = text;
   const got = JSON.parse(text);
   if (got.error) {
@@ -170,6 +203,22 @@ async function load() {
   if (issue && got.done !== issue.done) return location.replace("/" + id);   // it moved: pictures moved too
   issue = got;
   draw();
+  neighbours();
+}
+
+// A picture pasted or dropped on the page is saved into issues/pics and shown in the thread.
+const picture = from => [...(from ? from.files : [])].find(f => f.type.startsWith("image/"));
+async function sendPicture(file) {
+  if (busy) return;
+  busy = true;
+  try {
+    const r = await fetch(`/api/issue/${id}/pic?text=` + encodeURIComponent($("#text").value.trim()),
+      {method: "POST", headers: {"Content-Type": file.type}, body: file});
+    if (!r.ok) return say((await r.json().catch(() => ({}))).error || "Could not save the picture.", true);
+    $("#text").value = "";
+    await load();
+    say("Picture saved ✓");
+  } finally { busy = false; }
 }
 
 async function post(body) {
@@ -214,6 +263,23 @@ if (isDoc) {
   };
   $("#text").addEventListener("keydown", e => {
     if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); $("#say").requestSubmit(); }
+  });
+  document.addEventListener("paste", e => {
+    const file = picture(e.clipboardData);
+    if (file) { e.preventDefault(); sendPicture(file); }
+  });
+  document.addEventListener("dragover", e => { if ([...e.dataTransfer.types].includes("Files")) e.preventDefault(); });
+  document.addEventListener("drop", e => {
+    if (![...e.dataTransfer.types].includes("Files")) return;
+    e.preventDefault();
+    const file = picture(e.dataTransfer);
+    if (file) sendPicture(file); else say("Only pictures can be dropped here.", true);
+  });
+  document.addEventListener("keydown", e => {         // ← and → step through the column
+    const to = e.key === "ArrowLeft" ? around.prev : e.key === "ArrowRight" ? around.next : null;
+    if (!to || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey || $("#zoom")) return;
+    if (e.target.closest("textarea, input, select, [contenteditable]")) return;
+    location.href = "/" + to.id;
   });
   load();
   setInterval(load, 2000);

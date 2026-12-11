@@ -29,11 +29,13 @@ Human attention is scarce. Your work is cheap. Before every reply ask: what is t
 - `new <bug|feature|decision> "<title>" [--priority high]`: next ID, new file to fill in.
 - `done <ID> [-m "outcome"]` / `reopen <ID>`: move the issue and its pictures to or from `issues/done/`.
 - `list`: short table, for chat or when there is no preview.
+- `shot <ID> <url>`: screenshot of a plain URL into `issues/pics/`, taken by headless Chrome with a throwaway profile. It prints the Markdown line for the issue.
+- `renumber <file>`: a new ID for an issue file, when `list` or the board warns that two git branches took the same one.
 - `serve [--port N] [--name Zel]`: the board at `/`, one issue at `/HRN031`. Every other file of the repo opens by its path, so an issue can link to the app or a spec. Hidden files are not served.
 
-Open the board or an issue in the Browser pane with the `kiss-pm` entry in `.claude/launch.json`; its start result tells you the port for links. The pages follow the files live. The human can drag cards, change fields, pick an option, comment and resolve there. Each click is saved into the issue file and signed in its thread. Nothing notifies you: look at `git status issues/` and `git diff issues/`. A pick sets `picked: A` and moves the issue to todo, which makes it yours again.
+Open the board or an issue in the Browser pane with the `kiss-pm` entry in `.claude/launch.json`; its start result tells you the port for links. The pages follow the files live. The human can file an issue (+ New), drag cards, change fields, pick an option, tick a `- [ ]` box, comment, paste or drop a picture and resolve there. Each click is saved into the issue file and signed in its thread. Nothing notifies you: look at `git status issues/` and `git diff issues/`. A pick sets `picked: A` and moves the issue to todo, which makes it yours again.
 
-Pictures: in the Browser pane, `zoom` on a region returns a PNG. Its result names the saved file (`[Image: source: ...]`); copy that into `issues/pics/`. To show a variant that is not built yet, change the page for the shot only (a temporary style), and leave the app's code and saved data as you found them.
+Pictures: `shot` when a URL shows it. When it needs clicks first: in the Browser pane, `zoom` on a region returns a PNG. Its result names the saved file (`[Image: source: ...]`); copy that into `issues/pics/`. To show a variant that is not built yet, change the page for the shot only (a temporary style), and leave the app's code and saved data as you found them.
 
 Also yours: element select in the Browser pane (every card and option carries its ID), comments in plan mode and in the diff view, AskUserQuestion for a quick pick.
 
