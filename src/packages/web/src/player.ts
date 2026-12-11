@@ -195,9 +195,11 @@ const pinned = () => numbered(thisScreen()).filter((x) => x.open)
 /** The number a new comment on this mock gets: after the last one this visitor knows of. */
 const nextNumber = () => Math.max(0, ...numbered(thisScreen()).map((x) => x.n)) + 1
 
-/** Scroll a card the player opened into view only where it may be out of sight (`scrollToCard`), then focus `field`. */
+/** Scroll a card the player opened into view when some of it is out of sight (`scrollToCard`): between the strip at
+ * the top, while it shows, and the dock. Then focus `field`. */
 function bring(card: HTMLElement, field: HTMLElement) {
-  if (scrollToCard(card.getBoundingClientRect(), innerHeight, $('stage').classList.contains('wide'))) card.scrollIntoView({ block: 'nearest' })
+  const room = { top: Math.max(0, document.querySelector('.bar')!.getBoundingClientRect().bottom), bottom: $('tools').hidden ? innerHeight : document.querySelector('.dock')!.getBoundingClientRect().top }
+  if (scrollToCard(card.getBoundingClientRect(), room)) card.scrollIntoView({ block: 'nearest' })
   field.focus({ preventScroll: true })
 }
 

@@ -291,12 +291,23 @@ describe('sharing', () => {
   test('XWZ022: a dead link is the player\'s page with 404, which says so with a way to the site', async () => {
     const { cache } = mockup()
     start(cache)
-    const res = await fetch(url('/s/deadbeef'))
-    expect(res.status).toBe(404)
-    expect(res.headers.get('content-type')).toContain('text/html')
-    const html = await res.text()
-    expect(html).toContain('id="note"')
-    expect(html).toContain('id="nameCard"')
+    // The page is read from this server once, not on every hit.
+    const plain = globalThis.fetch
+    let reads = 0
+    globalThis.fetch = ((input: any, init?: any) => { if (String(input).endsWith('/_player')) reads++; return plain(input, init) }) as typeof fetch
+    try {
+      for (const bad of ['deadbeef', 'deadbeef', '00ff']) {
+        const res = await fetch(url(`/s/${bad}`))
+        expect(res.status).toBe(404)
+        expect(res.headers.get('content-type')).toContain('text/html')
+        const html = await res.text()
+        // Says so at once: no stage, no Loading…, the note and its way to the site.
+        expect(html).toContain('id="stage" hidden')
+        expect(html).not.toContain('Loading…')
+        expect(html).toContain('<div id="note" class="note"><p>This link does not work any more.</p><a href="/">Go to UXWoz</a></div>')
+      }
+    } finally { globalThis.fetch = plain }
+    expect(reads).toBe(1)
     const ts = readFileSync(new URL('../packages/web/src/player.ts', import.meta.url), 'utf8')
     expect(ts).toContain("'Go to UXWoz'")
     expect(ts).toMatch(/home\.href = '\/'/)
@@ -311,11 +322,12 @@ describe('sharing', () => {
     expect(ts).not.toContain('map.app')
   })
 
-  test('XWZ015: pressing Comment or opening a card does not scroll the page beside the mock', () => {
+  test('XWZ015: pressing Comment does not scroll the page; a card opened comes into view between the strip and the dock', () => {
     const ts = readFileSync(new URL('../packages/web/src/player.ts', import.meta.url), 'utf8')
     const picking = ts.slice(ts.indexOf('function setPicking('), ts.indexOf("addEventListener('keydown'"))
     expect(picking).not.toContain('scrollIntoView')
-    // Every card the player opens comes into view through `bring`, which asks `scrollToCard` first.
+    // Every card the player opens comes into view through `bring`, which asks `scrollToCard` with the strip's real edge.
+    expect(ts).toContain("document.querySelector('.bar')!.getBoundingClientRect().bottom")
     expect(ts.match(/\.scrollIntoView\(/g)?.length).toBe(2) // in bring, and a pin's own card
     expect(ts).toContain('field.focus({ preventScroll: true })')
     const css = readFileSync(new URL('../packages/web/src/design/player.css', import.meta.url), 'utf8')

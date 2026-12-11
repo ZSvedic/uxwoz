@@ -11,7 +11,7 @@ import { draw, labelOf } from './screens.ts'
 import { closeMenus } from './bar.ts'
 import { needsAccount } from './account-ui.ts'
 import { $, state } from './state.ts'
-import { copyWay, dayOf, SHARE_REFRESH_MS, whileOpen } from './pins.ts'
+import { copyWay, dayOf, flash, SHARE_REFRESH_MS, whileOpen } from './pins.ts'
 
 /** The edit link this page was opened by, if any: the app then shows its one project, without New project. */
 export const shareToken = location.pathname.match(/^\/s\/([a-f0-9]+)/)?.[1] ?? null
@@ -179,8 +179,16 @@ function showOnMock(key: string, id: string) {
 async function makeLink(role: string, cap: number) {
   const res = await post('/api/share', { app: state.app, role, cap }).catch(() => null)
   if (!res?.ok) return showError(`Could not make the link: ${(await res?.json().catch(() => null))?.error ?? 'no answer'}`)
-  copy((await res.json()).url)
-  loadShared()
+  // No share sheet here: after the wait for the server a phone refuses it. The clipboard if allowed; else the new
+  // link's field, once its row is drawn, is selected to copy by hand.
+  const url = (await res.json()).url
+  const copied = await toClipboard(url)
+  await loadShared()
+  if (copied) return hint('Link made and copied')
+  const field = [...$('menuPageBody').querySelectorAll<HTMLInputElement>('input.share-url')].find((x) => x.value === url)
+  field?.focus()
+  field?.select()
+  hint(field ? 'Link made: it is selected below, copy it' : 'Link made: it is in the list below')
 }
 
 async function revoke(token: string) {
@@ -194,21 +202,20 @@ const way = () => copyWay(navigator, matchMedia('(pointer: coarse)').matches)
 
 /** Copy a link, and show it worked: the button says *Copied* for a moment, and the hint *Link copied*. On a phone with
  * a share sheet the sheet opens instead. Where the clipboard is refused, the link is selected in its field to copy. */
-async function copy(url: string, by?: HTMLButtonElement, field?: HTMLInputElement) {
+const toClipboard = async (url: string) => !!navigator.clipboard && await navigator.clipboard.writeText(url).then(() => true, () => false)
+
+async function copy(url: string, by: HTMLButtonElement, field: HTMLInputElement) {
   const done = () => {
     hint('Link copied')
-    if (!by) return
-    const was = by.textContent
-    by.textContent = 'Copied ✓'
-    setTimeout(() => { by.textContent = was }, 1500)
+    flash(by, 'Copied ✓')
   }
   if (way() === 'share') {
     try { return void await navigator.share({ url }) } catch (e) { if ((e as Error)?.name === 'AbortError') return }
   }
-  if (navigator.clipboard && await navigator.clipboard.writeText(url).then(() => true, () => false)) return done()
-  field?.focus()
-  field?.select()
-  if (field && document.execCommand?.('copy')) return done()
+  if (await toClipboard(url)) return done()
+  field.focus()
+  field.select()
+  if (document.execCommand?.('copy')) return done()
   hint('Select the link and copy it')
 }
 

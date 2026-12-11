@@ -1,7 +1,7 @@
 // The pins' helpers: the anchor a comment sends its frame, and the pin numbers of a screen's comments.
 import { expect, test } from 'bun:test'
 import type { Feedback } from '@uxwoz/core'
-import { anchorOf, copyWay, dayOf, inLayer, numbered, numbers, partLabel, PIN, pinAt, playerFit, scrollToCard, SHARE_REFRESH_MS, tabTitle, trailOf, visit, whereOf, whileOpen } from '../packages/web/src/pins.ts'
+import { anchorOf, copyWay, dayOf, flash, inLayer, numbered, numbers, partLabel, PIN, pinAt, pinSpots, playerFit, scrollToCard, SHARE_REFRESH_MS, tabTitle, trailOf, visit, whereOf, whileOpen } from '../packages/web/src/pins.ts'
 
 const f = (id: string, at: string, more: Partial<Feedback> = {}): Feedback =>
   ({ id, at, visitor: 'v', name: 'Ana', screen: 's', title: 'Home', kind: 'comment', text: id, ...more })
@@ -70,24 +70,50 @@ test('the player\'s frame has the mock\'s size, old sizes too, and a mock wider 
   expect(playerFit(undefined, 1000)).toEqual({ w: 800, h: 800, k: 1 })
 })
 
-test('XWZ015: a pin sits on its part\'s top left corner, where its words start, even on a heading as wide as its column', () => {
+test('XWZ015: a pin sits just outside its part\'s top left corner, covering none of its words, even on a heading as wide as its column', () => {
   // "Dr. Patel" is an h2 as wide as its column: its right corner was next to "Dr. Rivera".
-  const heading = { id: 'a', x: 16, y: 120, w: 240, h: 30 }
-  expect(pinAt(heading, 600, 800)).toEqual({ left: 16 - PIN / 2, top: 120 - PIN / 2 })
-  expect(pinAt(heading, 600, 800).left).toBeLessThan(heading.x + heading.w / 2)
+  const heading = { id: 'a', x: 40, y: 120, w: 240, h: 30 }
+  const at = pinAt(heading, 600, 800)
+  expect(at).toEqual({ left: 40 - PIN, top: 120 - PIN })
+  expect(at.left + PIN).toBeLessThanOrEqual(heading.x) // left of the words
+  expect(at.top + PIN).toBeLessThanOrEqual(heading.y) // above them
   // Kept inside the layer at its edges.
   expect(pinAt({ id: 'b', x: 0, y: 0, w: 50, h: 20 }, 600, 800)).toEqual({ left: 0, top: 0 })
-  expect(pinAt({ id: 'c', x: 595, y: 795, w: 50, h: 20 }, 600, 800)).toEqual({ left: 600 - PIN, top: 800 - PIN })
+  expect(pinAt({ id: 'c', x: 650, y: 850, w: 50, h: 20 }, 600, 800)).toEqual({ left: 600 - PIN, top: 800 - PIN })
 })
 
-test('XWZ015: a card opened beside the mock never scrolls the page; under the mock only when some of it is out of sight', () => {
-  // Beside the mock, scrolled down or not: the page stays.
-  expect(scrollToCard({ top: -300, bottom: -100 }, 620, true)).toBe(false)
-  expect(scrollToCard({ top: 900, bottom: 1100 }, 620, true)).toBe(false)
-  // Under the mock: in full view it stays; under the dock, or above the top, it comes into view.
-  expect(scrollToCard({ top: 100, bottom: 300 }, 620, false)).toBe(false)
-  expect(scrollToCard({ top: 400, bottom: 600 }, 620, false)).toBe(true)
-  expect(scrollToCard({ top: -50, bottom: 150 }, 620, false)).toBe(true)
+test('XWZ015: nested parts sharing a corner (a row and its first cell) get pins side by side, both clickable', () => {
+  const row = { id: 'row', x: 40, y: 100, w: 300, h: 40 }, cell = { id: 'cell', x: 40, y: 100, w: 80, h: 40 }, far = { id: 'far', x: 300, y: 400, w: 50, h: 20 }
+  const at = pinSpots([row, cell, far], 600, 800)
+  expect(at.get('row')).toEqual({ left: 40 - PIN, top: 100 - PIN })
+  expect(at.get('cell')).toEqual({ left: 40 + 2, top: 100 - PIN })
+  expect(at.get('far')).toEqual(pinAt(far, 600, 800))
+  // At the right edge, the next one goes back left, a row lower: never on top of another.
+  const edge = pinSpots([{ id: 'a', x: 600, y: 50, w: 10, h: 10 }, { id: 'b', x: 600, y: 50, w: 10, h: 10 }], 600, 800)
+  expect(edge.get('b')).toEqual({ left: 0, top: 50 - PIN + PIN + 2 })
+})
+
+test('XWZ015: a card opened is brought into view when any of it is outside the room between the strip and the dock', () => {
+  const room = { top: 63, bottom: 560 }
+  expect(scrollToCard({ top: 100, bottom: 300 }, room)).toBe(false)
+  // Above the viewport (the margin taller than the mock, scrolled), under the dock, or under the strip at the top.
+  expect(scrollToCard({ top: -300, bottom: -100 }, room)).toBe(true)
+  expect(scrollToCard({ top: 400, bottom: 600 }, room)).toBe(true)
+  expect(scrollToCard({ top: 30, bottom: 230 }, room)).toBe(true)
+  // The strip scrolled away (a narrow window): the top of the window is the limit.
+  expect(scrollToCard({ top: 30, bottom: 230 }, { top: 0, bottom: 560 })).toBe(false)
+})
+
+test('XWZ022: Copied ✓ shows for a moment, and a second click inside it still gives the button its own word back', async () => {
+  const b = { textContent: 'Copy' as string | null }
+  flash(b, 'Copied ✓', 20)
+  expect(b.textContent).toBe('Copied ✓')
+  await Bun.sleep(10)
+  flash(b, 'Copied ✓', 20)
+  await Bun.sleep(15)
+  expect(b.textContent).toBe('Copied ✓') // the moment started again
+  await Bun.sleep(20)
+  expect(b.textContent).toBe('Copy')
 })
 
 test('XWZ022: the player\'s tab says the mock and Home, never the sentence the project began with', () => {
