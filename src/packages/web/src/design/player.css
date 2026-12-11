@@ -58,10 +58,13 @@ body::before { content: ''; position: fixed; inset: 0; z-index: -1; pointer-even
   background: var(--surface); color: var(--text); border: 2px solid var(--border); border-radius: 99px; box-shadow: var(--lift); }
 .note { max-width: min(420px, calc(100% - 32px)); margin: 80px auto; padding: 20px; text-align: center; font-size: 16px;
   background: var(--surface); color: var(--muted); border: 2px solid var(--border); border-radius: 20px; box-shadow: var(--halo), var(--lift); }
+.note p { margin: 0; }
+.note a { display: inline-block; margin-top: 14px; color: var(--text); font-weight: 600; }
 
 /* The margin: parchment slips (the name card, the card being written, the comments), the hint on the sky. */
 .margin { width: min(100%, 420px); display: flex; flex-direction: column; gap: 10px; }
-.wide .margin { width: 280px; }
+/* Beside the mock the margin stays in view as the page scrolls: a card opens where it is seen, and nothing jumps. */
+.wide .margin { width: 280px; position: sticky; top: 72px; }
 .hint { margin: 0; color: var(--sky-muted); }
 .slips { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; }
 .slip { display: block; width: 100%; margin: 0; padding: 12px 14px; text-align: left; overflow-wrap: anywhere;
