@@ -59,14 +59,23 @@ Before it shows a stored screen, the app makes two changes to its HTML, and stor
   (`growInto`), then the final build loads once at the end. The script runs on the final build, so
   controls work only then. Until 2026-12 every update rebuilt the srcdoc (17 to 48 loads a mock), and
   what showed jumped: a table's columns moved as each cell arrived, a pinned bar hopped.
-- **Strip only a markdown fence** if a model adds one, and any words before the first tag: a screen
+- **Strip only a markdown fence** if a model adds one, and words in front of the HTML: a screen
   starts with a tag, so a sentence in front of it is the model talking (*Here is the variant…*, a
-  refusal). A reply with no tag at all is an empty screen, an error. Never patch the code.
-- **Our layout rules** (`SCREEN_CSS`, in the frame and the export), beyond the 16 px: a part with
-  its own `data-theme` gets its background painted (Pico paints only the page's), and a screen
-  that is one `<main>` of its own fills the frame, so a dark-mode rule shows to the edges; a card in a list
-  gets no bullet beside it; in a frame 900 px or wider a field or a submit button is at most 36 rem
-  wide, so a Laptop screen that stacks its fields is not a row of 1,200 px bars.
+  refusal). After such words the HTML starts at `<title>`, or else at the first tag that begins a
+  line, so a tag inside the sentence (*a layout using <article> cards*) is not taken for it. While
+  streaming nothing shows until that start is found, and it never moves back. A reply with no start
+  is an empty screen, an error. Never patch the code.
+- **Our layout rules** (`SCREEN_CSS`, in the frame and the export), beyond the 16 px:
+  - A part with its own `data-theme` gets its background painted (Pico paints only the page's), in
+    Clean. Mockup keeps such a part paper and ink: the sketch has one look.
+  - A wrapper that is a screen's own look (a `main`, `div` or `section` with `data-theme`, or a
+    `main` with an inline background) reaches the screen's sides, and its top or bottom when nothing
+    shows above or below it, whatever components sit beside it. In the frame only, it also grows to
+    fill the frame.
+  - A card in a bulleted list gets no bullet; a numbered list keeps its numbers.
+  - In a frame 900 px or wider a field or a submit button is at most 36 rem wide, so a Laptop screen
+    that stacks its fields is not a row of 1,200 px bars.
+  - Each rule that uses `:has()` stands alone, so a browser without it loses that rule only.
 
 ## Themes
 

@@ -1,15 +1,19 @@
 // The model's HTML fragment as the srcdoc page of a sandboxed iframe. Runs in the browser too: no Node or Bun APIs.
 
 /**
- * Remove a markdown fence (and prose around it) if the model added one, and any words before the first tag: a mock
- * starts with a tag, so a sentence in front of it is the model talking (*Here is…*, a refusal). The code is never changed.
+ * Remove a markdown fence (and prose around it) if the model added one, and words in front of the HTML: a mock starts
+ * with a tag, so a sentence in front of it is the model talking (*Here is…*, a refusal). After such words the HTML starts
+ * at <title>, or else at the first tag that begins a line; a tag inside the sentence (*using <article> cards*) is not
+ * it. Mid-stream the cut never moves back: nothing shows until a start is found. The code is never changed.
  */
 export function extractFragment(raw: string): string {
   const block = raw.match(/(?:^|\n)[ \t]*```[^\n`]*\n([\s\S]*?)(?:\n[ \t]*```|$)/)
   if (block) return block[1]!
   if (/^\s*`{1,3}[^\n`]*$/.test(raw)) return '' // an opening fence, mid-stream
-  const at = raw.search(/<[a-z!]/i)
-  return at < 0 ? '' : raw.slice(at)
+  if (/^\s*</.test(raw)) return raw
+  const title = raw.search(/<title[\s>]/i)
+  const at = title >= 0 ? title : raw.search(/\n[ \t]*<[a-z!]/i)
+  return at < 0 ? '' : raw.slice(at).trimStart()
 }
 
 /** True once the fragment holds text outside tags, the title, scripts and styles. */
@@ -342,23 +346,28 @@ main [aria-current="page"] { font-weight: 700 !important; text-decoration-line: 
 
 // Our layout rules, after the theme. Pico grows its text with the window; a fixed 16 px keeps
 // screens in scale with the app around them. Pico paints its background on the page only, so a part with its own
-// data-theme (a dark screen) gets it painted too, and a screen that is one <main> of its own fills the frame, so its
-// own background reaches the edges. A card in a list gets no bullet beside it; on a wide screen a field is no wider
-// than a field needs. The export uses them too, without the frame's own rules.
-const WRAPPED = 'body > main:has(> main):not(:has(> :not(main, title, meta, script, style)))'
-export const SCREEN_CSS = `body > main, ${WRAPPED} > main { width: 100%; margin: 0; padding: 20px 24px; box-sizing: border-box; }
-@media (max-width: 600px) { body > main, ${WRAPPED} > main { padding: 16px; } }
-${WRAPPED} { padding: 0; }
-${WRAPPED} > main { min-height: 100vh; }
+// data-theme gets it painted too (Mockup keeps it paper). A wrapper that is a screen's own look (a themed main, div or
+// section, or a main with a background) reaches the screen's sides, and its top or bottom when nothing shows above or
+// below it. A card in a bulleted list gets no bullet; on a wide screen a field is no wider than a field needs. Every
+// rule that uses :has() stands alone: a browser without it drops that rule only. The export uses them too.
+const OWN_LOOK = 'body > main > :is(:is(main, div, section)[data-theme], main[style*="background"])'
+const SHOWN = ':not(title, meta, script, style)'
+export const SCREEN_CSS = `body > main { --pad-y: 20px; --pad-x: 24px; width: 100%; margin: 0; padding: var(--pad-y) var(--pad-x); box-sizing: border-box; }
+@media (max-width: 600px) { body > main { --pad-y: 16px; --pad-x: 16px; } }
 main [data-theme] { background-color: var(--pico-background-color); color: var(--pico-color); }
-main li:has(> :is(article, details, fieldset)) { list-style: none; }
+${OWN_LOOK} { margin-inline: calc(-1 * var(--pad-x)); padding-inline: var(--pad-x); }
+${OWN_LOOK}:not(${SHOWN} ~ *) { margin-top: calc(-1 * var(--pad-y)); padding-top: var(--pad-y); }
+${OWN_LOOK}:not(:has(~ ${SHOWN})) { margin-bottom: calc(-1 * var(--pad-y)); padding-bottom: var(--pad-y); }
+main ul > li:has(> :is(article, details, fieldset)) { list-style: none; }
 @media (min-width: 900px) { main :is(input:not([type="checkbox"], [type="radio"], [type="range"]), select, textarea, button[type="submit"]):not([role="group"] > *, [role="search"] > *) { max-width: 36rem; } }
 :root { --pico-font-size: 100%; --pico-spacing: .75rem; --pico-typography-spacing-vertical: .75rem;
   --pico-block-spacing-vertical: .75rem; --pico-block-spacing-horizontal: 1rem;
   --pico-form-element-spacing-vertical: .5rem; --pico-form-element-spacing-horizontal: .75rem; }`
 // In the frame the page scrolls inside the device's size and fills it at least, so a bar pinned to the bottom sits
-// at the frame's bottom; vh units are the frame's own.
-const FRAME_CSS = `html { overscroll-behavior: contain; }\nhtml, body { margin: 0; }\nbody > main { min-height: 100vh; }\n${SCREEN_CSS}`
+// at the frame's bottom; vh units are the frame's own. A screen's own-look wrapper grows to fill the frame.
+const FRAME_CSS = `html { overscroll-behavior: contain; }\nhtml, body { margin: 0; }\nbody > main { min-height: 100vh; }
+body > main:has(> :is(:is(main, div, section)[data-theme], main[style*="background"])) { display: flex; flex-direction: column; }
+${OWN_LOOK} { flex-grow: 1; }\n${SCREEN_CSS}`
 
 /**
  * The iframe's srcdoc: theme CSS inlined, our script, the fragment in <main>. The frame has its device's size (the

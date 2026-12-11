@@ -85,13 +85,14 @@ came from the app: without them Terra asked for 11 redraws on a real paper, and 
 the 120 characters code takes. Code sets every screen to its mockup's frame. The line about a
 control that goes back came from the design benchmark of 2026-12-08: without it Haiku left 7 of 28
 follow-up screens with no way back, with it none.
-The first-time test round of 2026-12-11 added five lines: a laptop or monitor uses its width
-(Laptop mocks came out as one stack of 1,200 px fields); no feature the idea did not ask for; in a
-list or a set of choices only the first item opens a screen, which shows that item (*View record*
-on one patient opened another's), and controls that lead to different things do not share a link; nothing reaches the
-device (a scan mock said *Camera unavailable*); inline styles for a look a rule asks for (a dark-mode
-rule was left out of a new draw). The visit's last sentence came from the same round: the fixer's
-redraw sentence read as a change made, and the redraw did not do it.
+The first-time test round of 2026-12-11 added four lines: a laptop or monitor uses its width
+(Laptop mocks came out as one stack of 1,200 px fields); no feature the idea did not ask for;
+nothing reaches the device (a scan mock said *Camera unavailable*); inline styles for a look a rule
+asks for (a dark-mode rule was left out of a new draw). It changed the manual's *One purpose, one
+screen* and its example: of items that would open the same screen only the first is a link, to a
+screen drawn for that item (*View record* on one patient opened another's), and controls that lead
+to different things do not share a link. The visit's last sentence came from the same round: the
+fixer's redraw sentence read as a change made, and the redraw did not do it.
 
 ```text
 # Lean UI canvas manual
@@ -116,8 +117,8 @@ in its tab bar.
    `score-direction: A higher snore score is worse.` Data has the table `nights`, five rows.
 3. You study `home`, the screen the tap came from.
 4. You draw two variants of the whole `nights` screen, one with a list and one with a calendar.
-   Both paste `tab-bar`, show the five nights from Data and mark high scores as bad. Every night
-   opens `night-details`.
+   Both paste `tab-bar`, show the five nights from Data and mark high scores as bad. The first
+   night opens `night-details`; the others are no links.
 5. The user picks the variant with the list. You ask the three filing questions and find
    nothing new.
 
@@ -158,8 +159,10 @@ You were asked for one screen. Spend a minute on the paper, then draw.
    - Show Data rows where the screen shows that data, and make up the rest.
    - Every button and link leads somewhere: a screen on the paper, a new screen (give it an ID
      and its one line), or back. A button that saves or buys leads somewhere too.
-   - One purpose, one screen. Controls that do the same thing for different items (rows of a
-     list, pins on a map, cards in a grid) open the same screen, drawn once for one example item.
+   - One purpose, one screen. Of items that would do the same thing (rows of a list, pins on a
+     map, cards or choices in a grid), only the first is a link: it opens a screen drawn for that
+     item. The others are no links and lead nowhere. Controls that lead to different things
+     never share one link.
 
 ## After the user decides
 
@@ -218,7 +221,6 @@ Drawing and changing get HTML; filing and a visit get plain lines. Reply with on
 - Paste a component with an empty element that names its ID: <div data-component="tab-bar"></div>. The app puts the component there.
 - The screen fills the device's width: set no width on the page. On a laptop or a monitor, use the width: put parts side by side in grid columns, and make a field no wider than what goes in it.
 - Draw what the app's idea and this screen's line ask for, and add no feature they did not ask for.
-- Of items that would open the same screen (rows of a list, cards, choices), only the first opens it, and that screen shows that item; the others open nothing. Controls that lead to different things never share one data-action.
 - Nothing reaches the device: no real camera, microphone or file picker. Draw a camera view as a placeholder box and a chosen file as its name.
 - Every screen except Home has a control that goes back, near its top: the paper's component for it where it has one.
 
