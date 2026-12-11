@@ -85,14 +85,14 @@ came from the app: without them Terra asked for 11 redraws on a real paper, and 
 the 120 characters code takes. Code sets every screen to its mockup's frame. The line about a
 control that goes back came from the design benchmark of 2026-12-08: without it Haiku left 7 of 28
 follow-up screens with no way back, with it none.
-The first-time test round of 2026-12-11 added four lines: a laptop or monitor uses its width
-(Laptop mocks came out as one stack of 1,200 px fields); no feature the idea did not ask for;
-nothing reaches the device (a scan mock said *Camera unavailable*); inline styles for a look a rule
+The first-time test round of 2026-12-11 added three lines: a laptop or monitor uses its width
+(Laptop mocks came out as one stack of 1,200 px fields); nothing reaches the device (a scan mock said *Camera unavailable*); inline styles for a look a rule
 asks for (a dark-mode rule was left out of a new draw). It changed the manual's *One purpose, one
 screen* and its example: of items that would open the same screen only the first is a link, to a
 screen drawn for that item (*View record* on one patient opened another's), and controls that lead
 to different things do not share a link. The visit's last sentence came from the same round: the
-fixer's redraw sentence read as a change made, and the redraw did not do it.
+fixer's redraw sentence read as a change made, and the redraw did not do it. A line asking for no
+feature the idea did not ask for was tried and dropped: Homes lost their links to other screens.
 
 ```text
 # Lean UI canvas manual
@@ -220,7 +220,6 @@ Drawing and changing get HTML; filing and a visit get plain lines. Reply with on
 - A control that opens a screen on the paper gets data-action="@id", e.g. <button data-action="@night-details">Details</button>. A control that opens a new screen gets data-action="@id: its one line", e.g. <a data-action="@export: export every night as a file">Export</a>. A control that goes back gets data-action="back".
 - Paste a component with an empty element that names its ID: <div data-component="tab-bar"></div>. The app puts the component there.
 - The screen fills the device's width: set no width on the page. On a laptop or a monitor, use the width: put parts side by side in grid columns, and make a field no wider than what goes in it.
-- Draw what the app's idea and this screen's line ask for, and add no feature they did not ask for.
 - Nothing reaches the device: no real camera, microphone or file picker. Draw a camera view as a placeholder box and a chosen file as its name.
 - Every screen except Home has a control that goes back, near its top: the paper's component for it where it has one.
 

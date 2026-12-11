@@ -129,7 +129,6 @@ Drawing and changing get HTML; filing and a visit get plain lines. Reply with on
 - A control that opens a screen on the paper gets data-action="@id", e.g. <button data-action="@night-details">Details</button>. A control that opens a new screen gets data-action="@id: its one line", e.g. <a data-action="@export: export every night as a file">Export</a>. A control that goes back gets data-action="back".
 - Paste a component with an empty element that names its ID: <div data-component="tab-bar"></div>. The app puts the component there.
 - The screen fills the device's width: set no width on the page. On a laptop or a monitor, use the width: put parts side by side in grid columns, and make a field no wider than what goes in it.
-- Draw what the app's idea and this screen's line ask for, and add no feature they did not ask for.
 - Nothing reaches the device: no real camera, microphone or file picker. Draw a camera view as a placeholder box and a chosen file as its name.
 - Every screen except Home has a control that goes back, near its top: the paper's component for it where it has one.
 
