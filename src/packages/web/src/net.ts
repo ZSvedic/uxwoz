@@ -55,14 +55,30 @@ export function showError(msg: string | null) {
 $('errorClose').addEventListener('click', () => showError(null))
 
 let hintTimer: ReturnType<typeof setTimeout> | undefined
-/** Briefly say why a click does nothing: a mock is being drawn, or the control leads nowhere. */
-export function hint(text = 'One mock at a time: wait until this one is drawn.') {
+/** The hint shown ends when the design being drawn does (`untilDrawn`), but stays 5 s at least, to be read. */
+let hintUntilDrawn = false, hintAt = 0
+const HINT_READ_MS = 5000
+/**
+ * Briefly say why a click does nothing: a mock is being drawn, or the control leads nowhere. `ms`: how long it stays
+ * (2.5 s); `wrap`: a longer line wraps instead of being cut; `untilDrawn`: it goes when the next design ends, if sooner.
+ */
+export function hint(text = 'One mock at a time: wait until this one is drawn.', o: { ms?: number; wrap?: boolean; untilDrawn?: boolean } = {}) {
   const h = $('hint')
   h.textContent = text
   h.hidden = !$('error').hidden
   h.classList.remove('press')
+  h.classList.toggle('long', !!o.wrap)
+  hintUntilDrawn = !!o.untilDrawn
+  hintAt = Date.now()
   clearTimeout(hintTimer)
-  hintTimer = setTimeout(() => { hintTimer = undefined; showLasting() }, 2500)
+  hintTimer = setTimeout(endHintNow, o.ms ?? 2500)
+}
+function endHintNow() {
+  clearTimeout(hintTimer)
+  hintTimer = undefined
+  hintUntilDrawn = false
+  $('hint').classList.remove('long')
+  showLasting()
 }
 
 /**
@@ -102,12 +118,14 @@ addEventListener('keydown', endHint, true)
 
 /** A refusal the account card or the red pill already answered (account-ui.ts): no "Could not" pill on top. */
 class Answered extends Error {}
+/** The server's own words for a failure (drawing.ts's `plainOf`, a refusal's `error`): shown as they are. */
+class Said extends Error {}
 
 async function* readEvents(res: Response): AsyncGenerator<ScreenEvent> {
   if (!res.ok || !res.body) {
     const b = await res.json().catch(() => ({}))
     if (refused(res.status, b)) throw new Answered()
-    throw new Error(b.error ?? `HTTP ${res.status}`)
+    throw new Said(typeof b.error === 'string' ? b.error : 'the server could not do it, try again')
   }
   const decoder = new TextDecoder()
   let buf = ''
@@ -141,14 +159,16 @@ export async function stream(url: string, body: object, what: string, on: (ev: S
     const css = await themeCss(state.theme)
     let finished = false
     for await (const ev of readEvents(await post(url, body, ctrl.signal))) {
-      if (ev.type === 'error') throw new Error(ev.message)
+      if (ev.type === 'error') throw new Said(ev.message)
       finished ||= ev.type === 'done'
       await on(ev, css)
     }
-    if (!finished && !ctrl.signal.aborted) throw new Error('the stream ended early')
+    if (!finished && !ctrl.signal.aborted) throw new Said('the connection dropped, try again')
   } catch (err) {
     failed = !ctrl.signal.aborted
-    const msg = err instanceof Error ? err.message : String(err)
+    // One plain sentence: a fetch that failed or a reply that did not parse says so in words, never its own text.
+    const msg = err instanceof Said ? err.message : 'no answer from the server, try again'
+    if (failed && !(err instanceof Said) && !(err instanceof Answered)) console.warn(err)
     // Both sides refused by the meter: the account card, as for a refusal at the door.
     const act = failed && !(err instanceof Answered) ? sideAct(msg) : undefined
     answered = failed && (err instanceof Answered || !!act)
@@ -157,6 +177,8 @@ export async function stream(url: string, body: object, what: string, on: (ev: S
   } finally {
     after(failed, answered)
     if (state.busy === ctrl) state.busy = null
+    // An example's sentence, shown while its Home drew: it goes now, or once it has been up 5 s.
+    if (hintUntilDrawn) { clearTimeout(hintTimer); hintTimer = setTimeout(endHintNow, Math.max(0, hintAt + HINT_READ_MS - Date.now())) }
     loadMe() // the free screens left, after a live design or a refusal
     draw().catch((e) => showError(String(e)))
   }

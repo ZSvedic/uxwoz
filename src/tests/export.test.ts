@@ -105,6 +105,15 @@ describe('export project', () => {
     expect(slugOf('Čišćenje stana: a cleaning app')).toBe('ciscenje-stana-a-cleaning-app')
   })
 
+  test('a long sentence is cut at a whole word, at most 40 letters (XWZ017)', () => {
+    expect(slugOf('Booking app for a small dog grooming salon with reminders')).toBe('booking-app-for-a-small-dog-grooming')
+    expect(slugOf('Booking app for a small dog grooming sal')).toBe('booking-app-for-a-small-dog-grooming-sal')
+    expect(slugOf('x'.repeat(60))).toBe('x'.repeat(40))
+    expect(slugOf('?!')).toBe('mockup')
+    // A cut that would leave less than half the limit cuts the long word instead.
+    expect(slugOf(`my ${'a'.repeat(45)}`)).toBe(`my-${'a'.repeat(37)}`)
+  })
+
   test('an unknown mockup is 404', async () => {
     expect((await fetch(new URL('/api/export?app=nothing+here', server.url))).status).toBe(404)
   })

@@ -71,15 +71,16 @@ test('a live call reports its cost once when it finishes, and records what it sa
   expect(said[0]!.r.final).toMatchObject({ finishReason: 'stop', costUsd: 0.0012 })
 })
 
-test('a live call that fails reports null once and records nothing', async () => {
-  for (const fetch of [
-    (async () => new Response('down', { status: 503 })) as Fetch,
-    reply(sse(delta('<h1>Hi'), { error: { message: 'overloaded' } })),
-  ]) {
+test('a live call that fails reports once and records nothing: 0 when the provider refused it with an HTTP error, else null', async () => {
+  for (const [fetch, cost] of [
+    [(async () => new Response('down', { status: 503 })) as Fetch, 0],
+    [(async () => new Response('{"error":{"message":"could not verify available credits"}}', { status: 429 })) as Fetch, 0],
+    [reply(sse(delta('<h1>Hi'), { error: { message: 'overloaded' } })), null],
+  ] as const) {
     const spent: unknown[] = [], said: unknown[] = []
     const run = async () => { for await (const _ of streamModel({ model: DEFAULT_MODEL, system: 's', user: 'u', fetch, env, spent: (...a) => spent.push(a), record: (r) => said.push(r) })) {} }
     await expect(run()).rejects.toThrow()
-    expect(spent).toEqual([[null, DEFAULT_MODEL]])
+    expect(spent).toEqual([[cost, DEFAULT_MODEL]])
     expect(said).toEqual([])
   }
 })
