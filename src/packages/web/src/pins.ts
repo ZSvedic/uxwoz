@@ -89,7 +89,29 @@ export function playerFit(device: Device | undefined, room: number) {
   return { w: d.width, h: d.height, k }
 }
 
-/** Draw or update the pins in `host`, a layer over a frame: one per spot with a number, at its top right corner, inside the layer. */
+/** Where a pin sits over its part: on the part's top left corner, where its words start, inside a layer W × H. A part
+ * is often a block as wide as its column (a heading, a row): its right corner can be beside another part. */
+export function pinAt(s: Spot, W: number, H: number) {
+  const clamp = (v: number, max: number) => Math.max(0, Math.min(v, Math.max(0, max - PIN)))
+  return { left: clamp(s.x - PIN / 2, W), top: clamp(s.y - PIN / 2, H) }
+}
+
+/** Whether the player scrolls a card it opens into view. Beside the mock (`wide`) the margin stays in view as the page
+ * scrolls, so never: the page does not jump under a click. Under the mock, only when some of the card is outside the
+ * room between the strip at the top and the dock (`pad`), so a card already in full view stays put. */
+export const scrollToCard = (r: { top: number; bottom: number }, innerH: number, wide: boolean, pad = { top: 8, bottom: 128 }) =>
+  !wide && (r.top < pad.top || r.bottom > innerH - pad.bottom)
+
+/** The player's tab title: the mock's name and Home's name, never the sentence the project was started with. Home
+ * itself: its name and UXWoz. */
+export const tabTitle = (mock: string, home: string) => `${mock} · ${home && home !== mock ? home : 'UXWoz'}`
+
+/** How Copy on a share link hands it over: the system's share sheet on a phone that has one, else the clipboard,
+ * else the link selected in its field for the person to copy. */
+export const copyWay = (nav: { share?: unknown; clipboard?: unknown }, touch: boolean): 'share' | 'clipboard' | 'select' =>
+  touch && typeof nav.share === 'function' ? 'share' : nav.clipboard ? 'clipboard' : 'select'
+
+/** Draw or update the pins in `host`, a layer over a frame: one per spot with a number, at its top left corner (`pinAt`). */
 export function pinLayer(host: HTMLElement, spots: Spot[], numbers: Map<string, number>, onClick: (id: string) => void) {
   const old = new Map([...host.querySelectorAll<HTMLButtonElement>('button.pin')].map((b) => [b.dataset.id!, b]))
   const keep = new Set<string>()
@@ -108,9 +130,9 @@ export function pinLayer(host: HTMLElement, spots: Spot[], numbers: Map<string, 
     }
     b.textContent = String(n)
     b.title = `Comment ${n}`
-    const clamp = (v: number, max: number) => Math.max(0, Math.min(v, Math.max(0, max - PIN)))
-    b.style.left = `${clamp(s.x + s.w - PIN / 2, W)}px`
-    b.style.top = `${clamp(s.y - PIN / 2, H)}px`
+    const at = pinAt(s, W, H)
+    b.style.left = `${at.left}px`
+    b.style.top = `${at.top}px`
   }
   for (const [id, b] of old) if (!keep.has(id)) b.remove()
 }

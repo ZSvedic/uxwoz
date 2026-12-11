@@ -7,7 +7,7 @@ import type { Feedback } from '@uxwoz/core'
 import { FRAME_SANDBOX, framePage, markCurrent, pasteComponents, type Device } from '@uxwoz/core/frame'
 import { linkTarget } from '@uxwoz/core/keys'
 import { el } from './boxes.ts'
-import { anchorOf, numbered, partLabel, pinLayer, playerFit, trailOf, visit, type Spot } from './pins.ts'
+import { anchorOf, numbered, partLabel, pinLayer, playerFit, scrollToCard, tabTitle, trailOf, visit, type Spot } from './pins.ts'
 
 interface Screen { key: string; name: string; title: string; html: string; device?: Device; parent: string | null }
 interface PlayerMap { role: 'view' | 'comment'; app: string; root: string; components: Record<string, string>; screens: Screen[] }
@@ -83,7 +83,8 @@ function show(key: string, push = true) {
   if (push) history = visit(history, key, map.root)
   frame.srcdoc = framePage(markCurrent(pasteComponents(s.html, map.components), s.name), css, true)
   $('name').textContent = s.title
-  document.title = `${s.title} · ${map.app.slice(0, 40)}`
+  // The partner's tab: the mock's name and Home's, not the sentence the owner typed to start the project.
+  document.title = tabTitle(s.title, byKey.get(map.root)?.title ?? '')
   // Home has no Back and no trail: it would only say its name again.
   $('back').hidden = history.length < 2
   $('trail').replaceChildren(...trailOf(history).flatMap((k, i) => {
@@ -127,8 +128,10 @@ function go(action: string, label: string, part: Part | null) {
   if (typing()) return
   addTo(trip.dead, label || 'a control')
   sendTrip()
-  if (map.role !== 'comment') return toast('Not designed yet')
-  withName(() => openDraft({ kind: 'comment', label: label || 'a control', ...part && { part } }, '', 'Not designed yet. What did you expect here?'))
+  // Said first, before a name is asked for: the click did something.
+  toast('Not designed yet')
+  if (map.role !== 'comment') return
+  withName(() => openDraft({ kind: 'comment', label: label || 'a control', ...part && { part } }, '', 'Not designed yet. What did you expect here?'), 'Not designed yet. Tell the owner what you expected, after your name.')
 }
 
 addEventListener('message', (e) => {
@@ -192,13 +195,20 @@ const pinned = () => numbered(thisScreen()).filter((x) => x.open)
 /** The number a new comment on this mock gets: after the last one this visitor knows of. */
 const nextNumber = () => Math.max(0, ...numbered(thisScreen()).map((x) => x.n)) + 1
 
-/** Run `then` now if the visitor has a name, else after the name card. */
-function withName(then: () => void) {
+/** Scroll a card the player opened into view only where it may be out of sight (`scrollToCard`), then focus `field`. */
+function bring(card: HTMLElement, field: HTMLElement) {
+  if (scrollToCard(card.getBoundingClientRect(), innerHeight, $('stage').classList.contains('wide'))) card.scrollIntoView({ block: 'nearest' })
+  field.focus({ preventScroll: true })
+}
+
+/** Run `then` now if the visitor has a name, else after the name card; `why` says on the card what the click did. */
+function withName(then: () => void, why = '') {
   if (nameNow()) return then()
   pending = then
+  $('nameWhy').textContent = why
+  $('nameWhy').hidden = !why
   renderMargin()
-  $('nameCard').scrollIntoView({ block: 'nearest' })
-  $('who').focus()
+  bring($('nameCard'), $('who'))
 }
 $('nameCard').addEventListener('submit', (e) => {
   e.preventDefault()
@@ -225,8 +235,7 @@ function setPicking(on: boolean) {
   if (on) toast('Click the part you mean')
   renderMargin()
   drawPins()
-  // The card under the mock, half under the bar at the bottom, comes up above it; one out of sight stays there.
-  if (on && $('whole').getBoundingClientRect().top < innerHeight) $('whole').scrollIntoView({ block: 'nearest' })
+  // The page does not move: the next click is aimed at the mock as it is now.
 }
 addEventListener('keydown', (e: KeyboardEvent) => { if (e.key === 'Escape' && picking) setPicking(false) })
 
@@ -247,8 +256,7 @@ function openDraft(d: NonNullable<typeof draft>, question: string, placeholder: 
   renderMargin()
   drawPins()
   locate()
-  $('composer').scrollIntoView({ block: 'nearest' })
-  $('composerText').focus()
+  bring($('composer'), $('composerText'))
 }
 function closeDraft() {
   draft = null
@@ -353,9 +361,12 @@ function drawPins() {
 
 // ---- Start
 
+/** A link that shows nothing: why, and a way to the site. */
 function note(text: string) {
   $('stage').hidden = true
-  $('note').textContent = text
+  const home = el('a', '', 'Go to UXWoz') as HTMLAnchorElement
+  home.href = '/'
+  $('note').replaceChildren(el('p', '', text), home)
   $('note').hidden = false
   $('name').textContent = 'UXWoz'
 }

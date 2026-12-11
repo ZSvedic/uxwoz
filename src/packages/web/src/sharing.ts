@@ -11,7 +11,7 @@ import { draw, labelOf } from './screens.ts'
 import { closeMenus } from './bar.ts'
 import { needsAccount } from './account-ui.ts'
 import { $, state } from './state.ts'
-import { dayOf, SHARE_REFRESH_MS, whileOpen } from './pins.ts'
+import { copyWay, dayOf, SHARE_REFRESH_MS, whileOpen } from './pins.ts'
 
 /** The edit link this page was opened by, if any: the app then shows its one project, without New project. */
 export const shareToken = location.pathname.match(/^\/s\/([a-f0-9]+)/)?.[1] ?? null
@@ -131,9 +131,13 @@ function sharePage(): HTMLElement[] {
   role.addEventListener('change', () => { making.role = role.value; capRow.hidden = role.value !== 'edit' })
   cap.addEventListener('input', () => { making.cap = cap.value })
   const make = button('Make a link', 'Make a new link with this role (it is copied)', () => makeLink(role.value, Number(cap.value)), 'primary')
-  const links = (s?.shares ?? []).map((x) => el('li', 'share-link',
-    el('b', '', x.role), ` · made ${dayOf(x.createdAt)} · opened ${x.opens}×${x.cap ? ` · ${x.used} of ${x.cap} used` : ''}`,
-    el('input', 'share-url'), button('Copy', 'Copy the link', () => copy(x.url)), button('Revoke', 'This link stops working', () => revoke(x.token))))
+  const sheet = way() === 'share'
+  const links = (s?.shares ?? []).map((x) => {
+    const field = el('input', 'share-url')
+    const give: HTMLButtonElement = button(sheet ? 'Share' : 'Copy', sheet ? 'Send the link' : 'Copy the link', () => copy(x.url, give, field))
+    return el('li', 'share-link', el('b', '', x.role), ` · made ${dayOf(x.createdAt)} · opened ${x.opens}×${x.cap ? ` · ${x.used} of ${x.cap} used` : ''}`,
+      field, give, button('Revoke', 'This link stops working', () => revoke(x.token)))
+  })
   links.forEach((li, i) => Object.assign(li.querySelector('input')!, { value: s!.shares[i]!.url, readOnly: true }))
   return [role, what, capRow, make, el('ul', 'share-links', ...links.length ? links : [el('li', 'none', 'No links yet')])]
 }
@@ -185,8 +189,27 @@ async function revoke(token: string) {
   loadShared()
 }
 
-function copy(url: string) {
-  navigator.clipboard?.writeText(url).then(() => hint('Link copied'), () => {})
+/** How Copy hands a link over here: a phone with a share sheet gets the sheet. */
+const way = () => copyWay(navigator, matchMedia('(pointer: coarse)').matches)
+
+/** Copy a link, and show it worked: the button says *Copied* for a moment, and the hint *Link copied*. On a phone with
+ * a share sheet the sheet opens instead. Where the clipboard is refused, the link is selected in its field to copy. */
+async function copy(url: string, by?: HTMLButtonElement, field?: HTMLInputElement) {
+  const done = () => {
+    hint('Link copied')
+    if (!by) return
+    const was = by.textContent
+    by.textContent = 'Copied ✓'
+    setTimeout(() => { by.textContent = was }, 1500)
+  }
+  if (way() === 'share') {
+    try { return void await navigator.share({ url }) } catch (e) { if ((e as Error)?.name === 'AbortError') return }
+  }
+  if (navigator.clipboard && await navigator.clipboard.writeText(url).then(() => true, () => false)) return done()
+  field?.focus()
+  field?.select()
+  if (field && document.execCommand?.('copy')) return done()
+  hint('Select the link and copy it')
 }
 
 /** Share… and Feedback in the menu turn the panel to their page. */

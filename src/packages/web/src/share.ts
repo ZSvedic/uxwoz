@@ -94,11 +94,11 @@ export function sharing(desks: Desks, api: Api, pages: { app: Route; player: Rou
     '/_player': pages.player,
     '/s/:token': (req: Request & { params: Record<string, string> }, server: { port?: number }) => {
       const f = found(req)
-      if (!f) return new Response('This link does not work any more.', { status: 404, headers: { 'Content-Type': 'text/plain; charset=utf-8' } })
-      if (f.share.role === 'edit') return page(server, '/_app')
-      // Crawlers ignore a relative og:image: give it this link's own origin, as linkOf does.
+      if (f?.share.role === 'edit') return page(server, '/_app')
+      // Crawlers ignore a relative og:image: give it this link's own origin, as linkOf does. A dead link gets the
+      // player too, with 404: it says *This link does not work any more.* on its parchment, with a way to the site.
       const origin = publicOrigin(req)
-      return page(server, '/_player').then(async (r) => new Response((await r.text()).replace('content="/og.png"', `content="${origin}/og.png"`), { status: r.status, headers: { 'Content-Type': r.headers.get('content-type') ?? 'text/html;charset=utf-8' } }))
+      return page(server, '/_player').then(async (r) => new Response((await r.text()).replace('content="/og.png"', `content="${origin}/og.png"`), { status: f ? r.status : 404, headers: { 'Content-Type': r.headers.get('content-type') ?? 'text/html;charset=utf-8' } }))
     },
     '/api/s/:token/map': (req: Request & { params: Record<string, string> }) => {
       const f = found(req)

@@ -92,7 +92,8 @@ src/packages/web/src/        the page
                  (no DOM, tested)
   sharing.ts     the menu's Share and Feedback pages, an edit link's token on every call
   comments.ts    the owner's comments: pins on the canvas, the list in Info, the jump to one
-  pins.ts        anchors, pin numbers, the pin layer, the player's frame size and trail (no DOM, tested)
+  pins.ts        anchors, pin numbers, the pin layer and where a pin sits, the player's frame size, trail, tab title and
+                 when it scrolls to a card; how Copy hands a link over (no DOM, tested)
   player.html, player.ts       the player at /s/<token>
   admin.html, admin-page.ts    the admin's page
   index.html, privacy.html     the app's page, the privacy page

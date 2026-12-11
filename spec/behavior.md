@@ -564,7 +564,9 @@ the browser and says what they think. Nothing is real-time and nobody signs in: 
 
 - **Share…** (the menu) turns the left panel to *Share*: pick a role, **Make a link** (it is
   copied), and the links below, each with the day it was made (*Nov 12*), how often it was opened,
-  **Copy** and **Revoke** (it stops working for everyone). While the page is open it reads its
+  **Copy** and **Revoke** (it stops working for everyone). **Copy** says *Copied ✓* for a moment;
+  on a phone whose browser has a share sheet it is **Share** and opens the sheet; where the
+  clipboard is refused, the link is selected in its field to copy by hand. While the page is open it reads its
   links and feedback again when the tab gets focus and every 10 seconds, so a comment that came in
   shows. Roles:
   - **View**: the player (below). A control with no drawn mock behind it says *Not designed yet*.
@@ -577,13 +579,17 @@ the browser and says what they think. Nothing is real-time and nobody signs in: 
     used up*.
 - **The player** shows one mock at a time in its frame, in the Mockup theme, components pasted, on
   the night sky; on a parchment strip at the top, the logo, **← Back**, its name and the trail of
-  names (each one clickable); Home has no **← Back** and no trail. The mock scrolls inside its
+  names (each one clickable); Home has no **← Back** and no trail. The tab says the mock's name and
+  Home's (*Stats · Today*; on Home *Today · UXWoz*), never the sentence the project began with. A
+  link revoked or never made opens the same page with *This link does not work any more.* and
+  **Go to UXWoz**. The mock scrolls inside its
   frame as in the app. It plays no sounds and no animation. A click on a control opens the mock it
   names; `back` goes to the mock it hangs under; a control whose action names no mock leads
   nowhere, as in the app. A mock wider than the window shrinks to fit.
 - **A name first, once** (comment links): the first press of **Comment**, a thumb or **Done**, or a
   dead control, asks *Your name, so the owner knows who said it* in a card beside the mock, with
-  **Continue**; then what the reviewer started carries on. The browser keeps the name, so it is
+  **Continue**. A dead control says *Not designed yet* first, and the card above the name too
+  (*Not designed yet. Tell the owner what you expected, after your name.*); then what the reviewer started carries on. The browser keeps the name, so it is
   never asked again. Nothing is stored about a visitor without a name: no feedback, no trip.
 - **Feedback** (comment links), on the wooden bar at the bottom, **Done** in ember: 👍 and 👎 for
   the mock (a visitor's newest counts), **Comment** and **Done**. **Comment** is a mode for one
@@ -593,7 +599,9 @@ the browser and says what they think. Nothing is real-time and nobody signs in: 
   Shift+Enter adds a line, **Cancel** drops it. A dead control opens the same card pinned to the
   control, asking *Not designed yet. What did you expect here?*; it is a comment too. **Done** asks
   *Would you use this? Why or why not?* in the margin. There are no dialogs, and nothing covers a
-  card's buttons.
+  card's buttons. Neither **Comment** nor a click on a part moves the page: beside the mock the
+  margin stays in view as the page scrolls, so a card opens where it is seen; under the mock the
+  page scrolls only to bring a card fully into view.
 - **The margin** sits right of the mock when the window has room for the mock and about 280 px,
   and under it otherwise. It lists this mock's comments by this visitor, by pin number: the part's
   words (or *The whole screen*), the text, and *Resolved* once the owner resolved it. A comment
@@ -607,6 +615,8 @@ the browser and says what they think. Nothing is real-time and nobody signs in: 
 - **An anchor** is the part's words, its tag and its place among the parts with the same tag and
   words. To find it again, the mock looks for the same tag and words, then the same words under
   any tag. The model rewrites the markup on every Edit; the words are what survive.
+- **A pin sits on its part's top left corner**, where its words start: a heading as wide as its
+  column has its right corner beside another part.
 - **Pins follow their part**: a pin moves with its part as the mock scrolls and hides while the
   part is outside the frame, in the player and in the app.
 - **Trips** (comment links): from the moment there is a name, the player sends each visit's mocks,

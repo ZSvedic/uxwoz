@@ -288,6 +288,40 @@ describe('sharing', () => {
     expect(ts).not.toContain("'size'")
   })
 
+  test('XWZ022: a dead link is the player\'s page with 404, which says so with a way to the site', async () => {
+    const { cache } = mockup()
+    start(cache)
+    const res = await fetch(url('/s/deadbeef'))
+    expect(res.status).toBe(404)
+    expect(res.headers.get('content-type')).toContain('text/html')
+    const html = await res.text()
+    expect(html).toContain('id="note"')
+    expect(html).toContain('id="nameCard"')
+    const ts = readFileSync(new URL('../packages/web/src/player.ts', import.meta.url), 'utf8')
+    expect(ts).toContain("'Go to UXWoz'")
+    expect(ts).toMatch(/home\.href = '\/'/)
+  })
+
+  test('XWZ022: in the player a dead control says *Not designed yet* before a name is asked for; the tab never shows the sentence', () => {
+    const ts = readFileSync(new URL('../packages/web/src/player.ts', import.meta.url), 'utf8')
+    const go = ts.slice(ts.indexOf('function go('), ts.indexOf("addEventListener('message'"))
+    expect(go.indexOf("toast('Not designed yet')")).toBeGreaterThan(-1)
+    expect(go.indexOf("toast('Not designed yet')")).toBeLessThan(go.indexOf('withName('))
+    expect(go).toContain("'Not designed yet. Tell the owner what you expected, after your name.'")
+    expect(ts).not.toContain('map.app')
+  })
+
+  test('XWZ015: pressing Comment or opening a card does not scroll the page beside the mock', () => {
+    const ts = readFileSync(new URL('../packages/web/src/player.ts', import.meta.url), 'utf8')
+    const picking = ts.slice(ts.indexOf('function setPicking('), ts.indexOf("addEventListener('keydown'"))
+    expect(picking).not.toContain('scrollIntoView')
+    // Every card the player opens comes into view through `bring`, which asks `scrollToCard` first.
+    expect(ts.match(/\.scrollIntoView\(/g)?.length).toBe(2) // in bring, and a pin's own card
+    expect(ts).toContain('field.focus({ preventScroll: true })')
+    const css = readFileSync(new URL('../packages/web/src/design/player.css', import.meta.url), 'utf8')
+    expect(css).toMatch(/\.wide \.margin \{[^}]*position: sticky/)
+  })
+
   test('3. a page is fetched from this server, whatever Host the request names', async () => {
     const { cache } = mockup()
     start(cache)

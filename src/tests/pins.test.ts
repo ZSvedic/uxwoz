@@ -1,7 +1,7 @@
 // The pins' helpers: the anchor a comment sends its frame, and the pin numbers of a screen's comments.
 import { expect, test } from 'bun:test'
 import type { Feedback } from '@uxwoz/core'
-import { anchorOf, dayOf, inLayer, numbered, numbers, partLabel, playerFit, SHARE_REFRESH_MS, trailOf, visit, whereOf, whileOpen } from '../packages/web/src/pins.ts'
+import { anchorOf, copyWay, dayOf, inLayer, numbered, numbers, partLabel, PIN, pinAt, playerFit, scrollToCard, SHARE_REFRESH_MS, tabTitle, trailOf, visit, whereOf, whileOpen } from '../packages/web/src/pins.ts'
 
 const f = (id: string, at: string, more: Partial<Feedback> = {}): Feedback =>
   ({ id, at, visitor: 'v', name: 'Ana', screen: 's', title: 'Home', kind: 'comment', text: id, ...more })
@@ -68,4 +68,38 @@ test('the player\'s frame has the mock\'s size, old sizes too, and a mock wider 
   expect(playerFit('phone', 1000)).toEqual({ w: 390, h: 844, k: 1 })
   expect(playerFit('desktop', 512)).toEqual({ w: 1024, h: 768, k: 0.5 })
   expect(playerFit(undefined, 1000)).toEqual({ w: 800, h: 800, k: 1 })
+})
+
+test('XWZ015: a pin sits on its part\'s top left corner, where its words start, even on a heading as wide as its column', () => {
+  // "Dr. Patel" is an h2 as wide as its column: its right corner was next to "Dr. Rivera".
+  const heading = { id: 'a', x: 16, y: 120, w: 240, h: 30 }
+  expect(pinAt(heading, 600, 800)).toEqual({ left: 16 - PIN / 2, top: 120 - PIN / 2 })
+  expect(pinAt(heading, 600, 800).left).toBeLessThan(heading.x + heading.w / 2)
+  // Kept inside the layer at its edges.
+  expect(pinAt({ id: 'b', x: 0, y: 0, w: 50, h: 20 }, 600, 800)).toEqual({ left: 0, top: 0 })
+  expect(pinAt({ id: 'c', x: 595, y: 795, w: 50, h: 20 }, 600, 800)).toEqual({ left: 600 - PIN, top: 800 - PIN })
+})
+
+test('XWZ015: a card opened beside the mock never scrolls the page; under the mock only when some of it is out of sight', () => {
+  // Beside the mock, scrolled down or not: the page stays.
+  expect(scrollToCard({ top: -300, bottom: -100 }, 620, true)).toBe(false)
+  expect(scrollToCard({ top: 900, bottom: 1100 }, 620, true)).toBe(false)
+  // Under the mock: in full view it stays; under the dock, or above the top, it comes into view.
+  expect(scrollToCard({ top: 100, bottom: 300 }, 620, false)).toBe(false)
+  expect(scrollToCard({ top: 400, bottom: 600 }, 620, false)).toBe(true)
+  expect(scrollToCard({ top: -50, bottom: 150 }, 620, false)).toBe(true)
+})
+
+test('XWZ022: the player\'s tab says the mock and Home, never the sentence the project began with', () => {
+  expect(tabTitle('Stats', 'Today')).toBe('Stats · Today')
+  expect(tabTitle('Today', 'Today')).toBe('Today · UXWoz')
+  expect(tabTitle('Today', '')).toBe('Today · UXWoz')
+})
+
+test('XWZ022: Copy uses a phone\'s share sheet, else the clipboard, else selects the link', () => {
+  const share = async () => {}
+  expect(copyWay({ share, clipboard: {} }, true)).toBe('share')
+  expect(copyWay({ share, clipboard: {} }, false)).toBe('clipboard')
+  expect(copyWay({ clipboard: {} }, true)).toBe('clipboard')
+  expect(copyWay({}, false)).toBe('select')
 })
