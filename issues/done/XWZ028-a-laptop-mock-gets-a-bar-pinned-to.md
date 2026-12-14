@@ -1,8 +1,9 @@
 ---
 type: bug
-status: todo
+status: done
 priority: high
 created: 2026-12-14
+closed: 2026-12-14
 ---
 # XWZ028 A Laptop mock gets a bar pinned to its bottom, like a phone
 
@@ -29,7 +30,12 @@ Delete the words in bold from all four sizes. The line then says only facts: wha
 
 - XWZ029 (the broken pinned bar, closed) most likely had the same cause. Its check moved here.
 
+![Live, Laptop: no bar at the bottom](pics/XWZ028-a.jpg)
+*Live site, Freelancer invoices on Laptop: links sit in the page, no bar pinned to the bottom.*
+
 ## Thread
+- 2026-12-14 Claude: resolved. Live: no bar pinned to the bottom on 2 Laptop and 2 phone examples; after Run fixer on 3 mocks each (Laptop, phone), nothing pinned over the page's end and nothing touching the edges.
+- 2026-12-14 Claude (verifier): live: clinic and freelancer invoices on Laptop, plant care on Large phone, split a bill on Small phone: no element with position fixed or sticky in any mock. XWZ029's check: clinic (Laptop) and plant care (Large phone), 3 mocks each, Run fixer: 0 mocks with a pinned part over the page's end, 0 visible parts touching the mock's edges (measured on each frame's srcdoc laid out at the device size). Done.
 - 2026-12-14 Claude: the note on XWZ024's line removed (Zel: ignore it); XWZ029's check after the fix moved here.
 - 2026-12-14 Claude: rewritten after Zel's comment: no wording per screen size, say facts and let the model decide. The fix is now a deletion for all four sizes.
 - 2026-12-14 Claude: filed from what Zel saw on the live site in the clinic example (Laptop), then checked on a local copy of that project.

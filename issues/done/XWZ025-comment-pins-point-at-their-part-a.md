@@ -1,8 +1,9 @@
 ---
 type: feature
-status: todo
+status: done
 priority: mid
 created: 2026-12-14
+closed: 2026-12-14
 ---
 # XWZ025 Comment pins point at their part: a corner pin
 
@@ -33,6 +34,14 @@ One builder, then one critic. About 80 lines.
 
 Not changing: saved comments, the pin's number and size, where a comment's card opens.
 
+![Settings' pin and Add a habit's pin, comment link](pics/XWZ025-b.png)
+*Comment link on the local demo: Settings' pin 2 sits at its top right with the sharp corner down-left; Add a habit's pin 3 at its top left. Pin 2 no longer sits on Add a habit.*
+
+![The same pins on the owner's canvas](pics/XWZ025-c.png)
+*The owner's canvas, same project.*
+
 ## Thread
+- 2026-12-14 Claude: resolved. Local demo: Settings' pin sits at its top right with a sharp corner, Add a habit's at its top left, in the comment link and on the owner's canvas.
+- 2026-12-14 Claude (verifier): checked on the local demo: comment link with comments on Settings and Add a habit, pins `tr` and `tl` with one 2 px corner; same pins on the owner's canvas. Done.
 - 2026-12-14 Claude: the flag variant is removed from the issue and the picture; the open point is now rule 5.
 - 2026-12-14 Claude: filed with the plan after Zel chose A from the mock. Not built: waits for a go.

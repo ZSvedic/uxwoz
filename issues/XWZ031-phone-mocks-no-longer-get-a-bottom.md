@@ -26,5 +26,9 @@ What the mocks do now: links to the other screens sit in the page itself, as but
 **For you:**
 - [ ] Pick A, B or C.
 
+![Plant care on Large phone, live](pics/XWZ031-a.jpg)
+*Live site, plant care on Large phone: links to other screens (Add a plant, Weekly schedule, View plant) sit in the page; no bottom tab bar.*
+
 ## Thread
+- 2026-12-14 Claude (verifier): picture added of how a phone mock navigates now (live, plant care, Large phone).
 - 2026-12-14 Claude: filed after XWZ028's re-recording. The counts are the builder's (`scratchpad/bars.py`); I confirmed that no recording has anything pinned now.
