@@ -288,7 +288,8 @@ const bootstrap = (final: boolean, key: string, natural: boolean) => `(() => {
   // The page scrolls inside the frame: the app learns, at load and as it scrolls or grows, whether content lies
   // beyond the top or bottom edge (at most once a frame).
   // With them, for a component's card in its box (\`natural\`), its natural widths: the narrowest it lays out in without
-  // spilling (\`min\`) and as wide as it gets with nothing wrapped (\`max\`), a bar pinned to an edge taken into the flow.
+  // spilling (\`min\`) and as wide as it gets with nothing wrapped (\`max\`), and its height (\`h\`) at its width now, a bar
+  // pinned to an edge taken into the flow.
   // Measured under a style taken out again at once, so the page never shows it, and with the room a scrollbar takes,
   // so the widest line does not wrap beside it. Not while it streams: it keeps its width, and is measured once done.
   const natural = ${natural}
@@ -300,14 +301,17 @@ const bootstrap = (final: boolean, key: string, natural: boolean) => `(() => {
     const at = (w) => { s.textContent = 'body > main { width: ' + w + ' !important } body > main > * { position: static !important }'; return Math.ceil(m.getBoundingClientRect().width) + bar }
     document.head.append(s)
     const min = at('min-content'), max = at('max-content')
+    // Its height at the width it has now, not stretched to the frame's.
+    s.textContent = 'body > main { min-height: 0 !important } body > main > * { position: static !important }'
+    const h = Math.ceil(m.getBoundingClientRect().height)
     s.remove()
-    return { min, max }
+    return { min, max, h }
   }
   let edges = '', queued = false
   const edgesNow = () => {
     queued = false
     const p = page(), above = p.scrollTop > 1, below = p.scrollTop + p.clientHeight < p.scrollHeight - 1, n = widths()
-    const key = above + ',' + below + ',' + Math.round(p.scrollTop) + ',' + p.scrollHeight + ',' + n.min + ',' + n.max
+    const key = above + ',' + below + ',' + Math.round(p.scrollTop) + ',' + p.scrollHeight + ',' + n.min + ',' + n.max + ',' + n.h
     if (key !== edges) { edges = key; parent.postMessage({ uxwoz: 'scroll', above, below, ...n }, '*') }
   }
   const edgesSoon = () => { if (!queued) { queued = true; requestAnimationFrame(edgesNow) } }

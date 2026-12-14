@@ -252,11 +252,12 @@ only from a card's own frame.
 { uxwoz: 'touch' }                   // any press in the screen: it becomes the current screen
 { uxwoz: 'key', key, code, shift, mod } // a zoom key (⌘/Ctrl with + − 0), ⌘[ ⌘], ⇧1 outside a text field,
                                      // or Esc: the app handles it as if pressed outside the screen
-{ uxwoz: 'scroll', above, below, min?, max? } // whether content lies beyond the frame's top and bottom edge, at
+{ uxwoz: 'scroll', above, below, min?, max?, h? } // whether content lies beyond the frame's top and bottom edge, at
                                      // load and as it changes: the card's scroll corners, and the pins asked for again;
                                      // min, max: for a component's card in its box (framePage's `natural`), its
-                                     // min-content and max-content widths, a pinned bar in the flow (canvas's
-                                     // componentWidth lays it out between them)
+                                     // min-content and max-content widths and h, its height at its width now,
+                                     // a pinned bar in the flow; none while it streams (canvas's componentWidth
+                                     // and componentHeight size its card)
 { uxwoz: 'wheel', dx, dy }           // a scroll over the screen that nothing in it can take: the canvas pans;
                                      // also the rest of a one-finger swipe once the page under it is at its
                                      // end, its steps measured on the device's screen (swipeStep)
