@@ -1,7 +1,7 @@
 // The pins' helpers: the anchor a comment sends its frame, and the pin numbers of a screen's comments.
 import { expect, test } from 'bun:test'
 import type { Feedback } from '@uxwoz/core'
-import { anchorOf, copyWay, dayOf, flash, inLayer, numbered, numbers, partLabel, PIN, pinAt, pinSpots, playerFit, scrollToCard, SHARE_REFRESH_MS, tabTitle, trailOf, visit, whereOf, whileOpen } from '../packages/web/src/pins.ts'
+import { anchorOf, copyWay, dayOf, flash, inLayer, numbered, numbers, partLabel, PIN, pinAt, pinSpots, sideOf, playerFit, scrollToCard, SHARE_REFRESH_MS, tabTitle, trailOf, visit, whereOf, whileOpen } from '../packages/web/src/pins.ts'
 
 const f = (id: string, at: string, more: Partial<Feedback> = {}): Feedback =>
   ({ id, at, visitor: 'v', name: 'Ana', screen: 's', title: 'Home', kind: 'comment', text: id, ...more })
@@ -70,27 +70,34 @@ test('the player\'s frame has the mock\'s size, old sizes too, and a mock wider 
   expect(playerFit(undefined, 1000)).toEqual({ w: 800, h: 800, k: 1 })
 })
 
-test('XWZ015: a pin sits just outside its part\'s top left corner, covering none of its words, even on a heading as wide as its column', () => {
-  // "Dr. Patel" is an h2 as wide as its column: its right corner was next to "Dr. Rivera".
+test('XWZ025: a pin sits outside its part, its sharp corner on the corner the frame chose; none is top left', () => {
+  // "Dr. Patel" is an h2 as wide as its column: a pin at its top left covers none of its words.
   const heading = { id: 'a', x: 40, y: 120, w: 240, h: 30 }
-  const at = pinAt(heading, 600, 800)
-  expect(at).toEqual({ left: 40 - PIN, top: 120 - PIN })
-  expect(at.left + PIN).toBeLessThanOrEqual(heading.x) // left of the words
-  expect(at.top + PIN).toBeLessThanOrEqual(heading.y) // above them
+  const at = pinAt(heading, 600, 800) // a frame made before corners sends no side
+  expect(at).toEqual({ left: 40 - PIN + 2, top: 120 - PIN + 2, side: 'tl' })
+  expect(pinAt({ ...heading, side: 'tr' }, 600, 800)).toEqual({ left: 40 + 240 - 2, top: 120 - PIN + 2, side: 'tr' })
+  expect(pinAt({ ...heading, side: 'bl' }, 600, 800)).toEqual({ left: 40 - PIN + 2, top: 150 - 2, side: 'bl' })
+  expect(pinAt({ ...heading, side: 'br' }, 600, 800)).toEqual({ left: 278, top: 148, side: 'br' })
   // Kept inside the layer at its edges.
-  expect(pinAt({ id: 'b', x: 0, y: 0, w: 50, h: 20 }, 600, 800)).toEqual({ left: 0, top: 0 })
-  expect(pinAt({ id: 'c', x: 650, y: 850, w: 50, h: 20 }, 600, 800)).toEqual({ left: 600 - PIN, top: 800 - PIN })
+  expect(pinAt({ id: 'b', x: 0, y: 0, w: 50, h: 20 }, 600, 800)).toEqual({ left: 0, top: 0, side: 'tl' })
+  expect(pinAt({ id: 'c', x: 650, y: 850, w: 50, h: 20 }, 600, 800)).toEqual({ left: 600 - PIN, top: 800 - PIN, side: 'tl' })
+  expect(sideOf('br')).toBe('br')
+  expect(sideOf('left')).toBeUndefined()
+  expect(sideOf(undefined)).toBeUndefined()
 })
 
-test('XWZ015: nested parts sharing a corner (a row and its first cell) get pins side by side, both clickable', () => {
+test('XWZ015: pins the frame put on one spot (all four corners taken, or no side) step aside, both clickable', () => {
   const row = { id: 'row', x: 40, y: 100, w: 300, h: 40 }, cell = { id: 'cell', x: 40, y: 100, w: 80, h: 40 }, far = { id: 'far', x: 300, y: 400, w: 50, h: 20 }
   const at = pinSpots([row, cell, far], 600, 800)
-  expect(at.get('row')).toEqual({ left: 40 - PIN, top: 100 - PIN })
-  expect(at.get('cell')).toEqual({ left: 40 + 2, top: 100 - PIN })
+  expect(at.get('row')).toEqual({ left: 40 - PIN + 2, top: 100 - PIN + 2, side: 'tl' })
+  expect(at.get('cell')).toEqual({ left: 40 + 4, top: 100 - PIN + 2, side: undefined }) // stepped aside: a plain circle
   expect(at.get('far')).toEqual(pinAt(far, 600, 800))
+  // The frame's own choice for the cell (its top right) is kept: it covers no pin.
+  expect(pinSpots([row, { ...cell, side: 'tr' }], 600, 800).get('cell')).toEqual({ left: 40 + 80 - 2, top: 100 - PIN + 2, side: 'tr' })
   // At the right edge, the next one goes back left, a row lower: never on top of another.
   const edge = pinSpots([{ id: 'a', x: 600, y: 50, w: 10, h: 10 }, { id: 'b', x: 600, y: 50, w: 10, h: 10 }], 600, 800)
-  expect(edge.get('b')).toEqual({ left: 0, top: 50 - PIN + PIN + 2 })
+  expect(edge.get('b')).toEqual({ left: 0, top: 50 - PIN + 2 + PIN + 2, side: undefined })
+  expect(pinSpots([{ ...row, side: 'tr' }, { ...row, id: 'r2', side: 'tr' }], 600, 800).get('r2')!.side).toBeUndefined()
 })
 
 test('XWZ015: a card opened is brought into view when any of it is outside the room between the strip and the dock', () => {

@@ -654,9 +654,12 @@ the browser and says what they think. Nothing is real-time and nobody signs in: 
 - **An anchor** is the part's words, its tag and its place among the parts with the same tag and
   words. To find it again, the mock looks for the same tag and words, then the same words under
   any tag. The model rewrites the markup on every Edit; the words are what survive.
-- **A pin sits just outside its part's top left corner**, where its words start, covering none of
-  them (a heading as wide as its column has its right corner beside another part). Parts that share
-  a corner, a row and its first cell, get their pins side by side.
+- **A pin points at its part**: a gold circle with one sharp corner, sitting outside the part with
+  that corner on one of the part's corners, so it covers none of its words. It tries top left, top
+  right, bottom left, bottom right, and takes the first that covers no other part and no pin placed
+  before it and stays inside the mock; with all four taken, top left; a pin that must step aside
+  from a pin already there is a plain circle. A row and its first cell share a corner: the cell's pin takes another. The numbers
+  in the comment lists stay plain circles.
 - **Pins follow their part**: a pin moves with its part as the mock scrolls and hides while the
   part is outside the frame, in the player and in the app.
 - **Trips** (comment links): from the moment there is a name, the player sends each visit's mocks,
