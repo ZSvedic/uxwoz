@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { DEFAULT_MODEL, MODELS, RETIRED_LABELS, VERSIONS, isModelId, modelLabel } from '@uxwoz/core'
+import { DEFAULT_MODEL, MODELS, RETIRED_LABELS, VERSIONS, isModelId, mocksToVisit, modelLabel } from '@uxwoz/core'
 import { mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
@@ -380,6 +380,9 @@ describe('versions, Redo, draws and settling', () => {
     expect(cache.get('cafe » @none')).toBeUndefined()
     expect(cache.get('cafe')!.settled).toBe(at(1))
     expect(cache.boxesOf('Cafe').settled).toBe(7)
+    // No count of the last visit stored: it is taken as the last automatic one, at 5, so 3 mocks are left as before.
+    expect(cache.boxesOf('Cafe').visitedAt).toBe(5)
+    expect(mocksToVisit(cache.boxesOf('Cafe'))).toBe(3)
     cache.save()
     const saved = JSON.parse(readFileSync(file, 'utf8'))
     expect(saved.version).toBe(6)

@@ -99,6 +99,7 @@ export function makeDemoCache(file: string): ScreenCache {
   // One visit of the fixer, which added a rule; its Undo drops it.
   const visitAt = at()
   cache.setBox(app, 'add', 'rules', { id: 'streak-reset', text: 'A streak ends after a whole missed day.' }, 'fixer')
+  cache.visitBegins(app)
   cache.noteVisit(app, { at: visitAt, ms: 6200, costUsd: 0.004, screens: 5, refused: [], seen: false, changes: [
     { text: 'added rule streak-reset: A streak ends after a whole missed day.', note: 'Today and Habit detail counted a streak differently.', undo: { drop: 'rules', id: 'streak-reset' } },
   ] })

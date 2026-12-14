@@ -134,6 +134,11 @@ describe('frame page', () => {
     expect(streaming).toContain('<main><h1>Hi</h1></main>')
     expect(streaming).toContain('const final = false')
     expect(framePage('<h1>Hi</h1>', '', true)).toContain('const final = true')
+    // Only a component's card in its box measures its natural widths.
+    expect([framePage('', '', true), framePage('', '', true, 'k', true)].map((p) => p.includes('const natural = true'))).toEqual([false, true])
+    // While it streams it is not measured (it keeps its width); the scrollbar's room is added.
+    expect(framePage('', '', true, 'k', true)).toContain("if (!natural || !final || !m) return {}")
+    expect(framePage('', '', true, 'k', true)).toContain('innerWidth - document.documentElement.clientWidth')
     expect(FRAME_SANDBOX).toBe('allow-scripts allow-forms')
   })
 })
@@ -252,15 +257,15 @@ describe('a mock scrolls inside its frame', () => {
   test('scroll says, at load and as it scrolls, whether content lies above or below the frame', () => {
     const f = fakeFrame({ page: { scrollHeight: 1200, clientHeight: 500 } })
     f.fire('load')
-    expect(f.of('scroll')).toEqual([{ uxwoz: 'scroll', above: false, below: true, w: 0 }])
+    expect(f.of('scroll')).toEqual([{ uxwoz: 'scroll', above: false, below: true }])
     f.fire('load')
     expect(f.of('scroll')).toHaveLength(1) // nothing changed: nothing sent
     f.page.scrollTop = 300; f.fire('scroll')
     f.page.scrollTop = 700; f.fire('scroll')
-    expect(f.of('scroll').slice(1)).toEqual([{ uxwoz: 'scroll', above: true, below: true, w: 0 }, { uxwoz: 'scroll', above: true, below: false, w: 0 }])
+    expect(f.of('scroll').slice(1)).toEqual([{ uxwoz: 'scroll', above: true, below: true }, { uxwoz: 'scroll', above: true, below: false }])
     const short = fakeFrame()
     short.fire('load')
-    expect(short.of('scroll')).toEqual([{ uxwoz: 'scroll', above: false, below: false, w: 0 }])
+    expect(short.of('scroll')).toEqual([{ uxwoz: 'scroll', above: false, below: false }])
   })
 
   test('the wheel scrolls the page while it can; only then does it go to the canvas', () => {

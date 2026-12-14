@@ -1,6 +1,6 @@
 // The canvas worked out with no page: rows of equal height, the 100% scale, where a glide ends, and the ropes.
 import { describe, expect, test } from 'bun:test'
-import { BOX_MAX_W, BUTTONS_H, buttonsAt, fitted, NAME_H, READABLE, ROPE_SHOW, boxHundred, boxWidth, curve, edges, fingersAt, frameOf, glideAt, glideZoom, headH, hundred, landing, pinchPoint, placeTree, rope, sizeOf, touchStep } from '../packages/web/src/canvas.ts'
+import { BOX_MAX_W, BUTTONS_H, buttonsAt, fitted, NAME_H, READABLE, ROPE_SHOW, boxHundred, boxWidth, componentWidth, componentsWidth, curve, edges, fingersAt, frameOf, glideAt, glideZoom, headH, hundred, landing, pinchPoint, placeTree, rope, sizeOf, touchStep } from '../packages/web/src/canvas.ts'
 
 describe('two fingers over a mock (pinchPoint)', () => {
   test('the first step is put on the window by the frame; later steps by the screen, whatever the frame did since', () => {
@@ -61,6 +61,19 @@ describe('boxes', () => {
   test('a box is as wide as the project\'s mock, at most 520 px', () => {
     expect([sizeOf('small-phone'), sizeOf('large-phone'), sizeOf('phone'), laptop, sizeOf('monitor'), sizeOf()].map((m) => boxWidth(m.w)))
       .toEqual([360, 412, 390, BOX_MAX_W, BOX_MAX_W, BOX_MAX_W])
+  })
+
+  test('a component in its box is shown at the smallest size that shows it; Components is as wide as the others unless one cannot be narrower', () => {
+    const phone = sizeOf('small-phone').w
+    // A menu bar: its words, not the mock's width. A table: the box's inside, wrapping. Too wide to wrap: its narrowest.
+    expect([{ min: 150, max: 220 }, { min: 300, max: 900 }, { min: 700, max: 1200 }, { min: 1500, max: 1600 }, null].map((n) => componentWidth(n, laptop.w)))
+      .toEqual([220, 465, 700, laptop.w, 465])
+    // A tab bar on a phone, and one whose words need more than the box's inside.
+    expect([{ min: 200, max: 280 }, { min: 340, max: 340 }].map((n) => componentWidth(n, phone))).toEqual([280, 340])
+    // A tiny or empty component is not a sliver.
+    expect(componentWidth({ min: 32, max: 32 }, phone)).toBe(40)
+    expect([componentsWidth(laptop.w, []), componentsWidth(laptop.w, [220, 465]), componentsWidth(laptop.w, [220, 700]), componentsWidth(phone, [280]), componentsWidth(phone, [340])])
+      .toEqual([BOX_MAX_W, BOX_MAX_W, 755, 360, 395])
   })
 
   test('boxes taller than Home push the rows below down, and the ropes bend only below the boxes\' buttons', () => {

@@ -2,7 +2,7 @@
 // Undo and Redo are live, when 🎲 asks for new words, Info's fields, each box's buttons, a box's name, the scroll edges.
 // No DOM: cards.ts and boxes.ts draw them.
 
-import { BOX_STATES, LIMITS, VISIT_EVERY, VISITS_KEPT } from '@uxwoz/core/keys'
+import { BOX_STATES, LIMITS, VISITS_KEPT, mocksToVisit } from '@uxwoz/core/keys'
 import type { Boxes, CacheEntry, Past, Version } from '@uxwoz/core'
 import type { Box } from './boxes.ts'
 import { BOXES } from './bar.ts'
@@ -121,7 +121,7 @@ export const componentFields = (e: CacheEntry, pastedOn: string[], from: string 
  *  notes the visits kept and the mocks left before the next one. */
 export function boxFields(box: Box, b: Boxes, components: CacheEntry[], past: Past[]): Fields {
   if (box === 'notes') {
-    const left = VISIT_EVERY - (b.settled ?? 0) % VISIT_EVERY
+    const left = Math.max(1, mocksToVisit(b))
     return [
       ['Visits', `${b.visits?.length ?? 0}, the last ${VISITS_KEPT} kept`],
       ['Next visit', `after ${left} more mock${left === 1 ? '' : 's'}`],

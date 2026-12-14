@@ -50,6 +50,13 @@ export const VERSIONS = 10
 export const VISIT_EVERY = 5
 export const VISITS_KEPT = 20
 
+/**
+ * Mocks left before the fixer's next visit: it comes VISIT_EVERY mocks settled for the first time after the last visit
+ * of any kind (`visitedAt`, the `settled` count when it began; a file from before it gets one when it loads). Zero or
+ * less: due, the next settle brings it.
+ */
+export const mocksToVisit = (b: { settled?: number; visitedAt?: number }): number => VISIT_EVERY - ((b.settled ?? 0) - (b.visitedAt ?? 0))
+
 /** The boxes by the titles the models read; `notes` is the fixer's notes. The page shows them in bar.ts's order, it as Fixer. */
 export const BOX_TITLES = { rules: 'Rules', notes: 'Fixer\'s notes', components: 'Components', data: 'Data' }
 

@@ -5,7 +5,7 @@
 import {
   ALTERNATIVE_REQUEST, DEFAULT_DEVICE, DEFAULT_MODEL, HOME_LINE, HOME_NAME, canonicalAction, drawRequest, editRequest,
   fileDecision, generateScreen, isComponent, isDevice, isModelId, normalizePrompt, plannedScreens, promptFromLabel, recordedDesign,
-  ProviderError, recordedFiling, recordedHtml, recordingFor, screenKey, screenRef, VISIT_EVERY, visitPaper,
+  ProviderError, recordedFiling, recordedHtml, recordingFor, screenKey, screenRef, mocksToVisit, visitPaper,
   type CacheEntry, type Device, type Io, type ModelId, type Recorded, type Recording, type ScreenCache, type Version, type VisitOptions,
 } from '@uxwoz/core'
 
@@ -157,7 +157,7 @@ export function drawing(cache: ScreenCache, io: Omit<Io, 'log'>, log: (m: string
 
   /**
    * Settle a screen the user clicks on from: its filing starts (a recording's, or none, in a starter's mockup), and on
-   * every 5th screen settled for the first time a visit after it, unless a recording answered. Null for an unknown screen.
+   * the 5th screen settled for the first time since the last visit (`mocksToVisit`) a visit after it, unless a recording answered. Null for an unknown screen.
    */
   function settle(key: string): { entry: CacheEntry; filing: boolean; visiting: boolean } | null {
     const entry = cache.get(key)
@@ -169,7 +169,7 @@ export function drawing(cache: ScreenCache, io: Omit<Io, 'log'>, log: (m: string
     if (p === 'live' && !may()) return { entry, filing: false, visiting: false }
     cache.settle(key)
     const filing = p === 'nothing' ? false : file(key, {}, p === 'live' ? undefined : p.replay)
-    const every = how === 'first' && p === 'live' && cache.boxesOf(entry.app).settled! % VISIT_EVERY === 0
+    const every = how === 'first' && p === 'live' && mocksToVisit(cache.boxesOf(entry.app)) <= 0
     return { entry, filing, visiting: every && !visit(entry.app) }
   }
 
@@ -190,6 +190,7 @@ export function drawing(cache: ScreenCache, io: Omit<Io, 'log'>, log: (m: string
     }
     if (!may()) return 'No live calls now.'
     goLive(app)
+    cache.visitBegins(app)
     const since = cache.now(), t0 = performance.now(), stop = new AbortController()
     stops.set(root, stop)
     /** The version each screen showed when the visit began: a redraw skips a screen that changed since (an Edit, an Undo). */

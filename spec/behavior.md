@@ -356,10 +356,13 @@ past 20 lines the rest scrolls inside it, with the same scroll corners as a mock
 fades into the paper on a side with more. The cap holds
 even where 20 lines are taller than Home. Their bottoms differ, and each box's buttons sit under
 its own bottom. A child of Home that does not fit below Home goes right, under the boxes; the row
-of Home's children and the ropes into it start below the tallest box and its buttons. Components is the
-exception in width: it is as wide as a mock, so a component shows at its real size, its card's
-paper only as wide as the component (a 52 px figure, a full-width tab bar) with no line inside its
-frame. A box's words, a component's name and line too, zoom with the box. The boxes
+of Home's children and the ropes into it start below the tallest box and its buttons. In Components a
+component shows at the smallest size that shows it: a menu with *File*, *Edit* and *Help* at the
+far end is a short bar of the three words, not a mock's width of white; one that wraps (a table, a
+paragraph) is as wide as the box's inside; one that cannot be narrower keeps its narrowest. Its
+card's paper is only as wide as the component, with no line inside its frame. Components is as
+wide as the other boxes, empty too, and wider only for a component that cannot be shown narrower
+(never wider than a mock and its edges). In a mock a pasted component is as wide as its place. A box's words, a component's name and line too, zoom with the box. The boxes
 stand close together, 40 px apart. Every model call reads Components, Rules and Data in full, so
 what is in them is what the mocks share.
 
@@ -447,8 +450,8 @@ says what it filed.
 
 ### The fixer
 
-Every 5th settled mock of a project, on **Run fixer** and on an Edit of a box, GPT-6.1 Terra visits
-in the background, after any filing (the two never run at once). It reads the boxes, the titles
+On the 5th mock settled since its last visit (of any kind), on **Run fixer** and on an Edit of a box,
+GPT-6.1 Terra visits in the background, after any filing (the two never run at once). It reads the boxes, the titles
 and the mocks added or changed since its last visit (all of them on the first), and:
 
 - merges entries that say one thing twice (the older ID stays),
@@ -463,7 +466,7 @@ mock being drawn is not redrawn, and a component that goes leaves its HTML in th
 it, so they look the same. A visit whose reply comes after Start over or the project's delete is
 dropped; a line about a mock or entry deleted meanwhile is refused, and a mock the user changed
 during the visit is not redrawn. A mock settled while a visit runs brings no visit: the next one
-reads it. At most 5 redraws keeps a visit's cost to about a cent.
+reads it. A project from before this count counts from its last 5th mock, as it did then. At most 5 redraws keeps a visit's cost to about a cent.
 
 **Fixer** holds the fixer's notes, one per visit, newest first: when, what the user asked (for an Edit),
 how many mocks it read, each change on its line with the fixer's reason and an **Undo**, the lines
