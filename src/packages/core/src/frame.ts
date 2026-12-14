@@ -276,14 +276,15 @@ const bootstrap = (final: boolean, key: string, natural: boolean) => `(() => {
   // beyond the top or bottom edge (at most once a frame).
   // With them, for a component's card in its box (\`natural\`), its natural widths: the narrowest it lays out in without
   // spilling (\`min\`) and as wide as it gets with nothing wrapped (\`max\`), a bar pinned to an edge taken into the flow.
-  // Measured under a style taken out again at once, so the page never shows it.
+  // Measured under a style taken out again at once, so the page never shows it, and with the room a scrollbar takes,
+  // so the widest line does not wrap beside it. Not while it streams: it keeps its width, and is measured once done.
   const natural = ${natural}
   const page = () => document.scrollingElement || document.documentElement
   const widths = () => {
     const m = document.querySelector('body > main')
-    if (!natural || !m) return {}
-    const s = document.createElement('style')
-    const at = (w) => { s.textContent = 'body > main { width: ' + w + ' !important } body > main > * { position: static !important }'; return Math.ceil(m.getBoundingClientRect().width) }
+    if (!natural || !final || !m) return {}
+    const s = document.createElement('style'), bar = Math.max(0, innerWidth - document.documentElement.clientWidth)
+    const at = (w) => { s.textContent = 'body > main { width: ' + w + ' !important } body > main > * { position: static !important }'; return Math.ceil(m.getBoundingClientRect().width) + bar }
     document.head.append(s)
     const min = at('min-content'), max = at('max-content')
     s.remove()

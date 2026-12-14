@@ -70,6 +70,8 @@ describe('boxes', () => {
       .toEqual([220, 465, 700, laptop.w, 465])
     // A tab bar on a phone, and one whose words need more than the box's inside.
     expect([{ min: 200, max: 280 }, { min: 340, max: 340 }].map((n) => componentWidth(n, phone))).toEqual([280, 340])
+    // A tiny or empty component is not a sliver.
+    expect(componentWidth({ min: 32, max: 32 }, phone)).toBe(40)
     expect([componentsWidth(laptop.w, []), componentsWidth(laptop.w, [220, 465]), componentsWidth(laptop.w, [220, 700]), componentsWidth(phone, [280]), componentsWidth(phone, [340])])
       .toEqual([BOX_MAX_W, BOX_MAX_W, 755, 360, 395])
   })

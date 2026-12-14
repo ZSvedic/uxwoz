@@ -34,11 +34,13 @@ const insideBox = (mockW: number) => boxWidth(mockW) - BOX_EDGES - 2 * FRAME_ROO
 /** A natural width the frame measured (frame.ts): the narrowest a component lays out in without spilling, and its
  *  width with nothing wrapped. */
 export type Natural = { min: number; max: number }
+/** A tiny or empty component is still shown this wide, not as a sliver. */
+const MIN_COMPONENT_W = 40
 /** A component in its box is laid out at the smallest size that shows it: its width with nothing wrapped, or the
- *  box's inside if that is narrower, but never narrower than it can be (nor wider than a mock). Not yet measured: the
- *  box's inside. In a mock it is as wide as its place. */
+ *  box's inside if that is narrower, but never narrower than it can be or MIN_COMPONENT_W (nor wider than a mock). Not
+ *  yet measured: the box's inside; while it streams it keeps its width (the frame measures only a finished page). In a mock it is as wide as its place. */
 export const componentWidth = (n: Natural | null, mockW: number) =>
-  Math.min(mockW, n ? Math.max(n.min, Math.min(n.max, insideBox(mockW))) : insideBox(mockW))
+  Math.min(mockW, n ? Math.max(MIN_COMPONENT_W, n.min, Math.min(n.max, insideBox(mockW))) : insideBox(mockW))
 /** Components is as wide as the other boxes, wider only for a component that cannot be shown narrower. */
 export const componentsWidth = (mockW: number, widths: number[]) =>
   Math.max(boxWidth(mockW), ...widths.map((w) => w + BOX_EDGES + 2 * FRAME_ROOM))
@@ -887,7 +889,8 @@ export class Canvas {
       // An edge with more beyond it: flat corners, and it fades into the sky.
       c.el.classList.toggle('above', !!d.above)
       c.el.classList.toggle('below', !!d.below)
-      // A component's card is laid out again at the smallest size that shows it, and its box follows.
+      // A finished component's card is laid out again at the smallest size that shows it, and its box follows (a
+      // streaming page sends no widths, so the card keeps its width until the finished page loads).
       const n = Number(d.min), x = Number(d.max)
       if (c.view?.component && n > 0 && x > 0 && (c.natural?.min !== n || c.natural?.max !== x)) {
         c.natural = { min: n, max: x }
