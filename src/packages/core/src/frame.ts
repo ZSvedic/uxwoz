@@ -654,11 +654,12 @@ export function pinBoxes(p: PinRect, size = 22): (PinRect & { side: PinSide })[]
 
 /**
  * The first of `tries` (pinBoxes) inside the mock (W × H) that covers none of `others` (the other parts, and the pins
- * placed before it) by more than a sliver; top left when all four are taken. Copied into the frame as source.
+ * placed before it); top left when all four are taken. A sliver (5 px) does not count, over a part or past the mock's
+ * edge: a pin grazing the row above, or a part 16 px from the edge, keeps its top left. Copied into the frame as source.
  */
 export function pinSide(tries: (PinRect & { side: PinSide })[], others: PinRect[], W: number, H: number): PinSide {
   const I = 5, hit = (a: PinRect, b: PinRect) => a.x + I < b.x + b.w && b.x < a.x + a.w - I && a.y + I < b.y + b.h && b.y < a.y + a.h - I
-  const t = tries.find((t) => t.x >= 0 && t.y >= 0 && t.x + t.w <= W && t.y + t.h <= H && !others.some((o) => hit(t, o)))
+  const t = tries.find((t) => t.x >= -I && t.y >= -I && t.x + t.w <= W + I && t.y + t.h <= H + I && !others.some((o) => hit(t, o)))
   return t ? t.side : 'tl'
 }
 

@@ -428,6 +428,15 @@ describe('a mock scrolls inside its frame', () => {
     expect(sides([mid, ...round.slice(0, 3)], [{ id: 1, text: 'Go', tag: 'button', nth: 0 }])).toEqual({ 1: 'br' })
   })
 
+  test('XWZ025: a pin that only grazes a part (a row 3 px above with the same left edge) or the mock\'s edge keeps top left', () => {
+    const row = at('LI', 'Stretch', 40, 60, 200, 37), add = at('BUTTON', 'Add a habit', 40, 100, 80, 30)
+    expect(sides([row, add], [{ id: 1, text: 'Add a habit', tag: 'button', nth: 0 }])).toEqual({ 1: 'tl' })
+    // The demo's button, 16 px from the mock's left edge: its pin pokes 4 px past it, still top left.
+    expect(sides([at('BUTTON', 'Add a habit', 16, 300, 100, 44)], [{ id: 1, text: 'Add a habit', tag: 'button', nth: 0 }])).toEqual({ 1: 'tl' })
+    // A row that reaches well left of the part is covered, and its top right too: bottom left.
+    expect(sides([at('LI', 'Stretch', 10, 60, 230, 37), add], [{ id: 1, text: 'Add a habit', tag: 'button', nth: 0 }])).toEqual({ 1: 'bl' })
+  })
+
   test('XWZ025: nested parts sharing a corner (a row and its first cell): the cell\'s pin leaves the row\'s pin alone', () => {
     const row = at('LI', 'Water Details', 40, 100, 200, 40), cell = at('A', 'Water', 40, 100, 50, 40)
     cell.parentElement = row
