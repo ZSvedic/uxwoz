@@ -356,10 +356,13 @@ past 20 lines the rest scrolls inside it, with the same scroll corners as a mock
 fades into the paper on a side with more. The cap holds
 even where 20 lines are taller than Home. Their bottoms differ, and each box's buttons sit under
 its own bottom. A child of Home that does not fit below Home goes right, under the boxes; the row
-of Home's children and the ropes into it start below the tallest box and its buttons. Components is the
-exception in width: it is as wide as a mock, so a component shows at its real size, its card's
-paper only as wide as the component (a 52 px figure, a full-width tab bar) with no line inside its
-frame. A box's words, a component's name and line too, zoom with the box. The boxes
+of Home's children and the ropes into it start below the tallest box and its buttons. In Components a
+component shows at the smallest size that shows it: a menu with *File*, *Edit* and *Help* at the
+far end is a short bar of the three words, not a mock's width of white; one that wraps (a table, a
+paragraph) is as wide as the box's inside; one that cannot be narrower keeps its narrowest. Its
+card's paper is only as wide as the component, with no line inside its frame. Components is as
+wide as the other boxes, empty too, and wider only for a component that cannot be shown narrower
+(never wider than a mock and its edges). In a mock a pasted component is as wide as its place. A box's words, a component's name and line too, zoom with the box. The boxes
 stand close together, 40 px apart. Every model call reads Components, Rules and Data in full, so
 what is in them is what the mocks share.
 

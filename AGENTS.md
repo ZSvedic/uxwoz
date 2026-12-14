@@ -56,7 +56,7 @@ src/packages/core/src/       engine; frame.ts, keys.ts, models.ts and tree.ts al
   cache.ts       the screens: entries and versions, Undo and Redo, draws, settle, rename, delete, the JSON file (v6), IDs
   cache-boxes.ts the boxes: components as entries, rules, tables, a box's states and Undo, the fixer's notes, the paper
   frame.ts       the page inside a mock's frame and its script (real clicks with the page's key, scroll, swipe, mouse
-                 drag, pinch, rows that wrap, parts for comments); the sizes;
+                 drag, pinch, rows that wrap, parts for comments, a component's natural widths); the sizes;
                  while it streams, its finished parts and growing them in place
   zip.ts         a zip of stored entries, for Export project
 src/packages/web/src/        the server
