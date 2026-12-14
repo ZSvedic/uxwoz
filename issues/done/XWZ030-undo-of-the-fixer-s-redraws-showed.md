@@ -1,8 +1,9 @@
 ---
 type: bug
-status: todo
+status: done
 priority: mid
 created: 2026-12-14
+closed: 2026-12-14
 ---
 # XWZ030 Undo of the fixer's redraws showed nothing for minutes
 
@@ -27,5 +28,6 @@ Zel pressed Undo on *redrew home*, then Undo on all four changes. The mocks look
 Not reproduced on the live site either, so the next try copies Zel's steps more closely: three or four mocks, a visit that redraws all of them, then Undo while one of the redrawn mocks is the one in view. Zel: if it happens again, a screenshot before and after the Undo settles which of the four it is. If 1 is the answer, the fix is a sign that Undo worked: the view glides to the mock that changed.
 
 ## Thread
+- 2026-12-14 Claude: resolved. Could not reproduce: Undo put the old design back within 2 seconds locally and on the live site.
 - 2026-12-14 Claude: tried on the live site after Zel said that is where it happened: Undo worked at once there too. Still open.
 - 2026-12-14 Claude: filed from what Zel saw on the live site in the clinic example (Laptop), then checked on a local copy of that project.

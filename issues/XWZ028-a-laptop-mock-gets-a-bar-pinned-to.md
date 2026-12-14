@@ -22,13 +22,14 @@ Delete the words in bold from all four sizes. The line then says only facts: wha
 
 - No sentence is added and no size gets its own wording. Where a bar or a menu goes is the model's choice.
 - The line is in every request, so the test recordings and all 28 example recordings are made again (about $2).
+- Check after, for XWZ029: run the fixer on three Laptop and three phone examples and count the mocks where a part lies on top of the page's end or touches the mock's edges. If there are some, file a new issue.
 - Check after: do phone examples still get a bottom tab bar where one fits, and are Laptop and Monitor examples free of it? If phones lose it, that is a new finding to look at, not a reason to put the sentence back for phones.
 
 ## Related
 
-- XWZ029 (the broken pinned bar) most likely has the same cause: see there.
-- XWZ024 added a line last week that goes against your rule: *On a laptop or a monitor, use the width: put parts side by side in grid columns, and make a field no wider than what goes in it.* It is made for two sizes and it prescribes. It could be tried without in the same re-recording. Not part of this issue unless you say so.
+- XWZ029 (the broken pinned bar, closed) most likely had the same cause. Its check moved here.
 
 ## Thread
+- 2026-12-14 Claude: the note on XWZ024's line removed (Zel: ignore it); XWZ029's check after the fix moved here.
 - 2026-12-14 Claude: rewritten after Zel's comment: no wording per screen size, say facts and let the model decide. The fix is now a deletion for all four sizes.
 - 2026-12-14 Claude: filed from what Zel saw on the live site in the clinic example (Laptop), then checked on a local copy of that project.

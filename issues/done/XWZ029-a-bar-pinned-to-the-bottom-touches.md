@@ -1,8 +1,9 @@
 ---
 type: bug
-status: todo
+status: done
 priority: mid
 created: 2026-12-14
+closed: 2026-12-14
 ---
 # XWZ029 A pinned bottom bar touches the mock’s edges and hides the end of the page
 
@@ -33,5 +34,6 @@ Nothing of its own. The trouble started with our sentence, and XWZ028 deletes it
 A rule in our code that looks for bars glued to the bottom and repairs them. That mends this one case and leaves the next one (a bar at the top, a floating button, a pop-up).
 
 ## Thread
+- 2026-12-14 Claude: resolved. Closed with nothing built: its cause is the sentence XWZ028 deletes; the check after that fix is in XWZ028.
 - 2026-12-14 Claude: rewritten in plain words after Zel's comment. The earlier fix was a special case in the mock's page; replaced by fixing the cause in XWZ028 and checking again.
 - 2026-12-14 Claude: filed from what Zel saw on the live site in the clinic example (Laptop), then checked on a local copy of that project.
