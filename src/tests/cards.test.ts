@@ -110,7 +110,8 @@ describe('Info', () => {
     const f = Object.fromEntries(boxFields('rules', boxes({ rules: [r('a', 'user', true), r('b', 'filing', false), r('c', 'filing', true)] }), [], []))
     expect([f.Rules, f.Yours, f['New since you looked']]).toEqual(['3 of 20', '1', '1'])
     expect(Object.fromEntries(boxFields('data', boxes(), [], []))['Each table']).toBe('at most 6 columns and 8 rows')
-    expect(Object.fromEntries(boxFields('notes', boxes({ settled: 7 }), [], []))['Next visit']).toBe('after 3 more mocks')
+    expect(Object.fromEntries(boxFields('notes', boxes({ settled: 7, visitedAt: 5 }), [], []))['Next visit']).toBe('after 3 more mocks')
+    expect(Object.fromEntries(boxFields('notes', boxes({ settled: 7, visitedAt: 7 }), [], []))['Next visit']).toBe('after 5 more mocks')
   })
 })
 

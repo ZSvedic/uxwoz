@@ -4,7 +4,7 @@
 // shows its scroll corners (`watchEdges`).
 
 import type { BoxName, Boxes, CacheEntry, Table } from '@uxwoz/core'
-import { LIMITS, VISIT_EVERY, tableMarkdown } from '@uxwoz/core/keys'
+import { LIMITS, mocksToVisit, tableMarkdown } from '@uxwoz/core/keys'
 import { BOXES as BAR } from './bar.ts'
 import { OFFER, boxTitle, edgesOf } from './flip.ts'
 
@@ -203,7 +203,7 @@ export function visitLine(x: { error?: string; screens: number; changes: unknown
 
 /** The fixer's notes end with when it comes next. */
 export const nextVisit = (b: Boxes) => {
-  const left = VISIT_EVERY - (b.settled ?? 0) % VISIT_EVERY
+  const left = Math.max(1, mocksToVisit(b))
   return `The next visit comes after ${left} more mock${left === 1 ? '' : 's'}.`
 }
 

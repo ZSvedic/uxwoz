@@ -2,7 +2,7 @@
 // of each change, and the visit in the server: every 5 picks, on demand, in the chain with filing
 // (no cassette: a fake provider).
 import { describe, expect, test } from 'bun:test'
-import { DEFAULT_MODEL, MODELS, MAX_REDRAWS, ScreenCache, applyFiling, applyVisit, backgroundVersion, numberParts, parseVisit, type Fetch, type Version } from '@uxwoz/core'
+import { DEFAULT_MODEL, MODELS, MAX_REDRAWS, ScreenCache, mocksToVisit, applyFiling, applyVisit, backgroundVersion, numberParts, parseVisit, type Fetch, type Version } from '@uxwoz/core'
 import { createServer } from '@uxwoz/web/src/server.ts'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -419,11 +419,31 @@ describe('the visit in the server', () => {
       await post('/api/settle', { key: 'snore' })
       await map(true)
       await post('/api/box', { app: 'Snore', op: 'visit' })
-      await picks(post, 4, 1)
+      await picks(post, 5, 1)
       p.open()
       await map(true)
       await Bun.sleep(50)
       expect(p.asked.filter((x) => x === 'visit')).toHaveLength(2)
+    })
+  })
+
+  test('the next visit comes 5 newly settled screens after Run fixer, as the notes say', () => {
+    return withServer('', async ({ post, map, p }) => {
+      p.open()
+      await picks(post, 3)
+      await map(true)
+      await post('/api/box', { app: 'Snore', op: 'visit' })
+      const m = await map(true)
+      expect(m.boxes).toMatchObject({ settled: 3, visitedAt: 3 })
+      expect(mocksToVisit(m.boxes)).toBe(5)
+      await picks(post, 4, 3)
+      await map(true)
+      expect(p.asked.filter((x) => x === 'visit')).toHaveLength(1)
+      await picks(post, 1, 7)
+      await map(true)
+      await Bun.sleep(50)
+      expect(p.asked.filter((x) => x === 'visit')).toHaveLength(2)
+      expect((await map(true)).boxes).toMatchObject({ settled: 8, visitedAt: 8 })
     })
   })
 

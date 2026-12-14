@@ -22,6 +22,8 @@ export interface Boxes {
   /** The fixer's notes, oldest first (the last 20), and the screens settled for the first time so far (`picks` in a version 5 file). */
   visits?: Visit[]
   settled?: number
+  /** `settled` when the last visit of any kind began (see `mocksToVisit`); none in a project from before it. */
+  visitedAt?: number
 }
 
 /** A filing: when, on which screen, what it added, changed and refused, its time and cost. `version`: the createdAt of
@@ -54,6 +56,13 @@ export class ScreenCache extends ScreenCacheBase {
   noteVisit(app: string, v: Visit) {
     const b = this.own(app)
     b.visits = [...(b.visits ?? []), v].slice(-VISITS_KEPT)
+    this.save()
+  }
+
+  /** A visit begins: the next one comes VISIT_EVERY settled screens from now. */
+  visitBegins(app: string) {
+    const b = this.own(app)
+    b.visitedAt = b.settled ?? 0
     this.save()
   }
 

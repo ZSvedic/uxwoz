@@ -447,8 +447,8 @@ says what it filed.
 
 ### The fixer
 
-Every 5th settled mock of a project, on **Run fixer** and on an Edit of a box, GPT-6.1 Terra visits
-in the background, after any filing (the two never run at once). It reads the boxes, the titles
+On the 5th mock settled since its last visit (of any kind), on **Run fixer** and on an Edit of a box,
+GPT-6.1 Terra visits in the background, after any filing (the two never run at once). It reads the boxes, the titles
 and the mocks added or changed since its last visit (all of them on the first), and:
 
 - merges entries that say one thing twice (the older ID stays),
@@ -463,7 +463,7 @@ mock being drawn is not redrawn, and a component that goes leaves its HTML in th
 it, so they look the same. A visit whose reply comes after Start over or the project's delete is
 dropped; a line about a mock or entry deleted meanwhile is refused, and a mock the user changed
 during the visit is not redrawn. A mock settled while a visit runs brings no visit: the next one
-reads it. At most 5 redraws keeps a visit's cost to about a cent.
+reads it. A project from before this count counts from its last 5th mock, as it did then. At most 5 redraws keeps a visit's cost to about a cent.
 
 **Fixer** holds the fixer's notes, one per visit, newest first: when, what the user asked (for an Edit),
 how many mocks it read, each change on its line with the fixer's reason and an **Undo**, the lines

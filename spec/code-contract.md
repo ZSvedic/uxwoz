@@ -90,8 +90,10 @@ scheme from `X-Forwarded-Proto` (its first value) when present, else the request
   /api/screen` settles its `from`; `POST /api/settle {key}` does the same for a click that leads to
   a screen already drawn, and answers `{entry, filing, visiting}` at once (404 for an unknown
   screen; a settled one answers with `filing: false`). Settling starts filing in the background,
-  and on every 5th screen of the mockup settled for the first time (`VISIT_EVERY`, counted in
-  `boxes.settled`) a visit after it.
+  and on the 5th screen of the mockup settled for the first time since the last visit of any kind
+  (`VISIT_EVERY`; `mocksToVisit` in core's `keys` compares `boxes.settled` with `boxes.visitedAt`, the
+  count when the last visit began) a visit after it. The fixer's notes say the same count. A file
+  from before `visitedAt` gets the last multiple of 5 up to `settled` when it loads.
 - **Filing** runs when a screen is settled and after a screen's Edit (whose `done` event has `filing: true`), on
   the background model GPT-6.1 Terra, one filing per mockup at a time. It applies the reply's lines
   to the boxes (`applyFiling` in `core/src/filing.ts`) and refuses, in the server log and in the
@@ -313,7 +315,8 @@ CacheEntry { key; app; action: string | null; name?: string; parent: { key; labe
 Mark       { by: 'filing' | 'fixer' | 'user'; at; seen }   // who last wrote an entry, when, and whether its box was looked at since
 Boxes      { rules: (Mark & { id; text })[]; data: (Mark & { id; columns: string[]; rows: string[][] })[];
              gone: { components, rules, data: string[] }   // IDs used and deleted, never used again
-             visits?: Visit[]; settled?: number }   // the fixer's last 20 visits, oldest first; screens settled so far (`picks` in a version 5 file)
+             visits?: Visit[]; settled?: number;   // the fixer's last 20 visits, oldest first; screens settled so far (`picks` in a version 5 file)
+             visitedAt?: number }                 // `settled` when the last visit began
 Visit      { at; ask?: string; undone?: boolean; ms; costUsd; screens; changes: Change[]; refused: string[]; error?; seen }
 Change     { text; note?; undo?: Undo; undone? }   // text says what changed: "merged a into b"
 Undo       { put: box; entry; index } | { drop: box; id } | { key; createdAt }

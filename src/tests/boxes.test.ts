@@ -4,7 +4,7 @@ import { describe, expect, test } from 'bun:test'
 import { mkdtempSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { DEFAULT_MODEL, MODELS, LIMITS, ScreenCache, applyFiling, elementEnd, fileDecision, markCurrent, numberParts, parseFiling, pasteComponents, type Fetch, type Version } from '@uxwoz/core'
+import { DEFAULT_MODEL, MODELS, LIMITS, mocksToVisit, ScreenCache, applyFiling, elementEnd, fileDecision, markCurrent, numberParts, parseFiling, pasteComponents, type Fetch, type Version } from '@uxwoz/core'
 import { createServer } from '@uxwoz/web/src/server.ts'
 import { boxesMarkdown, countLabel, nextVisit, visitLine, workOf } from '../packages/web/src/boxes.ts'
 
@@ -18,8 +18,12 @@ describe('the boxes on the canvas', () => {
   })
   test('the fixer\'s notes end with the mocks left before the next visit', () => {
     const b = { rules: [], data: [], gone: { components: [], rules: [], data: [] } }
-    expect([nextVisit({ ...b, settled: 2 }), nextVisit({ ...b, settled: 9 }), nextVisit(b)])
+    expect([nextVisit({ ...b, settled: 2 }), nextVisit({ ...b, settled: 9, visitedAt: 5 }), nextVisit(b)])
       .toEqual(['The next visit comes after 3 more mocks.', 'The next visit comes after 1 more mock.', 'The next visit comes after 5 more mocks.'])
+    // Counted from the last visit of any kind; a visit that is due (it could not start) comes with the next mock.
+    expect([nextVisit({ ...b, settled: 3, visitedAt: 3 }), nextVisit({ ...b, settled: 9, visitedAt: 6 }), nextVisit({ ...b, settled: 12, visitedAt: 4 })])
+      .toEqual(['The next visit comes after 5 more mocks.', 'The next visit comes after 2 more mocks.', 'The next visit comes after 1 more mock.'])
+    expect([mocksToVisit({ settled: 10, visitedAt: 5 }), mocksToVisit({ settled: 9, visitedAt: 5 })]).toEqual([0, 1])
   })
 
   test('a visit\'s line counts its changes in words, and leaves out a time and a cost it does not have', () => {

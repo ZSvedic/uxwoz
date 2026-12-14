@@ -4,7 +4,7 @@
 
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
-import { VERSIONS, canonicalAction, nameWords, normalizePrompt, screenKey, screenRef } from './keys.ts'
+import { VERSIONS, VISIT_EVERY, canonicalAction, nameWords, normalizePrompt, screenKey, screenRef } from './keys.ts'
 import type { Device } from './frame.ts'
 import { HOME_NAME, isComponent, screenTree } from './tree.ts'
 import type { BoxName, BoxState, Boxes, Filing, Mark } from './cache-boxes.ts'
@@ -84,7 +84,7 @@ export interface Trip { id: string; visitor: string; name: string; at: string; s
 /** A mockup's share links and what came back through them. */
 export interface Shared { shares: Share[]; feedback: Feedback[]; trips: Trip[] }
 
-const emptyBoxes = (): Boxes => ({ rules: [], data: [], gone: { components: [], rules: [], data: [] } })
+const emptyBoxes = (): Boxes => ({ rules: [], data: [], gone: { components: [], rules: [], data: [] }, visitedAt: 0 })
 
 /** A short ID from a seed's hash: the shortest of `lengths` not `taken`, else from the seed again with a count. */
 function shortId(seed: string, lengths: number[], taken: Set<string>): string {
@@ -139,6 +139,8 @@ export abstract class ScreenCacheBase {
       }
       for (const [root, b] of Object.entries(data.boxes ?? {}) as [string, Boxes & { picks?: number }][]) {
         if (b.picks !== undefined) { b.settled ??= b.picks; delete b.picks }
+        // From before `visitedAt`: the last visit counted is the last automatic one, at a multiple of VISIT_EVERY.
+        b.visitedAt ??= (b.settled ?? 0) - (b.settled ?? 0) % VISIT_EVERY
         this.boxes.set(root, b)
       }
       for (const [root, s] of Object.entries(data.states ?? {})) this.states.set(root, s as Record<BoxName, BoxState[]>)
