@@ -219,9 +219,10 @@ const bootstrap = (final: boolean, key: string) => `(() => {
         const el = find(all, { id: a.id, text: a.text, tag: String(a.tag || ''), nth: Math.max(0, Number(a.nth) || 0) })
         if (el && inView(el)) {
           const p = describe(el)
-          if (!others) others = all(PARTS).filter((o) => { const r = o.getBoundingClientRect(); return r.width > 0 && r.height > 0 && inView(o) })
-          const near = others.filter((o) => o !== el && !o.contains(el) && !el.contains(o))
-            .map((o) => { const r = o.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height } })
+          // The parts in view and their boxes, read once per locate (it is asked on every scroll).
+          if (!others) others = all(PARTS).map((o) => { const r = o.getBoundingClientRect(); return { o, x: r.left, y: r.top, w: r.width, h: r.height } })
+            .filter((b) => b.w > 0 && b.h > 0 && b.x + b.w > 0 && b.y + b.h > 0 && b.x < innerWidth && b.y < innerHeight)
+          const near = others.filter((b) => b.o !== el && !b.o.contains(el) && !el.contains(b.o))
           const tries = pinBoxes(p), side = pinSide(tries, near.concat(taken), innerWidth, innerHeight)
           taken.push(tries.find((t) => t.side === side))
           spots.push({ id: a.id, x: p.x, y: p.y, w: p.w, h: p.h, side })

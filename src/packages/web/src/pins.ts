@@ -102,17 +102,18 @@ export function pinAt(s: Spot, W: number, H: number) {
 
 /** Every pin's place (`pinAt`), in the order given. The frame picks corners that cover no pin before; when all four
  * were taken (or a pin the frame did not see, the card being written, is there) a pin that would cover one placed
- * before it steps right, so each can be seen and clicked. */
-export function pinSpots(spots: Spot[], W: number, H: number): Map<string, { left: number; top: number; side: PinSide }> {
-  const out = new Map<string, { left: number; top: number; side: PinSide }>()
+ * before it steps right, so each can be seen and clicked, and is a plain circle (no side). */
+export function pinSpots(spots: Spot[], W: number, H: number): Map<string, { left: number; top: number; side?: PinSide }> {
+  const out = new Map<string, { left: number; top: number; side?: PinSide }>()
   const right = W ? Math.max(0, W - PIN) : Infinity
   for (const s of spots) {
-    let at = pinAt(s, W, H)
+    let at: { left: number; top: number; side?: PinSide } = pinAt(s, W, H)
     const covers = (p: { left: number; top: number }) => [...out.values()].some((q) => Math.abs(q.left - p.left) < PIN && Math.abs(q.top - p.top) < PIN)
     for (let i = 0; i < 50 && covers(at); i++) {
       const left = at.left + PIN + 2
       // At the right edge it goes back to the left side, one row lower.
-      at = left > right ? { left: 0, top: at.top + PIN + 2, side: at.side } : { left, top: at.top, side: at.side }
+      // A pin moved off its part's corner is a plain circle: a sharp corner would point into the part's words.
+      at = left > right ? { left: 0, top: at.top + PIN + 2, side: undefined } : { left, top: at.top, side: undefined }
     }
     out.set(s.id, at)
   }
@@ -147,7 +148,7 @@ export function flash(b: { textContent: string | null }, text: string, ms = 1500
 }
 
 /** Draw or update the pins in `host`, a layer over a frame: one per spot with a number, on its part's corner (`pinSpots`);
- * the class tl, tr, bl or br makes the pin's corner on the part sharp. */
+ * the class tl, tr, bl or br makes the pin's corner on the part sharp; a pin stepped aside has none. */
 export function pinLayer(host: HTMLElement, spots: Spot[], numbers: Map<string, number>, onClick: (id: string) => void) {
   const old = new Map([...host.querySelectorAll<HTMLButtonElement>('button.pin')].map((b) => [b.dataset.id!, b]))
   const keep = new Set<string>()
@@ -171,7 +172,7 @@ export function pinLayer(host: HTMLElement, spots: Spot[], numbers: Map<string, 
     const at = places.get(s.id)!
     b.style.left = `${at.left}px`
     b.style.top = `${at.top}px`
-    if (!b.classList.contains(at.side)) { b.classList.remove('tl', 'tr', 'bl', 'br'); b.classList.add(at.side) }
+    if (!at.side || !b.classList.contains(at.side)) { b.classList.remove('tl', 'tr', 'bl', 'br'); if (at.side) b.classList.add(at.side) }
   }
   for (const [id, b] of old) if (!keep.has(id)) b.remove()
 }

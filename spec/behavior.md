@@ -657,8 +657,8 @@ the browser and says what they think. Nothing is real-time and nobody signs in: 
 - **A pin points at its part**: a gold circle with one sharp corner, sitting outside the part with
   that corner on one of the part's corners, so it covers none of its words. It tries top left, top
   right, bottom left, bottom right, and takes the first that covers no other part and no pin placed
-  before it and stays inside the mock; with all four taken, top left, stepping aside from a pin
-  already there. A row and its first cell share a corner: the cell's pin takes another. The numbers
+  before it and stays inside the mock; with all four taken, top left; a pin that must step aside
+  from a pin already there is a plain circle. A row and its first cell share a corner: the cell's pin takes another. The numbers
   in the comment lists stay plain circles.
 - **Pins follow their part**: a pin moves with its part as the mock scrolls and hides while the
   part is outside the frame, in the player and in the app.

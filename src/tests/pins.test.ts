@@ -90,13 +90,14 @@ test('XWZ015: pins the frame put on one spot (all four corners taken, or no side
   const row = { id: 'row', x: 40, y: 100, w: 300, h: 40 }, cell = { id: 'cell', x: 40, y: 100, w: 80, h: 40 }, far = { id: 'far', x: 300, y: 400, w: 50, h: 20 }
   const at = pinSpots([row, cell, far], 600, 800)
   expect(at.get('row')).toEqual({ left: 40 - PIN + 2, top: 100 - PIN + 2, side: 'tl' })
-  expect(at.get('cell')).toEqual({ left: 40 + 4, top: 100 - PIN + 2, side: 'tl' })
+  expect(at.get('cell')).toEqual({ left: 40 + 4, top: 100 - PIN + 2, side: undefined }) // stepped aside: a plain circle
   expect(at.get('far')).toEqual(pinAt(far, 600, 800))
   // The frame's own choice for the cell (its top right) is kept: it covers no pin.
   expect(pinSpots([row, { ...cell, side: 'tr' }], 600, 800).get('cell')).toEqual({ left: 40 + 80 - 2, top: 100 - PIN + 2, side: 'tr' })
   // At the right edge, the next one goes back left, a row lower: never on top of another.
   const edge = pinSpots([{ id: 'a', x: 600, y: 50, w: 10, h: 10 }, { id: 'b', x: 600, y: 50, w: 10, h: 10 }], 600, 800)
-  expect(edge.get('b')).toEqual({ left: 0, top: 50 - PIN + 2 + PIN + 2, side: 'tl' })
+  expect(edge.get('b')).toEqual({ left: 0, top: 50 - PIN + 2 + PIN + 2, side: undefined })
+  expect(pinSpots([{ ...row, side: 'tr' }, { ...row, id: 'r2', side: 'tr' }], 600, 800).get('r2')!.side).toBeUndefined()
 })
 
 test('XWZ015: a card opened is brought into view when any of it is outside the room between the strip and the dock', () => {
