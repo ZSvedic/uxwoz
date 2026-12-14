@@ -194,6 +194,7 @@ const bootstrap = (final: boolean, key: string) => `(() => {
   // page in place (growInto), so what shows does not move. Parsed in a template, so no script in it runs. \`source\`:
   // the parts the page now shows were made from, first taken as it loads, before anyone opens or types into anything.
   const growInto = ${growInto}
+  const pinBoxes = ${pinBoxes}, pinSide = ${pinSide}
   let source = null
   const sourceNow = () => { const m = document.querySelector('body > main'); if (m && !source) source = m.cloneNode(true) }
   if (!final) document.addEventListener('DOMContentLoaded', sourceNow)
@@ -209,11 +210,22 @@ const bootstrap = (final: boolean, key: string) => `(() => {
     if (d.uxwoz === 'name-part') { naming = !d.off; if (!naming) light(null) }
     if (d.uxwoz === 'locate' && Array.isArray(d.anchors)) {
       // A part found but scrolled outside the view has no spot; its id is in away, so it is not taken for gone.
-      const spots = [], away = []
+      // Each spot says the corner its pin sits on (pinSide): the first that covers no other part in view (not one
+      // inside it or around it) and no pin before it, and stays inside the mock.
+      const spots = [], away = [], taken = []
+      let others = null
       for (const a of d.anchors.slice(0, 200)) {
         if (!a || typeof a.text !== 'string') continue
         const el = find(all, { id: a.id, text: a.text, tag: String(a.tag || ''), nth: Math.max(0, Number(a.nth) || 0) })
-        if (el && inView(el)) { const p = describe(el); spots.push({ id: a.id, x: p.x, y: p.y, w: p.w, h: p.h }) }
+        if (el && inView(el)) {
+          const p = describe(el)
+          if (!others) others = all(PARTS).filter((o) => { const r = o.getBoundingClientRect(); return r.width > 0 && r.height > 0 && inView(o) })
+          const near = others.filter((o) => o !== el && !o.contains(el) && !el.contains(o))
+            .map((o) => { const r = o.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height } })
+          const tries = pinBoxes(p), side = pinSide(tries, near.concat(taken), innerWidth, innerHeight)
+          taken.push(tries.find((t) => t.side === side))
+          spots.push({ id: a.id, x: p.x, y: p.y, w: p.w, h: p.h, side })
+        }
         else if (el) away.push(a.id)
       }
       parent.postMessage({ uxwoz: 'located', n: d.n, spots, away }, '*')
@@ -621,6 +633,33 @@ export function finishedParts(html: string): string {
 export function inert(html: string): string {
   return html.replace(/<script\b[\s\S]*?(<\/script\s*>|$)/gi, '').replace(new RegExp(OPEN_TAG.source, 'gi'), (tag, name: string, attrs: string, self: string) =>
     /\s(on|srcdoc)/i.test(attrs) ? `<${name}${attrs.replace(/\s+(?:on[^\s=>"'/]*|srcdoc)(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>"']+))?(?=[\s/>]|$)/gi, '')}${self ? '/' : ''}>` : tag)
+}
+
+/** The corner of its part a comment's pin sits on: top left, top right, bottom left, bottom right. */
+export type PinSide = 'tl' | 'tr' | 'bl' | 'br'
+/** A box in the frame's pixels. */
+export interface PinRect { x: number; y: number; w: number; h: number }
+
+/**
+ * The four places of a pin (`size` px) by a part, in the order they are tried: outside the part, its sharp corner 2 px
+ * over one of the part's corners. Copied into the frame as source, so it uses nothing from outside.
+ */
+export function pinBoxes(p: PinRect, size = 22): (PinRect & { side: PinSide })[] {
+  const o = 2, left = p.x - size + o, right = p.x + p.w - o, top = p.y - size + o, bottom = p.y + p.h - o
+  return [
+    { side: 'tl', x: left, y: top, w: size, h: size }, { side: 'tr', x: right, y: top, w: size, h: size },
+    { side: 'bl', x: left, y: bottom, w: size, h: size }, { side: 'br', x: right, y: bottom, w: size, h: size },
+  ]
+}
+
+/**
+ * The first of `tries` (pinBoxes) inside the mock (W × H) that covers none of `others` (the other parts, and the pins
+ * placed before it) by more than a sliver; top left when all four are taken. Copied into the frame as source.
+ */
+export function pinSide(tries: (PinRect & { side: PinSide })[], others: PinRect[], W: number, H: number): PinSide {
+  const I = 5, hit = (a: PinRect, b: PinRect) => a.x + I < b.x + b.w && b.x < a.x + a.w - I && a.y + I < b.y + b.h && b.y < a.y + a.h - I
+  const t = tries.find((t) => t.x >= 0 && t.y >= 0 && t.x + t.w <= W && t.y + t.h <= H && !others.some((o) => hit(t, o)))
+  return t ? t.side : 'tl'
 }
 
 /** A node as growInto needs it: the DOM's, or a test's. */

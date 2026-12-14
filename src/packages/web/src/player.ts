@@ -7,7 +7,7 @@ import type { Feedback } from '@uxwoz/core'
 import { FRAME_SANDBOX, framePage, markCurrent, pasteComponents, type Device } from '@uxwoz/core/frame'
 import { linkTarget } from '@uxwoz/core/keys'
 import { el } from './boxes.ts'
-import { anchorOf, numbered, partLabel, pinLayer, playerFit, scrollToCard, tabTitle, trailOf, visit, type Spot } from './pins.ts'
+import { anchorOf, numbered, partLabel, pinLayer, playerFit, sideOf, scrollToCard, tabTitle, trailOf, visit, type Spot } from './pins.ts'
 
 interface Screen { key: string; name: string; title: string; html: string; device?: Device; parent: string | null }
 interface PlayerMap { role: 'view' | 'comment'; app: string; root: string; components: Record<string, string>; screens: Screen[] }
@@ -149,7 +149,7 @@ addEventListener('message', (e) => {
   else if (d.uxwoz === 'action' && typeof d.prompt === 'string') go(d.prompt, typeof d.label === 'string' ? d.label.slice(0, 80) : '', partOf(d.part))
   else if (d.uxwoz === 'part' && picking) { const p = partOf(d); if (p) openDraft({ kind: 'comment', part: p }, '', 'Your comment') }
   else if (d.uxwoz === 'located' && d.n === asked && Array.isArray(d.spots)) {
-    spots = d.spots.filter((x: any) => typeof x?.id === 'string').map((x: any) => ({ ...partOf({ ...x, text: '-' })!, id: x.id as string }))
+    spots = d.spots.filter((x: any) => typeof x?.id === 'string').map((x: any) => ({ ...partOf({ ...x, text: '-' })!, id: x.id as string, side: sideOf(x.side) }))
     // Found counts a part scrolled out of view too: only a part not in the mock any more is about an earlier version.
     located = new Set([...spots.map((x) => x.id), ...Array.isArray(d.away) ? d.away.filter((x: unknown) => typeof x === 'string') : []])
     draftFound = askedDraft && !!draft?.part

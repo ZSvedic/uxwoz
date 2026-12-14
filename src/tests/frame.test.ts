@@ -206,6 +206,10 @@ class El {
     if (sel.includes(':not(')) return (this.tagName === 'BUTTON' && !['button', 'reset'].includes(this.attrs.type ?? '')) || (this.tagName === 'INPUT' && ['submit', 'image'].includes(this.attrs.type ?? ''))
     return sel.split(',').some((t) => t.trim().toUpperCase() === this.tagName)
   }
+  contains(o: El | null): boolean {
+    for (let e = o; e; e = e.parentElement) if (e === this) return true
+    return false
+  }
   closest(sel: string): El | null {
     for (let e: El | null = this; e; e = e.parentElement) if (e.matches(sel)) return e
     return null
@@ -393,7 +397,42 @@ describe('a mock scrolls inside its frame', () => {
     const f = fakeFrame({ parts: [shown, below, above] })
     const anchors = [{ id: 1, text: 'Save', tag: 'button', nth: 0 }, { id: 2, text: 'Delete', tag: 'button', nth: 0 }, { id: 3, text: 'Title', tag: 'h2', nth: 0 }]
     f.fire('message', { source: f.parent, data: { uxwoz: 'locate', n: 4, anchors } })
-    expect(f.of('located')).toEqual([{ uxwoz: 'located', n: 4, spots: [{ id: 1, x: 10, y: 400, w: 80, h: 30 }], away: [2, 3] }])
+    expect(f.of('located')).toEqual([{ uxwoz: 'located', n: 4, spots: [{ id: 1, x: 10, y: 400, w: 80, h: 30, side: 'tr' }], away: [2, 3] }])
+  })
+
+  // The frame is 300 × 500. A part's spot names the corner its pin sits on.
+  const sides = (parts: El[], anchors: { id: number; text: string; tag: string; nth: number }[]) => {
+    const f = fakeFrame({ parts })
+    f.fire('message', { source: f.parent, data: { uxwoz: 'locate', n: 1, anchors } })
+    return Object.fromEntries((f.of('located')[0]!.spots as { id: number; side: string }[]).map((s) => [s.id, s.side]))
+  }
+  const at = (tag: string, text: string, left: number, top: number, width: number, height: number) => new El(tag, {}, text, { left, top, width, height })
+
+  test('XWZ025: the pin for Settings, right of Add a habit, takes Settings\' top right, not a corner on the button', () => {
+    const add = at('BUTTON', 'Add a habit', 40, 300, 100, 34), settings = at('A', 'Settings', 144, 306, 70, 22)
+    expect(sides([add, settings], [{ id: 1, text: 'Add a habit', tag: 'button', nth: 0 }, { id: 2, text: 'Settings', tag: 'a', nth: 0 }]))
+      .toEqual({ 1: 'tl', 2: 'tr' })
+  })
+
+  test('XWZ025: a part in each corner of the mock gets the corner that keeps its pin inside the mock', () => {
+    const parts = [at('H1', 'A', 0, 0, 60, 20), at('H2', 'B', 240, 0, 60, 20), at('H3', 'C', 0, 480, 60, 20), at('H4', 'D', 240, 480, 60, 20)]
+    expect(sides(parts, ['h1', 'h2', 'h3', 'h4'].map((tag, i) => ({ id: i + 1, text: 'ABCD'[i]!, tag, nth: 0 }))))
+      .toEqual({ 1: 'br', 2: 'bl', 3: 'tr', 4: 'tl' })
+  })
+
+  test('XWZ025: all four corners taken by other parts: top left', () => {
+    const mid = at('BUTTON', 'Go', 100, 200, 60, 30)
+    const round = [at('P', 'a', 70, 170, 40, 40), at('P', 'b', 150, 170, 40, 40), at('P', 'c', 70, 220, 40, 40), at('P', 'd', 150, 220, 40, 40)]
+    expect(sides([mid, ...round], [{ id: 1, text: 'Go', tag: 'button', nth: 0 }])).toEqual({ 1: 'tl' })
+    // Take one away: the pin goes there.
+    expect(sides([mid, ...round.slice(0, 3)], [{ id: 1, text: 'Go', tag: 'button', nth: 0 }])).toEqual({ 1: 'br' })
+  })
+
+  test('XWZ025: nested parts sharing a corner (a row and its first cell): the cell\'s pin leaves the row\'s pin alone', () => {
+    const row = at('LI', 'Water Details', 40, 100, 200, 40), cell = at('A', 'Water', 40, 100, 50, 40)
+    cell.parentElement = row
+    expect(sides([row, cell], [{ id: 1, text: 'Water Details', tag: 'li', nth: 0 }, { id: 2, text: 'Water', tag: 'a', nth: 0 }]))
+      .toEqual({ 1: 'tl', 2: 'tr' })
   })
 
   test('the keys passed on: zoom keys, Esc and ⇧1, not ⇧2 or ⇧3', () => {

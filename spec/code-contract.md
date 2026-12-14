@@ -268,9 +268,11 @@ only from a card's own frame.
                                      // its words (60 characters), tag, place among the parts with the same
                                      // tag and words, and its rectangle in the frame's own pixels; while
                                      // picking, the part under the pointer has an outline
-{ uxwoz: 'located', n, spots: [{ id, x, y, w, h }], away: [id] } // the answer to locate (n echoed): an anchor
-                                     // not found, or outside the frame's view, has no spot; `away` names the ones
-                                     // found outside the view (their part is still there, its pin hides)
+{ uxwoz: 'located', n, spots: [{ id, x, y, w, h, side }], away: [id] } // the answer to locate (n echoed): an
+                                     // anchor not found, or outside the frame's view, has no spot; `away` names the
+                                     // ones found outside the view (their part is still there, its pin hides);
+                                     // `side` ('tl' | 'tr' | 'bl' | 'br') is the part's corner its pin sits on,
+                                     // chosen in the anchors' order (pinBoxes, pinSide); none means 'tl'
 ```
 
 A frame has its device's size and scrolls inside, so it reports no size; one finger on it moves the
