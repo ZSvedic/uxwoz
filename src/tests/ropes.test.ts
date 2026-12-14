@@ -1,6 +1,6 @@
 // The canvas worked out with no page: rows of equal height, the 100% scale, where a glide ends, and the ropes.
 import { describe, expect, test } from 'bun:test'
-import { BOX_MAX_W, BUTTONS_H, buttonsAt, fitted, NAME_H, READABLE, ROPE_SHOW, boxHundred, boxWidth, componentWidth, componentsWidth, curve, edges, fingersAt, frameOf, glideAt, glideZoom, headH, hundred, landing, pinchPoint, placeTree, rope, sizeOf, touchStep } from '../packages/web/src/canvas.ts'
+import { BOX_MAX_W, BUTTONS_H, buttonsAt, fitted, NAME_H, READABLE, ROPE_SHOW, boxHundred, boxWidth, componentHeight, componentWidth, componentsWidth, curve, edges, fingersAt, frameOf, glideAt, glideZoom, headH, hundred, landing, pinchPoint, placeTree, rope, sizeOf, touchStep } from '../packages/web/src/canvas.ts'
 
 describe('two fingers over a mock (pinchPoint)', () => {
   test('the first step is put on the window by the frame; later steps by the screen, whatever the frame did since', () => {
@@ -72,6 +72,9 @@ describe('boxes', () => {
     expect([{ min: 200, max: 280 }, { min: 340, max: 340 }].map((n) => componentWidth(n, phone))).toEqual([280, 340])
     // A tiny or empty component is not a sliver.
     expect(componentWidth({ min: 32, max: 32 }, phone)).toBe(40)
+    // As tall as its content (a bar is short), at least 40, at most 200 (a taller one scrolls); 200 until measured.
+    expect([{ min: 120, max: 128, h: 72 }, { min: 32, max: 32, h: 16 }, { min: 300, max: 900, h: 640 }, { min: 1, max: 1 }, null].map((n) => componentHeight(n)))
+      .toEqual([72, 40, 200, 200, 200])
     expect([componentsWidth(laptop.w, []), componentsWidth(laptop.w, [220, 465]), componentsWidth(laptop.w, [220, 700]), componentsWidth(phone, [280]), componentsWidth(phone, [340])])
       .toEqual([BOX_MAX_W, BOX_MAX_W, 755, 360, 395])
   })

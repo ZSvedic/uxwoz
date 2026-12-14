@@ -139,6 +139,7 @@ describe('frame page', () => {
     // While it streams it is not measured (it keeps its width); the scrollbar's room is added.
     expect(framePage('', '', true, 'k', true)).toContain("if (!natural || !final || !m) return {}")
     expect(framePage('', '', true, 'k', true)).toContain('innerWidth - document.documentElement.clientWidth')
+    expect(framePage('', '', true, 'k', true)).toContain('return { min, max, h }')
     expect(FRAME_SANDBOX).toBe('allow-scripts allow-forms')
   })
 })

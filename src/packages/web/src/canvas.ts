@@ -20,8 +20,10 @@ export const NAME_H = 34
 export const BUTTONS_H = 80
 /** How much of the ropes 100% shows above a mock's name and below its buttons, in canvas pixels. */
 export const ROPE_SHOW = 12
-/** A component's card in its box is this tall; its content scrolls inside. Its width: `componentWidth`. */
+/** A component's card in its box is at most this tall; a taller one scrolls inside. Its size: `componentSize`. */
 const COMPONENT_H = 200
+/** An empty or tiny component's card is at least this tall, not a line. */
+const MIN_COMPONENT_H = 40
 /** A box is as wide as a mock, at most this; its padding and edges take BOX_EDGES of it. */
 export const BOX_MAX_W = 520
 const BOX_EDGES = 39
@@ -33,7 +35,7 @@ const FRAME_ROOM = 8
 const insideBox = (mockW: number) => boxWidth(mockW) - BOX_EDGES - 2 * FRAME_ROOM
 /** A natural width the frame measured (frame.ts): the narrowest a component lays out in without spilling, and its
  *  width with nothing wrapped. */
-export type Natural = { min: number; max: number }
+export type Natural = { min: number; max: number; h?: number }
 /** A tiny or empty component is still shown this wide, not as a sliver. */
 const MIN_COMPONENT_W = 40
 /** A component in its box is laid out at the smallest size that shows it: its width with nothing wrapped, or the
@@ -41,6 +43,8 @@ const MIN_COMPONENT_W = 40
  *  yet measured: the box's inside; while it streams it keeps its width (the frame measures only a finished page). In a mock it is as wide as its place. */
 export const componentWidth = (n: Natural | null, mockW: number) =>
   Math.min(mockW, n ? Math.max(MIN_COMPONENT_W, n.min, Math.min(n.max, insideBox(mockW))) : insideBox(mockW))
+/** A component's height in its box: its content's, between MIN_COMPONENT_H and COMPONENT_H; COMPONENT_H until measured. */
+export const componentHeight = (n: Natural | null) => n?.h ? Math.min(COMPONENT_H, Math.max(MIN_COMPONENT_H, n.h)) : COMPONENT_H
 /** Components is as wide as the other boxes, wider only for a component that cannot be shown narrower. */
 export const componentsWidth = (mockW: number, widths: number[]) =>
   Math.max(boxWidth(mockW), ...widths.map((w) => w + BOX_EDGES + 2 * FRAME_ROOM))
@@ -742,7 +746,7 @@ export class Canvas {
    *  keep at least the box's inside. Whether it changed. */
   private size(c: Card): boolean {
     const mock = this.mock, comp = !!c.view?.component, k = 1
-    const size = comp ? { w: componentWidth(c.natural, mock.w), h: COMPONENT_H } : mock
+    const size = comp ? { w: componentWidth(c.natural, mock.w), h: componentHeight(c.natural) } : mock
     if (c.w === size.w && c.h === size.h && c.k === k) return false
     c.w = size.w
     c.h = size.h
@@ -890,10 +894,10 @@ export class Canvas {
       c.el.classList.toggle('above', !!d.above)
       c.el.classList.toggle('below', !!d.below)
       // A finished component's card is laid out again at the smallest size that shows it, and its box follows (a
-      // streaming page sends no widths, so the card keeps its width until the finished page loads).
-      const n = Number(d.min), x = Number(d.max)
-      if (c.view?.component && n > 0 && x > 0 && (c.natural?.min !== n || c.natural?.max !== x)) {
-        c.natural = { min: n, max: x }
+      // streaming page sends no sizes, so the card keeps its size until the finished page loads).
+      const n = Number(d.min), x = Number(d.max), h = Number(d.h) || undefined
+      if (c.view?.component && n > 0 && x > 0 && (c.natural?.min !== n || c.natural?.max !== x || c.natural?.h !== h)) {
+        c.natural = { min: n, max: x, h }
         if (this.size(c)) this.queue()
       }
       if (this.pinTarget(c.key)) pinHook.size(c.key)

@@ -359,7 +359,9 @@ its own bottom. A child of Home that does not fit below Home goes right, under t
 of Home's children and the ropes into it start below the tallest box and its buttons. In Components a
 component shows at the smallest size that shows it: a menu with *File*, *Edit* and *Help* at the
 far end is a short bar of the three words, not a mock's width of white; one that wraps (a table, a
-paragraph) is as wide as the box's inside; one that cannot be narrower keeps its narrowest. Its
+paragraph) is as wide as the box's inside; one that cannot be narrower keeps its narrowest. It is as
+tall as its content too, at least 40 px and at most 200 px, past which it scrolls inside; while an
+Edit of it streams it keeps its size. Its
 card's paper is only as wide as the component, with no line inside its frame. Components is as
 wide as the other boxes, empty too, and wider only for a component that cannot be shown narrower
 (never wider than a mock and its edges). In a mock a pasted component is as wide as its place. A box's words, a component's name and line too, zoom with the box. The boxes
