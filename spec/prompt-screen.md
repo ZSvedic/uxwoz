@@ -10,7 +10,7 @@ Every user message starts with the paper, then names one job. A click on *Histor
 
 ```
 App: NiceSnore: a snore app with recording as main function ...
-Device: a phone screen, 360 × 500 px; the screen scrolls inside it, and a bar pinned to its bottom stays in view.
+Device: a phone screen, 360 × 500 px; the screen scrolls inside it.
 
 Screens, the first screen first (id: what it is for):
 home: the first screen
@@ -56,7 +56,7 @@ The jobs, each after the paper:
   it, so a model draws for a frame of fixed size: *a phone screen, 360 × 500 px* (Small phone),
   *a phone screen, 412 × 620 px* (Large phone), *a laptop browser window, 1280 × 560 px*, *a large
   monitor's browser window, 1920 × 780 px*, each followed by *; the screen* (or *the page*)
-  *scrolls inside it, and a bar pinned to its bottom stays in view*. A mockup made before keeps its
+  *scrolls inside it*. A mockup made before keeps its
   old line: *a phone screen, 390 px wide* or *a desktop browser window, 1024 px wide*.
 - **Edit**: *The screen as it is now, history (...):* and its HTML, then *Reply with the HTML of this
   screen again with one change; keep everything else as it is, including its data-action links and

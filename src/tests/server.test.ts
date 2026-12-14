@@ -120,7 +120,7 @@ describe('web server', () => {
     const known = new Set([...m.entries, ...plannedScreens(m.entries)].map((e) => e.name).filter(Boolean))
     const asked = sent.filter((x) => x.includes('Draw this screen: opening-hours: Opening hours of the bakery, by day'))
     expect(asked).toHaveLength(1)
-    expect(asked[0]).toStartWith(`App: ${APP}\nDevice: a phone screen, 360 × 500 px; the screen scrolls inside it, and a bar pinned to its bottom stays in view.\n\nScreens, the first screen first (id: what it is for):\nhome: the first screen\n`)
+    expect(asked[0]).toStartWith(`App: ${APP}\nDevice: a phone screen, 360 × 500 px; the screen scrolls inside it.\n\nScreens, the first screen first (id: what it is for):\nhome: the first screen\n`)
     expect(asked[0]).toContain(`The screen the click came from, home (the first screen):\n${shown(first)}`)
     expect(asked[0]).not.toContain(ALTERNATIVE_REQUEST)
     // A link by ID alone names a screen on the paper (made or planned); a new name never comes with two prompts.

@@ -42,10 +42,10 @@ export const VIEWPORT_H = 800
 
 /** The sizes a mockup can have: the frame of every screen, and how the model is told of it. 'phone' and 'desktop' are read from mockups made before, never offered. */
 export const DEVICES = {
-  'small-phone': { label: 'Small phone', width: 360, height: 500, request: 'a phone screen, 360 × 500 px; the screen scrolls inside it, and a bar pinned to its bottom stays in view' },
-  'large-phone': { label: 'Large phone', width: 412, height: 620, request: 'a phone screen, 412 × 620 px; the screen scrolls inside it, and a bar pinned to its bottom stays in view' },
-  laptop: { label: 'Laptop', width: 1280, height: 560, request: 'a laptop browser window, 1280 × 560 px; the page scrolls inside it, and a bar pinned to its bottom stays in view' },
-  monitor: { label: 'Monitor', width: 1920, height: 780, request: 'a large monitor\'s browser window, 1920 × 780 px; the page scrolls inside it, and a bar pinned to its bottom stays in view' },
+  'small-phone': { label: 'Small phone', width: 360, height: 500, request: 'a phone screen, 360 × 500 px; the screen scrolls inside it' },
+  'large-phone': { label: 'Large phone', width: 412, height: 620, request: 'a phone screen, 412 × 620 px; the screen scrolls inside it' },
+  laptop: { label: 'Laptop', width: 1280, height: 560, request: 'a laptop browser window, 1280 × 560 px; the page scrolls inside it' },
+  monitor: { label: 'Monitor', width: 1920, height: 780, request: 'a large monitor\'s browser window, 1920 × 780 px; the page scrolls inside it' },
   phone: { label: 'Phone', width: 390, height: 844, request: 'a phone screen, 390 px wide' },
   desktop: { label: 'Desktop', width: 1024, height: 768, request: 'a desktop browser window, 1024 px wide' },
 } as const

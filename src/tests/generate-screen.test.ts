@@ -46,7 +46,7 @@ describe('generate a screen', () => {
 test('File names the one design kept, and the other only when there was one', () => {
   const screen = { id: 'home', line: 'the first screen', html: '<h1 data-part="1">Hi</h1>' }
   const one = fileRequest(paper, screen, {})
-  expect(one).toContain('Device: a phone screen, 360 × 500 px; the screen scrolls inside it, and a bar pinned to its bottom stays in view.')
+  expect(one).toContain('Device: a phone screen, 360 × 500 px; the screen scrolls inside it.')
   expect(one).toEndWith('The user picked this variant:\n<h1 data-part="1">Hi</h1>\n\nFile what this decision settles.')
   expect(fileRequest(paper, screen, { other: '<h1>Hello</h1>' })).toContain('<h1 data-part="1">Hi</h1>\n\nThe other variant, which the user did not pick:\n<h1>Hello</h1>\n\nFile')
   expect(fileRequest(paper, screen, { change: 'Bigger' })).toContain('The screen after the change:\n<h1 data-part="1">Hi</h1>\n\nThe user typed this change on it: "Bigger"\n\nFile')
