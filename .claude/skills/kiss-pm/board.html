@@ -28,7 +28,7 @@
 </form>
 <div id="warn"></div>
 <main id="cols"></main>
-<footer>Drag a card to another column to move it. Click a card to open it. Cards sort by priority.</footer>
+<footer>Drag a card to another column to move it. Click a card to open it. Click a column title to fold or open it. Cards sort by priority.</footer>
 
 <script>
 const COLS = [["needs-human", "Needs you"], ["todo", "Todo"], ["doing", "Doing"], ["done", "Done"]];
@@ -36,9 +36,10 @@ const MARK = {decision: "◆", bug: "●", feature: "■"};
 const PRIO = {high: 0, mid: 1, low: 2};
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
-let last = "", data = null, dragging = false, doneOpen = false;
+// Which columns are open. Every column folds with its arrow; Doing and Done start folded.
+let last = "", data = null, dragging = false, open = {"needs-human": true, todo: true, doing: false, done: false};
 try {
-  doneOpen = localStorage.getItem("kiss-done-open") === "1";
+  Object.assign(open, JSON.parse(localStorage.getItem("kiss-open") || "{}"));
   $("#filter").value = localStorage.getItem("kiss-filter") || "";
 } catch (e) {}
 
@@ -57,17 +58,16 @@ function draw() {
   $("#warn").textContent = data.warnings.join(" ");
   $("#add").classList.toggle("hide", !data.ready);
   const type = $("#filter").value, cols = $("#cols");
-  cols.classList.toggle("done-open", doneOpen);
+  cols.style.gridTemplateColumns = COLS.map(([key]) => open[key] ? "minmax(0, 1fr)" : "44px").join(" ");
   cols.innerHTML = COLS.map(([key, label]) => {
     const items = data.issues.filter(i => i.status === key && (!type || i.type === type));
     if (key === "done") items.sort((a, b) => (b.closed + b.id).localeCompare(a.closed + a.id));
     else items.sort((a, b) => PRIO[a.priority] - PRIO[b.priority] || a.id.localeCompare(b.id));
-    const folded = key === "done" && !doneOpen;
+    const folded = !open[key];
     const body = folded ? "" : (items.map(card).join("") || `<div class="empty">${
       data.issues.length ? "nothing" : data.ready ? "No issues yet." : "No issues/NEXT-ID in this repo yet."}</div>`);
     return `<section class="col ${key}${folded ? " folded" : ""}" data-status="${key}">
-      <h2>${label} <span class="n">${items.length}</span>${
-      key === "done" ? (doneOpen ? " ‹" : " ›") : ""}</h2>${body}</section>`;
+      <h2 title="${folded ? "Open" : "Fold"} ${label}">${label} <span class="n">${items.length}</span>${folded ? " ›" : " ‹"}</h2>${body}</section>`;
   }).join("");
 }
 
@@ -109,11 +109,12 @@ $("#new").onsubmit = async e => {
 };
 const cols = $("#cols");
 cols.addEventListener("click", e => {
-  if (e.target.closest(".col.done h2")) {
-    doneOpen = !doneOpen;
-    try { localStorage.setItem("kiss-done-open", doneOpen ? "1" : "0"); } catch (err) {}
-    draw();
-  }
+  const h = e.target.closest(".col h2");
+  if (!h) return;
+  const key = h.parentNode.dataset.status;
+  open[key] = !open[key];
+  try { localStorage.setItem("kiss-open", JSON.stringify(open)); } catch (err) {}
+  draw();
 });
 cols.addEventListener("dragstart", e => {
   const c = e.target.closest(".card");

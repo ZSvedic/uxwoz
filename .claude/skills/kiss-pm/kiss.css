@@ -48,14 +48,13 @@ button:hover, select:hover { border-color: var(--mute); }
 /* ----- board ----- */
 /* Columns are all as tall as the tallest, and at least fill the window: a short column is still easy to drop on. */
 .board { min-height: 100vh; display: flex; flex-direction: column; }
-#cols { flex: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) 44px; gap: 8px; padding: 10px 12px; align-items: stretch; }
-#cols.done-open { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+#cols { flex: 1; display: grid; gap: 8px; padding: 10px 12px; align-items: stretch; }
 .col { background: var(--col); border-radius: 8px; padding: 6px; min-height: 120px; border: 2px solid transparent; }
 .col.over { border-color: var(--accent); }
 .col h2 { margin: 2px 4px 6px; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--mute); white-space: nowrap; }
 .col.needs-human h2 { color: var(--ink); }
 .col h2 .n { font-weight: 400; }
-.col.done h2 { cursor: pointer; }
+.col h2 { cursor: pointer; user-select: none; }
 .col.folded { padding: 6px 2px; }
 .col.folded h2 { writing-mode: vertical-rl; margin: 4px auto; }
 .card {
