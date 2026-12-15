@@ -268,9 +268,7 @@ A mock is a frame of fixed size, like a real device, drawn as a white card with 
   device (see 100% in Canvas for one too large to fit). Projects made before the rework keep their
   390 × 844 and 1024 × 768.
 - **Its content scrolls inside** with one finger, the wheel or a mouse drag. What the mock pins (a
-  tab bar) stays at the frame's bottom. A bar glued to the window's top or bottom edge gets room
-  there, so the page's first and last rows scroll out from under it, and one as wide as the window
-  keeps the mock's side space. Anything else glued (a floating button, a dialog) shows as drawn. A row wider than the mock wraps rather than run off its
+  tab bar) stays at the frame's bottom. A row wider than the mock wraps rather than run off its
   right edge, unless it is made to scroll sideways (a card rail).
 - **Scroll corners**: an edge with more content beyond it has flat corners and fades into the sky.
   At the top of a long mock the bottom is flat and fades; at its end the top is; in the middle both.

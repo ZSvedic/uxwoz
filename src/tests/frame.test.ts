@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { fromClick } from '../packages/web/src/canvas.ts'
-import { DEVICES, FRAME_SANDBOX, SEED_RULES, SYSTEM_PROMPT, extractFragment, finishedParts, framePage, glued, growInto, readReply, hasVisibleText, inert, scrollsFirst, swipeStep, type Swipe } from '@uxwoz/core'
+import { DEVICES, FRAME_SANDBOX, SEED_RULES, SYSTEM_PROMPT, extractFragment, finishedParts, framePage, growInto, readReply, hasVisibleText, inert, scrollsFirst, swipeStep, type Swipe } from '@uxwoz/core'
 
 describe('the wheel over a screen', () => {
   const rail = { overflowX: 'auto', overflowY: 'hidden', scrollLeft: 0, scrollTop: 0, scrollWidth: 900, scrollHeight: 200, clientWidth: 340, clientHeight: 200 }
@@ -87,39 +87,6 @@ describe('one finger over a screen', () => {
     const rule = script.match(/const swipeStep = ([\s\S]*?)\n {2}let pinch/)![1]!
     const run = new Function(`return (${rule})`)() as typeof swipeStep
     expect(run(start(0, 0), 0, -10, () => false)).toEqual({ dx: 0, dy: 10 })
-  })
-})
-
-describe('a part glued to the window (XWZ031)', () => {
-  // A phone frame, 360 × 500, side space 16.
-  const W = 360, H = 500, side = 16
-  const part = (x: number, y: number, w: number, h: number, pad = 0, seen = true) => ({ x, y, w, h, padL: pad, padR: pad, seen })
-  test('a bar glued to the bottom: the page keeps its height free at the end, its content keeps the side space', () => {
-    expect(glued([part(0, 444, 360, 56)], W, H, side)).toEqual({ top: 0, bottom: 56, pads: [{ left: 16, right: 16 }] })
-    // A bar with side padding of its own needs none more.
-    expect(glued([part(0, 444, 360, 56, 20)], W, H, side).pads).toEqual([{ left: 0, right: 0 }])
-  })
-  test('a bar glued to the top: the page keeps its height free at the start', () => {
-    expect(glued([part(0, 0, 360, 48, 8)], W, H, side)).toEqual({ top: 48, bottom: 0, pads: [{ left: 8, right: 8 }] })
-  })
-  test('a floating button is left exactly as drawn: it touches no edge and does not reach both sides', () => {
-    expect(glued([part(296, 436, 56, 56, 0)], W, H, side)).toEqual({ top: 0, bottom: 0, pads: [{ left: 0, right: 0 }] })
-    // One on the bottom edge gets room, still no padding.
-    expect(glued([part(296, 444, 56, 56, 0)], W, H, side)).toEqual({ top: 0, bottom: 56, pads: [{ left: 0, right: 0 }] })
-  })
-  test('a mock with none: nothing changes; a centred dialog, a hidden toast, a sheet, a part off screen get nothing', () => {
-    expect(glued([], W, H, side)).toEqual({ top: 0, bottom: 0, pads: [] })
-    const g = glued([part(30, 100, 300, 200), part(0, 420, 360, 80, 0, false), part(0, 100, 360, 400), part(-300, 0, 280, 100), part(0, 0, 0, 0)], W, H, side)
-    expect(g).toEqual({ top: 0, bottom: 0, pads: [0, 1, 2, 3, 4].map(() => ({ left: 0, right: 0 })) })
-  })
-  test('both at once: a top bar and a bottom bar each keep their own room', () => {
-    expect(glued([part(0, 0, 360, 40, 16), part(0, 440, 360, 60, 16)], W, H, side)).toMatchObject({ top: 40, bottom: 60 })
-  })
-  test('the frame runs the same rule, as source, and leaves a component\'s card alone', () => {
-    const script = framePage('', '', true).match(/<script>([\s\S]*?)<\/script>/)![1]!
-    expect(script).toContain("getComputedStyle(el).position === 'fixed'")
-    expect(script).toContain("seen: s.visibility !== 'hidden'")
-    expect(script).toContain('if (!m || natural) return')
   })
 })
 

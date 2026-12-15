@@ -81,15 +81,6 @@ Before it shows a stored screen, the app makes two changes to its HTML, and stor
   - In a frame 900 px or wider a field or a submit button is at most 36 rem wide, so a Laptop screen
     that stacks its fields is not a row of 1,200 px bars.
   - Each rule that uses `:has()` stands alone, so a browser without it loses that rule only.
-- **A part glued to the window** (`position: fixed`), in the frame only, as one rule for every mock
-  (`glued` in `frame.ts`, run by the frame's script at load, on a resize and as parts stream in): a
-  visible one that touches the window's top or bottom edge makes the page's padding at that edge
-  grow by the room it takes, so the first and last rows scroll out from under it; one that reaches
-  both the left and the right edge gets at least the side space (16 or 24 px) as its own padding.
-  Any other (a floating button, a centred dialog, a hidden toast) and one taller than half the frame
-  (a sheet) is left as drawn. No part is looked for by its tag or its words. A
-  component's card in its box is left alone. Until XWZ031 a glued bar lay on top of the page's last
-  rows and its words touched the frame's edges (XWZ029).
 
 ## Themes
 

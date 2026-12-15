@@ -158,30 +158,6 @@ export function swipeStep(s: Swipe, x: number, y: number, takes: (dx: number, dy
   return { dx, dy }
 }
 
-/** A part glued to the window (`position: fixed`) in the frame's pixels, with its own side padding; `seen`: not
- *  hidden (visibility, opacity 0). */
-export interface GluedPart { x: number; y: number; w: number; h: number; padL: number; padR: number; seen: boolean }
-
-/**
- * What the page does for the parts glued to the window (W × H, the mock's side space `side`). A visible part that
- * touches the window's top or bottom edge (a bar) gets room at that edge, so the page's first and last rows scroll out
- * from under it. A part that reaches both the left and the right edge gets the side space as padding, so its content
- * keeps off the edges. Any other part (a floating button, a centred dialog, a hidden toast) is left as drawn, and so is
- * one taller than half the window (a sheet). Copied into the frame as source, so it uses nothing from outside.
- */
-export function glued(parts: GluedPart[], W: number, H: number, side: number): { top: number; bottom: number; pads: { left: number; right: number }[] } {
-  let top = 0, bottom = 0
-  const pads = parts.map((p) => {
-    const none = { left: 0, right: 0 }
-    if (!p.seen || p.w <= 0 || p.h <= 0 || p.h > H / 2 || p.x >= W || p.x + p.w <= 0 || p.y >= H || p.y + p.h <= 0) return none
-    if (p.y <= 1) top = Math.max(top, p.y + p.h)
-    if (p.y + p.h >= H - 1) bottom = Math.max(bottom, H - p.y)
-    if (p.x > 1 || p.x + p.w < W - 1) return none
-    return { left: Math.max(0, Math.ceil(side - p.padL)), right: Math.max(0, Math.ceil(side - p.padR)) }
-  })
-  return { top: Math.ceil(top), bottom: Math.ceil(bottom), pads }
-}
-
 // Our script, before the model's markup: clicks on data-action controls become messages to the app,
 // and the frame never navigates. While the screen streams (`final` false), controls do nothing.
 const bootstrap = (final: boolean, key: string, natural: boolean) => `(() => {
@@ -280,7 +256,7 @@ const bootstrap = (final: boolean, key: string, natural: boolean) => `(() => {
       const main = document.querySelector('body > main'), t = document.createElement('template')
       t.innerHTML = d.html
       sourceNow()
-      if (main && source) { growInto(main, source, t.content); source = t.content; glue() }
+      if (main && source) { growInto(main, source, t.content); source = t.content }
     }
     if (d.uxwoz === 'name-part') { naming = !d.off; if (!naming) light(null) }
     if (d.uxwoz === 'locate' && Array.isArray(d.anchors)) {
@@ -402,28 +378,9 @@ const bootstrap = (final: boolean, key: string, natural: boolean) => `(() => {
     }
   }
   const unspillNow = () => { if (final) unspill(document.querySelectorAll('body > main *'), getComputedStyle) }
-  // A bar glued to the window (position: fixed) at its top or bottom: the page keeps room for it there, and one as wide
-  // as the window keeps the mock's side space (glued). Not in a component's card.
-  const glued = ${glued}
-  const glue = () => {
-    const m = document.querySelector('body > main'), d = document.documentElement
-    if (!m || natural) return
-    const els = [...m.querySelectorAll('*')].filter((el) => getComputedStyle(el).position === 'fixed')
-    const parts = els.map((el) => { const r = el.getBoundingClientRect(), s = getComputedStyle(el); return { x: r.left, y: r.top, w: r.width, h: r.height, padL: parseFloat(s.paddingLeft) || 0, padR: parseFloat(s.paddingRight) || 0, seen: s.visibility !== 'hidden' && parseFloat(s.opacity) > 0 } })
-    const g = glued(parts, d.clientWidth, d.clientHeight, els.length ? parseFloat(getComputedStyle(m).getPropertyValue('--pad-x')) || 0 : 0)
-    els.forEach((el, i) => {
-      const p = g.pads[i]
-      if (p.left) el.style.paddingLeft = parts[i].padL + p.left + 'px'
-      if (p.right) el.style.paddingRight = parts[i].padR + p.right + 'px'
-    })
-    const room = (n) => n ? 'calc(var(--pad-y) + ' + n + 'px)' : ''
-    if (m.style.paddingTop !== room(g.top)) m.style.paddingTop = room(g.top)
-    if (m.style.paddingBottom !== room(g.bottom)) m.style.paddingBottom = room(g.bottom)
-  }
   addEventListener('load', () => {
     unspillNow()
-    glue()
-    new ResizeObserver(() => { unspillNow(); glue() }).observe(document.documentElement)
+    new ResizeObserver(() => { unspillNow() }).observe(document.documentElement)
     edgesNow()
     const seen = new ResizeObserver(edgesSoon)
     seen.observe(document.body)
