@@ -1,8 +1,9 @@
 ---
 type: feature
-status: todo
+status: done
 priority: high
 created: 2026-12-14
+closed: 2026-12-15
 ---
 # XWZ031 The project's rules are picked before Home is drawn
 
@@ -86,7 +87,20 @@ Every Home came with exactly five rules in the asked form. Open after the tries:
 5. Try on a few live calls again, with all three models on phone and Laptop, and look at the mocks as pictures.
 6. Only then one re-recording of the tests' recordings and the 28 examples (about $1).
 
+## Verified live (91fb7d6)
+
+![Plant care on Small phone with its Rules box](pics/XWZ031-b.png)
+*Plant care example on Small phone: Home and the five rules it picked, no rule text in the mock*
+
+![Bakery orders on Laptop](pics/XWZ031-c.png)
+*A typed project on Laptop: Home with the top bar it picked (Today's orders, Customers, New order)*
+
+![History of Rules](pics/XWZ031-d.png)
+*The Rules box's History after a phone Home: one change, Home picked the rules*
+
 ## Thread
+- 2026-12-15 Claude: resolved. Verified live: Home picks 4 to 5 rules into Rules, the bar becomes a component, later mocks keep it, and no rule text shows in a mock.
+- 2026-12-15 Claude (verifier): checked live as a fresh visitor, 3 cents. Dog walking (Small phone) and bakery orders (Laptop) each got 5 rules, History *Home picked the rules*, the bar as a component at once; no rule text in a mock, also not while drawing. Laptop's next 2 mocks kept the top bar; on the phone My walks kept it, the walker's profile has only Back. One Undo took all 5 back. Changing and deleting a rule, deleting the component (nothing left in its place) and a fixer visit (notes name the picked rules only) worked. Examples: Plant care phone has a bottom bar in the page flow, Clinic Laptop a top bar. No glued part in any mock or recording.
 - 2026-12-15 Claude: rewritten as one plan after Zel's decision: the problem, the solution, the seed list, what the two tries showed, the build steps.
 - 2026-12-15 Claude: the seed-rules plan written in; tried on 26 live mocks with three models, result above. Nothing built.
 - 2026-12-15 Claude: XWZ029's fix added as a part of this issue; the sentence tried on 12 live mocks, result above. Nothing built.
