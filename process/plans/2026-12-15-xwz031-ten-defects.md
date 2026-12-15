@@ -160,35 +160,44 @@ Three follow-ups come out of your comments. Each replaces patches with one rule 
 
 Defects 1, 3 and 10 stay as fixed.
 
-## If you approve
+## What happened next
 
-Plan mode lets me change only this document, so the two things you asked for happen the moment you approve:
+The three follow-ups were built the same day as issue XWZ032 and are live. Code: `currentAsLink` and `screenRules` in `core/src/frame.ts`; `glued` and `readReply` are gone. Checked after: 553 tests pass, 228 recorded designs with none broken, every recorded Home has four to six rules in the new form.
 
-1. Save this document in the repo as `process/plans/2026-12-15-xwz031-ten-defects.md` and commit it (no push: a push deploys).
-2. Build nothing in this session.
+## Two limits of the three follow-ups
 
-The two prompts you asked for are below, ready to paste into new sessions.
+The session that built XWZ032 reported these. Both follow from the fixes as this document asked for them, so they are limits of the design, not mistakes in the build.
 
-## Prompt 1: build the three follow-ups
+### A rule stays in Home's code after you change it
+
+- **Steps:** start a new project. Wait for Home. Open *Rules* and change or delete one of the five picked rules.
+- **What happens:** the Rules box shows your change. But the five rule lines are also part of Home's own HTML, as `<meta name="rule">` lines, and those are not touched. Later mocks and *Export project* get Home's HTML, so they still carry the old rule text.
+- **Why:** the rule is now stored in two places: the Rules box, and Home's HTML. Only one of them is edited.
+- **Same pattern as defect 1:** there the row of links was kept in two places (Components and Home).
+
+### Any item marked "you are here" becomes a link when its part is shared
+
+- **Case:** a shared part holds something that marks "now" but is not a way to another screen, for example a calendar whose *today* cell is marked.
+- **What happens:** when the part is saved as a component, the marked cell becomes a link to the mock it was drawn on. Clicking *today* opens that mock.
+- **Why:** the fix reads one mark (`aria-current`) as one meaning ("this item is the screen you are on"). A model also uses the mark for "this is today" or "this is the current step".
+
+## Prompt: think about a more robust architecture
+
+Every file it names is on GitHub.
 
 ```
-Read AGENTS.md, then process/plans/2026-12-15-xwz031-ten-defects.md: its Summary table and the three "How it should be fixed" sections. Zel approved them. Build all three, as written there:
-1. Defect 2: when a part is saved as a component from a mock, an item marked aria-current becomes a link to that mock (data-action="@<mock's name>") and the mark is dropped. For filing and for Home alike.
-2. Defects 4, 5: delete `glued` in core/src/frame.ts, its call in the frame's script, and its tests.
-3. Defects 6 to 9: Home writes each rule as <meta name="rule" content="id: text">, like <meta name="idea">. Read them the way the idea is read. Delete the rule-line reading in `readReply` and its tests.
-File one issue for the three with kiss-pm first. Use the lead, builder and critic loop from AGENTS.md (Opus builders). Only item 3 changes prompt bytes: one re-recording at the end (`test:record`, `starters:record`, about $0.80; stop if OpenRouter credit is under $4). No special cases, no wording per screen size. Done means `bun run check` green, `touch:check` PASS, the spec sentences, a look at the demo, committed on main. Do not push; say when it is ready.
-```
+Read AGENTS.md, spec/ui-generation.md, spec/prompt-screen.md and process/plans/2026-12-15-xwz031-ten-defects.md, all of it. That plan lists ten defects found in one feature (XWZ031), how each was first patched, the three patches that were then replaced by a simpler rule (issue XWZ032, in issues/done/), and two limits those replacements still have. Treat it as evidence of a pattern, not as work to redo.
 
-## Prompt 2: think about a more robust architecture
-
-```
-Read AGENTS.md, spec/ui-generation.md, spec/prompt-screen.md, and process/plans/2026-12-15-xwz031-ten-defects.md. That last file lists ten defects found in one feature (XWZ031) and how each was first fixed: most fixes were a patch for one case, and three had to be replaced by a simpler rule. Treat it as evidence of a pattern, not as work to redo.
+The evidence, in three kinds:
+1. Reading a model's free text by pattern (defects 6 to 9): four patches, then one structure.
+2. Repairing a mock after the model drew it (defects 4, 5): a program with exceptions, then deleted.
+3. One thing kept in two places, or one mark given one meaning. Defect 1: the row of links in Components and in Home. Limit 1: a picked rule in the Rules box and in Home's HTML, so an edited rule lives on in Home's code. Defect 2 and limit 2: a "you are here" mark stored in a shared part, then turned into a link, which is wrong for a calendar's today cell.
 
 Zel's standing rules: no special cases for one app, one screen size or one failure; prompts state the goal and facts, not instructions per case; a mistake should be cheap to recover from; a junior designer with paper should be able to follow the design.
 
-Think, do not build. Find where UX Woz's architecture makes such patches likely: every place where code reads a model's free text by pattern, repairs a mock after the model drew it, or keeps two copies of one thing (a part in a mock and in Components). For each, say what one rule or one structure would make the whole class of defect impossible, what it would remove, and what it costs (calls, seconds before the first mock, re-recording, risk with the cheap models). Check claims against the code and the 28 recordings; try at most $0.50 of live calls if a claim needs it.
+Think, do not build. Find every place where UX Woz's architecture makes such patches likely: code that reads a model's text by pattern, code that repairs a mock after it is drawn, a thing stored twice, a mark whose meaning the code guesses. For each, say what one rule or one structure would make the whole class of defect impossible, what code it removes, and what it costs (calls, seconds before the first mock, re-recording, risk with the cheap models). Your answer must cover both limits above by its general rules, not by a fix for each. Check claims against the code and the 28 recordings; spend at most $0.50 on live calls if a claim needs it.
 
-Deliver one document in process/plans/, written per process/writing-style.md and KISS as AGENTS.md says: the three to five changes that would remove the most patch code, ranked, each with a before and after a non-expert can follow. End with what you would not change and why. No code changes, no issues filed, no push.
+Deliver one document in process/plans/, written per process/writing-style.md and KISS as AGENTS.md says: the three to five changes that would remove the most patch code, ranked, each with a before and after that a non-expert can follow and repeat by hand. End with what you would not change and why. No code changes and no issues filed. Commit the document and push it.
 ```
 
 ## Checking this document
