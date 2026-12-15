@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Board</title>
 <link rel="stylesheet" href="/_kiss/kiss.css">
+<script src="/_kiss/kiss.js"></script>
 </head>
 <body class="board">
 <header>
@@ -46,7 +47,7 @@ try {
 function card(i) {
   return `<a class="card" href="/${i.id}" draggable="true" data-id="${i.id}" data-type="${i.type}" title="${esc(i.summary)}">
     <span class="top"><span class="mark ${i.type}" title="${i.type}">${MARK[i.type]}</span>
-    <span class="id">${i.id}</span><span class="grow"></span><span class="prio ${i.priority}" title="priority: ${i.priority}">${i.priority}</span></span>
+    <span class="id">${i.id}</span><span class="grow"></span><span class="prio ${i.priority}" title="priority: ${i.priority}">${i.priority}</span>${copyButton(i.id, i.id).outerHTML}</span>
     <span class="title">${esc(i.title)}</span>
     ${i.picked ? `<span class="picked">picked ${esc(i.picked)}</span>`
       : i.options && !i.done ? `<span class="hint">${i.options} options to pick from</span>` : ""}</a>`;

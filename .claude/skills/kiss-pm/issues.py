@@ -488,7 +488,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.as_json({**public(issue, body=True), "repo": ROOT.name})
         if path.startswith("/_kiss/"):
             name = path[len("/_kiss/"):]
-            if name in ("kiss.css", "marked.min.js"):
+            if name in ("kiss.css", "kiss.js", "marked.min.js"):
                 ctype = "text/css" if name.endswith(".css") else "text/javascript"
                 return self.reply(200, (SKILL_DIR / name).read_bytes(), ctype + "; charset=utf-8")
             return self.reply(404, "not found")

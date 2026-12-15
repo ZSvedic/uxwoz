@@ -6,6 +6,7 @@
 <title>Issue</title>
 <link rel="stylesheet" href="/_kiss/kiss.css">
 <script src="/_kiss/marked.min.js"></script>
+<script src="/_kiss/kiss.js"></script>
 </head>
 <body class="issue">
 <header>
@@ -150,6 +151,8 @@ function draw() {
   });
   options(body);
   linkIds(body);
+  const h1 = body.querySelector("h1");                // copy button after the ID and title
+  (h1 || $("#iid")).append(copyButton(issue.id + " " + issue.title, issue.id + " and title"));
   const thread = [...body.querySelectorAll("h2")].find(h => /^thread\b/i.test(h.textContent.trim()));
   if (thread) thread.after($("#say"));               // newest comment lands right under the box
   if (typing) { text.focus(); text.setSelectionRange(...at); }

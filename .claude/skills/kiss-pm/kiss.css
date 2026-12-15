@@ -102,4 +102,15 @@ footer { padding: 0 14px 14px; color: var(--mute); font-size: 12px; }
 #say { display: flex; gap: 8px; align-items: flex-end; margin: 10px 0; }
 #say textarea { flex: 1; resize: vertical; min-height: 32px; }
 .hide { display: none !important; }
+/* Copy buttons: a small icon, and a "Copied" hint next to it that fades. */
+.copy { position: relative; display: inline-flex; align-items: center; justify-content: center; vertical-align: middle;
+  width: 20px; height: 20px; border-radius: 4px; color: var(--mute); cursor: pointer; }
+.copy:hover, .copy:focus-visible { color: var(--accent); background: var(--col); }
+h1 .copy { margin-left: 6px; }
+.copied { position: absolute; right: calc(100% + 4px); top: 50%; transform: translateY(-50%); white-space: nowrap;
+  font-size: 11px; font-weight: 600; color: var(--pick); background: var(--panel); padding: 1px 5px; border-radius: 4px;
+  border: 1px solid var(--line); pointer-events: none; transition: opacity .5s; }
+h1 .copied { right: auto; left: calc(100% + 4px); }
+.copied.bad { color: var(--bug); }
+.copied.fade { opacity: 0; }
 #body ul > li:has(> input[type=checkbox]), #body ul > li:has(> p > input[type=checkbox]) { list-style: none; margin-left: -22px; }
