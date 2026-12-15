@@ -64,12 +64,9 @@ Before it shows a stored screen, the app makes two changes to its HTML, and stor
   refusal). After such words the HTML starts at `<title>`, or else at the first tag that begins a
   line, so a tag inside the sentence (*a layout using <article> cards*) is not taken for it. Of
   several fences the first that holds a tag is the screen, shown as it is inside. The first screen's
-  rule lines (*rule short-id: the rule*; see prompt-screen.md) are cut out wherever they stand before
-  the screen's first element other than its `<title>` and `<meta>`, also in a fence of their own,
-  with `\r\n` line ends, or on one line with the HTML (a rule ends at the first `<`). They never
-  show, not while the mock streams either, and the server reads them into Rules (`readReply`). While
-  streaming nothing shows until that start is found, and it never moves back. A reply with no start
-  is an empty screen, an error. Never patch the code.
+  rules are `<meta name="rule">` tags in the screen (see prompt-screen.md): like the idea's, they never
+  show, and the server reads them into Rules (`screenRules`). While streaming nothing shows until
+  that start is found, and it never moves back. A reply with no start is an empty screen, an error. Never patch the code.
 - **Our layout rules** (`SCREEN_CSS`, in the frame and the export), beyond the 16 px:
   - A part with its own `data-theme` gets its background painted (Pico paints only the page's), in
     Clean. Mockup keeps such a part paper and ink: the sketch has one look.

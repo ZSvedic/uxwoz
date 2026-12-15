@@ -46,7 +46,7 @@ src/packages/core/src/       engine; frame.ts, keys.ts, models.ts and tree.ts al
                  Draw's seed of rules; a copy of spec/prompt-screen.md, kept equal by a test
   providers.ts   streaming clients (OpenRouter, OpenAI); `allow` before a live call, `spent` after, record and replay;
                  `bench`, the benchmark's option (extra models, deadline, max tokens), never set by the app
-  generate.ts    one design: stream, 20 s deadline, cost, name and idea, the rule lines before it, refuse cut-off replies
+  generate.ts    one design: stream, 20 s deadline, cost, name, idea and rules from its meta tags, refuse cut-off replies
   starters.ts    the seven examples: id, label, prompt (data only)
   recordings.ts  recordings/<id>.<device>.json: a recorded mock's two designs, Home's filing, promptHash
   filing.ts      filing: number a screen's parts, ask Terra, parse its lines, apply them to the boxes

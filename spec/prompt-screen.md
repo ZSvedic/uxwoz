@@ -257,11 +257,12 @@ The parts of each screen carry numbers, like data-part="7": name a part by its s
 ## The first screen's rules
 
 The project's first Draw (issue XWZ031) adds this after the 2026 line, before *Draw this screen*.
-The model writes its rules as lines before the HTML; code stores them in Rules and keeps them out
-of the mock. Nobody had decided once for a project how a person moves around it, so each mock
+The model writes its rules as `<meta name="rule">` tags beside the idea's; code stores them in Rules,
+and a meta tag never shows in the mock. Rule lines before the HTML were cut out of the reply by a reader that
+broke on fences, `\r\n` and rules on one line with the HTML (issue XWZ032). Nobody had decided once for a project how a person moves around it, so each mock
 decided alone and phone mocks had only *Back*. One sentence asking for the whole app's navigation
 gave a Laptop bar in 3 of 3 projects and a phone one in 1 of 3; the seed list gave every Home five
-rules in this form, and later mocks kept the navigation picked. Only this call gets it: the fixer
+rules, and later mocks kept the navigation picked. Only this call gets it: the fixer
 and later mocks read the picked rules on the paper. Its sentence about Components came from the
 tries of 2026-12-15: told nothing, Claude Haiku pasted a bar component that did not exist (an
 empty place) on 2 of 2 phone Homes. Asked only to draw every part, models drew the bar, but filing
@@ -271,7 +272,7 @@ takes 3 to 8 s, a click waits 5). Asked to mark the shared part, it was a compon
 Rules refuses a longer rule, and Haiku wrote 2 of 5 too long in one try.
 
 ```text
-This is the project's first screen. Before you draw it, settle the project's rules: what every screen of this app keeps to. Below are common choices, grouped by decision. They are a seed of ideas: for the decisions that matter in this app take the choice that fits, or write your own rule. Four or five rules in all. Write each on its own line before the screen, as "rule short-id: the rule" (one sentence, at most 120 characters), then draw this screen so that it keeps them. Components is empty: draw every part yourself, and mark a part that every screen will share with data-component="its-id" on its outer element, so it becomes a component.
+This is the project's first screen. Before you draw it, settle the project's rules: what every screen of this app keeps to. Below are common choices, grouped by decision. They are a seed of ideas: for the decisions that matter in this app take the choice that fits, or write your own rule. Four or five rules in all. Write each after the idea, as <meta name="rule" content="short-id: the rule"> (one sentence, at most 120 characters), then draw this screen so that it keeps them. Components is empty: draw every part yourself, and mark a part that every screen will share with data-component="its-id" on its outer element, so it becomes a component.
 
 Moving around
 - The main screens are in one bar on every screen, the current one marked.

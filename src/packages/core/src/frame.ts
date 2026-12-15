@@ -1,6 +1,6 @@
 // The model's HTML fragment as the srcdoc page of a sandboxed iframe. Runs in the browser too: no Node or Bun APIs.
 
-/** A rule a reply wrote around the head of its screen: the project's first Draw asks for them (SEED_RULES). */
+/** A rule the project's first screen wrote in a <meta name="rule"> tag (SEED_RULES). */
 export interface PickedRule { id: string; text: string }
 
 /**
@@ -8,56 +8,13 @@ export interface PickedRule { id: string; text: string }
  * with a tag, so a sentence in front of it is the model talking (*Here is…*, a refusal). After such words the HTML starts
  * at <title>, or else at the first tag that begins a line; a tag inside the sentence (*using <article> cards*) is not
  * it. Of several fences, the first that holds a tag; inside it the code shows as it is. Mid-stream the cut never moves
- * back: nothing shows until a start is found. The code is never changed, but for the rule lines (readReply).
+ * back: nothing shows until a start is found. The code is never changed.
  */
-export const extractFragment = (raw: string): string => readReply(raw).html
-
-/**
- * A reply read: its screen (extractFragment), and the rule lines "rule short-id: the rule" written before the screen's
- * first element other than its <title> and <meta> (the project's first screen writes them, SEED_RULES). Such a line is
- * cut out wherever it stands there, before the title or after it; it ends at its line's end or at the first `<`, where
- * the screen goes on. A line still arriving shows nothing.
- */
-export function readReply(raw: string): { html: string; rules: PickedRule[] } {
-  const rules: PickedRule[] = []
-  const found = [...raw.matchAll(/(?:^|\n)[ \t]*```[^\n`]*\n([\s\S]*?)(?:\n[ \t]*```|$)/g)], blocks = found.map((b) => b[1]!)
-  if (blocks.length) {
-    // Rules may sit before the fences, or in a fence of their own: the screen is in the first fence that holds a tag.
-    headRules(`${raw.slice(0, found[0]!.index)}\n`, rules)
-    // A closed fence's last line is whole.
-    found.forEach((f, n) => headRules(/```\s*$/.test(f[0]) ? `${blocks[n]}\n` : blocks[n]!, rules))
-    const block = blocks.find((b) => /<[a-z!]/i.test(headRules(b, []))) ?? blocks[0]!
-    return { html: headRules(block, []), rules }
-  }
-  if (/^\s*`{1,3}[^\n`]*$/.test(raw)) return { html: '', rules } // an opening fence, mid-stream
-  return { html: startOf(headRules(raw, rules)), rules }
-}
-
-/** The text with the rule lines of its head cut out (pushed to `rules`); the head is everything before its first
- *  element other than <title> and <meta>. */
-function headRules(text: string, rules: PickedRule[]): string {
-  const t = text.replace(/\r/g, '')
-  let out = '', i = 0, cut = false
-  for (;;) {
-    // The blank after a rule line goes with it.
-    const j = i + /^\s*/.exec(t.slice(i))![0].length, rest = t.slice(j), from = cut ? j : i
-    cut = false
-    const keep = /^<title\b[\s\S]*?<\/title\s*>|^<meta\b[^>]*>/i.exec(rest)
-    if (keep) { out += t.slice(from, j + keep[0].length); i = j + keep[0].length; continue }
-    const rule = /^[-*]?[ \t]*rule[ \t]+([\w-]+)[ \t]*:[ \t]*([^<\n]*)/i.exec(rest)
-    // The start of a line that may still become a rule shows nothing yet.
-    if (!rule && /^[-*]?[ \t]*(r(u(l(e([ \t]+[\w-]*[ \t]*)?)?)?)?)?$/i.test(rest)) return out
-    // Before any tag, another line (a sentence, a line that is no rule) is words in front: startOf drops them.
-    const line = !rule && !/</.test(out) && /^[^<\n]*\n/.exec(rest)
-    if (line) { out += t.slice(from, j + line[0].length); i = j + line[0].length; continue }
-    if (!rule) return out + t.slice(from)
-    const after = j + rule[0].length
-    if (after >= t.length) return out // the line is still arriving
-    const said = rule[2]!.trim()
-    if (said) rules.push({ id: rule[1]!.toLowerCase(), text: said })
-    i = after
-    cut = true
-  }
+export function extractFragment(raw: string): string {
+  const blocks = [...raw.matchAll(/(?:^|\n)[ \t]*```[^\n`]*\n([\s\S]*?)(?:\n[ \t]*```|$)/g)].map((b) => b[1]!)
+  if (blocks.length) return blocks.find((b) => /<[a-z!]/i.test(b)) ?? blocks[0]!
+  if (/^\s*`{1,3}[^\n`]*$/.test(raw)) return '' // an opening fence, mid-stream
+  return startOf(raw)
 }
 
 function startOf(raw: string): string {
@@ -80,12 +37,24 @@ export function screenName(html: string): string {
   return t.replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim().slice(0, 60)
 }
 
+/** A <meta> tag's content, its entities read and its whitespace collapsed. */
+function metaContent(tag: string): string {
+  const t = tag.match(/content=(?:"([^"]*)"|'([^']*)')/i)
+  return decode(t?.[1] ?? t?.[2] ?? '').replace(/\s+/g, ' ').trim()
+}
+
 /** The one-sentence design idea the model gives a screen in <meta name="idea">, or '' if it gave none. */
 export function screenIdea(html: string): string {
-  const tag = html.match(/<meta\s+name=["']idea["'][^>]*>/i)?.[0] ?? ''
-  const t = tag.match(/content=(?:"([^"]*)"|'([^']*)')/i)
-  const s = t?.[1] ?? t?.[2] ?? ''
-  return decode(s).replace(/\s+/g, ' ').trim().slice(0, 140)
+  return metaContent(html.match(/<meta\s+name=["']idea["'][^>]*>/i)?.[0] ?? '').slice(0, 140)
+}
+
+/** The rules a screen wrote as <meta name="rule" content="short-id: the rule"> (SEED_RULES), the ID lowercased; a tag
+ *  with no ID or no text gives none. */
+export function screenRules(html: string): PickedRule[] {
+  return [...html.matchAll(/<meta\s+name=["']rule["'][^>]*>/gi)].flatMap(([tag]) => {
+    const m = /^([\w-]+)\s*:\s*(.+)$/.exec(metaContent(tag))
+    return m ? [{ id: m[1]!.toLowerCase(), text: m[2]! }] : []
+  })
 }
 
 /** The window height of a screen made before devices; the export turns vh units into pixels of it. */

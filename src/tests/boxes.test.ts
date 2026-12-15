@@ -364,19 +364,21 @@ describe('Home picks the project\'s rules (XWZ031)', () => {
   const fetch2 = globalThis.fetch
   const rules = (c: ScreenCache) => c.map('Snore').boxes.rules.map((r) => `${r.id}: ${r.text}`)
 
-  test('rulesBefore reads the rule lines before the screen and nothing after its first tag', () => {
-    expect(rulesBefore('rule tab-bar: Buttons along the bottom.\n\nrule Plain-Words: Short words.\n<title>S</title>\nrule late: no')).toEqual([
+  const rule = (id: string, text: string) => `<meta name="rule" content="${id}: ${text}">`
+  test('rulesBefore reads the rule meta tags of the screen, in a fence too, and no rule lines (XWZ032)', () => {
+    expect(rulesBefore(`Sure:\n\`\`\`html\n<title>S</title>${rule('tab-bar', 'Buttons along the bottom.')}\n${rule('Plain-Words', 'Short words.')}<h1>x</h1>\n\`\`\``)).toEqual([
       { id: 'tab-bar', text: 'Buttons along the bottom.' }, { id: 'plain-words', text: 'Short words.' }])
-    expect(rulesBefore('```html\n- rule one: A.\nSure, here it is.\nrule two A.\n<h1>x</h1>')).toEqual([{ id: 'one', text: 'A.' }])
+    expect(rulesBefore('rule one: A.\n<title>S</title><h1>x</h1>')).toEqual([])
     expect(rulesBefore(HOME)).toEqual([])
   })
 
   test('only the first screen\'s call gets the seed; its rule lines go to Rules as one change, and leave the mock', async () => {
-    const s = seeded(`rule tab-bar: The main screens are buttons along the bottom of every screen.\nrule plain-words: Short everyday words.\n${HOME}`)
+    const home = `${rule('tab-bar', 'The main screens are buttons along the bottom of every screen.')}\n${rule('plain-words', 'Short everyday words.')}\n${HOME}`
+    const s = seeded(home)
     try {
       await (await s.post('/api/screen', { app: 'Snore' })).text()
       expect(s.screens[0]).toContain(SEED_RULES)
-      expect(s.cache.get('snore')!.versions[0]!.html).toBe(HOME)
+      expect(s.cache.get('snore')!.versions[0]!.html).toBe(home)
       expect(rules(s.cache)).toEqual(['tab-bar: The main screens are buttons along the bottom of every screen.', 'plain-words: Short everyday words.'])
       expect(s.cache.map('Snore').boxes.rules[0]).toMatchObject({ by: 'filing', seen: false })
       expect(s.cache.past('Snore').rules).toMatchObject([{ what: 'Home picked the rules' }])
@@ -393,26 +395,26 @@ describe('Home picks the project\'s rules (XWZ031)', () => {
     } finally { s.stop() }
   })
 
-  test('a reply with no rules, ten, a malformed or cut line, or one too long still gives a mock; what Rules refuses is left out', async () => {
-    const ten = Array.from({ length: 10 }, (_, i) => `rule r-${i + 1}: Rule ${i + 1}.`).join('\n')
+  test('a reply with no rules, ten, a malformed tag, or one too long still gives a mock; what Rules refuses is left out', async () => {
+    const ten = Array.from({ length: 10 }, (_, i) => rule(`r-${i + 1}`, `Rule ${i + 1}.`)).join('\n')
     const cases: [string, string[]][] = [
       [HOME, []],
       [`${ten}\n${HOME}`, Array.from({ length: 10 }, (_, i) => `r-${i + 1}: Rule ${i + 1}.`)],
-      [`rule ok: Fine.\nrule: no ID\nrule two words: no dashes\nrule long: ${'x'.repeat(121)}\nrule cut: The main\nrule nav\n${HOME}`, ['ok: Fine.', 'cut: The main']],
+      [`${rule('ok', 'Fine.')}<meta name="rule" content=": no ID">${rule('two words', 'no dashes')}${rule('long', 'x'.repeat(121))}<meta name="rule" content="nav">\n${HOME}`, ['ok: Fine.']],
     ]
     for (const [reply, want] of cases) {
       const s = seeded(reply)
       try {
         const evs = (await (await s.post('/api/screen', { app: 'Snore' })).text()).trim().split('\n').map((l) => JSON.parse(l))
         expect(evs.at(-1).type).toBe('done')
-        expect(s.cache.get('snore')!.versions[0]!.html).toBe(HOME)
+        expect(s.cache.get('snore')!.versions[0]!.html).toBe(reply)
         expect(rules(s.cache)).toEqual(want)
       } finally { s.stop() }
     }
   })
 
   test('filing adds only rules the picked ones do not cover: a picked ID is not written over', async () => {
-    const s = seeded(`rule plain-words: Short everyday words.\n${HOME}`, 'rule plain-words: Long words.\nrule quiet-nights: Quiet nights show in green.')
+    const s = seeded(`${rule('plain-words', 'Short everyday words.')}\n${HOME}`, 'rule plain-words: Long words.\nrule quiet-nights: Quiet nights show in green.')
     try {
       await (await s.post('/api/screen', { app: 'Snore' })).text()
       await s.post('/api/settle', { key: 'snore' })
@@ -425,14 +427,14 @@ describe('Home picks the project\'s rules (XWZ031)', () => {
   test('a shared part the first Home draws under a new component ID becomes that component, Home keeping an empty paste as filing does; an empty paste gives none', async () => {
     const nav = '<nav data-component="tab-bar"><a data-action="@home" aria-current="page">Home</a><a data-action="@history: every night">History</a></nav>'
     const later = `<title>L</title><h1>L</h1><footer data-component="later-bar"><a data-action="back">Back</a></footer>`
-    const s = seeded(`rule tab-bar: The main screens are buttons along the bottom.\n<title>S</title><h1>S</h1><div data-component="ghost"></div>\n${nav}`, 'nothing', later)
+    const s = seeded(`<title>S</title>${rule('tab-bar', 'The main screens are buttons along the bottom.')}<h1>S</h1><div data-component="ghost"></div>\n${nav}`, 'nothing', later)
     try {
       const evs = (await (await s.post('/api/screen', { app: 'Snore' })).text()).trim().split('\n').map((l) => JSON.parse(l))
       expect(evs.at(-1)).toMatchObject({ type: 'done', filing: true }) // the page fetches the boxes
       const parts = () => s.cache.map('Snore').entries.filter((e) => e.kind === 'component')
       // The part as filing would take it (its aria-current kept), less the attribute that would paste it into itself.
       expect(parts().map((c) => [c.name, c.versions[0]!.html, c.by, c.parent?.key])).toEqual([['tab-bar', '<nav><a data-action="@home" aria-current="page">Home</a><a data-action="@history: every night">History</a></nav>', 'filing', 'snore']])
-      expect(s.cache.get('snore')!.versions[0]!.html).toBe('<title>S</title><h1>S</h1><div data-component="ghost"></div>\n<div data-component="tab-bar"></div>')
+      expect(s.cache.get('snore')!.versions[0]!.html).toBe(`<title>S</title>${rule('tab-bar', 'The main screens are buttons along the bottom.')}<h1>S</h1><div data-component="ghost"></div>\n<div data-component="tab-bar"></div>`)
       expect(evs.find((e) => e.type === 'version').version.html).toContain('<div data-component="tab-bar"></div>')
       expect(s.cache.paper('Snore').components[0]).toMatchObject({ id: 'tab-bar', on: ['home'] })
       // A later mock, and Another on Home, are filing's business: nothing is adopted from them.

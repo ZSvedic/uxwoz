@@ -203,9 +203,9 @@ export const AI_LINE = 'This is a 2026 product: where the idea asks for AI, show
 
 /**
  * In the project's first Draw only, after the 2026 line: the project's rules are picked before Home is drawn, from a
- * seed of common choices; the reply's rule lines go to Rules (issue XWZ031). The fixer and later mocks never get it.
+ * seed of common choices; the reply's <meta name="rule"> tags go to Rules (issues XWZ031, XWZ032). The fixer and later mocks never get it.
  */
-export const SEED_RULES = `This is the project's first screen. Before you draw it, settle the project's rules: what every screen of this app keeps to. Below are common choices, grouped by decision. They are a seed of ideas: for the decisions that matter in this app take the choice that fits, or write your own rule. Four or five rules in all. Write each on its own line before the screen, as "rule short-id: the rule" (one sentence, at most 120 characters), then draw this screen so that it keeps them. Components is empty: draw every part yourself, and mark a part that every screen will share with data-component="its-id" on its outer element, so it becomes a component.
+export const SEED_RULES = `This is the project's first screen. Before you draw it, settle the project's rules: what every screen of this app keeps to. Below are common choices, grouped by decision. They are a seed of ideas: for the decisions that matter in this app take the choice that fits, or write your own rule. Four or five rules in all. Write each after the idea, as <meta name="rule" content="short-id: the rule"> (one sentence, at most 120 characters), then draw this screen so that it keeps them. Components is empty: draw every part yourself, and mark a part that every screen will share with data-component="its-id" on its outer element, so it becomes a component.
 
 Moving around
 - The main screens are in one bar on every screen, the current one marked.
