@@ -1,5 +1,5 @@
-// Streaming clients for OpenRouter (Chat Completions) and OpenAI (Responses API).
-// Both yield the same events: text deltas, then one `final` with usage and the served model.
+// Streaming clients for OpenRouter (Chat Completions) and OpenAI (Responses API); every model goes through OpenRouter,
+// the OpenAI client is kept as an archive (see streamOpenAI). Both yield the same events: text deltas, then one `final` with usage and the served model.
 
 import { MODELS, type ModelConfig, type ModelId } from './models.ts'
 
@@ -29,7 +29,8 @@ export interface Io {
 
 /** A script's settings for screen calls. Without it every screen call is the app's own. */
 export interface Bench {
-  /** More screen models, OpenRouter only, by an id no app model has: a request may name one. */
+  /** More screen models, by an id no app model has: a request may name one. The benchmark's are OpenRouter's; a test's
+   * reaches the archived OpenAI client. */
   models?: Record<string, ModelConfig>
   /** A screen's overall deadline, instead of 20 s. */
   deadlineMs?: number
@@ -151,6 +152,8 @@ async function* streamOpenRouter(cfg: ModelConfig, o: StreamOptions, f: Fetch, e
   yield final
 }
 
+// Archive: no model uses the direct OpenAI client now (filing and the fixer moved to OpenRouter, XWZ033). It is kept,
+// working and tested (tests/cut-off.test.ts), only for an ultrafast model to be added later.
 async function* streamOpenAI(cfg: ModelConfig, o: StreamOptions, f: Fetch, env: Env, send: () => void) {
   const body = {
     model: cfg.model,

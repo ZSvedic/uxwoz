@@ -9,8 +9,9 @@ import { CAPS, UNKNOWN_USD, people, type People } from '../packages/web/src/peop
 import { createServer } from '@uxwoz/web/src/server.ts'
 import { PUBLIC_MODELS } from '../packages/web/src/public.ts'
 import { Refusal, plainOf } from '../packages/web/src/drawing.ts'
+import { isTerra } from './terra.ts'
 
-const env = { OPENROUTER_API_KEY: 'fake', OPENAI_API_KEY: 'fake' }
+const env = { OPENROUTER_API_KEY: 'fake' }
 const COST = 0.01
 /** A screen model the public may not pick. */
 const OTHER = Object.values(MODELS).find((m) => !m.background && !PUBLIC_MODELS.some((p) => p.id === m.id))!.id
@@ -27,7 +28,7 @@ let garbage = false
 /** The model each screen call asked the provider for. */
 let asked: string[] = []
 const fakeFetch: Fetch = async (url, init) => {
-  if (String(url).includes('openai.com')) { calls.terra++; return new Response('data: {"type":"error"}\n\n') }
+  if (isTerra(init)) { calls.terra++; return new Response('data: {"error":{"message":"down"}}\n\n') }
   calls.draws++
   if (busy) return new Response(busy, { status: 429 })
   if (garbage) return new Response('data: oops not json\n\n')

@@ -6,6 +6,7 @@ import { DEFAULT_MODEL, MODELS, MAX_REDRAWS, ScreenCache, mocksToVisit, applyFil
 import { createServer } from '@uxwoz/web/src/server.ts'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { isTerra, isVisit, terraReply, userOf } from './terra.ts'
 
 const ver = (html: string, createdAt = '2026-11-08T00:00:00Z'): Version => ({
   html, model: DEFAULT_MODEL, servedModel: null, createdAt,
@@ -280,9 +281,7 @@ describe('the Undo of each change', () => {
 })
 
 const sse = (...events: object[]) => events.map((e) => `data: ${JSON.stringify(e)}\n\n`).join('')
-const env = { OPENROUTER_API_KEY: 'fake', OPENAI_API_KEY: 'fake' }
-const terra = (text: string) => new Response(sse({ type: 'response.output_text.delta', delta: text },
-  { type: 'response.completed', response: { model: 'gpt-6.1-terra', usage: { input_tokens: 1000, output_tokens: 100 } } }))
+const env = { OPENROUTER_API_KEY: 'fake' }
 
 /**
  * Screens come at once, but a redraw asked to go `slowly` waits for `release()` (`held` says it is waiting); filings
@@ -295,13 +294,13 @@ function provider(reply: string) {
   const asked: string[] = [], inputs: string[] = []
   const fetch: Fetch = async (_url, init) => {
     const body = JSON.parse(String(init?.body))
-    if (body.model === 'gpt-6.1-terra') {
-      const user: string = body.input
-      const visit = user.endsWith('Visit the paper as the overnight fixer.')
+    if (isTerra(init)) {
+      const user = userOf(init)
+      const visit = isVisit(init)
       asked.push(visit ? 'visit' : 'file')
       inputs.push(user)
       if (visit) await gate
-      return terra(visit ? reply : 'nothing')
+      return terraReply(visit ? reply : 'nothing')
     }
     const user: string = body.messages[1].content
     if (user.includes('The change: slowly')) { state.held = true; await slow }

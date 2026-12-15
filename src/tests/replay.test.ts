@@ -15,7 +15,7 @@ const linked = Object.keys(rec.screens).filter((n) => n !== HOME_NAME)
 function desk(may = () => true) {
   const cache = new ScreenCache(), calls: string[] = []
   const fetch = (async (url: string) => { calls.push(String(url)); throw new Error('no network in this test') }) as any
-  const d = drawing(cache, { fetch, env: { OPENROUTER_API_KEY: 'k', OPENAI_API_KEY: 'k' }, sleep: async () => {} }, () => {}, 0, may)
+  const d = drawing(cache, { fetch, env: { OPENROUTER_API_KEY: 'k' }, sleep: async () => {} }, () => {}, 0, may)
   return { cache, calls, ...d }
 }
 type Desk = ReturnType<typeof desk>

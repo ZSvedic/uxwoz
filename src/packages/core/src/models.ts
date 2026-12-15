@@ -1,5 +1,5 @@
-// The six screen models and the background model that files, with their call settings, as
-// measured in spec/ui-generation.md; the labels of the models no longer offered. Also runs in the
+// The six screen models and the background model that files and fixes, all through OpenRouter, with their call
+// settings as measured in spec/ui-generation.md; the labels of the models no longer offered. Also runs in the
 // browser (Info's model label): no imports.
 
 export type ModelId = 'gpt-6.1-terra-screens' | 'gpt-6.2-sol' | 'gemini-4-hydrogen' | 'claude-sonnet-5.5' | 'claude-haiku-5.5' | 'deepseek-v4.1-flash' | 'gpt-6.1-terra'
@@ -7,6 +7,7 @@ export type ModelId = 'gpt-6.1-terra-screens' | 'gpt-6.2-sol' | 'gemini-4-hydrog
 export interface ModelConfig {
   id: ModelId
   label: string
+  /** 'openai': the archived direct client in providers.ts; no model uses it now. */
   provider: 'openrouter' | 'openai'
   model: string
   /** OpenRouter only: the one upstream we allow, no fallbacks. */
@@ -16,7 +17,7 @@ export interface ModelConfig {
   reasoning: Record<string, unknown>
   /** A call's max tokens when the call names none (else 8,000). */
   maxTokens?: number
-  /** USD per 1M tokens, for providers that do not report billed cost. */
+  /** USD per 1M tokens, for providers that do not report billed cost (the 'openai' client). */
   pricePerMTok?: { input: number; cachedInput: number; output: number }
   /** True when the cost shown is our estimate rather than the billed amount. */
   costEstimated: boolean
@@ -25,8 +26,9 @@ export interface ModelConfig {
 }
 
 // The screen models in the chooser's order, with the settings the design benchmark measured (2026-12-08, and round 4
-// on 2026-12-09). Terra is here twice: as a screen model through OpenRouter, the way the benchmark called it, and as
-// the background model straight from OpenAI, as filing and the fixer always called it. DeepSeek V4.1 Flash is the one
+// on 2026-12-09). Terra is here twice, both through OpenRouter and OpenAI's own upstream: as a screen model, the way
+// the benchmark called it, and as the background model that files and fixes (its own id, so stored versions keep
+// theirs; it went straight to OpenAI until XWZ033). Every model is OpenRouter's, so the app needs one key. DeepSeek V4.1 Flash is the one
 // open-weight model, as round 5 measured it (2026-12-09): one host, Nebius, and none of its paid speed tiers.
 export const MODELS: Record<ModelId, ModelConfig> = {
   'gpt-6.1-terra-screens': { id: 'gpt-6.1-terra-screens', label: 'GPT-6.1 Terra', provider: 'openrouter', model: 'openai/gpt-6.1-terra', providerOrder: ['openai'],
@@ -41,8 +43,8 @@ export const MODELS: Record<ModelId, ModelConfig> = {
     reasoning: { enabled: false }, costEstimated: false },
   'deepseek-v4.1-flash': { id: 'deepseek-v4.1-flash', label: 'DeepSeek V4.1 Flash', provider: 'openrouter', model: 'deepseek/deepseek-v4.1-flash-1017', providerOrder: ['nebius/fp4'],
     reasoning: { effort: 'low' }, maxTokens: 16_000, costEstimated: false },
-  'gpt-6.1-terra': { id: 'gpt-6.1-terra', label: 'GPT-6.1 Terra', provider: 'openai', model: 'gpt-6.1-terra', serviceTier: 'default',
-    reasoning: { effort: 'low' }, pricePerMTok: { input: 1.0, cachedInput: 0.05, output: 5.0 }, costEstimated: true, background: true },
+  'gpt-6.1-terra': { id: 'gpt-6.1-terra', label: 'GPT-6.1 Terra', provider: 'openrouter', model: 'openai/gpt-6.1-terra', providerOrder: ['openai'],
+    reasoning: { effort: 'low' }, costEstimated: false, background: true },
 }
 
 /** Models no longer offered: a stored version keeps its id, and Info shows this label. */

@@ -569,8 +569,8 @@ edge, a pasted component. While nothing new is finished, nothing new shows and t
 scroll stays where it is, and a part opened or typed into stays so; the finished mock loads once
 more. No script runs while it streams (no script element, no `on…` handler, a pasted component's
 included), so controls do nothing until then. Info shows the showing version's
-time and cost. Cost is billed cost for the screen models (reported by OpenRouter); for GPT-6.1 Terra
-an estimate from tokens, marked *~*.
+time and cost. Cost is the billed cost, reported by OpenRouter; a cost
+estimated from tokens is marked *~* (no model is estimated now).
 
 A design that is not complete after 20 s, stops early, or hits the token limit fails; nothing of
 it is cached. A failed Edit, Another or Draw again leaves the mock as it was.

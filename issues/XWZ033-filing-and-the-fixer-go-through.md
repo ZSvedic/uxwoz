@@ -13,3 +13,4 @@ that it is only for an ultrafast model to be added later.
 
 ## Thread
 - 2026-12-15 Claude: filed after Zel said "move"; a builder is on it.
+- 2026-12-15 Claude (builder): Terra's background entry goes through OpenRouter; the OpenAI client kept, unused, with a test (cut-off.test.ts). cassettes/server.json needs `bun run test:record`.

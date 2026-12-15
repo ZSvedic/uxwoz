@@ -4,8 +4,9 @@ import { expect, test } from 'bun:test'
 import { DEFAULT_MODEL, MODELS, ScreenCache, screenKey, type Fetch } from '@uxwoz/core'
 import { createServer, type DrawEvent } from '@uxwoz/web/src/server.ts'
 import { drawing } from '../packages/web/src/drawing.ts'
+import { terraReply } from './terra.ts'
 
-const env = { OPENROUTER_API_KEY: 'fake', OPENAI_API_KEY: 'fake' }
+const env = { OPENROUTER_API_KEY: 'fake' }
 const reply = (html: string) => `data: ${JSON.stringify({ model: MODELS[DEFAULT_MODEL].model, choices: [{ delta: { content: html }, finish_reason: 'stop' }], usage: { cost: 0.001 } })}\n\n`
 
 /** A provider whose reply waits for `open()`. */
@@ -85,8 +86,7 @@ test('a filing dropped by a rename leaves its screen unsettled, so the next clic
   let open = () => {}
   const gate = new Promise<void>((r) => { open = r })
   let asked = 0
-  const terra = [{ type: 'response.output_text.delta', delta: 'rule calm: Screens speak calmly.' }, { type: 'response.completed', response: { model: 'gpt-6.1-terra', usage: { input_tokens: 10, output_tokens: 10 } } }]
-  const fetch: Fetch = async () => { asked++; await gate; return new Response(terra.map((e) => `data: ${JSON.stringify(e)}\n\n`).join('')) }
+  const fetch: Fetch = async () => { asked++; await gate; return terraReply('rule calm: Screens speak calmly.') }
   const d = drawing(cache, { fetch, env }, () => {}, 0)
   const home = cache.addScreen('Shop', null, { html: '<h1>Shop</h1>', model: DEFAULT_MODEL, servedModel: null, createdAt: '2026-11-24T00:00:00Z', costUsd: 0.001, costEstimated: false, firstChunkMs: 1, totalMs: 2, finishReason: 'stop' })!
   expect(d.settle(home.key)).toMatchObject({ filing: true })
