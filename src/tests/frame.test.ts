@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { fromClick } from '../packages/web/src/canvas.ts'
-import { DEVICES, FRAME_SANDBOX, SEED_RULES, SYSTEM_PROMPT, extractFragment, finishedParts, framePage, growInto, readReply, hasVisibleText, inert, scrollsFirst, swipeStep, type Swipe } from '@uxwoz/core'
+import { DEVICES, FRAME_SANDBOX, SEED_RULES, SYSTEM_PROMPT, extractFragment, finishedParts, framePage, growInto, hasVisibleText, screenIdea, screenRules, inert, scrollsFirst, swipeStep, type Swipe } from '@uxwoz/core'
 
 describe('the wheel over a screen', () => {
   const rail = { overflowX: 'auto', overflowY: 'hidden', scrollLeft: 0, scrollTop: 0, scrollWidth: 900, scrollHeight: 200, clientWidth: 340, clientHeight: 200 }
@@ -109,31 +109,22 @@ describe('frame page', () => {
     expect(extractFragment('<meta name="idea" content="x">\n<title>Home</title>')).toBe('<meta name="idea" content="x">\n<title>Home</title>')
   })
 
-  test('the rule lines the first screen writes before its HTML are no part of it, inside a fence too (XWZ031)', () => {
-    const rules = 'rule tab-bar: The main screens are buttons along the bottom of every screen.\nrule plain-words: Short everyday words.\n'
-    expect(extractFragment(`${rules}<title>Home</title><h1>Hi</h1>`)).toBe('<title>Home</title><h1>Hi</h1>')
-    expect(extractFragment(`${rules}\n<main><h1>Hi</h1></main>`)).toBe('<main><h1>Hi</h1></main>')
-    expect(extractFragment(`\`\`\`html\n${rules}<title>Home</title><h1>Hi</h1>\n\`\`\``)).toBe('<title>Home</title><h1>Hi</h1>')
-    expect(extractFragment(`${rules}\`\`\`html\n<title>Home</title><h1>Hi</h1>\n\`\`\``)).toBe('<title>Home</title><h1>Hi</h1>')
-    expect(extractFragment(rules)).toBe('') // only rules so far: nothing to show
-  })
-
-  test('rule lines: \\r\\n line ends, after the title and meta, in a fence of their own, on one line with the HTML (XWZ031)', () => {
-    const r = (raw: string) => readReply(raw)
-    expect(r('rule a-b: One.\r\nrule c: Two.\r\n<title>H</title>\r\n<h1>x</h1>')).toMatchObject({ rules: [{ id: 'a-b', text: 'One.' }, { id: 'c', text: 'Two.' }] })
-    expect(r('<title>H</title>\n<meta name="idea" content="i">\nrule a: One.\nrule b: Two.\n<h1>x</h1>\n<p>rule c: not one</p>'))
-      .toEqual({ html: '<title>H</title>\n<meta name="idea" content="i"><h1>x</h1>\n<p>rule c: not one</p>', rules: [{ id: 'a', text: 'One.' }, { id: 'b', text: 'Two.' }] })
-    expect(r('```\nrule a: One.\n```\n```html\n<title>H</title><h1>x</h1>\n```')).toEqual({ html: '<title>H</title><h1>x</h1>', rules: [{ id: 'a', text: 'One.' }] })
-    expect(r('rule a: One.\n```html\n<title>H</title><h1>x</h1>\n```')).toEqual({ html: '<title>H</title><h1>x</h1>', rules: [{ id: 'a', text: 'One.' }] })
-    expect(r('rule nav: a bar. <title>H</title><h1>x</h1>')).toEqual({ html: '<title>H</title><h1>x</h1>', rules: [{ id: 'nav', text: 'a bar.' }] })
-    expect(r('rule nav: a bar. <main><h1>x</h1></main>').html).toBe('<main><h1>x</h1></main>')
+  test('the rules the first screen writes as meta tags are read like its idea, and stay in its HTML (XWZ032)', () => {
+    const html = '<title>H</title>\n<meta name="idea" content="One list">\n<meta name="rule" content="Tab-Bar: Buttons along   the bottom.">\n'
+      + `<meta name='rule' content='words: &quot;Book&quot;, not &lt;Submit&gt;'>\n<meta name="rule" content="no id">\n<meta name="rule" content=": no id">\n`
+      + '<meta name="rule" content="empty: ">\n<meta name="rule">\n<h1>x</h1>\n<p>rule c: not one</p>'
+    expect(screenRules(html)).toEqual([{ id: 'tab-bar', text: 'Buttons along the bottom.' }, { id: 'words', text: '"Book", not <Submit>' }])
+    expect(screenIdea(html)).toBe('One list')
+    expect(extractFragment(html)).toBe(html)
+    expect(extractFragment(`\`\`\`html\n${html}\n\`\`\``)).toBe(html)
+    expect(screenRules('<title>H</title><h1>x</h1>')).toEqual([])
     // A fenced reply with no tag at a line's start shows as it did before.
     expect(extractFragment('```html\nHello <b>x</b>\n```')).toBe('Hello <b>x</b>')
   })
 
   test('mid-stream the words are never shown and the start never moves', () => {
-    for (const reply of ['rule tab-bar: The main screens are buttons along the bottom.\nrule words: Short words.\n<title>Home</title><p>a</p>',
-      '```html\nrule a-b: One main button.\n<title>Home</title><p>a</p>',"Here's a layout using <article> cards:\n<title>Home</title><h1>Hi</h1>", 'Sure: <title>Home</title><p>a</p>',
+    for (const reply of ['<title>Home</title>\n<meta name="rule" content="tab-bar: The main screens are buttons along the bottom.">\n<p>a</p>',
+      '```html\n<title>Home</title><meta name="rule" content="a-b: One main button."><p>a</p>',"Here's a layout using <article> cards:\n<title>Home</title><h1>Hi</h1>", 'Sure: <title>Home</title><p>a</p>',
       'The tab bar with a <nav>, bigger:\n<nav><a>Home</a></nav>', '<title>Home</title><p>a < b</p>']) {
       const whole = extractFragment(reply)
       for (let n = 0; n <= reply.length; n++) {

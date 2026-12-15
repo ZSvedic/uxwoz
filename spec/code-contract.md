@@ -68,9 +68,9 @@ scheme from `X-Forwarded-Proto` (its first value) when present, else the request
 - `POST /api/screen {app, action?, model?, device?, from?, label?}`: a new screen, as an NDJSON
   stream of one design: `meta`, `chunk`*, `version`, `done` with the screen, or `error`. A project's
   first screen (no `action`) is asked with `SEED_RULES` after the 2026 line (`drawRequest`'s `seed`);
-  no other call is. `generateScreen`'s `done` carries the rule lines read with the HTML (`readReply` in `frame.ts`:
-  `rule <id>: <text>` lines before the first element other than `<title>` and `<meta>`, the ID
-  lowercased, each cut out of the screen), and the
+  no other call is. `generateScreen`'s `done` carries the rules read from the HTML's
+  `<meta name="rule" content="<id>: <text>">` tags (`screenRules` in `frame.ts`, read as `screenIdea` reads the idea:
+  the ID lowercased; a tag with no ID or no text gives none; the tags stay in the screen and never show), and the
   server adds them to Rules with `setBox(..., 'filing')` in one group named *Home picked the rules*;
   a refused one is logged and left out. Then, for that Home only (not the second of two drawn at
   once), `adoptDrawn` makes each part drawn in place under an unknown component ID (`drawnParts`:
