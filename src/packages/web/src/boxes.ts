@@ -198,7 +198,7 @@ export function visitLine(x: { error?: string; screens: number; changes: unknown
   if (x.error) return `The visit failed: ${x.error}`
   const n = x.changes.length
   return [`Read ${x.screens} mock${x.screens === 1 ? '' : 's'}, ${n ? `made ${n} change${n === 1 ? '' : 's'}` : 'changed nothing'}`,
-    ...x.ms ? [`${(x.ms / 1000).toFixed(1)} s`] : [], ...x.costUsd ? [`~$${x.costUsd.toFixed(4)}`] : []].join(' · ')
+    ...x.ms ? [`${(x.ms / 1000).toFixed(1)} s`] : [], ...x.costUsd ? [`$${x.costUsd.toFixed(4)}`] : []].join(' · ')
 }
 
 /** The fixer's notes end with when it comes next. */

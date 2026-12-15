@@ -28,7 +28,7 @@ describe('the boxes on the canvas', () => {
   })
 
   test('a visit\'s line counts its changes in words, and leaves out a time and a cost it does not have', () => {
-    expect(visitLine({ screens: 5, changes: [1], ms: 2400, costUsd: 0.0012 })).toBe('Read 5 mocks, made 1 change · 2.4 s · ~$0.0012')
+    expect(visitLine({ screens: 5, changes: [1], ms: 2400, costUsd: 0.0012 })).toBe('Read 5 mocks, made 1 change · 2.4 s · $0.0012')
     expect(visitLine({ screens: 1, changes: [1, 2] })).toBe('Read 1 mock, made 2 changes')
     expect(visitLine({ screens: 4, changes: [], ms: 0, costUsd: 0 })).toBe('Read 4 mocks, changed nothing')
   })

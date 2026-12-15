@@ -1,8 +1,9 @@
 ---
 type: bug
-status: doing
+status: done
 priority: high
 created: 2026-12-15
+closed: 2026-12-15
 ---
 # XWZ032 Three fixes from the ten-defects review: a component's current item, glued bars, rules as meta tags
 
@@ -19,5 +20,6 @@ Three fixes Zel approved on 15 December, from the review of ten defects left aft
    `readReply` and its tests are deleted. This changes prompt bytes: one re-recording at the end.
 
 ## Thread
+- 2026-12-15 Claude: resolved. Built from Zel's message (the plan file was not in the repo), critic read it, re-recorded; on main, not pushed. Two limits noted in the journal of 15 December.
 - 2026-12-15 Claude: the three fixes are merged; a critic read the diff and found nothing blocking. Two limits of the fixes as asked, for Zel: Home's rule tags stay in Home's HTML (as the idea's does), so a rule later changed in Rules still stands in Home's code that later mocks and the export get; and any item marked current becomes a link, a calendar's today cell too.
 - 2026-12-15 Claude: filed; fix 2 done by the lead, builders on 1 and 3.
