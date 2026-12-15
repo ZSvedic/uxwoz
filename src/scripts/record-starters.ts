@@ -13,7 +13,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import {
-  DEFAULT_MODEL, FILING_MODEL, OFFERED_DEVICES, RECORDINGS_DIR, STARTERS, ScreenCache, isDevice, linkedNames, linksIn, promptHash, recordedHtml,
+  DEFAULT_MODEL, FILING_MODEL, OFFERED_DEVICES, asAdopted, RECORDINGS_DIR, STARTERS, ScreenCache, isDevice, linkedNames, linksIn, promptHash, recordedHtml,
   recordingFile, recordingProblems, screenKey, setRecordings, screenRef, type Device, type Recorded, type Recording, type Starter, type Version,
 } from '@uxwoz/core'
 import { createServer, type DrawEvent as ScreenEvent } from '@uxwoz/web/src/server.ts'
@@ -55,7 +55,8 @@ function serve(file: string, size: Device) {
   const design = (name: string, key: string, path: string, body: unknown) =>
     drawWhole(name, () => drawOnce(path, body), async (r) => (await chrome).check(recordedHtml(r), size), () => dropNewest(cache, key))
   const callFor = (v: Version): Recorded => {
-    const c = calls.find((c) => c.model !== FILING_MODEL && recordedHtml(c.r) === v.html)
+    // A first Home's drawn shared parts became components: it shows empty pastes there (adoptDrawn).
+    const c = calls.find((c) => { const h = recordedHtml(c.r); return c.model !== FILING_MODEL && (h === v.html || asAdopted(h) === v.html) })
     if (!c) throw new Error('no recorded call made a design the server returned')
     return c.r
   }

@@ -4,7 +4,7 @@ import { describe, expect, test } from 'bun:test'
 import { mkdtempSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { DEFAULT_MODEL, MODELS, LIMITS, mocksToVisit, ScreenCache, applyFiling, elementEnd, fileDecision, markCurrent, numberParts, parseFiling, pasteComponents, type Fetch, type Version } from '@uxwoz/core'
+import { DEFAULT_MODEL, MODELS, LIMITS, SEED_RULES, cutParts, drawnParts, drawRequest, rulesBefore, mocksToVisit, ScreenCache, applyFiling, elementEnd, fileDecision, markCurrent, numberParts, parseFiling, pasteComponents, type Fetch, type Version } from '@uxwoz/core'
 import { createServer } from '@uxwoz/web/src/server.ts'
 import { boxesMarkdown, countLabel, nextVisit, visitLine, workOf } from '../packages/web/src/boxes.ts'
 
@@ -338,5 +338,125 @@ describe('filing in the server', () => {
       expect((await post('/api/box', { app: 'Snore', op: 'seen', box: 'data' })).status).toBe(200)
       expect((await post('/api/box', { app: 'Snore', op: 'drop', box: 'rules' })).status).toBe(400)
     })
+  })
+})
+
+describe('Home picks the project\'s rules (XWZ031)', () => {
+  const HOME = '<title>S</title><h1>S</h1><a data-action="@history: every night">H</a>'
+  /** Screens answer with `home` for the first screen and HOME after; a filing files `filing`. Every request is kept. */
+  function seeded(home: string, filing = 'nothing', later = HOME) {
+    const screens: string[] = [], filings: string[] = []
+    const fetch: Fetch = async (_url, init) => {
+      const body = JSON.parse(String(init?.body))
+      if (body.model === 'gpt-6.1-terra') {
+        filings.push(JSON.stringify(body.input))
+        return new Response(sse({ type: 'response.output_text.delta', delta: filing },
+          { type: 'response.completed', response: { model: 'gpt-6.1-terra', usage: { input_tokens: 100, output_tokens: 10 } } }))
+      }
+      screens.push(body.messages[1].content)
+      return new Response(sse({ model: MODELS[DEFAULT_MODEL].model, choices: [{ delta: { content: screens.length === 1 ? home : later }, finish_reason: 'stop' }], usage: { cost: 0.001 } }))
+    }
+    const cache = new ScreenCache()
+    const server = createServer({ port: 0, cache, fetch, env, log: () => {}, fileWaitMs: 5000 })
+    const post = (path: string, body: object) => fetch2(new URL(path, server.url), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+    return { cache, screens, filings, post, stop: () => server.stop(true) }
+  }
+  const fetch2 = globalThis.fetch
+  const rules = (c: ScreenCache) => c.map('Snore').boxes.rules.map((r) => `${r.id}: ${r.text}`)
+
+  test('rulesBefore reads the rule lines before the screen and nothing after its first tag', () => {
+    expect(rulesBefore('rule tab-bar: Buttons along the bottom.\n\nrule Plain-Words: Short words.\n<title>S</title>\nrule late: no')).toEqual([
+      { id: 'tab-bar', text: 'Buttons along the bottom.' }, { id: 'plain-words', text: 'Short words.' }])
+    expect(rulesBefore('```html\n- rule one: A.\nSure, here it is.\nrule two A.\n<h1>x</h1>')).toEqual([{ id: 'one', text: 'A.' }])
+    expect(rulesBefore(HOME)).toEqual([])
+  })
+
+  test('only the first screen\'s call gets the seed; its rule lines go to Rules as one change, and leave the mock', async () => {
+    const s = seeded(`rule tab-bar: The main screens are buttons along the bottom of every screen.\nrule plain-words: Short everyday words.\n${HOME}`)
+    try {
+      await (await s.post('/api/screen', { app: 'Snore' })).text()
+      expect(s.screens[0]).toContain(SEED_RULES)
+      expect(s.cache.get('snore')!.versions[0]!.html).toBe(HOME)
+      expect(rules(s.cache)).toEqual(['tab-bar: The main screens are buttons along the bottom of every screen.', 'plain-words: Short everyday words.'])
+      expect(s.cache.map('Snore').boxes.rules[0]).toMatchObject({ by: 'filing', seen: false })
+      expect(s.cache.past('Snore').rules).toMatchObject([{ what: 'Home picked the rules' }])
+      // Later mocks, Another on Home and the filing read the rules in the paper, and never get the seed.
+      await (await s.post('/api/screen', { app: 'Snore', action: '@history: every night', from: 'snore', label: 'H' })).text()
+      await (await s.post('/api/revise', { key: 'snore' })).text()
+      expect(s.screens.slice(1).map((m) => m.includes(SEED_RULES))).toEqual([false, false])
+      expect(s.screens[1]).toContain('tab-bar: The main screens are buttons along the bottom of every screen.')
+      expect(s.filings.join('')).toContain('plain-words: Short everyday words.')
+      expect(s.filings.join('')).not.toContain('a seed of ideas')
+      // They are rules like any: one Undo takes them all back.
+      expect(s.cache.undoBox('Snore', 'rules')).toBeNull()
+      expect(rules(s.cache)).toEqual([])
+    } finally { s.stop() }
+  })
+
+  test('a reply with no rules, ten, a malformed or cut line, or one too long still gives a mock; what Rules refuses is left out', async () => {
+    const ten = Array.from({ length: 10 }, (_, i) => `rule r-${i + 1}: Rule ${i + 1}.`).join('\n')
+    const cases: [string, string[]][] = [
+      [HOME, []],
+      [`${ten}\n${HOME}`, Array.from({ length: 10 }, (_, i) => `r-${i + 1}: Rule ${i + 1}.`)],
+      [`rule ok: Fine.\nrule: no ID\nrule two words: no dashes\nrule long: ${'x'.repeat(121)}\nrule cut: The main\nrule nav\n${HOME}`, ['ok: Fine.', 'cut: The main']],
+    ]
+    for (const [reply, want] of cases) {
+      const s = seeded(reply)
+      try {
+        const evs = (await (await s.post('/api/screen', { app: 'Snore' })).text()).trim().split('\n').map((l) => JSON.parse(l))
+        expect(evs.at(-1).type).toBe('done')
+        expect(s.cache.get('snore')!.versions[0]!.html).toBe(HOME)
+        expect(rules(s.cache)).toEqual(want)
+      } finally { s.stop() }
+    }
+  })
+
+  test('filing adds only rules the picked ones do not cover: a picked ID is not written over', async () => {
+    const s = seeded(`rule plain-words: Short everyday words.\n${HOME}`, 'rule plain-words: Long words.\nrule quiet-nights: Quiet nights show in green.')
+    try {
+      await (await s.post('/api/screen', { app: 'Snore' })).text()
+      await s.post('/api/settle', { key: 'snore' })
+      for (let i = 0; i < 50 && !s.cache.get('snore')!.filed; i++) await Bun.sleep(10)
+      expect(rules(s.cache)).toEqual(['plain-words: Short everyday words.', 'quiet-nights: Quiet nights show in green.'])
+      expect(s.cache.get('snore')!.filed).toMatchObject({ added: ['quiet-nights'], refused: [expect.stringContaining('rules already has or had plain-words')] })
+    } finally { s.stop() }
+  })
+
+  test('a shared part the first Home draws under a new component ID becomes that component, Home keeping an empty paste as filing does; an empty paste gives none', async () => {
+    const nav = '<nav data-component="tab-bar"><a data-action="@home" aria-current="page">Home</a><a data-action="@history: every night">History</a></nav>'
+    const later = `<title>L</title><h1>L</h1><footer data-component="later-bar"><a data-action="back">Back</a></footer>`
+    const s = seeded(`rule tab-bar: The main screens are buttons along the bottom.\n<title>S</title><h1>S</h1><div data-component="ghost"></div>\n${nav}`, 'nothing', later)
+    try {
+      const evs = (await (await s.post('/api/screen', { app: 'Snore' })).text()).trim().split('\n').map((l) => JSON.parse(l))
+      expect(evs.at(-1)).toMatchObject({ type: 'done', filing: true }) // the page fetches the boxes
+      const parts = () => s.cache.map('Snore').entries.filter((e) => e.kind === 'component')
+      // The part as filing would take it (its aria-current kept), less the attribute that would paste it into itself.
+      expect(parts().map((c) => [c.name, c.versions[0]!.html, c.by, c.parent?.key])).toEqual([['tab-bar', '<nav><a data-action="@home" aria-current="page">Home</a><a data-action="@history: every night">History</a></nav>', 'filing', 'snore']])
+      expect(s.cache.get('snore')!.versions[0]!.html).toBe('<title>S</title><h1>S</h1><div data-component="ghost"></div>\n<div data-component="tab-bar"></div>')
+      expect(evs.find((e) => e.type === 'version').version.html).toContain('<div data-component="tab-bar"></div>')
+      expect(s.cache.paper('Snore').components[0]).toMatchObject({ id: 'tab-bar', on: ['home'] })
+      // A later mock, and Another on Home, are filing's business: nothing is adopted from them.
+      await (await s.post('/api/screen', { app: 'Snore', action: '@history: every night', from: 'snore', label: 'H' })).text()
+      const again = (await (await s.post('/api/revise', { key: 'snore' })).text()).trim().split('\n').map((l) => JSON.parse(l))
+      expect(again.at(-1)).toMatchObject({ type: 'done', filing: false })
+      expect(parts().map((c) => c.name)).toEqual(['tab-bar'])
+      // A deleted component's ID is not taken again.
+      expect(s.cache.removeComponent('Snore', 'tab-bar')).toBeNull()
+      s.cache.setNewestHtml('snore', nav)
+      expect(s.cache.adoptDrawn('snore')).toEqual([])
+    } finally { s.stop() }
+  })
+
+  test('filing and adoption leave a mock the same empty paste (cutParts); drawnParts takes the outermost drawn part only', () => {
+    const html = '<h1>A</h1><nav data-component="a"><div data-component="b">x</div></nav><div data-component="c"></div>'
+    expect(drawnParts(html).map((p) => [p.id, p.html])).toEqual([['a', '<nav><div data-component="b">x</div></nav>']])
+    expect(cutParts(html, drawnParts(html))).toBe('<h1>A</h1><div data-component="a"></div><div data-component="c"></div>')
+  })
+
+  test('an old project has no picked rules: a Home drawn before keeps working as today', () => {
+    const c = new ScreenCache()
+    c.addScreen('Old', null, ver(HOME))
+    expect(c.map('Old').boxes.rules).toEqual([])
+    expect(drawRequest(c.paper('Old'), { id: 'home', line: 'the first screen' }, null)).not.toContain(SEED_RULES)
   })
 })

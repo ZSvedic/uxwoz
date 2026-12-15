@@ -273,7 +273,7 @@ Recorded = {events: [ms, text][], final: FinalEvent}   // ms since the call bega
   model call.
 - `bun run starters:record [id…] [--device <id>]` (live calls, about $5 for all 28) drives the real
   server on a temporary cache, once per size: Home, Another on it, then each linked name from a Home
-  design that links to it, with its Another. `promptHash` is a hash of the system prompt;
+  design that links to it, with its Another. `promptHash` is a hash of the system prompt and Home's seed of rules;
   `startersCurrent` is false when a recording's differs from today's.
 - No broken mock is recorded. A design is broken when, shown as the app shows it (its device's size, the
   themes, the frame's sandbox) in headless Chrome, it hangs at load, its script throws at load, or its page

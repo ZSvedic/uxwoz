@@ -135,7 +135,7 @@ describe('a person\'s journey', () => {
     expect((await screen(ana, PLANTS)).status).toBe(200)
     expect(ana.cookie).toMatch(/^uxwoz_who=/)
     const map = await (await ana.get(q)).json() as any
-    expect(map.entries.length).toBe(1)
+    expect(map.entries.filter((e: any) => e.kind !== 'component').length).toBe(1) // Home, and its shared parts as components
     // A visitor's /api/shares is 403 register, which the page passes over.
     expect((await ana.get(`/api/shares?app=${encodeURIComponent(PLANTS)}`)).status).toBe(403)
   })

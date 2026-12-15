@@ -201,11 +201,44 @@ export function paperText(p: Paper): string {
 /** In every Draw, after the paper: in the system prompt Haiku ignored it (spec/prompt-screen.md). */
 export const AI_LINE = 'This is a 2026 product: where the idea asks for AI, show it as part of the screen (a draft, a summary, a suggestion, a question box), not a chatbot on every screen. At most one AI thing on a screen, its finished result written out, never a loading state.'
 
-/** Draw one variant of a screen, from the screen the click came from (none for the first screen). */
-export function drawRequest(p: Paper, target: { id: string; line: string }, from: (Shown & { label: string }) | null, alternative = false): string {
+/**
+ * In the project's first Draw only, after the 2026 line: the project's rules are picked before Home is drawn, from a
+ * seed of common choices; the reply's rule lines go to Rules (issue XWZ031). The fixer and later mocks never get it.
+ */
+export const SEED_RULES = `This is the project's first screen. Before you draw it, settle the project's rules: what every screen of this app keeps to. Below are common choices, grouped by decision. They are a seed of ideas: for the decisions that matter in this app take the choice that fits, or write your own rule. Four or five rules in all. Write each on its own line before the screen, as "rule short-id: the rule" (one sentence, at most 120 characters), then draw this screen so that it keeps them. Components is empty: draw every part yourself, and mark a part that every screen will share with data-component="its-id" on its outer element, so it becomes a component.
+
+Moving around
+- The main screens are in one bar on every screen, the current one marked.
+- The main screens are buttons along the bottom of every screen, as phone apps have.
+- A menu bar along the top holds the commands, as desktop apps have.
+- The first screen is the hub; every other screen has a way back to it.
+- Screens follow one another as steps; each shows Back and which step it is.
+
+A screen
+- Each screen has one main button; everything else is quieter.
+- Each screen starts with its title, under the navigation.
+
+Lists
+- Lists are rows with the key fact at the end; a row opens its item.
+- Lists are cards with a picture or a number first.
+- Many records are a table; a row opens its item.
+- A list with nothing in it says what to do next.
+
+Forms
+- A form asks only what it needs now, five fields at most.
+- Saving goes back to where the person came from and shows what changed.
+
+Words
+- Short everyday words; a button says what it does ("Book repair", not "Submit").
+- A state (late, done, waiting) is always a word, never a colour alone.
+- Dates, money and units are written one way everywhere.`
+
+/** Draw one variant of a screen, from the screen the click came from (none for the first screen); `seed`: the project's first Draw (SEED_RULES). */
+export function drawRequest(p: Paper, target: { id: string; line: string }, from: (Shown & { label: string }) | null, alternative = false, seed = false): string {
   let msg = paperText(p)
   if (from) msg += `\n\nThe screen the click came from, ${from.id} (${from.line}):\n${from.html}`
   msg += `\n\n${AI_LINE}`
+  if (seed) msg += `\n\n${SEED_RULES}`
   msg += `\n\nDraw this screen: ${target.id}: ${target.line}`
   if (from) msg += `\nThe click came from "${from.label}" on ${from.id}.`
   return alternative ? `${msg}\n\n${ALTERNATIVE_REQUEST}` : msg

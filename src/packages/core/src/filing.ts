@@ -4,7 +4,7 @@
 import type { Version } from './cache.ts'
 import { refuseLine, type EntryBody, type Filing, type Rule, type ScreenCache, type Table, type Undo } from './cache-boxes.ts'
 import { LIMITS, normalizePrompt } from './keys.ts'
-import { elementEnd, type Device } from './frame.ts'
+import { cutParts, elementEnd, type Cut, type Device } from './frame.ts'
 import { FILING_MODEL, MODELS } from './models.ts'
 import { SYSTEM_PROMPT, fileRequest } from './prompt.ts'
 import { ProviderError, ioOf, streamModel, type FinalEvent, type Io, type Recorded } from './providers.ts'
@@ -100,7 +100,7 @@ function fileLines(cache: ScreenCache, app: string, key: string, filedHtml: stri
   const numbered = numberParts(filedHtml)
   const out: Filed = { added: [], changed: [], refused: [], undo: [] }
   const refuse = (line: string, why: string) => out.refused.push(`"${line}": ${why}`)
-  const cuts: { start: number; end: number; id: string }[] = []
+  const cuts: Cut[] = []
   const done = (why: string | null, line: string, id: string, change: boolean, undo?: Undo) => {
     if (why) return refuse(line, why)
     ;(change ? out.changed : out.added).push(id)
@@ -135,11 +135,7 @@ function fileLines(cache: ScreenCache, app: string, key: string, filedHtml: stri
     if (!why) cuts.push({ start, end, id: l.id })
   }
   boxes.flush()
-  if (cuts.length && cache.get(key)?.versions.at(-1)?.html === filedHtml) {
-    let html = numbered
-    for (const c of cuts.sort((a, b) => b.start - a.start)) html = `${html.slice(0, c.start)}<div data-component="${c.id}"></div>${html.slice(c.end)}`
-    cache.setNewestHtml(key, unnumber(html))
-  }
+  if (cuts.length && cache.get(key)?.versions.at(-1)?.html === filedHtml) cache.setNewestHtml(key, unnumber(cutParts(numbered, cuts)))
   return out
 }
 

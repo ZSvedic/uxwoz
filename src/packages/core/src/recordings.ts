@@ -7,7 +7,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { extractFragment, isDevice, type Device } from './frame.ts'
 import { normalizePrompt, screenRef } from './keys.ts'
-import { SYSTEM_PROMPT } from './prompt.ts'
+import { SEED_RULES, SYSTEM_PROMPT } from './prompt.ts'
 import type { Recorded } from './providers.ts'
 import { STARTERS, type Starter } from './starters.ts'
 import { HOME_NAME, linksIn } from './tree.ts'
@@ -35,8 +35,8 @@ export const recordingFile = (starter: string, device: Device) => `${starter}.${
 /** A recording's place in the map: its normalized prompt and its device. */
 const slot = (prompt: string, device: Device) => `${normalizePrompt(prompt)}\n${device}`
 
-/** A short hash of the system prompt: a recording made with another prompt is out of date. */
-export const promptHash = (system = SYSTEM_PROMPT) => createHash('sha256').update(system).digest('hex').slice(0, 16)
+/** A short hash of the system prompt and Home's seed of rules: a recording made with another prompt is out of date. */
+export const promptHash = (system = SYSTEM_PROMPT, seed = SEED_RULES) => createHash('sha256').update(system).update('\n').update(seed).digest('hex').slice(0, 16)
 
 /** The screen a recorded design draws. */
 export const recordedHtml = (r: Recorded) => extractFragment(r.events.map(([, text]) => text).join(''))

@@ -62,7 +62,12 @@ Before it shows a stored screen, the app makes two changes to its HTML, and stor
 - **Strip only a markdown fence** if a model adds one, and words in front of the HTML: a screen
   starts with a tag, so a sentence in front of it is the model talking (*Here is the variant…*, a
   refusal). After such words the HTML starts at `<title>`, or else at the first tag that begins a
-  line, so a tag inside the sentence (*a layout using <article> cards*) is not taken for it. While
+  line, so a tag inside the sentence (*a layout using <article> cards*) is not taken for it. Of
+  several fences the first that holds a tag is the screen, shown as it is inside. The first screen's
+  rule lines (*rule short-id: the rule*; see prompt-screen.md) are cut out wherever they stand before
+  the screen's first element other than its `<title>` and `<meta>`, also in a fence of their own,
+  with `\r\n` line ends, or on one line with the HTML (a rule ends at the first `<`). They never
+  show, not while the mock streams either, and the server reads them into Rules (`readReply`). While
   streaming nothing shows until that start is found, and it never moves back. A reply with no start
   is an empty screen, an error. Never patch the code.
 - **Our layout rules** (`SCREEN_CSS`, in the frame and the export), beyond the 16 px:
@@ -76,6 +81,15 @@ Before it shows a stored screen, the app makes two changes to its HTML, and stor
   - In a frame 900 px or wider a field or a submit button is at most 36 rem wide, so a Laptop screen
     that stacks its fields is not a row of 1,200 px bars.
   - Each rule that uses `:has()` stands alone, so a browser without it loses that rule only.
+- **A part glued to the window** (`position: fixed`), in the frame only, as one rule for every mock
+  (`glued` in `frame.ts`, run by the frame's script at load, on a resize and as parts stream in): a
+  visible one that touches the window's top or bottom edge makes the page's padding at that edge
+  grow by the room it takes, so the first and last rows scroll out from under it; one that reaches
+  both the left and the right edge gets at least the side space (16 or 24 px) as its own padding.
+  Any other (a floating button, a centred dialog, a hidden toast) and one taller than half the frame
+  (a sheet) is left as drawn. No part is looked for by its tag or its words. A
+  component's card in its box is left alone. Until XWZ031 a glued bar lay on top of the page's last
+  rows and its words touched the frame's edges (XWZ029).
 
 ## Themes
 

@@ -3,7 +3,7 @@
 // In a starter's mockup a recording answers where a model would be called (spec/public.md, Recordings).
 
 import {
-  ALTERNATIVE_REQUEST, DEFAULT_DEVICE, DEFAULT_MODEL, HOME_LINE, HOME_NAME, canonicalAction, drawRequest, editRequest,
+  ALTERNATIVE_REQUEST, DEFAULT_DEVICE, asAdopted, DEFAULT_MODEL, HOME_LINE, HOME_NAME, canonicalAction, drawRequest, editRequest,
   fileDecision, generateScreen, isComponent, isDevice, isModelId, normalizePrompt, plannedScreens, promptFromLabel, recordedDesign,
   ProviderError, recordedFiling, recordedHtml, recordingFor, screenKey, screenRef, mocksToVisit, visitPaper,
   type CacheEntry, type Device, type Io, type ModelId, type Recorded, type Recording, type ScreenCache, type Version, type VisitOptions,
@@ -110,7 +110,8 @@ export function drawing(cache: ScreenCache, io: Omit<Io, 'log'>, log: (m: string
   function plan(entry: CacheEntry, how: 'first' | 'again'): Plan {
     const rec = recOf(entry.app), v = entry.versions.at(-1)
     if (!rec || !v || live(entry.app)) return 'live'
-    const n = [0, 1].findIndex((i) => { const d = recordedDesign(rec, entry.name ?? null, i); return !!d && recordedHtml(d) === v.html })
+    // A recorded Home whose shared parts became components shows them as empty pastes (adoptDrawn).
+    const n = [0, 1].findIndex((i) => { const d = recordedDesign(rec, entry.name ?? null, i), h = d && recordedHtml(d); return !!h && (h === v.html || asAdopted(h) === v.html) })
     if (n < 0) return 'live'
     if ((entry.name ?? HOME_NAME) !== HOME_NAME) return 'nothing'
     const f = how === 'first' ? recordedFiling(rec, n) : null
@@ -243,6 +244,15 @@ export function drawing(cache: ScreenCache, io: Omit<Io, 'log'>, log: (m: string
     stops.get(root)?.abort()
   }
 
+  /** The rules Home's reply picked go to Rules as one change, as filing's do; a line Rules refuses (a bad ID, too long, a full box) is left out. */
+  function pickRules(app: string, rules: { id: string; text: string }[]): number {
+    if (!rules.length) return 0
+    const whys = cache.group(() => rules.map((r) => cache.setBox(app, 'add', 'rules', r, 'filing')), undefined, 'Home picked the rules')
+    const refused = rules.flatMap((r, i) => (whys[i] ? [`"${r.id}: ${r.text}": ${whys[i]}`] : []))
+    log(`home picked ${rules.length - refused.length} rules${refused.length ? `, refused ${refused.join('; ')}` : ''}`)
+    return rules.length - refused.length
+  }
+
   /** Mark a key as being drawn while `events` run. */
   async function* drawingKey<T>(key: string, events: AsyncGenerator<T>): AsyncGenerator<T> {
     drawingNow.add(key)
@@ -291,15 +301,20 @@ export function drawing(cache: ScreenCache, io: Omit<Io, 'log'>, log: (m: string
     if (!recorded) goLive(app)
     const parent = click && { key: click.from, label: click.label || prompt || 'home' }
     try {
-      for await (const ev of generateScreen({ user: drawRequest(cache.paper(app, device), target, from ? { ...shown(from), label: click!.label } : null), model, device, signal, ...io, recorded: free(recorded) })) {
+      // The project's first screen picks its rules first (SEED_RULES); no later call is asked to.
+      const first = action == null
+      for await (const ev of generateScreen({ user: drawRequest(cache.paper(app, device), target, from ? { ...shown(from), label: click!.label } : null, false, first), model, device, signal, ...io, recorded: free(recorded) })) {
         if (ev.type === 'chunk') { yield { type: 'chunk', text: ev.text }; continue }
         // A finished design is paid for: keep it even if the browser left, unless its screen or mockup was deleted.
         if (gone()) return void (yield { type: 'error', message: 'this screen was deleted while it was being made' })
         const made = cache.find(app, action)
         const entry = made ? cache.addVersion(made.key, ev.version) : cache.addScreen(app, action, ev.version, parent)
         if (!entry) return void (yield { type: 'error', message: 'no screen was made' })
+        // The boxes change with it (rules picked, a part drawn as a component): the page fetches them, as after a filing.
+        // Only the Home that got the seed and whose rules were taken: later parts are filing's business.
+        const boxes = first && !made ? pickRules(app, ev.rules) + cache.adoptDrawn(entry.key).length : 0
         yield { type: 'version', version: ev.version }
-        yield { type: 'done', entry }
+        yield { type: 'done', entry, ...(boxes > 0 && { filing: true }) }
       }
     } catch (err) {
       if (signal.aborted) return

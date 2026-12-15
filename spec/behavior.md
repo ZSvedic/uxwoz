@@ -143,6 +143,15 @@ shows what was open before.
 - **Model** picks the model that draws (see Choices). Everyone sees it.
 - **Draw it** makes the project and draws Home. With the box empty it draws nothing and a hint
   says *Type what your product does first, or pick an example.*
+- **The project's rules come first.** Home's call, and no other, carries a seed list of common
+  choices (how a person moves around, a screen, lists, forms, words). The model picks four or five,
+  or writes its own, before it draws Home, and Home keeps them. They land in Rules as filing's do
+  (marked new; History says *Home picked the rules*; one Undo takes them all back), and every later
+  mock reads them. A part that first Home marks as shared by every screen (a navigation bar) is a
+  component at once (*every screen that pastes it*), taken as filing takes a part: Home keeps an
+  empty paste in its place, so the next mock pastes it. Later mocks, Another, Edits and the fixer's
+  redraws leave shared parts to filing. A rule Rules refuses (a bad ID, over 120 characters, a full box)
+  is left out; Home is drawn all the same. Projects made before have no picked rules.
 
 A newcomer (no projects) sees the heading *Turn one sentence into a clickable mock*, the line *Pick
 an example, or describe your own.*, the examples first and the box under *or describe your own*. A
@@ -259,7 +268,9 @@ A mock is a frame of fixed size, like a real device, drawn as a white card with 
   device (see 100% in Canvas for one too large to fit). Projects made before the rework keep their
   390 × 844 and 1024 × 768.
 - **Its content scrolls inside** with one finger, the wheel or a mouse drag. What the mock pins (a
-  tab bar) stays at the frame's bottom. A row wider than the mock wraps rather than run off its
+  tab bar) stays at the frame's bottom. A bar glued to the window's top or bottom edge gets room
+  there, so the page's first and last rows scroll out from under it, and one as wide as the window
+  keeps the mock's side space. Anything else glued (a floating button, a dialog) shows as drawn. A row wider than the mock wraps rather than run off its
   right edge, unless it is made to scroll sideways (a card rail).
 - **Scroll corners**: an edge with more content beyond it has flat corners and fades into the sky.
   At the top of a long mock the bottom is flat and fades; at its end the top is; in the middle both.
@@ -444,6 +455,8 @@ the mock and files what it settles: a part the mock shows the same as other mock
 to Components, and the mock pastes it where it was, so it looks the same), a rule, a table. Info
 says what it filed.
 
+- For rules, filing adds only what Rules does not say yet: Home's picked rules are on the paper
+  it reads, and an ID already used is refused.
 - The mock a click opens waits for the filing, at most 5 seconds, so it can paste the shared
   components. An Edit waits the same way. The first click out of a mock is about a second slower
   for it.

@@ -19,7 +19,7 @@ import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameS
 import { tmpdir } from 'node:os'
 import { basename, join, resolve } from 'node:path'
 import {
-  DEFAULT_MODEL, HOME_NAME, OFFERED_DEVICES, STARTERS, ScreenCache, componentsOf, isDevice, linkedNames, linksIn, loadRecordings, markCurrent,
+  DEFAULT_MODEL, HOME_NAME, OFFERED_DEVICES, STARTERS, ScreenCache, asAdopted, componentsOf, isDevice, linkedNames, linksIn, loadRecordings, markCurrent,
   pasteComponents, plannedScreens, promptFromLabel, recordedHtml, recordingFor, recordings, screenKey, screenRef, setRecordings, streamModel,
   type Bench, type CacheEntry, type Device, type Fetch, type ModelId, type Recording, type Version,
 } from '@uxwoz/core'
@@ -135,7 +135,7 @@ async function freeze(o: RunOptions, project: string, device: Device, recs: Map<
     setRecordings(recs)
     const d = await post(server.url, '/api/screen', { app: s.prompt, model: DEFAULT_MODEL, device })
     const design0 = rec.screens[HOME_NAME]!.designs[0]!
-    if (d.error || d.version?.html !== recordedHtml(design0) || d.version?.costUsd !== 0) throw new Error(`Home was not the recording's design 0: ${d.error ?? 'another design'}`)
+    if (d.error || d.version?.html !== asAdopted(recordedHtml(design0)) || d.version?.costUsd !== 0) throw new Error(`Home was not the recording's design 0: ${d.error ?? 'another design'}`)
     const home = screenKey(s.prompt, null)
     const settled = await fetch(new URL('/api/settle', server.url), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ key: home }) })
     if (!settled.ok) throw new Error(`settle: HTTP ${settled.status}`)

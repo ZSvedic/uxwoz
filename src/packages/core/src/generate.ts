@@ -1,7 +1,7 @@
 // One screen generation: stream the model's fragment, then report what it cost and who served it.
 
 import type { Version } from './cache.ts'
-import { extractFragment, screenIdea, screenName } from './frame.ts'
+import { readReply, screenIdea, screenName, type PickedRule } from './frame.ts'
 import type { Device } from './frame.ts'
 import type { ModelId } from './models.ts'
 import { SYSTEM_PROMPT } from './prompt.ts'
@@ -21,7 +21,10 @@ interface GenerateOptions extends Io {
   recorded?: Recorded
 }
 
-export type GenerateEvent = { type: 'chunk'; text: string } | { type: 'done'; version: Version }
+export type GenerateEvent = { type: 'chunk'; text: string } | { type: 'done'; version: Version; rules: PickedRule[] }
+
+/** The rule lines a reply wrote around its screen's head (readReply). */
+export const rulesBefore = (raw: string): PickedRule[] => readReply(raw).rules
 
 export async function* generateScreen(o: GenerateOptions): AsyncGenerator<GenerateEvent> {
   const cfg = configOf(o.model, o.bench)
@@ -44,7 +47,7 @@ export async function* generateScreen(o: GenerateOptions): AsyncGenerator<Genera
       // Only a finished screen may be cached: a stream that stopped early or hit the token limit is an error.
       if (!ev.finishReason) throw new ProviderError('the stream ended before the screen was complete')
       if (ev.finishReason !== 'stop') throw new ProviderError(`the screen was cut off (${ev.finishReason})`)
-      const html = extractFragment(raw)
+      const { html, rules } = readReply(raw)
       if (!html.trim()) throw new ProviderError('the model returned an empty screen')
       const name = screenName(html), idea = screenIdea(html)
       yield {
@@ -54,6 +57,7 @@ export async function* generateScreen(o: GenerateOptions): AsyncGenerator<Genera
           firstChunkMs: firstChunkMs == null ? null : Math.round(firstChunkMs), totalMs: Math.round(performance.now() - t0), finishReason: ev.finishReason,
           ...(o.device && { device: o.device }), ...(name && { name }), ...(idea && { idea }),
         },
+        rules,
       }
       return
     }

@@ -66,7 +66,19 @@ scheme from `X-Forwarded-Proto` (its first value) when present, else the request
   label, width: the four sizes; the two older ones are not offered), and the default model, theme and device; `warning` when the cache file is from a
   newer app (it is left alone and nothing is saved).
 - `POST /api/screen {app, action?, model?, device?, from?, label?}`: a new screen, as an NDJSON
-  stream of one design: `meta`, `chunk`*, `version`, `done` with the screen, or `error`. An `error`'s
+  stream of one design: `meta`, `chunk`*, `version`, `done` with the screen, or `error`. A project's
+  first screen (no `action`) is asked with `SEED_RULES` after the 2026 line (`drawRequest`'s `seed`);
+  no other call is. `generateScreen`'s `done` carries the rule lines read with the HTML (`readReply` in `frame.ts`:
+  `rule <id>: <text>` lines before the first element other than `<title>` and `<meta>`, the ID
+  lowercased, each cut out of the screen), and the
+  server adds them to Rules with `setBox(..., 'filing')` in one group named *Home picked the rules*;
+  a refused one is logged and left out. Then, for that Home only (not the second of two drawn at
+  once), `adoptDrawn` makes each part drawn in place under an unknown component ID (`drawnParts`:
+  with visible text, outermost, the ID not used before) a component by `filing`, as filing's apply
+  does: the part's HTML less its `data-component`, and the screen keeps
+  `<div data-component="id"></div>` in its place (`cutParts`, shared with filing). When either
+  changed the boxes, `done` has `filing: true`, and the page fetches the map as after a filing. A
+  recorded Home matches its stored design with its drawn parts cut. An `error`'s
   `message` is plain words the page puts after *Could not draw this mock:*, never a provider's own error
   or its JSON (only the server's log keeps that; `plainOf` in `drawing.ts`): *the model is busy, try
   again in a minute* (an HTTP error or a stream error from the provider), *the model took too long, try

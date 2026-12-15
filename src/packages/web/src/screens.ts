@@ -137,8 +137,9 @@ export async function openScreen(action: string | null, from: string | null, lab
       saveCurrent()
       await draw()
       if (!m) canvas.reveal(ev.entry.key)
-      // The server settled the mock clicked in: its filing runs, and the boxes follow once it is done.
-      if (from) { state.filing = true; filed() }
+      // The server settled the mock clicked in: its filing runs, and the boxes follow once it is done. A first Home's
+      // picked rules, or a part drawn as a component (`filing`), come the same way.
+      if (from || ev.filing) { state.filing = true; filed() }
     }
   }, (failed, answered) => {
     note(null)

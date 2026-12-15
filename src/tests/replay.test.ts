@@ -2,7 +2,7 @@
 // Recordings): the plants recording at the small phone, a fetch that throws when called, a clock that does not wait.
 import { describe, expect, test } from 'bun:test'
 import { DEFAULT_MODEL,
-  HOME_NAME, ScreenCache, STARTERS, VISIT_EVERY, isComponent, recordedHtml, recordingFor, screenKey,
+  HOME_NAME, ScreenCache, asAdopted, STARTERS, VISIT_EVERY, isComponent, recordedHtml, recordingFor, screenKey,
   type CacheEntry, type Device, type Recording,
 } from '@uxwoz/core'
 import { drawing, type ScreenEvent } from '../packages/web/src/drawing.ts'
@@ -55,7 +55,7 @@ describe('a starter replays its recording', () => {
       expect(d.replayed('/api/screen', { app: APP, device: 'small-phone' })).toBe(true)
       const { evs, entry } = await draw(d, null)
       expect(evs.filter((e) => e.type === 'chunk').length).toBeGreaterThan(2)
-      expect(versions(evs).map((v) => [v.html, v.costUsd])).toEqual([[design(HOME_NAME, 0), 0]])
+      expect(versions(evs).map((v) => [v.html, v.costUsd])).toEqual([[asAdopted(design(HOME_NAME, 0)), 0]])
       if (n) {
         expect(d.replayed('/api/revise', { key: entry.key })).toBe(true)
         expect((await another(d, entry.key)).map((v) => [v.html, v.costUsd])).toEqual([[design(HOME_NAME, 1), 0]])

@@ -51,7 +51,8 @@ The jobs, each after the paper:
   Edit and File do not carry it. Another adds: *Design this as a clearly different alternative to
   the obvious layout: arrange this screen's content another way, not just the wording.* (one side
   of an A OR B in a mockup made before adds it too). Draw again sends the screen's request with
-  the new words, without that line.
+  the new words, without that line. The project's first Draw, and no other call, adds the seed of
+  the project's rules after the 2026 line (below, *The first screen's rules*).
 - **Device**: the paper's second line names the mockup's size and says the screen scrolls inside
   it, so a model draws for a frame of fixed size: *a phone screen, 360 × 500 px* (Small phone),
   *a phone screen, 412 × 620 px* (Large phone), *a laptop browser window, 1280 × 560 px*, *a large
@@ -251,6 +252,52 @@ redraw screen-id: one sentence that says what to change
 redraw component-id: one sentence that says what to change
 note: why, for the change above it
 The parts of each screen carry numbers, like data-part="7": name a part by its screen and its number. A table's rows follow it, and a changed table takes the rows that follow it. Every text after a colon is at most 120 characters. A visit redraws at most 5 screens and components: pick the ones that matter most. When the user asks for a change in one box, the request comes just before the visit's last line. A redraw is a request another designer carries out later: its sentence and its note say what to change, never that it is done.
+```
+
+## The first screen's rules
+
+The project's first Draw (issue XWZ031) adds this after the 2026 line, before *Draw this screen*.
+The model writes its rules as lines before the HTML; code stores them in Rules and keeps them out
+of the mock. Nobody had decided once for a project how a person moves around it, so each mock
+decided alone and phone mocks had only *Back*. One sentence asking for the whole app's navigation
+gave a Laptop bar in 3 of 3 projects and a phone one in 1 of 3; the seed list gave every Home five
+rules in this form, and later mocks kept the navigation picked. Only this call gets it: the fixer
+and later mocks read the picked rules on the paper. Its sentence about Components came from the
+tries of 2026-12-15: told nothing, Claude Haiku pasted a bar component that did not exist (an
+empty place) on 2 of 2 phone Homes. Asked only to draw every part, models drew the bar, but filing
+made it a component in 5 of 7 projects with a shared bar, and too late for the next mock (filing
+takes 3 to 8 s, a click waits 5). Asked to mark the shared part, it was a component right after Home
+(`adoptDrawn`) in 11 of 12 projects across three models. *(one sentence, at most 120 characters)*:
+Rules refuses a longer rule, and Haiku wrote 2 of 5 too long in one try.
+
+```text
+This is the project's first screen. Before you draw it, settle the project's rules: what every screen of this app keeps to. Below are common choices, grouped by decision. They are a seed of ideas: for the decisions that matter in this app take the choice that fits, or write your own rule. Four or five rules in all. Write each on its own line before the screen, as "rule short-id: the rule" (one sentence, at most 120 characters), then draw this screen so that it keeps them. Components is empty: draw every part yourself, and mark a part that every screen will share with data-component="its-id" on its outer element, so it becomes a component.
+
+Moving around
+- The main screens are in one bar on every screen, the current one marked.
+- The main screens are buttons along the bottom of every screen, as phone apps have.
+- A menu bar along the top holds the commands, as desktop apps have.
+- The first screen is the hub; every other screen has a way back to it.
+- Screens follow one another as steps; each shows Back and which step it is.
+
+A screen
+- Each screen has one main button; everything else is quieter.
+- Each screen starts with its title, under the navigation.
+
+Lists
+- Lists are rows with the key fact at the end; a row opens its item.
+- Lists are cards with a picture or a number first.
+- Many records are a table; a row opens its item.
+- A list with nothing in it says what to do next.
+
+Forms
+- A form asks only what it needs now, five fields at most.
+- Saving goes back to where the person came from and shows what changed.
+
+Words
+- Short everyday words; a button says what it does ("Book repair", not "Submit").
+- A state (late, done, waiting) is always a word, never a colour alone.
+- Dates, money and units are written one way everywhere.
 ```
 
 ## Changing it

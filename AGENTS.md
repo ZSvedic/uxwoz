@@ -42,11 +42,11 @@ One line a file: what it owns. Keep it that short; details belong in the file's 
 ```
 src/packages/core/src/       engine; frame.ts, keys.ts, models.ts and tree.ts also run in the browser
   models.ts      the 6 screen models and Terra (filing, the fixer), call settings, prices; retired models' labels
-  prompt.ts      the system prompt and the user messages (the paper, then Draw, Edit, File, Visit); a copy of
-                 spec/prompt-screen.md, kept equal by a test
+  prompt.ts      the system prompt and the user messages (the paper, then Draw, Edit, File, Visit); the first
+                 Draw's seed of rules; a copy of spec/prompt-screen.md, kept equal by a test
   providers.ts   streaming clients (OpenRouter, OpenAI); `allow` before a live call, `spent` after, record and replay;
                  `bench`, the benchmark's option (extra models, deadline, max tokens), never set by the app
-  generate.ts    one design: stream, 20 s deadline, cost, name and idea, refuse cut-off replies
+  generate.ts    one design: stream, 20 s deadline, cost, name and idea, the rule lines before it, refuse cut-off replies
   starters.ts    the seven examples: id, label, prompt (data only)
   recordings.ts  recordings/<id>.<device>.json: a recorded mock's two designs, Home's filing, promptHash
   filing.ts      filing: number a screen's parts, ask Terra, parse its lines, apply them to the boxes
@@ -54,15 +54,17 @@ src/packages/core/src/       engine; frame.ts, keys.ts, models.ts and tree.ts al
   keys.ts        cache keys, @names, normalize, `back`; box limits and IDs; how many states, versions, visits are kept
   tree.ts        the tree worked out: links, planned screens, shortest-path levels, the paper's titles and lines
   cache.ts       the screens: entries and versions, Undo and Redo, draws, settle, rename, delete, the JSON file (v6), IDs
-  cache-boxes.ts the boxes: components as entries, rules, tables, a box's states and Undo, the fixer's notes, the paper
+  cache-boxes.ts the boxes: components as entries (a part drawn under a new ID adopted), rules, tables, a box's
+                 states and Undo, the fixer's notes, the paper
   frame.ts       the page inside a mock's frame and its script (real clicks with the page's key, scroll, swipe, mouse
-                 drag, pinch, rows that wrap, parts for comments and their pins' corners, a component's natural
-                 widths); the sizes;
+                 drag, pinch, rows that wrap, room for parts glued to the window, parts for comments and their
+                 pins' corners, a component's natural widths); the sizes;
                  while it streams, its finished parts and growing them in place
   zip.ts         a zip of stored entries, for Export project
 src/packages/web/src/        the server
   server.ts      Bun.serve and every route's entry; request checks; each route works on the request's desk
-  drawing.ts     the work behind the routes: one design a stream, settle, filing and visits in one chain, replays;
+  drawing.ts     the work behind the routes: one design a stream, Home's picked rules, settle, filing and visits in
+                 one chain, replays;
                  a failure in plain words (`plainOf`)
   desks.ts       a desk per person: their cache and drawing, opened on demand, closed when idle
   public.ts      public mode: who a request is, the gate (roles, the meter, one at a time), /api/me, steps; the

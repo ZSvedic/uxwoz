@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { fromClick } from '../packages/web/src/canvas.ts'
-import { DEVICES, FRAME_SANDBOX, SYSTEM_PROMPT, extractFragment, finishedParts, framePage, growInto, hasVisibleText, inert, scrollsFirst, swipeStep, type Swipe } from '@uxwoz/core'
+import { DEVICES, FRAME_SANDBOX, SEED_RULES, SYSTEM_PROMPT, extractFragment, finishedParts, framePage, glued, growInto, readReply, hasVisibleText, inert, scrollsFirst, swipeStep, type Swipe } from '@uxwoz/core'
 
 describe('the wheel over a screen', () => {
   const rail = { overflowX: 'auto', overflowY: 'hidden', scrollLeft: 0, scrollTop: 0, scrollWidth: 900, scrollHeight: 200, clientWidth: 340, clientHeight: 200 }
@@ -90,6 +90,39 @@ describe('one finger over a screen', () => {
   })
 })
 
+describe('a part glued to the window (XWZ031)', () => {
+  // A phone frame, 360 × 500, side space 16.
+  const W = 360, H = 500, side = 16
+  const part = (x: number, y: number, w: number, h: number, pad = 0, seen = true) => ({ x, y, w, h, padL: pad, padR: pad, seen })
+  test('a bar glued to the bottom: the page keeps its height free at the end, its content keeps the side space', () => {
+    expect(glued([part(0, 444, 360, 56)], W, H, side)).toEqual({ top: 0, bottom: 56, pads: [{ left: 16, right: 16 }] })
+    // A bar with side padding of its own needs none more.
+    expect(glued([part(0, 444, 360, 56, 20)], W, H, side).pads).toEqual([{ left: 0, right: 0 }])
+  })
+  test('a bar glued to the top: the page keeps its height free at the start', () => {
+    expect(glued([part(0, 0, 360, 48, 8)], W, H, side)).toEqual({ top: 48, bottom: 0, pads: [{ left: 8, right: 8 }] })
+  })
+  test('a floating button is left exactly as drawn: it touches no edge and does not reach both sides', () => {
+    expect(glued([part(296, 436, 56, 56, 0)], W, H, side)).toEqual({ top: 0, bottom: 0, pads: [{ left: 0, right: 0 }] })
+    // One on the bottom edge gets room, still no padding.
+    expect(glued([part(296, 444, 56, 56, 0)], W, H, side)).toEqual({ top: 0, bottom: 56, pads: [{ left: 0, right: 0 }] })
+  })
+  test('a mock with none: nothing changes; a centred dialog, a hidden toast, a sheet, a part off screen get nothing', () => {
+    expect(glued([], W, H, side)).toEqual({ top: 0, bottom: 0, pads: [] })
+    const g = glued([part(30, 100, 300, 200), part(0, 420, 360, 80, 0, false), part(0, 100, 360, 400), part(-300, 0, 280, 100), part(0, 0, 0, 0)], W, H, side)
+    expect(g).toEqual({ top: 0, bottom: 0, pads: [0, 1, 2, 3, 4].map(() => ({ left: 0, right: 0 })) })
+  })
+  test('both at once: a top bar and a bottom bar each keep their own room', () => {
+    expect(glued([part(0, 0, 360, 40, 16), part(0, 440, 360, 60, 16)], W, H, side)).toMatchObject({ top: 40, bottom: 60 })
+  })
+  test('the frame runs the same rule, as source, and leaves a component\'s card alone', () => {
+    const script = framePage('', '', true).match(/<script>([\s\S]*?)<\/script>/)![1]!
+    expect(script).toContain("getComputedStyle(el).position === 'fixed'")
+    expect(script).toContain("seen: s.visibility !== 'hidden'")
+    expect(script).toContain('if (!m || natural) return')
+  })
+})
+
 describe('frame page', () => {
   test('only a markdown fence is stripped; the code is left alone', () => {
     expect(extractFragment('```html\n<h1>Hi</h1>\n```')).toBe('<h1>Hi</h1>')
@@ -109,8 +142,31 @@ describe('frame page', () => {
     expect(extractFragment('<meta name="idea" content="x">\n<title>Home</title>')).toBe('<meta name="idea" content="x">\n<title>Home</title>')
   })
 
+  test('the rule lines the first screen writes before its HTML are no part of it, inside a fence too (XWZ031)', () => {
+    const rules = 'rule tab-bar: The main screens are buttons along the bottom of every screen.\nrule plain-words: Short everyday words.\n'
+    expect(extractFragment(`${rules}<title>Home</title><h1>Hi</h1>`)).toBe('<title>Home</title><h1>Hi</h1>')
+    expect(extractFragment(`${rules}\n<main><h1>Hi</h1></main>`)).toBe('<main><h1>Hi</h1></main>')
+    expect(extractFragment(`\`\`\`html\n${rules}<title>Home</title><h1>Hi</h1>\n\`\`\``)).toBe('<title>Home</title><h1>Hi</h1>')
+    expect(extractFragment(`${rules}\`\`\`html\n<title>Home</title><h1>Hi</h1>\n\`\`\``)).toBe('<title>Home</title><h1>Hi</h1>')
+    expect(extractFragment(rules)).toBe('') // only rules so far: nothing to show
+  })
+
+  test('rule lines: \\r\\n line ends, after the title and meta, in a fence of their own, on one line with the HTML (XWZ031)', () => {
+    const r = (raw: string) => readReply(raw)
+    expect(r('rule a-b: One.\r\nrule c: Two.\r\n<title>H</title>\r\n<h1>x</h1>')).toMatchObject({ rules: [{ id: 'a-b', text: 'One.' }, { id: 'c', text: 'Two.' }] })
+    expect(r('<title>H</title>\n<meta name="idea" content="i">\nrule a: One.\nrule b: Two.\n<h1>x</h1>\n<p>rule c: not one</p>'))
+      .toEqual({ html: '<title>H</title>\n<meta name="idea" content="i"><h1>x</h1>\n<p>rule c: not one</p>', rules: [{ id: 'a', text: 'One.' }, { id: 'b', text: 'Two.' }] })
+    expect(r('```\nrule a: One.\n```\n```html\n<title>H</title><h1>x</h1>\n```')).toEqual({ html: '<title>H</title><h1>x</h1>', rules: [{ id: 'a', text: 'One.' }] })
+    expect(r('rule a: One.\n```html\n<title>H</title><h1>x</h1>\n```')).toEqual({ html: '<title>H</title><h1>x</h1>', rules: [{ id: 'a', text: 'One.' }] })
+    expect(r('rule nav: a bar. <title>H</title><h1>x</h1>')).toEqual({ html: '<title>H</title><h1>x</h1>', rules: [{ id: 'nav', text: 'a bar.' }] })
+    expect(r('rule nav: a bar. <main><h1>x</h1></main>').html).toBe('<main><h1>x</h1></main>')
+    // A fenced reply with no tag at a line's start shows as it did before.
+    expect(extractFragment('```html\nHello <b>x</b>\n```')).toBe('Hello <b>x</b>')
+  })
+
   test('mid-stream the words are never shown and the start never moves', () => {
-    for (const reply of ["Here's a layout using <article> cards:\n<title>Home</title><h1>Hi</h1>", 'Sure: <title>Home</title><p>a</p>',
+    for (const reply of ['rule tab-bar: The main screens are buttons along the bottom.\nrule words: Short words.\n<title>Home</title><p>a</p>',
+      '```html\nrule a-b: One main button.\n<title>Home</title><p>a</p>',"Here's a layout using <article> cards:\n<title>Home</title><h1>Hi</h1>", 'Sure: <title>Home</title><p>a</p>',
       'The tab bar with a <nav>, bigger:\n<nav><a>Home</a></nav>', '<title>Home</title><p>a < b</p>']) {
       const whole = extractFragment(reply)
       for (let n = 0; n <= reply.length; n++) {
@@ -160,6 +216,8 @@ test('spec/prompt-screen.md holds the exact system prompt the app sends, and it 
   // A manual edit fails here until the manual is copied into the prompt (and the cassettes recorded).
   const manual = readFileSync(resolve(import.meta.dir, '../../process/plans/2026-11-06-canvas-manual.md'), 'utf8').trim()
   expect(SYSTEM_PROMPT.startsWith(`${manual}\n\n`)).toBe(true)
+  // The first screen's seed of rules (XWZ031) is copied there too.
+  expect(spec).toContain(`\`\`\`text\n${SEED_RULES}\n\`\`\``)
 })
 
 test('the frame script parses, and finds a part again by its words, its tag and its place among equals', () => {
@@ -601,7 +659,7 @@ describe('a streaming page grows in place', () => {
 
   test('the frame grows its page on a stream message from its parent only, and only while it streams', () => {
     const run = (final: boolean, from: 'parent' | 'other') => {
-      const main = tree('main', {}, tree('h1', {}, 'A'))
+      const main = Object.assign(tree('main', {}, tree('h1', {}, 'A')), { querySelectorAll: () => [], style: {} })
       const h1 = main.childNodes[0]
       const script = framePage('', '', final).match(/<script>([\s\S]*?)<\/script>/)![1]!
       const on: Record<string, ((e: object) => void)[]> = {}
@@ -609,7 +667,7 @@ describe('a streaming page grows in place', () => {
       const parent = { postMessage: () => {} }
       const parsed = (h: string) => (h === '<h1>A</h1><p>B</p>' ? tree('x', {}, tree('h1', {}, 'A'), tree('p', {}, 'B')) : tree('x', {}))
       const document = {
-        addEventListener: add, querySelector: (s: string) => (s === 'body > main' ? main : null), querySelectorAll: () => [],
+        addEventListener: add, querySelector: (s: string) => (s === 'body > main' ? main : null), querySelectorAll: () => [], documentElement: { clientWidth: 300, clientHeight: 500 },
         createElement: () => ({ content: tree('x', {}), set innerHTML(h: string) { this.content = parsed(h) } }),
       }
       new Function('addEventListener', 'window', 'document', 'parent', 'navigator', 'getComputedStyle', 'requestAnimationFrame', 'ResizeObserver', 'innerWidth', 'innerHeight', 'Element', script)(
