@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { DEFAULT_MODEL, MODELS, STARTERS, ScreenCache, linkTarget, recordedHtml, recordingFor, type Fetch, type Version } from '@uxwoz/core'
 import { createServer } from '@uxwoz/web/src/server.ts'
 
-const env = { OPENROUTER_API_KEY: 'fake', OPENAI_API_KEY: 'fake' }
+const env = { OPENROUTER_API_KEY: 'fake' }
 const reply = (html: string) => `data: ${JSON.stringify({ model: MODELS[DEFAULT_MODEL].model, choices: [{ delta: { content: html }, finish_reason: 'stop' }], usage: { cost: 0.001 } })}\n\n`
 /** Every model call gets the same small screen; filing cannot read it and fails quietly. */
 const fakeFetch: Fetch = async () => new Response(reply('<title>Changed</title><h1>Changed</h1>'))

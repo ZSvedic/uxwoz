@@ -6,16 +6,17 @@ import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
 import { DEFAULT_MODEL, MODELS, STARTERS, ScreenCache, type Fetch } from '@uxwoz/core'
 import { UNKNOWN_USD, people, type People } from '../packages/web/src/people.ts'
 import { createServer } from '@uxwoz/web/src/server.ts'
+import { isTerra } from './terra.ts'
 
 const COST = 0.003
-const env = { OPENROUTER_API_KEY: 'fake', OPENAI_API_KEY: 'fake' }
+const env = { OPENROUTER_API_KEY: 'fake' }
 const reply = (html: string) => `data: ${JSON.stringify({ model: MODELS[DEFAULT_MODEL].model, choices: [{ delta: { content: html }, finish_reason: 'stop' }], usage: { cost: COST } })}\n\n`
 const starter = (id: string) => STARTERS.find((s) => s.id === id)!.prompt
 
 let calls = { draws: 0, terra: 0 }
 let gate: Promise<void> | null = null
-const fakeFetch: Fetch = async (url) => {
-  if (String(url).includes('openai.com')) { calls.terra++; if (gate) await gate; return new Response('data: {"type":"error"}\n\n') }
+const fakeFetch: Fetch = async (_url, init) => {
+  if (isTerra(init)) { calls.terra++; if (gate) await gate; return new Response('data: {"error":{"message":"down"}}\n\n') }
   calls.draws++
   return new Response(reply(`<title>Home</title><h1>Home ${Math.random()}</h1>`))
 }

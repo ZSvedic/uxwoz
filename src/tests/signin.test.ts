@@ -7,7 +7,7 @@ import { CODES_PER_EMAIL, WRONG_PER_EMAIL, people, type People } from '../packag
 import { createServer } from '@uxwoz/web/src/server.ts'
 
 const ADMIN = 'owner@example.com'
-const env = { OPENROUTER_API_KEY: 'fake', OPENAI_API_KEY: 'fake', RESEND_API_KEY: 're_test', UXWOZ_ADMIN_EMAIL: ADMIN }
+const env = { OPENROUTER_API_KEY: 'fake', RESEND_API_KEY: 're_test', UXWOZ_ADMIN_EMAIL: ADMIN }
 const OWNER = { cookie: 'uxwoz_owner=sesame' }
 
 let mails: { to: string[]; subject: string; text: string }[] = []

@@ -137,9 +137,11 @@ with max tokens 16,000 (Haiku 8,000); OpenRouter reports the billed cost.
   model's id: Info shows the old name (`RETIRED_LABELS` in `models.ts`); its next Edit or Another
   uses the model chosen in New project, and the fixer's redraw uses the default. For the public the
   fixer's redraw always uses the default, whichever model drew the mock.
-- **GPT-6.1 Terra** files each decision and is the fixer, in the background: OpenAI Responses API
-  `gpt-6.1-terra`, standard tier, `reasoning: {effort: "low"}`, $1 in, $0.05 cached, $5 out per
-  million tokens (an estimate from tokens), a 60 s deadline. It was the only model to pass the
+- **GPT-6.1 Terra** files each decision and is the fixer, in the background: through OpenRouter,
+  `openai/gpt-6.1-terra`, upstream `openai` only, `reasoning: {effort: "low"}`, billed cost as
+  OpenRouter reports it, a 60 s deadline. Until 2026-12-15 (XWZ033) it went straight to OpenAI's
+  Responses API with a cost estimated from tokens; that client stays in `providers.ts`, unused, kept
+  for an ultrafast model to come. It was the only model to pass the
   paper test's filing and fixing parts ([report](../process/journal/2026-11-07-paper-test.md)); a
   filing took 1 to 5 s and $0.001 to $0.004 on NiceSnore, a visit 5 to 9 s and $0.003 to $0.009.
   Under this id and call it is never offered as a screen model.

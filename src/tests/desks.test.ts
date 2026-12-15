@@ -5,16 +5,17 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { DEFAULT_MODEL, MODELS, ScreenCache, type Fetch } from '@uxwoz/core'
 import { createServer } from '@uxwoz/web/src/server.ts'
+import { isTerra } from './terra.ts'
 
-const env = { OPENROUTER_API_KEY: 'fake', OPENAI_API_KEY: 'fake' }
+const env = { OPENROUTER_API_KEY: 'fake' }
 const reply = (html: string) => `data: ${JSON.stringify({ model: MODELS[DEFAULT_MODEL].model, choices: [{ delta: { content: html }, finish_reason: 'stop' }], usage: { cost: 0.001 } })}\n\n`
 const APP = 'A sleep tracker'
 const ANA = 'a'.repeat(16), BO = 'b'.repeat(32)
 
-/** Screens come back at once; filing (OpenAI) waits for `release` when a gate is set, then fails quietly. */
+/** Screens come back at once; filing (Terra) waits for `release` when a gate is set, then fails quietly. */
 let gate: Promise<void> | null = null
-const fakeFetch: Fetch = async (url) => {
-  if (String(url).includes('openai.com') && gate) await gate
+const fakeFetch: Fetch = async (_url, init) => {
+  if (isTerra(init) && gate) await gate
   return new Response(reply(`<title>Home</title><h1>Home of ${Math.random()}</h1>`))
 }
 

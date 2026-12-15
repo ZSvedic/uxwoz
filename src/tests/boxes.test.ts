@@ -7,6 +7,7 @@ import { join } from 'node:path'
 import { DEFAULT_MODEL, MODELS, LIMITS, SEED_RULES, cutParts, drawnParts, drawRequest, rulesBefore, mocksToVisit, ScreenCache, applyFiling, elementEnd, fileDecision, markCurrent, currentAsLink, numberParts, parseFiling, pasteComponents, type Fetch, type Version } from '@uxwoz/core'
 import { createServer } from '@uxwoz/web/src/server.ts'
 import { boxesMarkdown, countLabel, nextVisit, visitLine, workOf } from '../packages/web/src/boxes.ts'
+import { isTerra, terraReply, userOf } from './terra.ts'
 
 describe('the boxes on the canvas', () => {
   test('while the fixer works, the edited box says Making the change… and Fixer says Visiting…', () => {
@@ -212,7 +213,7 @@ describe('filing', () => {
     cache.undo(key)
     let asked = 0
     const fetch = (async () => { asked++; throw new Error('no model call expected') }) as unknown as Fetch
-    expect(await fileDecision({ cache, key, decision: { change: 'Use dark mode' }, version: v.createdAt, fetch, env: { OPENAI_API_KEY: 'x', OPENROUTER_API_KEY: 'x' } })).toBeNull()
+    expect(await fileDecision({ cache, key, decision: { change: 'Use dark mode' }, version: v.createdAt, fetch, env: { OPENROUTER_API_KEY: 'x' } })).toBeNull()
     expect(asked).toBe(0)
     expect(cache.get(key)!.filed).toBeUndefined()
   })
@@ -259,7 +260,7 @@ describe('the boxes in the cache', () => {
 })
 
 const sse = (...events: object[]) => events.map((e) => `data: ${JSON.stringify(e)}\n\n`).join('')
-const env = { OPENROUTER_API_KEY: 'fake', OPENAI_API_KEY: 'fake' }
+const env = { OPENROUTER_API_KEY: 'fake' }
 
 /** Screens come at once; a filing waits for `open()` and files one rule. Every screen request is kept. */
 function provider() {
@@ -268,10 +269,9 @@ function provider() {
   const screens: string[] = []
   const fetch: Fetch = async (_url, init) => {
     const body = JSON.parse(String(init?.body))
-    if (body.model === 'gpt-6.1-terra') {
+    if (isTerra(init)) {
       await gate
-      return new Response(sse({ type: 'response.output_text.delta', delta: 'rule quiet-nights: Quiet nights show in green.' },
-        { type: 'response.completed', response: { model: 'gpt-6.1-terra', usage: { input_tokens: 100, output_tokens: 10 } } }))
+      return terraReply('rule quiet-nights: Quiet nights show in green.')
     }
     screens.push(body.messages[1].content)
     return new Response(sse({ model: MODELS[DEFAULT_MODEL].model, choices: [{ delta: { content: '<title>S</title><h1>S</h1><a data-action="@history: every night">H</a>' }, finish_reason: 'stop' }], usage: { cost: 0.001 } }))
@@ -367,10 +367,9 @@ describe('Home picks the project\'s rules (XWZ031)', () => {
     const screens: string[] = [], filings: string[] = []
     const fetch: Fetch = async (_url, init) => {
       const body = JSON.parse(String(init?.body))
-      if (body.model === 'gpt-6.1-terra') {
-        filings.push(JSON.stringify(body.input))
-        return new Response(sse({ type: 'response.output_text.delta', delta: filing },
-          { type: 'response.completed', response: { model: 'gpt-6.1-terra', usage: { input_tokens: 100, output_tokens: 10 } } }))
+      if (isTerra(init)) {
+        filings.push(JSON.stringify(userOf(init)))
+        return terraReply(filing)
       }
       screens.push(body.messages[1].content)
       return new Response(sse({ model: MODELS[DEFAULT_MODEL].model, choices: [{ delta: { content: screens.length === 1 ? home : later }, finish_reason: 'stop' }], usage: { cost: 0.001 } }))

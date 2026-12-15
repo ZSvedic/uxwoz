@@ -65,7 +65,7 @@ export function cassette(feature: string) {
   }
 
   /** Recorded runs hit the live APIs and need the real keys; replays get dummy ones. */
-  const env = RECORDING ? process.env : { OPENROUTER_API_KEY: 'replay', OPENAI_API_KEY: 'replay' }
+  const env = RECORDING ? process.env : { OPENROUTER_API_KEY: 'replay' }
 
   return { fetch, save, env }
 }

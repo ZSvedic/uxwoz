@@ -13,7 +13,7 @@ You need [bun](https://bun.sh). Every `bun` command runs from `src/`.
 | To | Run | Needs |
 |---|---|---|
 | Look around on a made-up mockup | `bun install && bun run demo` | nothing: no keys, no model calls |
-| Make your own mockups | `bun run dev`, then http://127.0.0.1:3000 | a root `.env` with `OPENROUTER_API_KEY` and `OPENAI_API_KEY` |
+| Make your own mockups | `bun run dev`, then http://127.0.0.1:3000 | a root `.env` with `OPENROUTER_API_KEY` (`OPENAI_API_KEY` is not needed: only the archived OpenAI client reads it) |
 | Test and typecheck | `bun run check` | nothing: tests replay `cassettes/` offline |
 | Check two-finger pan and pinch | `bun run touch:check` (with `bun run demo` running) | Google Chrome; prints PASS or FAIL |
 | Re-record after a prompt change | `bun run test:record` | the keys, a few cents |
@@ -51,7 +51,7 @@ These steps are for [Railway](https://railway.com) (Hobby plan); the root `Docke
 
 1. **New Project**, **Deploy from GitHub repo**, pick this repo. Railway finds the `Dockerfile` and
    builds; every push to `main` deploys again.
-2. On the service, **Variables**: add `OPENROUTER_API_KEY`, `OPENAI_API_KEY` and `UXWOZ_OWNER`, a long
+2. On the service, **Variables**: add `OPENROUTER_API_KEY` and `UXWOZ_OWNER`, a long
    password you make up. Only a browser that opened `/?owner=<that password>` once can use the app and
    spend model credits.
 3. Right-click the canvas, add a **Volume**, attach it to the service, mount path `/data`. The cache

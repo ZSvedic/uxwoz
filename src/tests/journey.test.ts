@@ -10,11 +10,12 @@ import { Database } from 'bun:sqlite'
 import { DEFAULT_MODEL, MODELS, STARTERS, ScreenCache, type Fetch } from '@uxwoz/core'
 import { ASK_USD, CAPS, people, type People } from '../packages/web/src/people.ts'
 import { createServer } from '@uxwoz/web/src/server.ts'
+import { isTerra } from './terra.ts'
 
 /** Five own prompts spend a visitor's allowance to zero. */
 const COST = Math.round(CAPS.visitor / 5 * 1e6) / 1e6
 const ADMIN = 'owner@example.com'
-const env = { OPENROUTER_API_KEY: 'fake', OPENAI_API_KEY: 'fake', RESEND_API_KEY: 're_test', UXWOZ_ADMIN_EMAIL: ADMIN, UXWOZ_URL: 'https://woz.test/' }
+const env = { OPENROUTER_API_KEY: 'fake', RESEND_API_KEY: 're_test', UXWOZ_ADMIN_EMAIL: ADMIN, UXWOZ_URL: 'https://woz.test/' }
 const OWNER = { cookie: 'uxwoz_owner=sesame' }
 const PLANTS = STARTERS.find((s) => s.id === 'plants')!.prompt
 const reply = (html: string) => `data: ${JSON.stringify({ model: MODELS[DEFAULT_MODEL].model, choices: [{ delta: { content: html }, finish_reason: 'stop' }], usage: { cost: COST } })}\n\n`
@@ -24,7 +25,7 @@ let mails: { to: string[]; subject: string; text: string }[] = []
 const fakeFetch: Fetch = async (url, init) => {
   const u = String(url)
   if (u.includes('resend.com')) { mails.push(JSON.parse(String(init!.body))); return new Response('{"id":"m"}') }
-  if (u.includes('openai.com')) { calls.terra++; return new Response('down', { status: 503 }) }
+  if (isTerra(init)) { calls.terra++; return new Response('down', { status: 503 }) }
   calls.draws++
   return new Response(reply(`<title>Home</title><h1>Home ${Math.random()}</h1>`))
 }

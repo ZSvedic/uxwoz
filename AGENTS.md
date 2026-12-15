@@ -41,10 +41,10 @@ One line a file: what it owns. Keep it that short; details belong in the file's 
 
 ```
 src/packages/core/src/       engine; frame.ts, keys.ts, models.ts and tree.ts also run in the browser
-  models.ts      the 6 screen models and Terra (filing, the fixer), call settings, prices; retired models' labels
+  models.ts      the 6 screen models and Terra (filing, the fixer), all through OpenRouter, call settings; retired models' labels
   prompt.ts      the system prompt and the user messages (the paper, then Draw, Edit, File, Visit); the first
                  Draw's seed of rules; a copy of spec/prompt-screen.md, kept equal by a test
-  providers.ts   streaming clients (OpenRouter, OpenAI); `allow` before a live call, `spent` after, record and replay;
+  providers.ts   streaming clients: OpenRouter for every model, OpenAI kept unused as an archive; `allow` before a live call, `spent` after, record and replay;
                  `bench`, the benchmark's option (extra models, deadline, max tokens), never set by the app
   generate.ts    one design: stream, 20 s deadline, cost, name, idea and rules from its meta tags, refuse cut-off replies
   starters.ts    the seven examples: id, label, prompt (data only)

@@ -11,7 +11,7 @@ import { DEFAULT_MODEL, MODELS, SEED_RULES, SYSTEM_PROMPT, promptHash,
 } from '@uxwoz/core'
 
 const sse = (...events: object[]) => events.map((e) => `data: ${JSON.stringify(e)}\n\n`).join('')
-const env = { OPENROUTER_API_KEY: 'fake', OPENAI_API_KEY: 'fake' }
+const env = { OPENROUTER_API_KEY: 'fake' }
 const delta = (text: string) => ({ model: MODELS[DEFAULT_MODEL].model, choices: [{ delta: { content: text } }] })
 const end = { model: MODELS[DEFAULT_MODEL].model, choices: [{ delta: {}, finish_reason: 'stop' }], usage: { cost: 0.0012 } }
 const reply = (body: string): Fetch => async () => new Response(body, { headers: { 'Content-Type': 'text/event-stream' } })

@@ -375,8 +375,8 @@ Read from the repo-root `.env` by `bun --env-file=../.env`; the browser never se
 
 | Var | Use |
 |---|---|
-| `OPENROUTER_API_KEY` | the six screen models (GPT-6.1 Terra, GPT-6.2 Sol, Gemini 4 Hydrogen, Claude Sonnet 5.5, Claude Haiku 5.5, DeepSeek V4.1 Flash) |
-| `OPENAI_API_KEY` | GPT-6.1 Terra (filing, the fixer) |
+| `OPENROUTER_API_KEY` | every model: the six screen models (GPT-6.1 Terra, GPT-6.2 Sol, Gemini 4 Hydrogen, Claude Sonnet 5.5, Claude Haiku 5.5, DeepSeek V4.1 Flash) and GPT-6.1 Terra in the background (filing, the fixer) |
+| `OPENAI_API_KEY` | not needed: only the archived direct OpenAI client reads it, and no model uses that client |
 | `PORT` | server port, default 3000 |
 | `UXWOZ_HOST` | listen address, default `127.0.0.1` |
 | `UXWOZ_CACHE_FILE` | screen cache `{version: 6, entries, boxes, states, shared}`, default `temp/screen-cache.json` |
