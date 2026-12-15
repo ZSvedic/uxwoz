@@ -184,6 +184,10 @@ the pane. Close your tab when you are done: the pane holds about nine.
 - The demo project is `src/tests/fixtures/demo-cache.json`; to change it, edit
   `src/scripts/make-demo-cache.ts` and run it.
 
+**Cloud sessions push.** A session on a cloud machine (claude.ai/code) is temporary: unpushed commits
+are lost when it ends. There, finished and checked work is pushed to `main` without asking (Zel,
+2026-12-15). "Do not push" in a request is for a session on Zel's own machine.
+
 ## Design
 
 - **All CSS in `src/packages/web/src/design/` together stays under 700 lines and 52 KB, no file there over
