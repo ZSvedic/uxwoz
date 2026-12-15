@@ -31,7 +31,8 @@ Before it shows a stored screen, the app makes two changes to its HTML, and stor
   newest HTML of that component; one whose component is gone becomes nothing.
 - **The current link**: each control whose `data-action` is `@` and the screen's own ID (with or
   without a line) gets `aria-current="page"`, which the frame CSS shows bold and underlined in
-  every theme.
+  every theme. A component is saved without a current mark: its marked item becomes a link
+  to the screen it came from (`currentAsLink`), so this marks the right item on each screen.
 
 ## Format: semantic HTML + vanilla JS + classless Pico.css
 

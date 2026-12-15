@@ -75,7 +75,9 @@ scheme from `X-Forwarded-Proto` (its first value) when present, else the request
   a refused one is logged and left out. Then, for that Home only (not the second of two drawn at
   once), `adoptDrawn` makes each part drawn in place under an unknown component ID (`drawnParts`:
   with visible text, outermost, the ID not used before) a component by `filing`, as filing's apply
-  does: the part's HTML less its `data-component`, and the screen keeps
+  does: the part's HTML less its `data-component`, each element with `aria-current` losing it and,
+  without a `data-action`, taking `data-action="@<the screen's name>"` (`currentAsLink` in `frame.ts`,
+  which filing's `component ID from part N` uses too), and the screen keeps
   `<div data-component="id"></div>` in its place (`cutParts`, shared with filing). When either
   changed the boxes, `done` has `filing: true`, and the page fetches the map as after a filing. A
   recorded Home matches its stored design with its drawn parts cut. An `error`'s

@@ -453,6 +453,9 @@ the mock and files what it settles: a part the mock shows the same as other mock
 to Components, and the mock pastes it where it was, so it looks the same), a rule, a table. Info
 says what it filed.
 
+- A part saved as a component, by filing or by Home, keeps no mock's current item: an item marked
+  current in it becomes a link to the mock it came from (unless it already opens something), so
+  each mock pasting it shows its own item as current. Components saved before stay as they are.
 - For rules, filing adds only what Rules does not say yet: Home's picked rules are on the paper
   it reads, and an ID already used is refused.
 - The mock a click opens waits for the filing, at most 5 seconds, so it can paste the shared

@@ -4,7 +4,7 @@ import { describe, expect, test } from 'bun:test'
 import { mkdtempSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { DEFAULT_MODEL, MODELS, LIMITS, SEED_RULES, cutParts, drawnParts, drawRequest, rulesBefore, mocksToVisit, ScreenCache, applyFiling, elementEnd, fileDecision, markCurrent, numberParts, parseFiling, pasteComponents, type Fetch, type Version } from '@uxwoz/core'
+import { DEFAULT_MODEL, MODELS, LIMITS, SEED_RULES, cutParts, drawnParts, drawRequest, rulesBefore, mocksToVisit, ScreenCache, applyFiling, elementEnd, fileDecision, markCurrent, currentAsLink, numberParts, parseFiling, pasteComponents, type Fetch, type Version } from '@uxwoz/core'
 import { createServer } from '@uxwoz/web/src/server.ts'
 import { boxesMarkdown, countLabel, nextVisit, visitLine, workOf } from '../packages/web/src/boxes.ts'
 
@@ -84,6 +84,16 @@ describe('paste by ID and the current link', () => {
     expect(markCurrent(`<a data-action="@history: the user's nights">H</a>`, 'history')).toContain('aria-current')
     expect(markCurrent('<a data-action="@home">H</a>', undefined)).toBe('<a data-action="@home">H</a>')
   })
+
+  test('a part saved as a component: its current item opens the mock it came from, and each mock pasting it marks its own', () => {
+    const nav = `<nav><a aria-current="page" href="#">Home</a><a data-action="@history" aria-current='page'>History</a><li ARIA-CURRENT>x</li><a aria-current="false">No</a><a title="aria-current">T</a></nav>`
+    const saved = currentAsLink(nav, 'home')
+    expect(saved).toBe('<nav><a data-action="@home" href="#">Home</a><a data-action="@history">History</a><li data-action="@home">x</li><a>No</a><a title="aria-current">T</a></nav>')
+    expect(markCurrent(saved, 'history')).toContain('<a data-action="@history" aria-current="page">History</a>')
+    expect(markCurrent(saved, 'history')).not.toContain('<a data-action="@home" aria-current')
+    expect(markCurrent(saved, 'home')).toContain('<a data-action="@home" aria-current="page" href="#">Home</a>')
+    expect(currentAsLink('<input aria-current="step" />', 'sign-up')).toBe('<input data-action="@sign-up" />')
+  })
 })
 
 describe('filing', () => {
@@ -108,6 +118,15 @@ describe('filing', () => {
     expect(now).toBe('<title>Home</title><h1>Tonight</h1><p>Ready.</p><div data-component="tab-bar"></div>')
     expect(pasteComponents(now, { 'tab-bar': bar.versions[0]!.html })).toBe(HOME)
     expect(cache.boxesOf('Snore').data).toMatchObject([{ id: 'nights', columns: ['night', 'score'], rows: [['Mon', '4'], ['Tue', '6']], by: 'filing', seen: false }])
+  })
+
+  test('filing a part: its current item becomes a link to the mock it came from, the mark dropped; a data-action is kept', () => {
+    const html = '<title>H</title><h1>History</h1><nav><a data-action="@home">Tonight</a><a aria-current="page">History</a><a data-action="@history: every night" aria-current="page">All</a></nav>'
+    const { cache, key } = mockup()
+    const h = cache.addScreen('Snore', '@history: every night', ver(html), { key, label: 'History' })!
+    expect(applyFiling(cache, 'Snore', h.key, html, 'component tab-bar from part 2: every main screen', made).added).toEqual(['tab-bar'])
+    expect(cache.component('Snore', 'tab-bar')!.versions[0]!.html)
+      .toBe('<nav><a data-action="@home">Tonight</a><a data-action="@history">History</a><a data-action="@history: every night">All</a></nav>')
   })
 
   test('code refuses a bad ID, a double ID, a line over the limit, a full box and a part that is not there', () => {
@@ -430,8 +449,8 @@ describe('Home picks the project\'s rules (XWZ031)', () => {
       const evs = (await (await s.post('/api/screen', { app: 'Snore' })).text()).trim().split('\n').map((l) => JSON.parse(l))
       expect(evs.at(-1)).toMatchObject({ type: 'done', filing: true }) // the page fetches the boxes
       const parts = () => s.cache.map('Snore').entries.filter((e) => e.kind === 'component')
-      // The part as filing would take it (its aria-current kept), less the attribute that would paste it into itself.
-      expect(parts().map((c) => [c.name, c.versions[0]!.html, c.by, c.parent?.key])).toEqual([['tab-bar', '<nav><a data-action="@home" aria-current="page">Home</a><a data-action="@history: every night">History</a></nav>', 'filing', 'snore']])
+      // The part as filing would take it (the current mark dropped), less the attribute that would paste it into itself.
+      expect(parts().map((c) => [c.name, c.versions[0]!.html, c.by, c.parent?.key])).toEqual([['tab-bar', '<nav><a data-action="@home">Home</a><a data-action="@history: every night">History</a></nav>', 'filing', 'snore']])
       expect(s.cache.get('snore')!.versions[0]!.html).toBe('<title>S</title><h1>S</h1><div data-component="ghost"></div>\n<div data-component="tab-bar"></div>')
       expect(evs.find((e) => e.type === 'version').version.html).toContain('<div data-component="tab-bar"></div>')
       expect(s.cache.paper('Snore').components[0]).toMatchObject({ id: 'tab-bar', on: ['home'] })

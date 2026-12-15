@@ -2,7 +2,7 @@
 // their last states for Undo, and the fixer's notes and their Undo. The screens and the file are in cache.ts.
 
 import { BOX_STATES, LIMITS, VISITS_KEPT, isId, normalizePrompt } from './keys.ts'
-import { cutParts, drawnParts, pasteComponents, type Device } from './frame.ts'
+import { currentAsLink, cutParts, drawnParts, pasteComponents, type Device } from './frame.ts'
 import { HOME_NAME, isComponent, nameFrom, screenList, uniqueName } from './tree.ts'
 import type { Paper } from './prompt.ts'
 import { ScreenCacheBase, type CacheEntry, type Parent, type Version } from './cache.ts'
@@ -262,7 +262,8 @@ export class ScreenCache extends ScreenCacheBase {
 
   /**
    * The parts a screen's showing design drew in place under a component ID the paper lacks (drawnParts) become those
-   * components, as filing takes a part: the screen keeps an empty paste where each was (cutParts). The project's first
+   * components, as filing takes a part: the screen keeps an empty paste where each was (cutParts), its current item a
+   * link to the screen (currentAsLink). The project's first
    * screen is asked to mark its shared parts so (SEED_RULES); an empty paste gives nothing. The IDs added.
    */
   adoptDrawn(key: string): string[] {
@@ -270,7 +271,7 @@ export class ScreenCache extends ScreenCacheBase {
     if (!e || !v || isComponent(e)) return []
     const cuts = drawnParts(v.html).filter((p) => !this.component(e.app, p.id) && !this.boxesOf(e.app).gone.components.includes(p.id))
       .filter((p) => {
-        const made: Version = { html: p.html, model: v.model, servedModel: v.servedModel, createdAt: v.createdAt, costUsd: 0, costEstimated: v.costEstimated,
+        const made: Version = { html: currentAsLink(p.html, e.name ?? HOME_NAME), model: v.model, servedModel: v.servedModel, createdAt: v.createdAt, costUsd: 0, costEstimated: v.costEstimated,
           firstChunkMs: null, totalMs: 0, finishReason: 'stop', ...(v.device && { device: v.device }) }
         return typeof this.addComponent(e.app, p.id, 'every screen that pastes it', made, 'filing', { key, label: 'a part' }) !== 'string'
       })

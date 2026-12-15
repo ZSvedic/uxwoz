@@ -822,6 +822,23 @@ export function pasteComponents(html: string, components: Record<string, string>
   return out + html.slice(at)
 }
 
+/**
+ * A part as saved for a component, taken from the screen `name` (filing and adoptDrawn): each element marked
+ * aria-current loses the mark and, without a data-action of its own, opens that screen (`data-action="@name"`), so
+ * markCurrent marks the right item on each screen that pastes it. `aria-current="false"` only loses the attribute.
+ */
+export function currentAsLink(html: string, name: string): string {
+  return html.replace(OPEN_TAG, (tag, el: string, attrs: string, end: string) => {
+    const list = [...attrs.matchAll(/\s+([^\s=>"'/]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>"']+)))?/g)]
+    const mark = list.find((a) => a[1]!.toLowerCase() === 'aria-current')
+    if (!mark) return tag
+    const kept = list.filter((a) => a !== mark)
+    const link = (mark[2] ?? mark[3] ?? mark[4] ?? '').trim().toLowerCase() !== 'false' && /^[\w-]+$/.test(name)
+      && !kept.some((a) => a[1]!.toLowerCase() === 'data-action')
+    return `<${el}${link ? ` data-action="@${name}"` : ''}${kept.map((a) => a[0]).join('')}${end ? ' /' : ''}>`
+  })
+}
+
 /** Every control whose data-action opens the screen it sits on (`@name`) gets aria-current="page". */
 export function markCurrent(html: string, name: string | undefined): string {
   if (!name || !/^[\w-]+$/.test(name)) return html

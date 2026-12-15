@@ -4,7 +4,7 @@
 import type { Version } from './cache.ts'
 import { refuseLine, type EntryBody, type Filing, type Rule, type ScreenCache, type Table, type Undo } from './cache-boxes.ts'
 import { LIMITS, normalizePrompt } from './keys.ts'
-import { cutParts, elementEnd, type Cut, type Device } from './frame.ts'
+import { currentAsLink, cutParts, elementEnd, type Cut, type Device } from './frame.ts'
 import { FILING_MODEL, MODELS } from './models.ts'
 import { SYSTEM_PROMPT, fileRequest } from './prompt.ts'
 import { ProviderError, ioOf, streamModel, type FinalEvent, type Io, type Recorded } from './providers.ts'
@@ -100,7 +100,7 @@ function fileLines(cache: ScreenCache, app: string, key: string, filedHtml: stri
   const numbered = numberParts(filedHtml)
   const out: Filed = { added: [], changed: [], refused: [], undo: [] }
   const refuse = (line: string, why: string) => out.refused.push(`"${line}": ${why}`)
-  const cuts: Cut[] = []
+  const cuts: Cut[] = [], from = cache.get(key)?.name ?? HOME_NAME
   const done = (why: string | null, line: string, id: string, change: boolean, undo?: Undo) => {
     if (why) return refuse(line, why)
     ;(change ? out.changed : out.added).push(id)
@@ -120,7 +120,8 @@ function fileLines(cache: ScreenCache, app: string, key: string, filedHtml: stri
     if (!p) { refuse(l.line, `the screen has no part ${l.part}`); continue }
     const { start, end } = p
     if (cuts.some((c) => start < c.end && end > c.start)) { refuse(l.line, `part ${l.part} overlaps a part filed above`); continue }
-    const version: Version = { ...made, html: unnumber(numbered.slice(start, end)) }
+    // The part's current item, if any, opens the mock it came from: each mock pasting it marks its own (markCurrent).
+    const version: Version = { ...made, html: currentAsLink(unnumber(numbered.slice(start, end)), from) }
     let why: string | null = null, undo: Undo | undefined
     if (l.change) {
       const c = cache.component(app, l.id)
