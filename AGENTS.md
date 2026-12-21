@@ -46,14 +46,17 @@ src/packages/core/src/       engine; frame.ts, keys.ts, models.ts and tree.ts al
                  Draw's seed of rules; a copy of spec/prompt-screen.md, kept equal by a test
   providers.ts   streaming clients: OpenRouter for every model, OpenAI kept unused as an archive; `allow` before a live call, `spent` after, record and replay;
                  `bench`, the benchmark's option (extra models, deadline, max tokens), never set by the app
-  generate.ts    one design: stream, 20 s deadline, cost, name, idea and rules from its meta tags, refuse cut-off replies
+  generate.ts    one design: stream, 20 s deadline, cost, the reply read once (reader.ts), refuse cut-off replies
+  reader.ts      a finished reply read once with Bun's HTMLRewriter as a browser reads it, scripts' text read
+                 too (server only): name, idea, rules, links
   starters.ts    the seven examples: id, label, prompt (data only)
   recordings.ts  recordings/<id>.<device>.json: a recorded mock's two designs, Home's filing, promptHash
   filing.ts      filing: number a screen's parts, ask Terra, parse its lines, apply them to the boxes
   fixer.ts       the fixer's visit: its paper, parse its lines, apply them with an Undo per change
   keys.ts        cache keys, @names, normalize, `back`; box limits and IDs; how many states, versions, visits are kept
-  tree.ts        the tree worked out: links, planned screens, shortest-path levels, the paper's titles and lines
-  cache.ts       the screens: entries and versions, Undo and Redo, draws, settle, rename, delete, the JSON file (v6), IDs
+  tree.ts        the tree worked out from the stored links (components' in their places), planned screens,
+                 shortest-path levels, the paper's titles and lines; `linksIn`, the old search, for scripts
+  cache.ts       the screens: entries and versions, Undo and Redo, draws, settle, rename, delete, the JSON file (v7, links read at load and save), IDs
   cache-boxes.ts the boxes: components as entries (a part drawn under a new ID adopted), rules, tables, a box's
                  states and Undo, the fixer's notes, the paper
   frame.ts       the page inside a mock's frame and its script (real clicks with the page's key, scroll, swipe, mouse

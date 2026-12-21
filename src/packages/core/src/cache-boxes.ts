@@ -5,7 +5,7 @@ import { BOX_STATES, LIMITS, VISITS_KEPT, isId, normalizePrompt } from './keys.t
 import { currentAsLink, cutParts, drawnParts, pasteComponents, type Device } from './frame.ts'
 import { HOME_NAME, isComponent, nameFrom, screenList, uniqueName } from './tree.ts'
 import type { Paper } from './prompt.ts'
-import { ScreenCacheBase, type CacheEntry, type Parent, type Version } from './cache.ts'
+import { ScreenCacheBase, readLinks, type CacheEntry, type Parent, type Version } from './cache.ts'
 
 /** Who last wrote a box entry and when, and whether the user has looked at it since. */
 export interface Mark { by: 'filing' | 'fixer' | 'user'; at: string; seen: boolean }
@@ -210,7 +210,7 @@ export class ScreenCache extends ScreenCacheBase {
   private inline(app: string, c: CacheEntry) {
     const html = c.versions.at(-1)?.html, tag = `data-component="${c.name}"`
     if (html == null) return
-    for (const e of this.mockup(app)) for (const v of [...e.versions, ...(e.redo ?? [])]) if (v.html.includes(tag)) v.html = pasteComponents(v.html, { [c.name!]: html }, 1)
+    for (const e of this.mockup(app)) for (const v of [...e.versions, ...(e.redo ?? [])]) if (v.html.includes(tag)) { v.html = pasteComponents(v.html, { [c.name!]: html }, 1); readLinks(v) }
   }
 
   /** The paper every model call reads: the screens' titles and lines, and the three boxes in full. */

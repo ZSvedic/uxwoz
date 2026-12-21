@@ -4,7 +4,7 @@
 import { readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import {
-  DEVICES, HOME_NAME, LEGACY_WIDTH, VIEWPORT_H, NAV_CSS, SCREEN_CSS, componentsOf, isComponent, linksIn, markCurrent, modelLabel, normalizePrompt, pasteComponents,
+  DEVICES, HOME_NAME, LEGACY_WIDTH, VIEWPORT_H, NAV_CSS, SCREEN_CSS, componentsOf, controlsOf, isComponent, markCurrent, modelLabel, normalizePrompt, pasteComponents,
   plannedScreens, screenKey, screenName, screenTree, tableMarkdown, zip, type Boxes, type CacheEntry, type ScreenCache, type ZipFile,
 } from '@uxwoz/core'
 
@@ -78,14 +78,14 @@ export function vhToPx(html: string, height: number): string {
 }
 
 /** README.md: the prompt, devices and models, the screen tree with the controls that lead to each screen, the screens not drawn yet. */
-function readme(app: string, all: CacheEntry[], screens: CacheEntry[], components: Record<string, string>): string {
+function readme(app: string, all: CacheEntry[], screens: CacheEntry[]): string {
   const tree = screenTree(all), byKey = new Map(screens.map((e) => [e.key, e]))
   const versions = screens.map((e) => e.versions.at(-1)!)
   const devices = [...new Set(versions.map((v) => (v.device ? `${DEVICES[v.device].label} (${DEVICES[v.device].width} px wide)` : `${LEGACY_WIDTH} px wide`)))]
   const models = [...new Set(versions.map((v) => modelLabel(v.model)))]
   // Who leads to each screen: "label" on the screen the control sits on.
   const into = new Map<string, string[]>()
-  for (const from of screens) for (const l of linksIn(pasteComponents(from.versions.at(-1)!.html, components))) {
+  for (const from of screens) for (const l of controlsOf(from, all)) {
     const to = l.action.match(/^@([a-z0-9][a-z0-9_-]*)/i)?.[1]?.toLowerCase() ?? (normalizePrompt(l.action) === 'home' ? HOME_NAME : '')
     const by = `"${l.label || '(no label)'}" on ${titleOf(from)}`
     if (to && to !== nameOf(from) && !into.get(to)?.includes(by)) into.set(to, [...into.get(to) ?? [], by])
@@ -158,7 +158,7 @@ export function exportFiles(app: string, entries: CacheEntry[], boxes: Boxes, cs
   const tree = screenTree(entries)
   return [
     { name: 'HANDOFF.md', data: HANDOFF(app) },
-    { name: 'README.md', data: readme(app, entries, screens, components) },
+    { name: 'README.md', data: readme(app, entries, screens) },
     { name: 'rules.md', data: ['# Rules', '', 'Every screen follows these.', '', ...boxes.rules.map((r) => `- ${r.id}: ${r.text}`), ''].join('\n') },
     { name: 'data.md', data: ['# Data', '', 'Sample data the screens show.', '', ...boxes.data.flatMap((t) => [`## ${t.id}`, '', ...tableMarkdown(t), '']), ''].join('\n') },
     { name: 'components.md', data: ['# Components', '', 'Parts shared across screens. A screen holds one where it has `data-component="ID"`.', '',

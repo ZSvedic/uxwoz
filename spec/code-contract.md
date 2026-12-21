@@ -29,7 +29,7 @@ GET /api/map?app=A%20coffee%20shop%20ordering%20app&wait=1      (answers once fi
 
 - `@uxwoz/core` (`src/packages/core`): models, prompt, provider streaming, screen cache with the
   boxes, filing, the fixer, cache keys, frame page (with paste by ID and the current link) and devices. `frame.ts`, `keys.ts`, `models.ts` and `tree.ts` run in the browser too, so they use
-  no Node or Bun APIs.
+  no Node or Bun APIs; `reader.ts` reads a reply with Bun's HTMLRewriter and is server only.
 - `@uxwoz/web` (`src/packages/web`): `Bun.serve` server, the page (`index.html`, `app.ts`
   as the entry, `state.ts`, `screens.ts`, `nav.ts`, `cards.ts`, `bar.ts`, `menu.ts`, `net.ts`, `canvas.ts`,
   `boxes.ts`, `sharing.ts`, `comments.ts`, the CSS in `design/`, bundled by Bun's HTML import), the player (`player.html`,
@@ -346,10 +346,24 @@ Undo       { put: box; entry; index } | { drop: box; id } | { key; createdAt }
            // put a removed or changed entry (a component's whole CacheEntry) back; delete an added one; drop a redraw's version
 Version    { html; model: ModelId | a retired id; servedModel; createdAt; costUsd: number | null;
              costEstimated; firstChunkMs; totalMs; finishReason; device?: Device;
-             name?; idea?; feedback?; prompt?; by?: 'fixer' }
-             // name comes from the model's <title>, idea from its <meta name="idea">;
+             name?; idea?; links?: Link[]; feedback?; prompt?; by?: 'fixer' }
+             // name comes from the model's <title>, idea from its <meta name="idea">, links from its data-action
+             // controls: the server reads a finished reply once (reader.ts, Bun's HTMLRewriter) and stores them;
+             // a version made otherwise (a part filed, the tour) or whose HTML changes (a paste placeholder put
+             // in, a component inlined) gets its links at save, an older file's versions at load (name and idea
+             // are not filled in, so no label changes);
              // feedback is the Edit request that made this version, by: 'fixer' when a visit asked;
              // prompt is the new words of a Draw again
+Link       { action; label } | { component; links: Link[] }
+           // a control with data-action, its action ("@name: …", "back", words) and its words (aria-label, value or
+           // its text in the reply), in the order they come; or a place with data-component that pastes a component,
+           // with the links it holds itself (its own data-action first). The reply is read as a browser reads it:
+           // comments, <textarea> and <noscript> hold no links or rules, a <meta> takes its attributes in any order,
+           // an element with no end tag ends with its parent; a script's text is read too (controls and places), as
+           // a script writes them; a place still open when the reply ends holds only its own action, as
+           // pasteComponents pastes over its opening tag alone. The tree (shownLinks) takes the component's links in the place, three levels deep
+           // as pasteComponents pastes its HTML; a place of an unknown ID keeps its own; a control's words are never
+           // read from a pasted component
 Shared     { shares: Share[]; feedback: Feedback[]; trips: Trip[]; theme? }   // per mockup, in the cache file under `shared`;
            // theme: the one the owner works in, which the links show (none: mockup)
 Share      { token; role: 'view' | 'comment' | 'edit'; createdAt; cap?; used; opens }   // token: 32 hex characters
@@ -384,7 +398,7 @@ Read from the repo-root `.env` by `bun --env-file=../.env`; the browser never se
 | `OPENAI_API_KEY` | not needed: only the archived direct OpenAI client reads it, and no model uses that client |
 | `PORT` | server port, default 3000 |
 | `UXWOZ_HOST` | listen address, default `127.0.0.1` |
-| `UXWOZ_CACHE_FILE` | screen cache `{version: 6, entries, boxes, states, shared}`, default `temp/screen-cache.json` |
+| `UXWOZ_CACHE_FILE` | screen cache `{version: 7, entries, boxes, states, shared}`, default `temp/screen-cache.json` |
 | `UXWOZ_USERS_DIR` | people's caches, `<id>.json` each (see Desks), default `users/` beside the cache file |
 | `UXWOZ_OWNER` | the owner's secret: when set, only a browser with its cookie uses the app (see Sharing) |
 | `UXWOZ_PUBLIC`, `UXWOZ_URL`, … | the public app: see [public.md](public.md#mail) |

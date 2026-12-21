@@ -249,7 +249,7 @@ describe('screen cache', () => {
     cache.addScreen('Coffee app', '@cart', ver('<h1>Cart</h1>'), { key: menu.key, label: 'Cart' })
     const again = new ScreenCache(file)
     expect(again.get(menu.key)?.versions[0]?.html).toBe('<h1>Menu</h1>')
-    expect(again.get(screenKey('coffee app', '@cart'))?.versions).toEqual([ver('<h1>Cart</h1>')])
+    expect(again.get(screenKey('coffee app', '@cart'))?.versions).toEqual([{ ...ver('<h1>Cart</h1>'), links: [] }])
   })
 })
 
@@ -385,7 +385,7 @@ describe('versions, Redo, draws and settling', () => {
     expect(mocksToVisit(cache.boxesOf('Cafe'))).toBe(3)
     cache.save()
     const saved = JSON.parse(readFileSync(file, 'utf8'))
-    expect(saved.version).toBe(6)
+    expect(saved.version).toBe(7)
     expect(saved.boxes.cafe.picks).toBeUndefined()
   })
 })

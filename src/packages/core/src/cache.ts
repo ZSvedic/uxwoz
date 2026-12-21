@@ -6,6 +6,7 @@ import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from '
 import { dirname } from 'node:path'
 import { VERSIONS, VISIT_EVERY, canonicalAction, nameWords, normalizePrompt, screenKey, screenRef } from './keys.ts'
 import type { Device } from './frame.ts'
+import { readReply } from './reader.ts'
 import { HOME_NAME, isComponent, screenTree } from './tree.ts'
 import type { BoxName, BoxState, Boxes, Filing, Mark } from './cache-boxes.ts'
 
@@ -26,12 +27,21 @@ export interface Version {
   /** The model's short name for the screen, and its design idea in one sentence. */
   name?: string
   idea?: string
+  /** The controls with data-action, in order, as the server read them once (reader.ts); filled at load and save. */
+  links?: Link[]
   /** The Edit request that made this version; `by` is 'fixer' when a visit asked for it. */
   feedback?: string
   by?: 'fixer'
   /** The new words of a Draw again that made this version. */
   prompt?: string
 }
+
+/**
+ * A control with data-action: its action (`@name: …`, `back`, words) and its words. Or a place that pastes a
+ * component (`data-component`) with the links it holds itself, its own data-action first: the tree takes the
+ * component's links in its place, as pasteComponents takes its HTML.
+ */
+export type Link = { action: string; label: string } | { component: string; links: Link[] }
 
 /** The screen and click that first made a screen. */
 export interface Parent { key: string; label: string }
@@ -99,7 +109,14 @@ function shortId(seed: string, lengths: number[], taken: Set<string>): string {
 
 // Format 5 adds the boxes (and later their states); files of format 3 and 4 load with empty boxes. Format 6 has
 // no A OR B: a format 5 one loads as versions [B, A] so A shows, and the boxes count `settled` where they had `picks`.
-const FORMAT = 6
+// Format 7 stores each version's links: an older file's are read at load.
+const FORMAT = 7
+
+/** Read a version's links again, after its HTML changed or when it has none (reader.ts). */
+export const readLinks = (v: Version) => {
+  // A version with no HTML string (a broken file) gets none, so the rest of the file still loads.
+  if (typeof v.html === 'string') v.links = readReply(v.html).links
+}
 
 /** An entry from a file before format 6: its open A OR B becomes its versions (B, then A, which shows), and a picked screen counts as filed. Null when no side finished. */
 function fromFormat5(e: CacheEntry): CacheEntry | null {
@@ -137,7 +154,7 @@ export abstract class ScreenCacheBase {
       if (!(data?.version >= 3)) throw new Error('it is from before names')
       // A screen from before names with no name yet (an old A OR B) goes; the first screen is home.
       for (const e of data.entries as CacheEntry[]) {
-        const kept = !(e.name || e.key === normalizePrompt(e.app)) ? null : data.version < FORMAT ? fromFormat5(e) : e
+        const kept = !(e.name || e.key === normalizePrompt(e.app)) ? null : data.version < 6 ? fromFormat5(e) : e
         if (kept) this.entries.set(kept.key, { name: HOME_NAME, ...kept })
       }
       for (const [root, b] of Object.entries(data.boxes ?? {}) as [string, Boxes & { picks?: number }][]) {
@@ -160,6 +177,7 @@ export abstract class ScreenCacheBase {
         this.shared.set(root, s)
       }
       this.stampIds()
+      this.readAll()
     } catch (err) {
       this.entries.clear()
       const aside = `${file}.corrupt-${Date.now()}`
@@ -185,6 +203,11 @@ export abstract class ScreenCacheBase {
     }
     for (const e of redo) e.mid = shortId(`${e.key}|${(e.versions[0] ?? e.proposals?.find(Boolean))?.createdAt ?? ''}`, [6], mids), mids.add(e.mid)
     for (const e of this.entries.values()) if (!e.sid) sidsOf(e).add((e.sid = shortId(e.key, [2, 3, 4], sidsOf(e))))
+  }
+
+  /** Every version with no links yet gets them: those of an older file, and those made elsewhere than a model's reply. */
+  protected readAll() {
+    for (const e of this.entries.values()) for (const v of [...e.versions, ...e.redo ?? []]) if (!v.links) readLinks(v)
   }
 
   /** Keep a box's state before it changes (in cache-boxes.ts). */
@@ -277,7 +300,7 @@ export abstract class ScreenCacheBase {
   /** Filing put a paste placeholder where a part was: no new version, as the screen looks the same. */
   setNewestHtml(key: string, html: string) {
     const v = this.entries.get(key)?.versions.at(-1)
-    if (v) { v.html = html; this.save() }
+    if (v) { v.html = html; readLinks(v); this.save() }
   }
 
   noteFiling(key: string, run: Filing) {
@@ -474,6 +497,7 @@ export abstract class ScreenCacheBase {
 
   save() {
     this.stampIds()
+    this.readAll()
     if (!this.file) return
     mkdirSync(dirname(this.file), { recursive: true })
     // Write a temp file, then rename, so a crash never leaves half a cache file.
