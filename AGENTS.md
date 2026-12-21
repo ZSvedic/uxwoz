@@ -123,7 +123,7 @@ src/scripts/                 demo.ts (`bun run demo`), make-demo-cache.ts, recor
                              (one screen model timed alone on 24 live mocks: median, slowest tenth, past 20 s; a folder keeps its caches)
 (removed)                    the benchmark, the OpenAI client and more: README.md, *Removed, kept in Git*
 recordings/                  the examples' recordings, 28 files; copied into the image
-tour/                        the tour's four mocks and its rules, edited by hand; copied into the image
+tour/                        the tour's five mocks and its rules, edited by hand; copied into the image
 ```
 
 ## Do not read (large or generated)
