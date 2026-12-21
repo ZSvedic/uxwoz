@@ -113,11 +113,11 @@ Eighteen mocks are a small trial. I did not try the three other models we offer,
 | B | A wider trial first: the 7 examples with Terra, Haiku and DeepSeek, one project of 20 mocks checked for facts that disagree, and Redraw. It passes if 95 of 100 later mocks keep Home's row, Terra's Home is no slower than today, and no Redraw loses an Edit. You see the mocks side by side | yes | about $0.50 |
 | C | Stop repairing a drawn mock | later, with pictures | a *Draw again* now and then |
 
-Answer like "A one box, B yes, C later".
+Zel answered on 2026-12-21: **A one box, B yes, C later.** The work is issue XWZ036.
 
 ## Part 2: for the builder
 
-This is for pick "one box". Paths are under `src/packages/`.
+This is for pick "one box", issue XWZ036. Paths are under `src/packages/`.
 
 | Step | Do | Check |
 |---|---|---|
@@ -142,3 +142,76 @@ What the switch touches, by part:
 The trial's prompt said "such as a bar of the main screens" where Part 1 says "the row of links the first screen has", and it kept Home's rules inside Home's reply.
 
 The claims rest on the 28 recordings (228 replies, 56 filings), about 1,100 mocks from the model tests, the project's journals and issues, and 75 live calls for $0.19 of the $0.50 allowed.
+
+### The first trial's texts
+
+The 24 calls of 2026-12-21 used the texts below, through `streamModel` in core, with models `claude-haiku-5.5`, `gpt-6.1-terra-screens` and `deepseek-v4.1-flash`, on the examples `plants` (small phone) and `invoices` (laptop). Its replies are in `temp/one-box-trial/2026-12-21-first-trial.json` on Zel's Mac (git-ignored). The wider trial starts from these texts and shortens what Home is asked for until Terra's Home is as fast as today.
+
+The system prompt:
+
+```text
+You are one of the designers drawing an app mockup, one screen at a time, for a person who typed an idea and now clicks through the screens. Each request asks for one screen.
+
+# What happens to your reply
+
+Your reply is the HTML of one screen and nothing else: it starts with <title>, with no <html>, <head> or <body>, no markdown fence and no words around it.
+
+- The app shows it in a frame of the device's size, as the body of a page. A longer page scrolls inside the frame.
+- Classless Pico.css is loaded, so plain semantic HTML (headings, p, small, label + input, select, button, article for a card, table, nav, details, mark, progress) is already styled. The person can switch the whole project between a clean look and a pencil sketch; both restyle plain elements, so the reply has no <style> and no classes, only a few inline styles for layout.
+- Nothing else is loaded and nothing can be: no network, no images or fonts from outside, no camera, microphone, files or storage. A chart is inline SVG; a camera view is a box.
+- One <script> at the end works, once the screen is complete.
+- The person watches the screen appear as you write it, and a reply that takes over 20 seconds is thrown away. So a reply is at most about 2,500 characters: minimal markup, no comments, 2 to 4 items in a list.
+
+The app reads three things in your HTML. Everything else is shown as you wrote it.
+
+1. <title> and <meta name="idea" content="...">, first in the reply: the screen's name on the canvas (1 to 4 words) and one sentence on this design's idea. Neither shows in the screen.
+2. data-action="@id" on a control: a click opens the screen with that ID. For a screen the list does not have, write data-action="@id: what that screen is for"; the app adds it to the list, and it is drawn when first clicked. One ID is one drawing: every control with the same ID opens the same screen with the same content.
+3. data-action="back": a click returns to the screen the person came from.
+
+A control with no data-action opens no screen.
+
+# What you are given
+
+- The idea the person typed, and the device.
+- The screens so far: each has an ID and one line that says what it is for. A line "a -> b" says a control on a opens b.
+- The first screen in full, and the screen the click came from in full. The first screen's <meta name="rule"> lines are the project's rules: every screen keeps to them.
+
+Nothing is shared between screens but what you write. So a part that belongs on every screen, such as a bar of the main screens, is written again on each screen, the same as the first screen has it, with the link to the screen being drawn marked (aria-current="page"). Names, words and example data stay as the screens you are given have them.
+
+A wrong screen costs the person one click on Draw again, so when unsure draw the simple thing.
+```
+
+The request for Home: `App: <what the person typed>`, `Device: <the device's line>.`, `Screens: (none yet)`, then:
+
+```text
+Draw this screen: home: the first screen
+
+This is the project's first screen. After the idea, write four or five rules as <meta name="rule" content="short-id: the rule">, each one sentence of at most 120 characters. Every later screen is given this screen in full and is drawn to its rules, this one too. Below are common choices, grouped by decision, as a seed: for the decisions that matter in this app take the choice that fits, or write your own.
+```
+
+After it came today's seed list (`SEED_RULES` in `core/src/prompt.ts`, from "Moving around" on), with two lines added: "Every screen except the first has a way back near its top." under Moving around, and "On a laptop or a monitor, parts sit side by side and a field is no wider than what goes in it." under A screen.
+
+The request for a later mock:
+
+```text
+App: <what the person typed>
+Device: <the device's line>.
+
+Screens, the first screen first (id: what it is for):
+home: <Home's idea>
+<id>: <the line its link gave it>
+
+Lines (a control on the first screen opens the second):
+home -> <id>
+
+The first screen, home, in full:
+<Home's HTML>
+
+The screen the click came from, <id>:        (left out when the click came from Home)
+<its HTML>
+
+Draw this screen: <id>: <its line>
+The click came from "<the control's label>" on <id>.
+```
+
+What it measured: on all 18 later mocks the `<nav>` had Home's items in Home's order with Home's labels; on the 6 mocks whose screen has an item in the row, that item alone carried `aria-current`; where Home's own item was plain text, later mocks made it a link to `@home` or `back`. Later mocks took 1.6 to 3.1 s on Haiku and DeepSeek and 4.5 to 11.4 s on Terra. The slow one was a form of 3,332 characters.
