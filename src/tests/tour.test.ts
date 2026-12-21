@@ -1,4 +1,4 @@
-// The tour (spec/behavior.md, The tour; GET /api/tour in the contract): `tour/` reads as a project of four mocks in a
+// The tour (spec/behavior.md, The tour; GET /api/tour in the contract): `tour/` reads as a project of five mocks in a
 // chain with its boxes, every button leads somewhere that exists, and no route changes it. No model is called.
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { readdirSync, readFileSync } from 'node:fs'
@@ -7,15 +7,15 @@ import { DEFAULT_MODEL, HOME_NAME, ScreenCache, linksIn, screenRef, screenTree, 
 import { createServer } from '@uxwoz/web/src/server.ts'
 import { TOUR_APP, TOUR_DIR, isTour, tourMap } from '../packages/web/src/tour.ts'
 
-const CHAIN = ['home', 'meet-woz', 'how-woz-works', 'be-like-bill']
+const CHAIN = ['home', 'this-is-bill', 'meet-woz', 'how-woz-works', 'be-like-bill']
 
 describe('the tour', () => {
   const map = tourMap()
   const screens = map.entries
 
-  test('reads as four mocks in a chain, Home first, each under the one whose button leads to it', () => {
+  test('reads as five mocks in a chain, Home (UXWoz) first, then Bill\'s story, each under the one whose button leads to it', () => {
     expect(screens.map((e) => e.name)).toEqual(CHAIN)
-    expect(screens.map((e) => e.versions.at(-1)!.name)).toEqual(['This is Bill.', 'Meet Woz.', 'How Woz works', 'Be like Bill'])
+    expect(screens.map((e) => e.versions.at(-1)!.name)).toEqual(['UXWoz', 'This is Bill.', 'Meet Woz.', 'How Woz works', 'Be like Bill'])
     const tree = screenTree(map.entries)
     expect(screens.map((e) => tree.get(e.key)?.parent ?? null)).toEqual([null, ...screens.slice(0, -1).map((e) => e.key)])
     expect(screens.map((e) => e.parent?.key ?? null)).toEqual([null, ...screens.slice(0, -1).map((e) => e.key)])
@@ -32,8 +32,15 @@ describe('the tour', () => {
       const file = readFileSync(join(TOUR_DIR, `${e.name}.html`), 'utf8').trim()
       expect(e.versions.at(-1)!.html).toBe(file)
       expect(file).not.toContain('data-component')
-      expect(file.includes('aria-label="Bill"'), e.name).toBe(e.name === 'home' || e.name === 'be-like-bill')
+      expect(file.includes('aria-label="Bill"'), e.name).toBe(e.name === 'this-is-bill' || e.name === 'be-like-bill')
     }
+  })
+
+  test('the first mock shows a sentence becoming a mock and opens Bill\'s story, which no longer carries the pitch', () => {
+    const [home, bill] = screens.map((e) => e.versions.at(-1)!.html)
+    expect(linksIn(home!).map((l) => [l.label, l.action])).toEqual([['Why build it this way? Meet Bill.', '@this-is-bill']])
+    expect(home).toContain('A plant care app with a watering schedule.')
+    expect(bill).not.toContain('UXWoz turns one sentence')
   })
 
   test('every button leads to a mock that exists (the last opens New project)', () => {

@@ -11,8 +11,8 @@ mock at a time fills the view, and a larger window shows more of the same canvas
 
 ## Example
 
-1. Zel opens UXWoz on his phone for the first time. The tour's first mock, *This is Bill.*, fills
-   the view. He reads four mocks, tapping the one button on each, and the last opens **New project**.
+1. Zel opens UXWoz on his phone for the first time. The tour's first mock, *UXWoz*, fills
+   the view. He reads five mocks, tapping the one button on each, and the last opens **New project**.
 2. He types *a cat litter box app* and taps **Draw it**. The canvas shows one card named *Home*, and
    the mock streams into it. Under it are four buttons: 🎲 **Another**, ✏️ **Edit**, ⏪ **History**,
    ℹ️ **Info**.
@@ -154,19 +154,19 @@ browser.
 
 ## The tour
 
-Four mocks that explain UXWoz in the app itself: *This is Bill.*, *Meet Woz.*, *How Woz works*,
+Five mocks that explain UXWoz in the app itself: *UXWoz*, *This is Bill.*, *Meet Woz.*, *How Woz works*,
 *Be like Bill*. A first visit (nothing in Recent) opens it at the first mock. A later visit opens
 the last project, and the tour is in the menu.
 
-- **It is a project like any other**, read from saved files: the four mocks hang under each other
+- **It is a project like any other**, read from saved files: the five mocks hang under each other
   on ropes, the button at the foot of each leads to the next, and Rules holds three rules. No model
   is called, so it costs nothing.
 - **It is read-only.** All four buttons under a mock are grey, and a tap says *Off in the tour.*
   The boxes cannot be changed. The dropdown, ← →, the zoom and moving the canvas work, so *Try it
   now: pick Rules in the dropdown, then press ←* can be tried. The app does not check that it was.
 - **A tour mock never scrolls.** All of its text and its button fit a small phone (360 × 500), the
-  button at the bottom of the mock, in the same place on all four, however long the text above it.
-  It has no title inside: its name is on the tag above it. Every window shows the same four mocks,
+  button at the bottom of the mock, in the same place on all five, however long the text above it.
+  It has no title inside: its name is on the tag above it. Every window shows the same five mocks,
   scaled to fit.
 - **The text has a shape, not a wall.** Lines that belong together sit tight, groups have a gap
   between them. The numbers that carry the story are bold (*Change. **10 min.*** against *Change.
@@ -174,10 +174,13 @@ the last project, and the tour is in the menu.
   doesn't like the app.*, *Bill is smart. Be like Bill.*), an aside is grey italics (*(Bill was me,
   by the way.)*), and *How Woz works* opens its lists with short bold lead-ins (**Under the mock:**,
   **Right of Home:**, **Get around:**).
-- **The pitch comes first.** The first mock's first line, in bold, is *UXWoz turns one sentence into a
-  clickable mock of your app.*; Bill's story follows. That mock names no tools or services (no
-  token counts, test counts or hosts), so a person who has never coded follows it.
-- **Bill**, a stick figure, stands at the right of the first and last mocks, a quarter of the
+- **The first mock shows what UXWoz does.** Under *One sentence in. A clickable app mock out.* a typed
+  sentence (*"A plant care app with a watering schedule."*), an arrow with *3 sec*, and the little
+  mock it became, sketched in the mock's own lines. Two lines below say a click draws the next
+  screen and a change takes 3 sec. Its button, *Why build it this way? Meet Bill.*, opens *This is
+  Bill.*, whose story then answers why. Neither names tools or services (no token counts, test
+  counts or hosts), so a person who has never coded follows them.
+- **Bill**, a stick figure, stands at the right of *This is Bill.* and the last mock, a quarter of the
   width, the text beside him. Each of the two draws him in its own file, as a mock draws a part
   it shares with another.
 - ***How Woz works*** names Rules as the one box right of Home, and says each new mock is drawn

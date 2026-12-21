@@ -137,7 +137,7 @@ src/scripts/bench/           the design benchmark (process/plans/2026-12-08-desi
   page.ts        static pages in the run: result.html (notes.md, table, chart, wins by project, the judges' splits,
                  why settings lost), gallery-<project>.html, vote.html
 recordings/                  the examples' recordings, 28 files; copied into the image
-tour/                        the tour's four mocks and its rules, edited by hand; copied into the image
+tour/                        the tour's five mocks and its rules, edited by hand; copied into the image
 ```
 
 ## Do not read (large or generated)
