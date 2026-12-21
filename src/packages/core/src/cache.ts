@@ -37,12 +37,11 @@ export interface Version {
 }
 
 /**
- * A control with data-action: its action (`@name: …`, `back`, words) and its words. When its words are its text and
- * that text holds a place, `words` keeps that HTML up to its end tag (`</` + tag), so its words can be read with the
- * components pasted. Or a place that pastes a component (`data-component`) with the links it holds itself, its own
- * data-action first: the tree takes the component's links in its place, as pasteComponents takes its HTML.
+ * A control with data-action: its action (`@name: …`, `back`, words) and its words. Or a place that pastes a
+ * component (`data-component`) with the links it holds itself, its own data-action first: the tree takes the
+ * component's links in its place, as pasteComponents takes its HTML.
  */
-export type Link = { action: string; label: string; words?: string; tag?: string } | { component: string; links: Link[] }
+export type Link = { action: string; label: string } | { component: string; links: Link[] }
 
 /** The screen and click that first made a screen. */
 export interface Parent { key: string; label: string }

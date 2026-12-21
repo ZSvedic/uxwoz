@@ -2,7 +2,7 @@
 // A name linked to before a screen has it is a planned screen. Runs in the browser too.
 
 import type { CacheEntry, Link } from './cache.ts'
-import { OPEN_TAG, VOID, decode, pasteComponents } from './frame.ts'
+import { OPEN_TAG, VOID, decode } from './frame.ts'
 import { nameWords, normalizePrompt, screenKey, screenRef } from './keys.ts'
 
 /** Where a screen sits: its level (1 for the first screen), the screen it hangs under, and the control clicked there. */
@@ -26,61 +26,47 @@ export function componentsOf(entries: CacheEntry[]): Record<string, string> {
 }
 
 /** A control with data-action: its action and its words. */
-export interface Control { action: string; label: string }
+export type Control = Extract<Link, { action: string }>
 
-/** A mockup's components, ID to the links and the HTML of its newest version. */
-function componentsRead(entries: CacheEntry[]): Shown {
-  const out: Shown = { links: {}, html: componentsOf(entries) }
-  for (const e of entries) if (isComponent(e) && e.name && e.versions.length) out.links[e.name] = e.versions.at(-1)!.links ?? []
+/** A mockup's components, ID to the links of its newest version. */
+function componentLinks(entries: CacheEntry[]): Record<string, Link[]> {
+  const out: Record<string, Link[]> = {}
+  for (const e of entries) if (isComponent(e) && e.name && e.versions.length) out[e.name] = e.versions.at(-1)!.links ?? []
   return out
 }
-/** What the tree pastes: each component's stored links, and its HTML for words that hold a place. */
-export interface Shown { links: Record<string, Link[]>; html: Record<string, string> }
 
 /**
- * The controls a screen shows, from the links the server read (Version.links): each pasted component's in its place,
- * three levels deep, as pasteComponents pastes its HTML; a place of an unknown ID keeps what it holds. A control whose
- * words hold a place (`words`) is labelled from those words with the components pasted, as the pasted HTML reads.
+ * The controls a screen shows, from the links the server read (Version.links), no HTML searched: each pasted
+ * component's in its place, three levels deep, as pasteComponents pastes its HTML; a place of an unknown ID keeps what it holds.
  */
-export function shownLinks(links: Link[], c: Shown = { links: {}, html: {} }, depth = 3): Control[] {
-  const raw = (ls: Link[]): Control[] => ls.flatMap((l) => ('action' in l ? [{ action: l.action, label: l.label }] : raw(l.links)))
+export function shownLinks(links: Link[], components: Record<string, Link[]>, depth = 3): Control[] {
+  const all = (ls: Link[]): Control[] => ls.flatMap((l) => ('action' in l ? [l] : all(l.links)))
   return links.flatMap((l) => {
-    if ('action' in l) return [{ action: l.action, label: l.words == null ? l.label : label(wordsFrom(pasteComponents(l.words, c.html, depth), 0, l.tag!)) }]
-    const own = c.links[l.component]
-    return !own ? shownLinks(l.links, c, depth) : depth > 1 ? shownLinks(own, c, depth - 1) : raw(own)
+    if ('action' in l) return [l]
+    const c = components[l.component]
+    return !c ? shownLinks(l.links, components, depth) : depth > 1 ? shownLinks(c, components, depth - 1) : all(c)
   })
 }
 
 /** The newest version's controls of a screen with its components pasted, as the user sees them; none while it has no version. */
-const shown = (e: CacheEntry, c: Shown) => shownLinks(e.versions.at(-1)?.links ?? [], c)
-
-/** A control's text: from `start` to the first end tag that begins with `</tag`, its tags as spaces, entities read. */
-export const wordsFrom = (html: string, start: number, tag: string) => {
-  const end = html.toLowerCase().indexOf(`</${tag}`, start)
-  return decode(html.slice(start, end < 0 ? start : end).replace(/<[^>]*>/g, ' '))
-}
-const label = (text: string) => text.replace(/\s+/g, ' ').trim().slice(0, 80)
-
-/**
- * The control an opening tag (an OPEN_TAG match) makes, or null without data-action: its action, its words
- * (aria-label, value, or its text) and, when the words are its text, its tag and where that text starts.
- */
-export function controlAt(html: string, m: RegExpMatchArray): (Control & { tag: string; text: number | null }) | null {
-  const action = attr(m[2]!, 'data-action')
-  if (action == null) return null
-  const tag = m[1]!.toLowerCase()
-  let words = attr(m[2]!, 'aria-label') ?? attr(m[2]!, 'value') ?? '', text: number | null = null
-  if (!words && !m[3] && !VOID.has(tag)) words = wordsFrom(html, (text = m.index! + m[0].length), tag)
-  return { action: action.trim(), label: label(words), tag, text }
-}
+const shown = (e: CacheEntry, components: Record<string, Link[]>) => shownLinks(e.versions.at(-1)?.links ?? [], components)
 
 /** The controls with data-action in a screen's markup: each one's action and its words (aria-label, value, or text).
  *  The server reads a reply once (reader.ts) and stores what this finds; scripts and the export still search. */
-export function linksIn(html: string): Control[] {
-  return [...html.matchAll(OPEN_TAG)].flatMap((m) => {
-    const c = controlAt(html, m)
-    return c ? [{ action: c.action, label: c.label }] : []
-  })
+export function linksIn(html: string): { action: string; label: string }[] {
+  const out: { action: string; label: string }[] = []
+  for (const m of html.matchAll(OPEN_TAG)) {
+    const action = attr(m[2]!, 'data-action')
+    if (action == null) continue
+    const tag = m[1]!.toLowerCase()
+    let text = attr(m[2]!, 'aria-label') ?? attr(m[2]!, 'value') ?? ''
+    if (!text && !m[3] && !VOID.has(tag)) {
+      const start = m.index! + m[0].length, end = html.toLowerCase().indexOf(`</${tag}`, start)
+      text = decode(html.slice(start, end < 0 ? start : end).replace(/<[^>]*>/g, ' '))
+    }
+    out.push({ action: action.trim(), label: text.replace(/\s+/g, ' ').trim().slice(0, 80) })
+  }
+  return out
 }
 
 /** Words that say nothing about which screen it is. */
@@ -111,7 +97,7 @@ export function promptFromLabel(name: string, label: string): string {
 
 /** The planned screens: names linked to that no screen has, as entries with no versions; the first link gives prompt and parent. */
 export function plannedScreens(all: CacheEntry[]): CacheEntry[] {
-  const entries = all.filter((e) => !isComponent(e)), components = componentsRead(all)
+  const entries = all.filter((e) => !isComponent(e)), components = componentLinks(all)
   const first = entries[0]
   if (!first) return []
   const names = namesOf(entries)
@@ -138,7 +124,7 @@ export const screenTree = (made: CacheEntry[]): Map<string, TreeNode> => build(m
 
 /** The tree, its screens (made and open, then planned) and the links between them; a component's links count where it is pasted. */
 function build(all: CacheEntry[]): { tree: Map<string, TreeNode>; entries: CacheEntry[]; links: [string, string][] } {
-  const made = all.filter((e) => !isComponent(e)), components = componentsRead(all)
+  const made = all.filter((e) => !isComponent(e)), components = componentLinks(all)
   const entries = [...made, ...plannedScreens(all)]
   const tree = new Map<string, TreeNode>()
   const links: [string, string][] = []
