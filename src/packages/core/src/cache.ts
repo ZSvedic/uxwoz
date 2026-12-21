@@ -34,6 +34,8 @@ export interface Version {
   feedback?: string
   /** The new words of a Draw again that made this version. */
   prompt?: string
+  /** 'fixer': a redraw the fixer asked for, in a file from before XWZ036; its History says *Fixer: …*. */
+  by?: 'fixer'
 }
 
 /** A control with data-action: its action (`@name: …`, `back`, words) and its words. */

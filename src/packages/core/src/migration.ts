@@ -1,6 +1,6 @@
 // A cache file from before format 8, made one box (XWZ036): each component is pasted into the versions that paste
-// it, and the item that opens the mock it sits on is marked current, as the page showed them; then components, Data,
-// the fixer's notes and what filing kept go. Rules stays. Its code is a frozen copy of what the page ran on
+// it, and on every version the item that opens the mock it sits on is marked current, as the page showed them; then
+// components, Data, the fixer's notes and what filing kept go. Rules stays, and so does a version's `by: 'fixer'`. Its code is a frozen copy of what the page ran on
 // 2026-12-21 (pasteComponents, markCurrent, elementEnd, and the cache's inline): never change it, or old files would
 // show otherwise than they did. Runs once, at load; the file is saved as format 8 at its next save.
 
@@ -51,10 +51,10 @@ function markCurrent(html: string, name: string | undefined): string {
   return html.replace(re, '$1 aria-current="page"')
 }
 
-/** A mock's HTML with the components it pastes in their places and, when it pasted one, its own item marked current. */
+/** A mock's HTML as the old page showed it: the components it pastes in their places, its own items marked current
+ *  (the page marked them on every mock, whether it pasted anything or not). */
 export function pasteOld(html: string, parts: Record<string, string>, name: string | undefined): string {
-  const pasted = pasteComponents(html, parts)
-  return pasted === html ? html : markCurrent(pasted, name)
+  return markCurrent(pasteComponents(html, parts), name)
 }
 
 /** A prompt as cache keys hold it (keys.ts's normalizePrompt, frozen). */
@@ -62,10 +62,10 @@ const rootOf = (app: string) => app.normalize('NFKC').toLowerCase().replace(/»/
 
 /**
  * Make a file's data (format 7 or older, as JSON) one box, in place: each mock's versions (showing, in History,
- * waiting for Redo) that paste a component get its newest HTML there, as the page pasted it, and their own item
- * marked current; a version changed so has its links read again. Components, the fields filing and the fixer kept
- * (on entries, versions and the boxes), Data, the fixer's notes and the other boxes' Undo go. Old mocks are not
- * marked old.
+ * waiting for Redo) get the newest HTML of each component they paste, as the page pasted it, and their own items
+ * marked current (Home's own even where an old file has no name for it yet); every version has its links read again.
+ * Components, the fields filing and the fixer kept on entries and the boxes, Data, the fixer's notes and the other
+ * boxes' Undo go; a version the fixer made keeps `by: 'fixer'` for its History. Old mocks are not marked old.
  */
 export function migrateToOneBox(data: { entries?: OldEntry[]; boxes?: Record<string, OldBoxes>; states?: Record<string, Record<string, unknown>> }) {
   const entries = data.entries ?? []
@@ -79,12 +79,14 @@ export function migrateToOneBox(data: { entries?: OldEntry[]; boxes?: Record<str
   }
   data.entries = entries.filter((e) => e.kind !== 'component')
   for (const e of data.entries) {
-    const parts = byRoot.get(rootOf(e.app)) ?? {}
+    const root = rootOf(e.app), parts = byRoot.get(root) ?? {}
+    // A Home from before names gets its name only after this: the page called it home.
+    const name = e.name ?? (e.key === root ? 'home' : undefined)
     for (const v of [...e.versions, ...e.redo ?? []]) {
-      if (typeof v.html === 'string') v.html = pasteOld(v.html, parts, e.name)
+      if (typeof v.html === 'string') v.html = pasteOld(v.html, parts, name)
       // The links were read with component places in them: read again at load.
       delete v.links
-      delete v.by
+      if (v.by !== 'fixer') delete v.by
     }
     for (const k of ['kind', 'filed', 'settled', 'by', 'at', 'seen']) delete e[k]
   }

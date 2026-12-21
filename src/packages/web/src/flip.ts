@@ -45,7 +45,7 @@ export interface Row { label: string; when: string; at: string; showing: boolean
 
 /** A version's words in History. */
 function versionLabel(v: Version, first: boolean): string {
-  if (v.feedback) return `Edit: ${v.feedback}`
+  if (v.feedback) return `${v.by === 'fixer' ? 'Fixer' : 'Edit'}: ${v.feedback}`
   if (v.prompt) return `New words: ${v.prompt}`
   return first ? 'First design' : 'Another design'
 }

@@ -6,6 +6,7 @@ import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { DEFAULT_MODEL, ScreenCache, migrateToOneBox, pasteOld, screenTree } from '@uxwoz/core'
+import { versionRows } from '../packages/web/src/flip.ts'
 
 const ver = (html: string, at: string, more: object = {}) => ({
   html, model: DEFAULT_MODEL, servedModel: null, createdAt: at, costUsd: 0.001, costEstimated: false, firstChunkMs: 900, totalMs: 4000, finishReason: 'stop', ...more,
@@ -22,7 +23,7 @@ function format7() {
     entries: [
       {
         key: 'habits', app: 'Habits', action: null, name: 'home', parent: null, settled: T(1), filed: { screen: 'home', at: T(1) },
-        versions: [ver(`<title>Old</title><h1>Old</h1>${PLACE}`, T(1), { links: [{ component: 'tab-bar', links: [] }] }), ver(`<title>Home</title><h1>Today</h1>${PLACE}`, T(2), { by: 'fixer' })],
+        versions: [ver(`<title>Old</title><h1>Old</h1>${PLACE}`, T(1), { links: [{ component: 'tab-bar', links: [] }] }), ver(`<title>Home</title><h1>Today</h1>${PLACE}`, T(2), { by: 'fixer', feedback: 'Show today first' })],
         redo: [ver(`<title>Later</title>${PLACE}<a data-action="@x">X</a>`, T(3))],
       },
       { key: 'habits » @log', app: 'Habits', action: '@log: the log', name: 'log', parent: { key: 'habits', label: 'Log' }, versions: [ver(`<title>Log</title>${PLACE}<p>${PLACE.replace('tab-bar', 'unknown')}</p>`, T(4))] },
@@ -56,7 +57,7 @@ describe('a format 7 file made one box', () => {
     expect(home.redo![0]!.html).toBe(`<title>Later</title>${homeNav}<a data-action="@x">X</a>`)
     // Log marks its own item; an ID no component had stays as it was.
     expect(log.versions[0]!.html).toBe(`<title>Log</title><nav><a data-action="@home">Home</a><a data-action="@log" aria-current="page">Log</a><a data-action="@stats">Stats</a></nav><p><div data-component="unknown"></div></p>`)
-    // A mock that pasted nothing is left byte for byte, and marks nothing.
+    // A mock that pasted nothing and has no link to itself is left byte for byte.
     expect(cache.get('habits » @stats')!.versions[0]!.html).toBe('<title>Stats</title><p>No paste</p>')
     // The links are the pasted HTML's, read again: the old component places are gone.
     expect(home.versions[0]!.links).toEqual([{ action: '@home', label: 'Home' }, { action: '@log', label: 'Log' }, { action: '@stats', label: 'Stats' }])
@@ -80,7 +81,8 @@ describe('a format 7 file made one box', () => {
     expect(saved.version).toBe(8)
     expect(Object.keys(saved.states.habits)).toEqual(['rules'])
     for (const e of saved.entries) for (const k of ['kind', 'filed', 'settled', 'by', 'at', 'seen']) expect(e).not.toHaveProperty(k)
-    expect(saved.entries.flatMap((e: any) => e.versions).some((v: any) => 'by' in v)).toBe(false)
+    // Only the fixer's version keeps its `by`.
+    expect(saved.entries.flatMap((e: any) => [...e.versions, ...e.redo ?? []]).filter((v: any) => 'by' in v).map((v: any) => [v.by, v.feedback])).toEqual([['fixer', 'Show today first']])
     // Loaded again, format 8 is not migrated twice: the HTML stays as saved.
     const again = new ScreenCache(file)
     expect(again.get('habits')!.versions.at(-1)!.html).toBe(cache.get('habits')!.versions.at(-1)!.html)
@@ -110,10 +112,11 @@ describe('migrateToOneBox and pasteOld, frozen', () => {
     expect(data.entries[0]!.versions[0]!.html).toBe('<b>O</b><a data-action="@home" aria-current="page">I</a><a data-action="@home" aria-current="page">I</a><div data-component="inner">x</div>')
   })
 
-  test('a mock that pastes nothing is not marked, even when its own item is there', () => {
+  test('its own items are marked whether it pasted or not, as the page marked them', () => {
     const html = '<a data-action="@home">Home</a>'
-    expect(pasteOld(html, { bar: '<nav></nav>' }, 'home')).toBe(html)
+    expect(pasteOld(html, { bar: '<nav></nav>' }, 'home')).toBe('<a data-action="@home" aria-current="page">Home</a>')
     expect(pasteOld(`${html}<div data-component="bar"></div>`, { bar: '<nav></nav>' }, 'home')).toBe('<a data-action="@home" aria-current="page">Home</a><nav></nav>')
+    expect(pasteOld('<a data-action="@other">O</a>', {}, 'home')).toBe('<a data-action="@other">O</a>')
   })
 
   test('a file with no boxes or states loads; boxes left with other boxes only get an empty Rules', () => {
@@ -121,5 +124,43 @@ describe('migrateToOneBox and pasteOld, frozen', () => {
     migrateToOneBox(data)
     expect(data.boxes.x).toEqual({ rules: [], gone: { rules: [] } })
     expect(() => migrateToOneBox({})).not.toThrow()
+  })
+})
+
+describe('the critic\'s three cases', () => {
+  const load = (data: object) => {
+    const file = join(mkdtempSync(join(tmpdir(), 'uxwoz-migrate-')), 'cache.json')
+    writeFileSync(file, JSON.stringify(data))
+    return new ScreenCache(file)
+  }
+
+  test('1. a mock that pastes nothing still has its link to itself marked current, as the old page showed it', () => {
+    const cache = load({ version: 7, boxes: {}, states: {}, shared: {}, entries: [
+      { key: 'solo app', app: 'Solo app', action: null, name: 'home', parent: null, versions: [ver('<title>Home</title><a data-action="@solo">Solo</a>', T(1))] },
+      { key: 'solo app » @solo', app: 'Solo app', action: 'solo', name: 'solo', parent: { key: 'solo app', label: 'Solo' }, versions: [ver('<title>Solo</title><a data-action="@solo">me</a>', T(2))] },
+    ] })
+    expect(cache.get('solo app » @solo')!.versions[0]!.html).toBe('<title>Solo</title><a data-action="@solo" aria-current="page">me</a>')
+    expect(cache.get('solo app')!.versions[0]!.html).toBe('<title>Home</title><a data-action="@solo">Solo</a>')
+  })
+
+  test('2. a format 5 Home with no name gets its own item in a pasted tab bar marked, as home', () => {
+    const cache = load({ version: 5, boxes: {}, entries: [
+      { key: 'old app', app: 'Old app', action: null, parent: null, versions: [ver(`<title>Home</title>${PLACE}`, T(1))] },
+      { key: 'old app » #tab-bar', app: 'Old app', action: 'every screen', name: 'tab-bar', kind: 'component', parent: { key: 'old app', label: 'tab-bar' }, versions: [ver(NAV_OLD, T(1))] },
+    ] })
+    const home = cache.get('old app')!
+    expect(home.name).toBe('home')
+    expect(home.versions[0]!.html).toBe('<title>Home</title><nav><a data-action="@home" aria-current="page">Home</a><a data-action="@log">Log</a></nav>')
+  })
+
+  test('3. a version the fixer made keeps by: fixer, and History says Fixer: …, not Edit: …', () => {
+    const cache = load({ version: 7, boxes: {}, states: {}, shared: {}, entries: [
+      { key: 'fix app', app: 'Fix app', action: null, name: 'home', parent: null, versions: [
+        ver('<title>Home</title>', T(1)), ver('<title>Home</title><h2>Calmer</h2>', T(2), { feedback: 'Make it calmer', by: 'fixer' }),
+        ver('<title>Home</title><h2>Bigger</h2>', T(3), { feedback: 'Bigger title' })] },
+    ] })
+    const home = cache.get('fix app')!
+    expect(home.versions.map((v) => v.by)).toEqual([undefined, 'fixer', undefined])
+    expect(versionRows(home, Date.parse(T(4))).map((r) => r.label)).toEqual(['Edit: Bigger title', 'Fixer: Make it calmer', 'First design'])
   })
 })
