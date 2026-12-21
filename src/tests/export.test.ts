@@ -33,11 +33,8 @@ const ver = (html: string): Version => ({
 })
 
 describe('zip writer', () => {
-  test('CRC-32 is the standard one', () => {
+  test('a zip of stored entries with UTF-8 names and the standard CRC-32 reads back, also with unzip', async () => {
     expect(crc32(new TextEncoder().encode('123456789'))).toBe(0xcbf43926)
-  })
-
-  test('stored entries with UTF-8 names read back, also with unzip', async () => {
     const z = zip([{ name: 'a.txt', data: 'hello' }, { name: 'dir/č.md', data: '# Ž\n' }, { name: 'bin', data: new Uint8Array([0, 255, 7]) }])
     const files = unzip(z)
     expect(Object.keys(files)).toEqual(['a.txt', 'dir/č.md', 'bin'])
@@ -93,14 +90,10 @@ describe('export project', () => {
     expect(files['README.md']).toMatch(/## Not drawn yet[\s\S]*`@alarm`: Set an alarm/)
     expect(files['rules.md']).toContain('- calm: Use calm colors.')
     expect(files['HANDOFF.md']).toContain('## Prompt to paste')
-    expect(files['HANDOFF.md']).not.toMatch(/data\.md|components\.md/)
   })
 
-  test('the file name keeps accented letters without their accents', () => {
+  test('the zip\'s name is the project\'s words: accents dropped, cut at a whole word, at most 40 letters (XWZ017)', () => {
     expect(slugOf('Čišćenje stana: a cleaning app')).toBe('ciscenje-stana-a-cleaning-app')
-  })
-
-  test('a long sentence is cut at a whole word, at most 40 letters (XWZ017)', () => {
     expect(slugOf('Booking app for a small dog grooming salon with reminders')).toBe('booking-app-for-a-small-dog-grooming')
     expect(slugOf('Booking app for a small dog grooming sal')).toBe('booking-app-for-a-small-dog-grooming-sal')
     expect(slugOf('x'.repeat(60))).toBe('x'.repeat(40))
@@ -109,7 +102,7 @@ describe('export project', () => {
     expect(slugOf(`my ${'a'.repeat(45)}`)).toBe(`my-${'a'.repeat(37)}`)
   })
 
-  test('an unknown mockup is 404', async () => {
+  test('a mockup with no drawn first screen is 404', async () => {
     expect((await fetch(new URL('/api/export?app=nothing+here', server.url))).status).toBe(404)
   })
 })

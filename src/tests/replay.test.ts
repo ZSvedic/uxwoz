@@ -91,7 +91,7 @@ describe('a starter replays its recording', () => {
     expect(d.calls.length).toBe(2)
   })
 
-  test('`replayed` is false at a size with no recording, for another mockup, an unknown key or path', async () => {
+  test('only a starter\'s own prompt at its recorded size replays; another mockup, size, key or route draws live', async () => {
     const d = desk()
     expect(d.replayed('/api/screen', { app: APP, device: 'desktop' })).toBe(false)
     expect(d.replayed('/api/screen', { app: 'A habit tracker' })).toBe(false)

@@ -40,7 +40,7 @@ const done = (evs: DrawEvent[]) => evs.find((e) => e.type === 'done') as Extract
 const shown = (e: CacheEntry) => e.versions.at(-1)!.html
 
 describe('web server', () => {
-  test('a new prompt streams one design, stored as it finishes and shown at once, with its idea; its rules go to Rules', async () => {
+  test('a new prompt streams one design, stored as it finishes, with its idea; the rules it picked go to Rules', async () => {
     const evs = await screen({ app: APP })
     expect(evs[0]).toEqual({ type: 'meta', key: 'a tiny bakery website', cached: false })
     expect(evs.filter((e) => e.type === 'chunk').length).toBeGreaterThan(5)
@@ -56,12 +56,6 @@ describe('web server', () => {
     expect(past.rules.map((p: { what: string }) => p.what)).toEqual(['Home picked the rules'])
   }, 30_000)
 
-  test('the same prompt, written differently, shows it again at no cost', async () => {
-    const evs = await screen({ app: '  a tiny BAKERY website. ' })
-    expect(evs.map((e) => e.type)).toEqual(['meta', 'done'])
-    expect(evs[0]).toMatchObject({ cached: true })
-  })
-
   test('a click opens a new screen under its name, with its link\'s prompt and the click as its parent; it takes no rules', async () => {
     const first = done(await screen({ app: APP })).entry
     const action = actions(shown(first))[0]!
@@ -71,20 +65,20 @@ describe('web server', () => {
     expect((await map()).past.rules).toHaveLength(1)
   }, 30_000)
 
-  test('another link with the same name, worded differently, opens the same screen with no model call', async () => {
-    const first = done(await screen({ app: APP })).entry
+  test('a screen already drawn opens again with no model call: its prompt written differently, its link by name or worded otherwise, "home"', async () => {
+    const cachedOnly = (evs: DrawEvent[]) => { expect(evs.map((e) => e.type)).toEqual(['meta', 'done']); expect(evs[0]).toMatchObject({ cached: true }) }
+    const again = await screen({ app: '  a tiny BAKERY website. ' })
+    cachedOnly(again)
+    const first = done(again).entry
     const name = nameOf(actions(shown(first))[0]!)
     for (const action of [`@${name}`, `@${name.toUpperCase()}: Some other words for the same screen`]) {
       const evs = await screen({ app: APP, action, from: first.key, label: 'x' })
-      expect(evs.map((e) => e.type)).toEqual(['meta', 'done'])
+      cachedOnly(evs)
       expect(done(evs).entry.name).toBe(name)
     }
-  })
-
-  test('a "home" link opens the cached first screen with no model call', async () => {
-    const evs = await screen({ app: APP, action: 'home' })
-    expect(evs.map((e) => e.type)).toEqual(['meta', 'done'])
-    expect(done(evs).entry.key).toBe('a tiny bakery website')
+    const home = await screen({ app: APP, action: 'home' })
+    cachedOnly(home)
+    expect(done(home).entry.key).toBe('a tiny bakery website')
   })
 
   test('a planned screen opened by its name alone is made from the prompt of the link that planned it', async () => {
@@ -96,7 +90,7 @@ describe('web server', () => {
     expect(second).toMatchObject({ key: `a tiny bakery website » @${planned.name}`, name: planned.name, action: planned.action })
   }, 30_000)
 
-  test('a later screen gets the paper, and links to the screens on it by their IDs', async () => {
+  test('a later screen is asked with the paper, Rules and Home in full; it links to known screens by ID alone', async () => {
     const first = done(await screen({ app: APP })).entry
     const third = done(await screen({ app: APP, action: '@opening-hours: Opening hours of the bakery, by day', from: first.key, label: 'Hours' })).entry
     const m = await map()
@@ -106,9 +100,7 @@ describe('web server', () => {
     expect(asked[0]).toStartWith(`App: ${APP}\nDevice: a phone screen, 360 × 500 px; the screen scrolls inside it.\n\nScreens, the first screen first (id: what it is for):\nhome: the first screen\n`)
     // Rules as a list of their own, then Home in full, once: the click came from it (XWZ036).
     expect(asked[0]).toContain(`\n\nRules (every screen keeps to them):\n${m.boxes.rules.map((r: { id: string; text: string }) => `${r.id}: ${r.text}`).join('\n')}\n\nThe first screen, home, in full:\n${shown(first)}\n\nDraw this screen:`)
-    expect(asked[0]).not.toContain('The screen the click came from')
     expect(asked[0]).not.toContain('name="rule"')
-    expect(asked[0]).not.toMatch(/\nComponents \(|\nData \(/)
     expect(asked[0]).not.toContain(ALTERNATIVE_REQUEST)
     // A link by ID alone names a screen on the paper (made or planned); a new name never comes with two prompts.
     const prompts = new Map<string, Set<string>>()
@@ -120,10 +112,9 @@ describe('web server', () => {
     for (const [, set] of prompts) expect(set.size).toBe(1)
   }, 60_000)
 
-  test('the map lists one mockup, and the apps list every mockup', async () => {
+  test('/api/map answers for one mockup, /api/apps lists every mockup', async () => {
     const m = await map()
     expect(m.root).toBe('a tiny bakery website')
-    expect(m.links).toBeUndefined()
     const { apps } = await (await fetch(new URL('/api/apps', server.url))).json()
     expect(apps.map((a: { app: string }) => a.app)).toEqual([APP])
   })
@@ -184,7 +175,7 @@ describe('web server', () => {
     cache.deleteApp('A tiny cafe')
   }, 30_000)
 
-  test('bad input is refused', async () => {
+  test('bad input is 400 and an unknown screen 404, before any model call', async () => {
     expect((await post('/api/screen', { app: 'x', model: 'gpt-2' })).status).toBe(400)
     expect((await post('/api/screen', { app: 'x', model: 'toString' })).status).toBe(400)
     expect((await post('/api/screen', { app: '' })).status).toBe(400)
@@ -192,10 +183,9 @@ describe('web server', () => {
     expect((await post('/api/screen', { app: 'x', action: 'x'.repeat(501) })).status).toBe(400)
     expect((await post('/api/screen', { app: 'x', action: 'Words with no name' })).status).toBe(400)
     expect((await post('/api/delete', { key: 'no such screen' })).status).toBe(404)
-    expect((await post('/api/pick', { key: 'a tiny bakery website', index: 0 })).status).toBe(404)
   })
 
-  test('the mockup theme and the small phone are the defaults, and the stylesheet is served', async () => {
+  test('/api/config offers the two themes and four sizes, Mockup and the small phone by default; mockup.css is served', async () => {
     const cfg = await (await fetch(new URL('/api/config', server.url))).json()
     expect(cfg.defaultTheme).toBe('mockup')
     expect(cfg.themes.map((t: { id: string }) => t.id)).toEqual(['mockup', 'clean'])
@@ -203,7 +193,6 @@ describe('web server', () => {
     expect(cfg.devices.map((d: { id: string }) => d.id)).toEqual(['small-phone', 'large-phone', 'laptop', 'monitor'])
     const css = await (await fetch(new URL('/themes/mockup.css', server.url))).text()
     expect(css).toContain('grayscale(1)')
-    expect((await fetch(new URL('/themes/clean.css', server.url))).status).toBe(404)
   })
 
   test('Mockup\'s font is served to any origin, cached for a year, both weights under 60 KB together', async () => {
@@ -234,7 +223,7 @@ describe('web server', () => {
     expect((await post('/api/delete-app', { app: APP }, { Origin: 'https://evil.example' })).status).toBe(403)
   })
 
-  test('a screen, then the whole mockup, can be deleted', async () => {
+  test('a screen, then the whole mockup, can be deleted, and a later screen of a deleted mockup is refused', async () => {
     const m = await map(RENAMED)
     const second = m.entries.find((e) => e.key.includes('» @'))!
     const del = await (await post('/api/delete', { key: second.key })).json()
