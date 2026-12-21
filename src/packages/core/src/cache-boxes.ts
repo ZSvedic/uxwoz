@@ -8,9 +8,8 @@ import type { Paper } from './prompt.ts'
 import { ScreenCacheBase, type CacheEntry } from './cache.ts'
 import { withoutRules } from './reader.ts'
 
-/** Who last wrote a rule and when, and whether the user has looked at it since; 'filing' is Home's picked rules
- *  (and filing's, in a project from before format 8), 'fixer' the fixer's then. */
-export interface Mark { by: 'filing' | 'fixer' | 'user'; at: string; seen: boolean }
+/** Who last wrote a rule and when, and whether the user has looked at it since; 'filing' is Home's picked rules. */
+export interface Mark { by: 'filing' | 'user'; at: string; seen: boolean }
 export interface Rule extends Mark { id: string; text: string }
 export type BoxName = 'rules'
 export type Entry = Rule

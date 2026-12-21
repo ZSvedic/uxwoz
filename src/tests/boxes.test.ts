@@ -82,8 +82,8 @@ describe('Rules in the server', () => {
       for (const b of [{ op: 'drop', box: 'rules' }, { op: 'add', box: 'data', text: 'Nights' }, { op: 'seen', box: 'components' }, { op: 'undo-box', box: 'notes' },
         { op: 'edit', box: 'rules', text: 'Calmer' }, { op: 'visit' }, { op: 'undo', at: 'x', i: 0 }]) expect((await post('/api/box', { app: 'Snore', ...b })).status).toBe(400)
       const cfg = await (await globalThis.fetch(new URL('/api/config', url))).json()
-      expect(cfg.models.map((m: { id: string }) => m.id)).not.toContain('gpt-6.1-terra')
-      expect((await post('/api/screen', { app: 'X', model: 'gpt-6.1-terra' })).status).toBe(200)
+      expect(cfg.models.map((m: { id: string }) => m.id)).not.toContain('gpt-6.1-sol-ultrafast')
+      expect((await post('/api/screen', { app: 'X', model: 'gpt-6.1-sol-ultrafast' })).status).toBe(200)
     })
   })
 })

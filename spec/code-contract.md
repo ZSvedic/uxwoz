@@ -27,7 +27,7 @@ GET /api/map?app=A%20coffee%20shop%20ordering%20app
 ## Packages
 
 - `@uxwoz/core` (`src/packages/core`): models, prompt, provider streaming, screen cache with Rules,
-  the one-time migration of older cache files (`migration.ts`), cache keys, frame page and devices. `frame.ts`, `keys.ts`, `models.ts` and `tree.ts` run in the browser too, so they use
+  cache keys, frame page and devices. `frame.ts`, `keys.ts`, `models.ts` and `tree.ts` run in the browser too, so they use
   no Node or Bun APIs; `reader.ts` reads a reply with Bun's HTMLRewriter and is server only.
 - `@uxwoz/web` (`src/packages/web`): `Bun.serve` server, the page (`index.html`, `app.ts`
   as the entry, `state.ts`, `screens.ts`, `nav.ts`, `cards.ts`, `bar.ts`, `menu.ts`, `net.ts`, `canvas.ts`,
@@ -276,9 +276,8 @@ CacheEntry { key; app; action: string | null; name?: string; parent: { key; labe
              // The last of versions shows. redo holds the versions newer than it, oldest first, after
              // an Undo; versions and redo together keep 10. draws counts the designs drawn from the
              // current prompt (an Edit is not one).
-             // A version 5 file's proposals (an open A OR B) load as versions: B, then A, which shows.
-Mark       { by: 'filing' | 'fixer' | 'user'; at; seen }   // who last wrote a rule ('filing': Home picked it; 'fixer'
-                                                          // only in older files), when, and whether Rules was looked at since
+Mark       { by: 'filing' | 'user'; at; seen }   // who last wrote a rule ('filing': Home picked it), when, and
+                                              // whether Rules was looked at since
 Boxes      { rules: (Mark & { id; text })[]; gone: { rules: string[] }; rev?; revs? }
            // gone: IDs used and deleted, never used again; rev: the number of the state showing (none: 0), revs:
            // the last number given; each change takes revs + 1, an Undo the state's own
@@ -314,7 +313,7 @@ TreeNode   { level; parent: key | null; label }
 ModelId    'gpt-6.1-terra-screens' | 'gpt-6.2-sol' | 'gemini-4-hydrogen' | 'claude-sonnet-5.5' | 'claude-haiku-5.5'
            | 'deepseek-v4.1-flash'
            // the screen models in the chooser's order; a version keeps a retired id ('gpt-6-luna-fast',
-           // 'gpt-6.1-sol-ultrafast', 'gpt-6.1-terra'),
+           // 'gpt-6.1-sol-ultrafast'),
            // named by `modelLabel` from `RETIRED_LABELS`
 Device     'small-phone' (360 × 500 px) | 'large-phone' (412 × 620) | 'laptop' (1280 × 560) | 'monitor' (1920 × 780):
            the frame of every screen of the mockup. 'phone' (390 × 844) and 'desktop' (1024 × 768) are read
@@ -333,7 +332,7 @@ Read from the repo-root `.env` by `bun --env-file=../.env`; the browser never se
 | `OPENROUTER_API_KEY` | every model: the six screen models (GPT-6.1 Terra, GPT-6.2 Sol, Gemini 4 Hydrogen, Claude Sonnet 5.5, Claude Haiku 5.5, DeepSeek V4.1 Flash) |
 | `PORT` | server port, default 3000 |
 | `UXWOZ_HOST` | listen address, default `127.0.0.1` |
-| `UXWOZ_CACHE_FILE` | screen cache `{version: 8, entries, boxes, states, shared}`, default `temp/screen-cache.json`; an older file is made one box once at load (`migrateToOneBox`: each component pasted into the versions that paste it, the mock's own item marked current, every `<meta name="rule">` tag left out, links read again, each showing version's `drawnFrom` set to Home's showing version and Rules' state 0; components, Data, the fixer's notes, settle and filing's fields dropped; Rules kept) and saved as 8; at the server's start every file older than 8, this one and each in `UXWOZ_USERS_DIR`, is converted and saved so, one log line each (`convertOldFiles` in `desks.ts`) |
+| `UXWOZ_CACHE_FILE` | screen cache `{version: 8, entries, boxes, states, shared}`, default `temp/screen-cache.json`; a file older than format 8 is refused at load: moved aside as `<file>.corrupt-<time>`, as an unreadable file is, with one line in the log, and the cache starts empty (the code that converted one: README, Removed, kept in Git) |
 | `UXWOZ_USERS_DIR` | people's caches, `<id>.json` each (see Desks), default `users/` beside the cache file |
 | `UXWOZ_OWNER` | the owner's secret: when set, only a browser with its cookie uses the app (see Sharing) |
 | `UXWOZ_PUBLIC`, `UXWOZ_URL`, … | the public app: see [public.md](public.md#mail) |

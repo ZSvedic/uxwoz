@@ -20,7 +20,6 @@ describe('the demo cache', () => {
     const { entries, boxes } = cache.map(DEMO_APP)
     const screens = entries
     expect(screens.filter((e) => e.versions.length).map((e) => e.name)).toEqual(['home', 'habit-detail', 'add-habit', 'stats', 'reminders', 'history'])
-    expect(screens.some((e) => e.proposals)).toBe(false)
     expect(screens.find((e) => e.name === 'history')!).toMatchObject({ draws: 2, versions: [{ idea: 'Weeks as a table' }, { idea: 'Weeks as cards with a bar each' }] })
     expect(plannedScreens(entries).map((e) => e.name)).toEqual(['settings'])
     expect(cache.find(DEMO_APP, '@habit-detail')!.versions).toHaveLength(2)

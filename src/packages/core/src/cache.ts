@@ -1,13 +1,12 @@
 // The screen cache: each screen, its versions (the last shows) and those Undo set aside, and the click that
 // made it. Each mockup has its Rules and their last states: those are in cache-boxes.ts, whose ScreenCache
-// extends the class here. A file from before format 8 is made one box at load (migration.ts).
+// extends the class here. A file from before format 8 is refused at load.
 
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { VERSIONS, canonicalAction, nameWords, normalizePrompt, screenKey, screenRef } from './keys.ts'
 import type { Device } from './frame.ts'
 import { readReply } from './reader.ts'
-import { migrateToOneBox } from './migration.ts'
 import { HOME_NAME, screenTree } from './tree.ts'
 import type { BoxState, Boxes } from './cache-boxes.ts'
 
@@ -34,8 +33,6 @@ export interface Version {
   feedback?: string
   /** The new words of a Draw again that made this version. */
   prompt?: string
-  /** 'fixer': a redraw the fixer asked for, in a file from before XWZ036; its History says *Fixer: …*. */
-  by?: 'fixer'
   /** Made by Redraw old mocks: an Edit with REDRAW. */
   redraw?: boolean
   /**
@@ -65,8 +62,6 @@ export interface CacheEntry {
   redo?: Version[]
   /** The designs drawn from the current prompt (an Edit is not one). */
   draws?: number
-  /** The open A OR B of a version 5 file, by side: read at load only (as versions). */
-  proposals?: (Version | null)[]
   /** The first screen only: the mockup's ID in its address (`/m/<mid>/<sid>`), 6 letters and digits, unique in the cache. */
   mid?: string
   /** The entry's ID in its address, 2 to 4 letters and digits, unique within its mockup. */
@@ -104,24 +99,14 @@ function shortId(seed: string, lengths: number[], taken: Set<string>): string {
   }
 }
 
-// Format 5 adds the boxes (and later their states); files of format 3 and 4 load with empty boxes. Format 6 has
-// no A OR B: a format 5 one loads as versions [B, A] so A shows.
-// Format 7 stores each version's links: an older file's are read at load. Format 8 is one box: an older file's
-// components are pasted into its mocks, and Data, the fixer's notes and filing's marks go (migration.ts).
+// Format 8 is one box, Rules. An older file is refused: moved aside as unreadable, as a broken file is. The last
+// app that converts one is in README's "Removed, kept in Git".
 const FORMAT = 8
 
 /** Read a version's links again, after its HTML changed or when it has none (reader.ts). */
 export const readLinks = (v: Version) => {
   // A version with no HTML string (a broken file) gets none, so the rest of the file still loads.
   if (typeof v.html === 'string') v.links = readReply(v.html).links
-}
-
-/** An entry from a file before format 6: its open A OR B becomes its versions (B, then A, which shows). Null when no side finished. */
-function fromFormat5(e: CacheEntry): CacheEntry | null {
-  if (!e.proposals) return e
-  const sides = e.proposals.filter((v): v is Version => !!v).reverse()
-  delete e.proposals
-  return sides.length ? { ...e, versions: sides, draws: sides.length } : null
 }
 
 /** The screens, the file and the state every part of the cache shares; ScreenCache adds the boxes. */
@@ -146,13 +131,7 @@ export abstract class ScreenCacheBase {
         this.file = null
         return
       }
-      if (!(data?.version >= 3)) throw new Error('it is from before names')
-      // A screen from before names with no name yet (an old A OR B) goes; the first screen is home.
-      data.entries = (data.entries as CacheEntry[]).flatMap((e) => {
-        const kept = !(e.name || e.key === normalizePrompt(e.app)) ? null : data.version < 6 ? fromFormat5(e) : e
-        return kept ? [kept] : []
-      })
-      if (data.version < 8) migrateToOneBox(data)
+      if (!(data?.version >= FORMAT)) throw new Error(`it is format ${data?.version}, from before format ${FORMAT}, which this app no longer reads (README: Removed, kept in Git)`)
       for (const e of data.entries as CacheEntry[]) this.entries.set(e.key, { name: HOME_NAME, ...e })
       for (const [root, b] of Object.entries(data.boxes ?? {}) as [string, Boxes][]) this.boxes.set(root, b)
       for (const [root, s] of Object.entries(data.states ?? {})) this.states.set(root, s as { rules?: BoxState[] })
@@ -193,7 +172,7 @@ export abstract class ScreenCacheBase {
       if (e.sid && !sidsOf(e).has(e.sid)) sidsOf(e).add(e.sid)
       else delete e.sid
     }
-    for (const e of redo) e.mid = shortId(`${e.key}|${(e.versions[0] ?? e.proposals?.find(Boolean))?.createdAt ?? ''}`, [6], mids), mids.add(e.mid)
+    for (const e of redo) e.mid = shortId(`${e.key}|${e.versions[0]?.createdAt ?? ''}`, [6], mids), mids.add(e.mid)
     for (const e of this.entries.values()) if (!e.sid) sidsOf(e).add((e.sid = shortId(e.key, [2, 3, 4], sidsOf(e))))
   }
 

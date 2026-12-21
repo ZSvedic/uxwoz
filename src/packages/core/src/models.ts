@@ -39,8 +39,6 @@ export const MODELS: Record<ModelId, ModelConfig> = {
 export const RETIRED_LABELS: Record<string, string> = {
   'gpt-6-luna-fast': 'GPT-6 Luna (fast)',
   'gpt-6.1-sol-ultrafast': 'GPT-6.1 Sol Ultrafast',
-  // Filing's and the fixer's model until XWZ036 (step 2a); a version stored under this id keeps it.
-  'gpt-6.1-terra': 'GPT-6.1 Terra',
 }
 
 /** A retired model's id: a tab left open across a release still sends it, and it reads as DEFAULT_MODEL. */

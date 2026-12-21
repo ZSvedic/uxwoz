@@ -214,13 +214,21 @@ describe('screen cache', () => {
     expect(cache.apps().map((a) => a.app)).toEqual(['Bakery'])
   })
 
-  test('a file from before names (format 2, or before versions) is moved aside, and the cache starts empty', () => {
-    for (const data of [{ entries: [{ key: 'cafe', app: 'Cafe', action: null, chosen: 0, candidates: [ver('<h1>Menu</h1>')] }], links: [] },
-      { version: 2, entries: [{ key: 'cafe', app: 'Cafe', action: null, level: 1, parent: null, versions: [ver('<h1>Menu</h1>')] }] }]) {
+  test('a file older than format 8 is refused: moved aside as it was, one line in the log, and the cache starts empty', () => {
+    for (const data of [{ entries: [] }, { version: 2, entries: [] },
+      { version: 7, entries: [{ key: 'cafe', app: 'Cafe', action: null, name: 'home', parent: null, versions: [ver('<h1>Menu</h1>')] }], boxes: {} }]) {
       const file = join(mkdtempSync(join(tmpdir(), 'uxwoz-')), 'cache.json')
-      writeFileSync(file, JSON.stringify(data))
-      expect(new ScreenCache(file).size).toBe(0)
-      expect(readdirSync(dirname(file)).some((f) => f.includes('.corrupt-'))).toBe(true)
+      const text = JSON.stringify(data)
+      writeFileSync(file, text)
+      const said: string[] = []
+      const warn = console.warn
+      console.warn = (m: string) => said.push(m)
+      try { expect(new ScreenCache(file).size).toBe(0) } finally { console.warn = warn }
+      const aside = readdirSync(dirname(file)).filter((f) => f.includes('.corrupt-'))
+      expect(aside.length).toBe(1)
+      expect(readFileSync(join(dirname(file), aside[0]!), 'utf8')).toBe(text)
+      expect(said.length).toBe(1)
+      expect(said[0]).toContain('from before format 8')
     }
   })
 
@@ -232,23 +240,6 @@ describe('screen cache', () => {
     expect(cache.warning).toContain('newer version')
     screen(cache, 'Cafe', null, '<h1>Menu</h1>')
     expect(readFileSync(file, 'utf8')).toBe(text)
-  })
-
-  test('format 3 and 4 files load with empty boxes; the spec feature\'s boxes go at the next save', () => {
-    const file = join(mkdtempSync(join(tmpdir(), 'uxwoz-')), 'cache.json')
-    const entry = { key: 'cafe', app: 'Cafe', action: null, name: 'home', parent: null, versions: [{ ...ver('<h1>Menu</h1>'), spec: {}, misses: [], plan: 'x' }] }
-    for (const version of [3, 4]) {
-      writeFileSync(file, JSON.stringify({ version, entries: [entry], specs: { cafe: {} }, reviews: { cafe: {} } }))
-      const cache = new ScreenCache(file)
-      expect(cache.get('cafe')?.versions[0]?.html).toBe('<h1>Menu</h1>')
-      expect(cache.boxesOf('Cafe')).toEqual({ rules: [], gone: { rules: [] } })
-      screen(cache, 'Cafe', 'Cart', '<h1>Cart</h1>', { key: 'cafe', label: 'Cart' })
-      const saved = JSON.parse(readFileSync(file, 'utf8'))
-      expect(Object.keys(saved)).toEqual(['version', 'entries', 'boxes', 'states', 'shared'])
-    }
-    // An old screen with no name yet goes; a first screen with none is home.
-    writeFileSync(file, JSON.stringify({ version: 4, entries: [{ ...entry, name: undefined }, { key: 'cafe » cart', app: 'Cafe', action: 'Cart', parent: null, versions: [], proposals: [null, null] }] }))
-    expect(new ScreenCache(file).map('Cafe').entries.map((e) => [e.key, e.name])).toEqual([['cafe', 'home']])
   })
 
   test('a cache file survives a restart', () => {
@@ -337,24 +328,6 @@ describe('versions, Redo and draws', () => {
     // Undo of Rules still finds its states under the new key.
     expect(cache.undoBox('A coffee bar', 'rules')).toBeNull()
     expect(cache.boxesOf('A coffee bar').rules).toEqual([])
-  })
-
-  test('a version 5 file: an open A OR B loads as versions B then A, one side as that one, none not at all', () => {
-    const file = join(mkdtempSync(join(tmpdir(), 'uxwoz-')), 'cache.json')
-    const home = { key: 'cafe', app: 'Cafe', action: null, name: 'home', parent: null, versions: [ver('home', at(1))] }
-    const open = (name: string, proposals: (Version | null)[]) => ({ key: `cafe » @${name}`, app: 'Cafe', action: name, name, parent: { key: 'cafe', label: name }, versions: [], proposals })
-    writeFileSync(file, JSON.stringify({ version: 5, entries: [home, open('both', [ver('A', at(2)), ver('B', at(3))]), open('one', [null, ver('B', at(4))]), open('none', [null, null])],
-      boxes: { cafe: { rules: [], data: [], gone: { components: [], rules: [], data: [] }, picks: 7 } } }))
-    const cache = new ScreenCache(file)
-    expect(htmls(cache.get('cafe » @both')!.versions)).toEqual(['B', 'A'])
-    expect(cache.get('cafe » @both')!.proposals).toBeUndefined()
-    expect(htmls(cache.get('cafe » @one')!.versions)).toEqual(['B'])
-    expect(cache.get('cafe » @none')).toBeUndefined()
-    expect(cache.boxesOf('Cafe')).toEqual({ rules: [], gone: { rules: [] } })
-    cache.save()
-    const saved = JSON.parse(readFileSync(file, 'utf8'))
-    expect(saved.version).toBe(8)
-    expect(saved.boxes.cafe.picks).toBeUndefined()
   })
 })
 

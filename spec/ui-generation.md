@@ -28,8 +28,7 @@ iframe. Pico styles the bare elements, so the model writes no CSS.
 The app shows a stored screen as the model drew it: it pastes nothing into it and marks nothing. A
 `data-component` attribute is an attribute like any other, and the model marks the item for the
 screen it is on with `aria-current="page"` itself, which the frame CSS shows bold and underlined in
-every theme. A cache file older than format 8, whose components the app pasted, is made so once
-(`migration.ts`): each component pasted into the versions that pasted it and the current item marked.
+every theme.
 
 ## Format: semantic HTML + vanilla JS + classless Pico.css
 
@@ -122,7 +121,7 @@ with max tokens 16,000 (Haiku 8,000); OpenRouter reports the billed cost.
 - The judges put Sol's designs first and Terra's second, both well ahead of Sonnet's and Haiku's.
   Terra is the default: Sol drew twice as slowly on the morning of 2026-12-09, and Terra costs half.
 - As a screen model Terra has the id `gpt-6.1-terra-screens`: the call the benchmark measured,
-  through OpenRouter. `gpt-6.1-terra` is a retired id.
+  through OpenRouter.
 - The public chooses from three: Terra (the default), Sol and Haiku ([public.md](public.md),
   The meter). Each line of its Model select says how many mocks $1 pays for with that model, at
   `SCREEN_USD` plus the model's median a mock less Terra's. The seconds and cents above were measured

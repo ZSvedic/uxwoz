@@ -60,7 +60,6 @@ src/packages/core/src/       engine; frame.ts, keys.ts, models.ts and tree.ts al
                  read at load and save), IDs
   cache-boxes.ts Rules, the one box: its rules, its states and Undo, its state's number (`rev`), what a draw is
                  drawn from (`basis`), the paper
-  migration.ts   a file before v8 made one box once at load: components pasted, frozen (`pasteOld`)
   frame.ts       the page inside a mock's frame and its script (real clicks with the page's key, scroll, swipe, mouse
                  drag, pinch, rows that wrap, parts for comments and their
                  pins' corners); the sizes;
@@ -71,8 +70,7 @@ src/packages/web/src/        the server
   drawing.ts     the work behind the routes: one design a stream (`drawnFrom` on each), Home's picked rules, Redraw,
                  replays; a failure in
                  plain words (`plainOf`)
-  desks.ts       a desk per person: their cache and drawing, opened on demand, closed when idle; at start, every
-                 saved file older than format 8 converted (`convertOldFiles`)
+  desks.ts       a desk per person: their cache and drawing, opened on demand, closed when idle
   public.ts      public mode: who a request is, the gate (roles, the meter, one at a time), /api/me, steps; the
                  public's three models and what a mock is taken to cost with each
   people.ts      people and money over bun:sqlite: sessions, the meter, codes, caps, steps, share index; no routes
@@ -206,7 +204,7 @@ same time only in different parts.
 | Part | Files | Tests | Spec |
 |---|---|---|---|
 | Engine | core: `models`, `prompt`, `providers`, `generate`, `reader`, `starters`, `recordings`; scripts: `mock-check` | `generate-screen`, `cut-off`, `reader`, `recordings`, `mock-check` | `prompt-screen.md`, `ui-generation.md` |
-| Cache | core: `cache`, `cache-boxes`, `migration`, `keys`, `tree` | `cache`, `boxes`, `migration`, `tree`, `demo-cache` | contract: Types |
+| Cache | core: `cache`, `cache-boxes`, `keys`, `tree` | `cache`, `boxes`, `tree`, `demo-cache` | contract: Types |
 | Server | web: `server`, `drawing`, `desks`, `public`, `export`, `people`, `mail`, `admin`, `account`, `tour`; core: `zip` | `server`, `races`, `export`, `desks`, `public`, `people`, `mail`, `admin`, `account`, `signin`, `replay`, `journey`, `bursts`, `tour` | contract: HTTP API, `public.md` |
 | Canvas | web: `app`, `state`, `screens`, `nav`, `address`, `canvas`, `bar`, `menu`, `net`, `account-ui`; core: `frame` | `ropes`, `frame`, `bar`, `address`, `account-ui`, `old-browser` | behavior: Top bar to A mock, Navigation |
 | Boxes and cards | web: `boxes`, `cards`, `flip`, `voice` | `boxes`, `cards`, `voice` | behavior: The buttons under a mock, Voice, Boxes |

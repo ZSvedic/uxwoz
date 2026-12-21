@@ -8,7 +8,7 @@ import {
 } from '@uxwoz/core'
 import { accountRoutes, startAsks } from './account.ts'
 import { adminRoutes } from './admin.ts'
-import { convertOldFiles, desks } from './desks.ts'
+import { desks } from './desks.ts'
 import { drawing, ndjson } from './drawing.ts'
 import { exportRoute } from './export.ts'
 import index from './index.html'
@@ -331,7 +331,6 @@ export function createServer(opts: ServerOptions = {}) {
 if (import.meta.main) {
   const file = process.env.UXWOZ_CACHE_FILE ?? resolve(import.meta.dir, '../../../../temp/screen-cache.json')
   const usersDir = process.env.UXWOZ_USERS_DIR ?? join(dirname(file), 'users')
-  convertOldFiles(file, usersDir, console.log)
   const cache = new ScreenCache(file)
   const open = process.env.UXWOZ_PUBLIC === '1'
   const server = createServer({ cache, usersDir, ...(open && { people: people(process.env.UXWOZ_DB ?? join(dirname(file), 'uxwoz.db')) }) })

@@ -96,12 +96,12 @@ describe('the cache stores the links', () => {
     expect(home.versions[1]!.links).toEqual([{ action: '@cart', label: 'Cart' }])
   })
 
-  test('a format 6 file loads with every version\'s links read, and is saved as format 8', () => {
+  test('a file whose versions have no links loads with them read, and saves them', () => {
     const file = join(mkdtempSync(join(tmpdir(), 'uxwoz-reader-')), 'cache.json')
     const old = { ...ver('<title>Old</title><button data-action="@menu">Menu</button>', '2026-12-01T00:00:00Z') }
     const newer = ver('<title>New</title><a data-action="back">Back</a>')
     writeFileSync(file, JSON.stringify({
-      version: 6, boxes: {}, states: {}, shared: {},
+      version: 8, boxes: {}, states: {}, shared: {},
       entries: [{ key: 'cafe', app: 'Cafe', action: null, name: 'home', parent: null, versions: [old], redo: [newer] }],
     }))
     const cache = new ScreenCache(file)
@@ -119,7 +119,7 @@ describe('the cache stores the links', () => {
   test('a version whose HTML is no string gets no links, and the rest of the file loads', () => {
     const file = join(mkdtempSync(join(tmpdir(), 'uxwoz-reader-')), 'cache.json')
     writeFileSync(file, JSON.stringify({
-      version: 6, boxes: {}, states: {}, shared: {},
+      version: 8, boxes: {}, states: {}, shared: {},
       entries: [{ key: 'cafe', app: 'Cafe', action: null, name: 'home', parent: null, versions: [{ ...ver('x'), html: null }, ver('<a data-action="@m">M</a>')] }],
     }))
     const cache = new ScreenCache(file)

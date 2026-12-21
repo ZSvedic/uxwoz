@@ -45,15 +45,16 @@ temp/        local scratch, ignored by git
 
 ### Removed, kept in Git
 
-Commit 52dc26e has all three; each is one command away.
+Each is one command away from the last commit that has it.
 
 - **The design benchmark**, how a model was picked ([its plan](process/plans/2026-12-08-design-benchmark.md)):
   `git checkout 52dc26e -- src/scripts/bench src/tests/bench*.test.ts`, then the `bench` option in `providers.ts`,
   `generate.ts`, `server.ts` and `drawing.ts` from the same commit.
 - **The direct OpenAI client**, unused since every model went through OpenRouter:
   `git show 52dc26e:src/packages/core/src/providers.ts` (`streamOpenAI`).
-- **The migration from before format 8** (it goes in XWZ038's step 2), needed only to open a backup older than the
-  start-up pass that converted every saved file: `git show 52dc26e:src/packages/core/src/migration.ts`.
+- **The migration from before format 8**, needed only to open a backup older than 2026-12-21's start-up pass that
+  converted every saved file: `git worktree add ../uxwoz-9a0ff64 9a0ff64` (the last commit that converts one), start
+  that app with `UXWOZ_CACHE_FILE` on a copy of the backup, and it saves the copy as format 8.
 
 ## Host it
 
