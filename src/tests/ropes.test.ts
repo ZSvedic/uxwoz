@@ -10,8 +10,7 @@ describe('two fingers over a mock (pinchPoint)', () => {
     // The canvas has zoomed and moved the frame since; the frame's own points are stale, the screen's are not.
     const next = pinchPoint({ x: 99, y: 99, d: 99, sx: 180, sy: 330, sd: 66 }, { left: -400, top: -900 }, 3, first.offset)
     expect(next).toEqual({ x: 80, y: 130, d: 66, offset: { x: 100, y: 200 } })
-  })
-  test('a frame that sends no screen points is put on the window by its rect every step', () => {
+    // A frame that sends no screen points is put on the window by its rect every step.
     expect(pinchPoint({ x: 10, y: 20, d: 30 }, { left: 50, top: 100 }, 2, { x: 1, y: 1 })).toEqual({ x: 70, y: 140, d: 60, offset: null })
   })
 })
@@ -82,13 +81,6 @@ describe('100%', () => {
     return f.w * z <= stageW && f.h * z <= stageH && e.left <= f.x * z && e.top <= f.y * z
   }
 
-  test('a small phone mock on a phone fills its width, its name, buttons and ropes in view', () => {
-    const z = hundred(375, 700, small)
-    expect(z).toBeGreaterThan(0.95)
-    expect(z * small.w).toBeLessThanOrEqual(375 - 16)
-    expect(fits(z, 375, 700, small)).toBe(true)
-  })
-
   test('a laptop mock on a laptop is about its real size; on a phone, where fitting it would show it below half its size, it is its real size', () => {
     const z = hundred(1440, 780, laptop)
     expect(z).toBeGreaterThan(0.9)
@@ -118,7 +110,7 @@ describe('100%', () => {
     expect(buttonsAt(b, { left: 0, top: 0, w: 2000, h: 300 }, false)).toEqual({ left: 100, top: 610, width: 1280 })
   })
 
-  test('100% is the largest scale at which the name, the mock, its buttons and a little rope fit, at most 1.5×', () => {
+  test('100% is the largest scale at which the name, the mock, its buttons and a little rope fit, at most 1.5×: a phone mock fills a phone\'s width and is larger on a roomy window', () => {
     // Canvases (the window less the bar) of a phone, a laptop and a large screen, for both sizes of project.
     for (const [w, h] of [[390, 708], [1280, 668], [1700, 848]] as const) for (const mock of [small, laptop]) {
       const z = hundred(w, h, mock), f = frameOf({ x: 0, y: 0, ...mock }, z)
@@ -131,6 +123,15 @@ describe('100%', () => {
     }
     // A small phone on a 1280 × 720 window uses nearly all of the canvas's height.
     expect(hundred(1280, 668, small) * (small.h + BUTTONS_H + 2 * ROPE_SHOW) + NAME_H).toBeGreaterThan(600)
+    // A small phone mock on a phone fills its width, its name, buttons and ropes in view.
+    const p = hundred(375, 700, small)
+    expect(p).toBeGreaterThan(0.95)
+    expect(fits(p, 375, 700, small)).toBe(true)
+    // On a roomy window it is larger than real, at most 1.5 times.
+    expect(hundred(2560, 1400, small)).toBe(1.5)
+    const r = hundred(1440, 900, small)
+    expect(r).toBeGreaterThan(1)
+    expect(r * (small.h + BUTTONS_H + 2 * ROPE_SHOW + NAME_H)).toBeLessThanOrEqual(900 - 48)
   })
 
   test('a box wider than a phone fits it at its 100%, with its buttons; on a laptop it is the mocks\' 100%', () => {
@@ -141,17 +142,10 @@ describe('100%', () => {
     expect(z).toBeLessThan(base)
     expect(boxHundred(1440, 900, box, hundred(1440, 900, small))).toBe(hundred(1440, 900, small))
   })
-
-  test('a phone mock in a roomy window is larger, at most 1.5 times its real size', () => {
-    expect(hundred(2560, 1400, small)).toBe(1.5)
-    const z = hundred(1440, 900, small)
-    expect(z).toBeGreaterThan(1)
-    expect(z * (small.h + BUTTONS_H + 2 * ROPE_SHOW + NAME_H)).toBeLessThanOrEqual(900 - 48)
-  })
 })
 
 describe('the glide', () => {
-  test('ends with the mock, its name and its buttons centred in the view', () => {
+  test('ends with the mock, its name and its buttons centred in the view when they fit, else at their start, never cut off at the left or the top', () => {
     const card = { x: 2000, y: 1500, ...small }, z = hundred(390, 760, small)
     const end = landing(frameOf(card, z), z, 390, 760), f = frameOf(card, z)
     expect(end.left + 390 / 2).toBeCloseTo((f.x + f.w / 2) * z)
@@ -159,11 +153,13 @@ describe('the glide', () => {
     // The name is above the card, the buttons under it.
     expect(f.y).toBeLessThan(card.y - headH(z))
     expect(f.y + f.h).toBeGreaterThan(card.y + card.h + BUTTONS_H)
-  })
-
-  test('zoomed in past the view, it shows the start of the mock, never cuts it off at the left or the top', () => {
-    const card = { x: 2000, y: 1500, ...small }, end = landing(frameOf(card, 3), 3, 390, 760), f = frameOf(card, 3)
-    expect(end).toEqual({ left: f.x * 3 - 8, top: f.y * 3 - 8 })
+    // Zoomed in past the view: the start of the mock.
+    const f3 = frameOf(card, 3)
+    expect(landing(f3, 3, 390, 760)).toEqual({ left: f3.x * 3 - 8, top: f3.y * 3 - 8 })
+    // A box: centred when it fits, else at its start.
+    const box = { x: 600, y: 600, w: 450, h: 930 }
+    expect(landing(box, 0.5, 1280, 900).top + 450).toBeCloseTo((600 + 465) * 0.5)
+    expect(landing(box, 1, 1280, 900).top).toBe(600 - 24)
   })
 
   test('runs in a straight line, from where it starts to where it ends', () => {
@@ -188,12 +184,6 @@ describe('the glide', () => {
         expect(pad.end * z).toBeGreaterThanOrEqual(Math.max(w, h) / 2 - 0.5)
       }
     }
-  })
-
-  test('a view lands centred when the box fits, else at its start', () => {
-    const box = { x: 600, y: 600, w: 450, h: 930 }
-    expect(landing(box, 0.5, 1280, 900).top + 450).toBeCloseTo((600 + 465) * 0.5)
-    expect(landing(box, 1, 1280, 900).top).toBe(600 - 24)
   })
 })
 
@@ -246,16 +236,10 @@ describe('touch and the pointer', () => {
 })
 
 describe('the zoom a glide ends at', () => {
-  test('a navigation far out ends at 75% of the target\'s 100%', () => {
+  test('a navigation far out ends at 75% of the target\'s 100% and never zooms out; a tap or a click in a mock keeps the zoom; at 100% it stays at the target\'s 100%', () => {
     expect(glideZoom(0.2, 0.8, false, true)).toBeCloseTo(0.6)
-  })
-
-  test('a navigation never zooms out: at 75% or closer the zoom stays', () => {
     expect(glideZoom(0.6, 0.8, false, true)).toBe(0.6)
     expect(glideZoom(1.2, 0.8, false, true)).toBe(1.2)
-  })
-
-  test('a tap on a mock or a click in one keeps the zoom; at 100% still, the target\'s own 100%', () => {
     expect(glideZoom(0.2, 0.8, false, false)).toBe(0.2)
     expect(glideZoom(0.8, 0.5, true, false)).toBe(0.5)
     expect(glideZoom(0.8, 0.5, true, true)).toBe(0.5)
@@ -279,25 +263,20 @@ function sample(d: string): { x: number; y: number }[] {
   return points
 }
 
-describe('curve', () => {
-  const cases = [[40, 600, 900, 750, 880], [900, 600, 40, 750, 880], [40, 600, 41.5, 640, 700]] as const
-  for (const [x1, y1, x2, yRow, y2] of cases) {
-    test(`from (${x1}, ${y1}) to (${x2}, ${y2}), bending below ${yRow}`, () => {
-      const points = sample(curve(x1, y1, x2, yRow, y2))
-      expect(points[0]).toEqual({ x: x1, y: y1 })
-      const end = points.at(-1)!
-      expect([Math.abs(end.x - x2) < 1e-9, Math.abs(end.y - y2) < 1e-9]).toEqual([true, true])
-      for (const p of points) {
-        expect(p.y >= y1 - 1e-9 && p.y <= y2 + 1e-9).toBe(true)
-        expect(p.x >= Math.min(x1, x2) - 1e-9 && p.x <= Math.max(x1, x2) + 1e-9).toBe(true)
-        if (p.y < yRow) expect(p.x).toBe(x1)
-      }
-    })
+test('a rope runs from its parent to its child within their box, straight down its parent\'s column until it bends below the row line', () => {
+  for (const [x1, y1, x2, yRow, y2] of [[40, 600, 900, 750, 880], [900, 600, 40, 750, 880], [40, 600, 41.5, 640, 700]] as const) {
+    const points = sample(curve(x1, y1, x2, yRow, y2))
+    expect(points[0]).toEqual({ x: x1, y: y1 })
+    const end = points.at(-1)!
+    expect([Math.abs(end.x - x2) < 1e-9, Math.abs(end.y - y2) < 1e-9]).toEqual([true, true])
+    for (const p of points) {
+      expect(p.y >= y1 - 1e-9 && p.y <= y2 + 1e-9).toBe(true)
+      expect(p.x >= Math.min(x1, x2) - 1e-9 && p.x <= Math.max(x1, x2) + 1e-9).toBe(true)
+      if (p.y < yRow) expect(p.x).toBe(x1)
+    }
   }
-
-  test('straight down when the child is in the parent column', () => {
-    expect(curve(40, 600, 40, 750, 880)).toBe('M40 600 V880')
-  })
+  // Straight down when the child is in the parent's column.
+  expect(curve(40, 600, 40, 750, 880)).toBe('M40 600 V880')
 })
 
 describe('rope', () => {

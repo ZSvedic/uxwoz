@@ -11,14 +11,10 @@ const env = { OPENROUTER_API_KEY: 'fake' }
 const halfScreen = sse({ model: MODELS[DEFAULT_MODEL].model, choices: [{ delta: { content: '<h1>Half a screen</h1><button data-action="x' } }] })
 const tooLong = sse({ model: MODELS[DEFAULT_MODEL].model, choices: [{ delta: { content: '<h1>Long</h1>' }, finish_reason: 'length' }], usage: { cost: 0.001 } })
 
-test('a stream with no end event is an error', async () => {
-  const run = async () => { for await (const _ of generateScreen({ user: 'Shop', model: DEFAULT_MODEL, fetch: fakeFetch(halfScreen), env })) {} }
-  await expect(run()).rejects.toThrow('ended before the screen was complete')
-})
-
-test('a reply cut off at the token limit is an error', async () => {
-  const run = async () => { for await (const _ of generateScreen({ user: 'Shop', model: DEFAULT_MODEL, fetch: fakeFetch(tooLong), env })) {} }
-  await expect(run()).rejects.toThrow('cut off (length)')
+test('a stream with no end event, or a reply cut off at the token limit, is an error', async () => {
+  const run = (body: string) => async () => { for await (const _ of generateScreen({ user: 'Shop', model: DEFAULT_MODEL, fetch: fakeFetch(body), env })) {} }
+  await expect(run(halfScreen)()).rejects.toThrow('ended before the screen was complete')
+  await expect(run(tooLong)()).rejects.toThrow('cut off (length)')
 })
 
 test('a screen call asks for its model\'s max tokens; a model with none gets 8,000', async () => {

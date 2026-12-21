@@ -45,18 +45,14 @@ describe('a browser too old for the app', () => {
     expect(r.body.innerHTML).toBe('<main>the app</main>')
   })
 
-  test('one that cannot read the syntax gets the notice alone, the stylesheets gone', () => {
+  test('one that cannot read the syntax, or lacks a built-in the app calls, gets the notice alone, the stylesheets gone', () => {
     const throwing = function () { throw new SyntaxError('Unexpected token \'.\'') }
     const r = run(scriptOf('index.html'), throwing)
     expect(r.body.innerHTML).toBe(`<p>${NOTICE}</p>`)
     expect(r.body.className).toBe('')
     expect(r.removed).toEqual(['index.css', 'inline style'])
     expect(r.attrs.style).toContain('sans-serif')
-  })
-
-  test('one that reads the syntax but lacks a built-in the app calls gets the notice too', () => {
-    const r = run(scriptOf('player.html'), Function, {})
-    expect(r.body.innerHTML).toBe(`<p>${NOTICE}</p>`)
+    expect(run(scriptOf('player.html'), Function, {}).body.innerHTML).toBe(`<p>${NOTICE}</p>`)
   })
 
   test('the check itself is old syntax: var, function, no arrows or template strings', () => {

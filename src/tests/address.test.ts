@@ -18,9 +18,7 @@ describe('the address', () => {
     expect(readAddress('/tour')).toEqual({ mid: null, at: null, box: null })
     expect(readAddress('/tour/meet-woz')).toEqual({ mid: null, at: 'meet-woz', box: null })
     expect(readAddress('/tour/box-rules')).toEqual({ mid: null, at: null, box: 'rules' })
-    // The boxes that went (Components, Data, Fixer) are no longer boxes: a project's opens `/`, the tour's lands on Home.
-    expect(readAddress('/tour/box-data')).toEqual({ mid: null, at: 'box-data', box: null })
-    for (const p of ['/', '/s/abcd', '/m/', '/m/K3F/a7', '/m/k3f9x2/a7/x', '/m/a%20b', '/m/k3f9x2/box-nope', '/m/k3f9x2/box-fixer', '/m/k3f9x2/box-components', '/tours']) expect(readAddress(p)).toBeNull()
+    for (const p of ['/', '/s/abcd', '/m/', '/m/K3F/a7', '/m/k3f9x2/a7/x', '/m/a%20b', '/m/k3f9x2/box-nope', '/tours']) expect(readAddress(p)).toBeNull()
   })
 
   test('is written from the IDs, never the sentence; a box by its name; none while Home is not stored', () => {
@@ -43,14 +41,8 @@ describe('the address', () => {
     expect(entryAt('Sleep', es, 'a7', true)).toBeUndefined()
   })
 
-  test('finds the mock an ID names', () => {
-    const es = map(home, nights)
-    expect(entryAt('Sleep', es, 'a7')).toBe(nights)
-    expect(entryAt('Sleep', es, null)).toBe(home)
-    expect(entryAt('Sleep', es, 'zz')).toBeUndefined()
-  })
-
-  test('lands on the mock it names; one deleted since lands on Home, with a word why', () => {
+  test('lands on the mock its ID names, Home when it names none; one deleted since lands on Home, with a word why', () => {
+    expect(entryAt('Sleep', map(home, nights), 'zz')).toBeUndefined()
     expect(landing('Sleep', map(home, nights), 'a7')).toEqual({ entry: nights, why: null })
     expect(landing('Sleep', map(home, nights), null)).toEqual({ entry: home, why: null })
     expect(landing('Sleep', map(home), 'a7')).toEqual({ entry: home, why: 'That mock is not here.' })

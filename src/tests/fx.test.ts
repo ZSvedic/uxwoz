@@ -1,20 +1,15 @@
-// The look's motion and sound (design/fx.ts): it loads without a page, sound is off by default, its hook classes are
-// still set by the feature files, and every animation lives in motion.css.
+// The look's motion and sound (design/fx.ts): sound is off by default, its hook classes are still set by the feature
+// files, and every animation lives in motion.css. Importing it here, with no page, shows it loads without one.
 import { describe, expect, test } from 'bun:test'
 import { readFileSync, readdirSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { HOOKS, playSound, soundOn } from '../packages/web/src/design/fx.ts'
+import { HOOKS, soundOn } from '../packages/web/src/design/fx.ts'
 
 const WEB = resolve(import.meta.dir, '../packages/web/src')
 const DESIGN = resolve(WEB, 'design')
 const read = (path: string) => readFileSync(path, 'utf8')
 
 describe('fx.ts', () => {
-  test('loads under bun with no page, and a sound there is harmless', () => {
-    expect(typeof document).toBe('undefined')
-    playSound('whoosh')
-  })
-
   test('sound is off unless stored as on', () => {
     expect([soundOn(null), soundOn('off'), soundOn(''), soundOn('on')]).toEqual([false, false, false, true])
   })

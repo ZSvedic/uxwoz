@@ -49,9 +49,9 @@ describe('design/', () => {
     expect(imported).toEqual(cssFiles.filter((f) => !['index.css', 'player.css', 'admin.css'].includes(f)))
   })
 
-  test('player.html has no <style>, and every id player.ts looks up is in it', () => {
+  test('the app\'s and the player\'s pages hold no <style> and no data: URI, and every id player.ts looks up is in player.html', () => {
+    for (const page of ['index.html', 'player.html']) expect([page, /<style|data:/.test(read(resolve(WEB, page)))]).toEqual([page, false])
     const html = read(resolve(WEB, 'player.html'))
-    expect(html.includes('<style')).toBe(false)
     const ids = new Set([...read(resolve(WEB, 'player.ts')).matchAll(/\$(?:<\w+>)?\('([\w-]+)'\)/g)].map((m) => m[1]!))
     expect(ids.size).toBeGreaterThan(10)
     expect([...ids].filter((id) => !html.includes(`id="${id}"`))).toEqual([])
@@ -83,12 +83,6 @@ describe('design/', () => {
     for (const f of ['../index.html', '../player.html', '../admin.html', '../privacy.html', 'sheet.html', '../mail.ts']) {
       expect([f, read(resolve(DESIGN, f)).includes('UX Woz')]).toEqual([f, false])
     }
-  })
-
-  test('index.html has no data: URI and no <style>', () => {
-    const html = read(resolve(WEB, 'index.html'))
-    expect(html.includes('data:')).toBe(false)
-    expect(html.includes('<style')).toBe(false)
   })
 
   test('nothing under src/packages/ asks Google for fonts', () => {
