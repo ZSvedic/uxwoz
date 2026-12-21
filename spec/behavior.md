@@ -279,8 +279,13 @@ A mock is a frame of fixed size, like a real device, drawn as a white card with 
 - **Drawing**: a new mock streams into its place while a note at the bottom of the canvas says
   *Drawing Care log…*. Until it is done its controls do nothing, and 🎲 ✏️ ⏪ are grey; ℹ️ works.
   While it is drawn, it sits where it will stay in the tree.
-- **A new version** (Edit, Another, Draw again) does not stream: the old design stays, dimmed,
+- **A new version** (Edit, Another, Draw again, Redraw) does not stream: the old design stays, dimmed,
   until the new one arrives, and stays as it was if the draw fails.
+- **What it is drawn from**: every draw of a mock gets Rules, the list of mocks, Home as it shows
+  and the mock clicked from. A mock is **old** when Home shows another version or Rules changed
+  since the version showing was drawn; Home is old when Rules changed. An Undo back to what a mock
+  was drawn from makes it current again. Mocks drawn before this (XWZ036) are never old. Its Info
+  says so (see the buttons under a mock), and Rules counts them (see Boxes).
 - **A design that fails** (see Streaming and timing) shows its reason in the red pill, in one plain
   sentence (*Could not draw this mock: the model is busy, try again in a minute.*), never the
   provider's own error. A new mock
@@ -317,7 +322,7 @@ mock flips back first.
   the menu.
 - **⏪ History**: **↶ Undo** and **↷ Redo** at the top, then every version, newest first, the one
   showing marked: *Edit: show one level indicator, not four*, *New words: a camera with one big
-  button*, *Another design*, *First design*, each with when. Undo shows the
+  button*, *Redrawn to match Home and Rules*, *Another design*, *First design*, each with when. Undo shows the
   version before the one showing, Redo the one after, and a tap on a version shows that one. The
   card flips back to it. A mock keeps its last 10 versions; a new version goes to the end of the
   list. Everything else (links, the tree, Export, the player) reads the version showing.
@@ -325,7 +330,8 @@ mock flips back first.
   mock or from the user), **Drawn as** (the model's own line about what it drew), **Link ID**
   (*@plant-page*), **Reached by** (the links that lead here: *A plant's row in Home*), **Model**
   (*GPT-6.1 Terra in 6.2 s for $0.0031*, or *… in 3.7 s, free* for a design that cost nothing,
-  as a replayed example), and for a project with share links its thumbs and **Comments** (see
+  as a replayed example), **Old** for an old mock (*Drawn before Home or Rules last changed. Redraw
+  old mocks, under Rules, draws it again.*; Home's says *Rules* only), and for a project with share links its thumbs and **Comments** (see
   Sharing), counted on the button (*ℹ️ 2*).
 
 ## Voice
@@ -383,8 +389,16 @@ rule of the current box edits it, and Enter edits one already focused. Its butto
 What it holds: one rule a line, the ID and one sentence. In the current box, tap the sentence to
 change it; Enter or a tap elsewhere saves, Esc puts it back, an empty sentence deletes it. ✕ beside
 a rule deletes it. **Add rule** adds an empty rule at the end with the cursor in it; its sentence's
-first words make its ID, and left empty it goes. Rules come from Home's first reply and from the
-user; after Home only the user changes them, and a change shows in a mock once it is drawn again.
+first words make its ID, and left empty it goes. Rules come from Home's first reply, which keeps no
+copy of them, and from the user; after Home only the user changes them, and a change shows in a
+mock once it is drawn again.
+
+- **Redraw old mocks**: while some mocks are old (see A mock), a line under its page says *6 mocks
+  were drawn before Home or Rules last changed.* with **Redraw old mocks**. A press redraws Home
+  first if it is old, then up to five old mocks, nearest Home first, one at a time: each is an Edit
+  that asks to change only what disagrees with Home and Rules, and keeps the person's own Edits. The
+  note says *Redrawing Cart…*. A failure stops it; the line then counts what is still old, and the
+  next press goes on. Its button waits while a mock is drawn. The tour shows no line.
 
 - **Limits**, as the manual says: 20 rules of at most 120 characters. A full box takes nothing new;
   a refused edit says why in the red pill. An ID is 1 to 4 lowercase words joined by dashes, unique

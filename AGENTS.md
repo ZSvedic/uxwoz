@@ -42,21 +42,24 @@ One line a file: what it owns. Keep it that short; details belong in the file's 
 ```
 src/packages/core/src/       engine; frame.ts, keys.ts, models.ts and tree.ts also run in the browser
   models.ts      the 6 screen models, all through OpenRouter, call settings; retired models' labels
-  prompt.ts      the system prompt and the user messages (the paper with Rules, then Draw, Edit); the first
-                 Draw's seed of rules; a copy of spec/prompt-screen.md, kept equal by a test
+  prompt.ts      the system prompt (what the app does with a reply) and the user messages (the paper, Rules, Home
+                 and the mock clicked from, then Draw, Edit, Redraw); the first Draw's seed of rules; a copy of
+                 spec/prompt-screen.md, kept equal by a test
   providers.ts   streaming clients: OpenRouter for every model, OpenAI kept unused as an archive; `allow` before a live call, `spent` after, record and replay;
                  `bench`, the benchmark's option (extra models, deadline, max tokens), never set by the app
-  generate.ts    one design: stream, 20 s deadline, cost, the reply read once (reader.ts), refuse cut-off replies
+  generate.ts    one design: stream, 20 s deadline, cost, the reply read once (reader.ts) and stored without its rule
+                 tags, refuse cut-off replies
   reader.ts      a finished reply read once with Bun's HTMLRewriter as a browser reads it, scripts' text read
-                 too (server only): name, idea, rules, links
+                 too (server only): name, idea, rules, links; `withoutRules`
   starters.ts    the seven examples: id, label, prompt (data only)
-  recordings.ts  recordings/<id>.<device>.json: a recorded mock's two designs, promptHash
+  recordings.ts  recordings/<id>.<device>.json: a recorded mock's two designs (as stored, or as replied), promptHash
   keys.ts        cache keys, @names, normalize, `back`; Rules' limits and IDs; how many states and versions are kept
   tree.ts        the tree worked out from the stored links, planned screens, shortest-path levels, the paper's
-                 titles and lines; `linksIn`, the old search, for scripts
+                 titles and lines; old mocks (`isOld`, `oldMocks`); `linksIn`, the old search, for scripts
   cache.ts       the screens: entries and versions, Undo and Redo, draws, rename, delete, the JSON file (v8, links
                  read at load and save), IDs
-  cache-boxes.ts Rules, the one box: its rules, its states and Undo, the paper
+  cache-boxes.ts Rules, the one box: its rules, its states and Undo, its state's number (`rev`), what a draw is
+                 drawn from (`basis`), the paper
   migration.ts   a file before v8 made one box once at load: components pasted, frozen (`pasteOld`)
   frame.ts       the page inside a mock's frame and its script (real clicks with the page's key, scroll, swipe, mouse
                  drag, pinch, rows that wrap, parts for comments and their
@@ -65,7 +68,8 @@ src/packages/core/src/       engine; frame.ts, keys.ts, models.ts and tree.ts al
   zip.ts         a zip of stored entries, for Export project
 src/packages/web/src/        the server
   server.ts      Bun.serve and every route's entry; request checks; each route works on the request's desk
-  drawing.ts     the work behind the routes: one design a stream, Home's picked rules, replays; a failure in
+  drawing.ts     the work behind the routes: one design a stream (`drawnFrom` on each), Home's picked rules, Redraw,
+                 replays; a failure in
                  plain words (`plainOf`)
   desks.ts       a desk per person: their cache and drawing, opened on demand, closed when idle
   public.ts      public mode: who a request is, the gate (roles, the meter, one at a time), /api/me, steps; the
@@ -84,16 +88,16 @@ src/packages/web/src/        the page
   state.ts       the shared state, local storage, elements by id
   canvas.ts      the canvas: tree layout and ropes, its edges, cards, Rules' place and size, 100% and zoom, the
                  glide, touch
-  screens.ts     a mock's life: draw and stream, clicks in a mock, Another, Edit, Undo, delete; `labelOf`
+  screens.ts     a mock's life: draw and stream, clicks in a mock, Another, Edit, Redraw, Undo, delete; `labelOf`
   nav.ts         the current mock or box, ← → steps, the address followed, the project's map applied
   address.ts     the address read and written (/m/…, box-rules, /tour/…), the steps and their reload (no DOM, tested)
   bar.ts         the top bar, the name's dropdown, the zoom menu and keys; `treeRows`, `sizeFor` (no DOM, tested)
   menu.ts        the menu panel and New project (its row: Hold to talk, Design for, Model); Export project
-  cards.ts       the cards a mock or Rules flips to (Edit, History, Info, Describe it differently); `boxOp`; Export
-                 the rules
-  flip.ts        what the cards say (no DOM, tested)
-  boxes.ts       Rules, the one box: its rules, editing in place (a field opens on a press on the current box); `el`,
-                 `button`, scroll corners (`watchEdges`)
+  cards.ts       the cards a mock or Rules flips to (Edit, History, Info, Describe it differently); `boxOp`; Redraw
+                 old mocks (`redrawOld`); Export the rules
+  flip.ts        what the cards say, the old mocks' line and what a Redraw press redraws (no DOM, tested)
+  boxes.ts       Rules, the one box: its rules, editing in place (a field opens on a press on the current box), the
+                 old mocks' line and Redraw old mocks; `el`, `button`, scroll corners (`watchEdges`)
   voice.ts       hold to talk: `Talk` (no DOM, tested), the speech recognition, the 🎙️ button
   net.ts         fetches and NDJSON streams, theme CSS, the red pill, hints, the note while drawing
   account-ui.ts  the public's account line and card in dollars, the Model select's mocks per $1, a field's words

@@ -6,9 +6,10 @@ import { canonicalAction, isBack, nameWords, screenKey, screenRef } from '@uxwoz
 import { namesOf, screenTree } from '@uxwoz/core/tree'
 import type { CacheEntry, Version } from '@uxwoz/core'
 import { renderSide } from './boxes.ts'
+import { oldMocks } from '@uxwoz/core/tree'
 import type { ScreenView } from './canvas.ts'
 import { canvas, closeMockup, side, start } from './app.ts'
-import { boxOp, renderCards } from './cards.ts'
+import { boxOp, redrawOld, renderCards } from './cards.ts'
 import { pressedOf } from './flip.ts'
 import { commentCount } from './comments.ts'
 import { endHint, liveDesign, mapOf, showLasting, post, showError, hint, note, stream, streamInto, themeCss } from './net.ts'
@@ -71,7 +72,7 @@ export async function draw() {
   syncAddress()
   state.tree = screenTree(all())
   side.el.hidden = !state.app || !state.entries.size || !state.boxes
-  if (state.boxes) renderSide(side, { boxes: state.boxes, current: state.box, tour: state.tour }, boxOp)
+  if (state.boxes) renderSide(side, { boxes: state.boxes, current: state.box, tour: state.tour, old: oldMocks(all(), state.boxes.rev ?? 0).length, busy: !!state.busy, redraw: redrawOld }, boxOp)
   canvas.render(views(), !!state.busy)
   generate.hidden = !!state.app && !generate.classList.contains('open')
   renderCards()
@@ -239,18 +240,18 @@ export function another(key: string) {
 }
 
 /** One new version of a mock, streamed into its own frame: an Edit with `change`, Draw again with
- *  `prompt` (new words), else Another. The stored entry once done. Home's new words are the project's new name: every
+ *  `prompt` (new words), a Redraw of an old mock with `redraw`, else Another. The stored entry once done. Home's new words are the project's new name: every
  *  key changed, so the project opens again under it (also when the request is sent again after a sign-up). */
-export async function revise(key: string, change: string | null, prompt?: string): Promise<CacheEntry | null> {
+export async function revise(key: string, change: string | null, prompt?: string, redraw = false): Promise<CacheEntry | null> {
   const e = state.entries.get(key)
   if (!e?.versions.length || state.tour) return null
   if (state.busy) { hint(); return null }
   state.revising = { key, change }
   refused = null
   let done: CacheEntry | null = null
-  note(change ? 'Making the change…' : `Drawing ${prompt ? 'a new design' : 'another design'} of ${labelOf(e)}…`)
+  note(redraw ? `Redrawing ${labelOf(e)}…` : change ? 'Making the change…' : `Drawing ${prompt ? 'a new design' : 'another design'} of ${labelOf(e)}…`)
   // Nothing streams into the mock: its old design stays, dimmed, until the new one comes (or the old one stays).
-  await stream('/api/revise', { key, ...(change && { change }), ...(prompt && { prompt }), model: modelSelect.value }, change ? 'make the change' : 'draw another design', (ev) => {
+  await stream('/api/revise', { key, ...(change && { change }), ...(prompt && { prompt }), ...(redraw && { redraw }), model: modelSelect.value }, redraw ? 'redraw it' : change ? 'make the change' : 'draw another design', (ev) => {
     if (ev.type === 'done') {
       keep(ev.entry)
       done = ev.entry
@@ -259,7 +260,7 @@ export async function revise(key: string, change: string | null, prompt?: string
     }
   }, (failed, answered) => {
     note(null)
-    if (failed && answered) refused = { app: state.app, run: () => revise(key, change, prompt) }
+    if (failed && answered) refused = { app: state.app, run: () => revise(key, change, prompt, redraw) }
     if (state.revising?.key === key) state.revising = null
   })
   const d = done as CacheEntry | null

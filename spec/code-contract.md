@@ -65,13 +65,20 @@ scheme from `X-Forwarded-Proto` (its first value) when present, else the request
   newer app (it is left alone and nothing is saved).
 - `POST /api/screen {app, action?, model?, device?, from?, label?}`: a new screen, as an NDJSON
   stream of one design: `meta`, `chunk`*, `version`, `done` with the screen, or `error`. A project's
-  first screen (no `action`) is asked with `SEED_RULES` after the 2026 line (`drawRequest`'s `seed`);
-  no other call is. `generateScreen`'s `done` carries the rules read from the HTML's
-  `<meta name="rule" content="<id>: <text>">` tags (`screenRules` in `frame.ts`, read as `screenIdea` reads the idea:
-  the ID lowercased; a tag with no ID or no text gives none; the tags stay in the screen and never show), and the
-  server adds them to Rules with `setBox(..., 'filing')` in one group named *Home picked the rules*;
-  a refused one is logged and left out. When they changed Rules, `done` has `rules: true`, and the
-  page fetches the map. No other screen's rule tags are taken. A mock is stored as drawn: a
+  first screen (no `action`) is asked with the app, the device and `SEED_RULES` only (`drawRequest`'s
+  `seed`); no other call is. Every other request (`drawRequest`, `editRequest` in `prompt.ts`) gives
+  the screens and lines, Rules as a list, Home's showing HTML (`Paper.home`; left out when the
+  screen asked for is Home) and the HTML of the screen clicked from (left out when that is Home),
+  then the job: see [prompt-screen.md](prompt-screen.md). `generateScreen`'s `done` carries the rules
+  read from the HTML's `<meta name="rule" content="<id>: <text>">` tags (`readReply` in `reader.ts`:
+  the ID lowercased; a tag with no ID or no text gives none), and the version's `html` leaves every
+  rule tag out, with the spaces and one line break after it (`withoutRules`; `recordedHtml` gives a
+  recorded design the same way, `recordedReply` as the model wrote it). The server adds the rules to
+  Rules with `setBox(..., 'filing')` in one group named *Home picked the rules*, before it stores
+  Home, so Home's `drawnFrom` names the Rules it made; a refused one is logged and left out. When
+  they changed Rules, `done` has `rules: true`, and the page fetches the map. No other screen's rule
+  tags are taken. Each version stores `drawnFrom`, what the request was built from: Home's showing
+  `createdAt` (not on Home's own) and `Boxes.rev`, taken when the request starts. A mock is stored as drawn: a
   `data-component` attribute is an attribute like any other, and nothing is pasted. An `error`'s
   `message` is plain words the page puts after *Could not draw this mock:*, never a provider's own error
   or its JSON (only the server's log keeps that; `plainOf` in `drawing.ts`): *the model is busy, try
@@ -92,13 +99,19 @@ scheme from `X-Forwarded-Proto` (its first value) when present, else the request
   device. A retired model's id (`RETIRED_LABELS`, sent by a tab left open across a release) reads as
   the default on every route that takes a `model`. A closed browser connection aborts the model call.
 - **Rules' states**: Rules keeps its last 10 states (`BOX_STATES`), one before each change, with `what`
-  that change was and `at` when; `cache.group(fn, change?, what?)` makes Home's picked rules one change
+  that change was, `at` when and `rev` its number. Each change gives Rules the next number
+  (`Boxes.revs` counts them, `Boxes.rev` is the one showing), and an Undo puts back the state's own,
+  so a mock drawn from that state is current again; `cache.group(fn, change?, what?)` makes Home's picked rules one change
   (*Home picked the rules*), and the outermost group names it; a user's change is named by what it did
   (*You changed score-direction*). They are saved in the cache file under `states`, by mockup. No Undo
   frees an ID (`gone` keeps every ID it drops).
-- `POST /api/revise {key, change?, prompt?, model?}`: one new version of a drawn screen, streamed like `/api/screen` (`meta`,
+- `POST /api/revise {key, change?, prompt?, redraw?, model?}`: one new version of a drawn screen, streamed like `/api/screen` (`meta`,
   `chunk`*, `version`, `done`). With `change` (1-1,000 characters) it is an Edit: the model gets the
-  showing version's HTML and the change, and the version stores it as `feedback`. With neither it is
+  showing version's HTML and the change, and the version stores it as `feedback`. With `redraw: true`
+  it is Redraw old mocks: an Edit whose change is `REDRAW` (`REDRAW_HOME` for the first screen), and
+  the version stores `redraw: true` and no `feedback`; `draws` stays. The page sends it for Home when
+  Home is old, then for up to five old mocks, one after another (`redrawNext` in `flip.ts`). Only one
+  of `change`, `prompt` and `redraw` (and `redraw` only as `true`), else 400. With neither it is
   Another: a design from the screen's own prompt with `ALTERNATIVE_REQUEST` added, and
   `CacheEntry.draws` goes up by one. With `prompt` (1-500 characters) it is Draw again: the prompt
   becomes the screen's `action`, the design is drawn from it, and `draws` is 1; for the first
@@ -273,16 +286,23 @@ CacheEntry { key; app; action: string | null; name?: string; parent: { key; labe
              // A version 5 file's proposals (an open A OR B) load as versions: B, then A, which shows.
 Mark       { by: 'filing' | 'fixer' | 'user'; at; seen }   // who last wrote a rule ('filing': Home picked it; 'fixer'
                                                           // only in older files), when, and whether Rules was looked at since
-Boxes      { rules: (Mark & { id; text })[]; gone: { rules: string[] } }   // gone: IDs used and deleted, never used again
+Boxes      { rules: (Mark & { id; text })[]; gone: { rules: string[] }; rev?; revs? }
+           // gone: IDs used and deleted, never used again; rev: the number of the state showing (none: 0), revs:
+           // the last number given; each change takes revs + 1, an Undo the state's own
 Version    { html; model: ModelId | a retired id; servedModel; createdAt; costUsd: number | null;
              costEstimated; firstChunkMs; totalMs; finishReason; device?: Device;
-             name?; idea?; links?: Link[]; feedback?; prompt? }
+             name?; idea?; links?: Link[]; feedback?; prompt?; redraw?: boolean;
+             drawnFrom?: { home?: string; rules: number } }
              // name comes from the model's <title>, idea from its <meta name="idea">, links from its data-action
              // controls: the server reads a finished reply once (reader.ts, Bun's HTMLRewriter) and stores them;
              // a version made otherwise (the tour, the demo) gets its links at save, an older file's versions at
              // load (name and idea are not filled in, so no label changes);
              // feedback is the Edit request that made this version;
-             // prompt is the new words of a Draw again
+             // prompt is the new words of a Draw again; redraw marks a Redraw of an old mock;
+             // drawnFrom: Home's showing createdAt (none on Home's own) and Boxes.rev when it was asked for.
+             // isOld (tree.ts): a mock is old when drawnFrom.rules is not Boxes.rev, or drawnFrom.home is not
+             // Home's showing createdAt; Home only by rules. None (made before): never old. oldMocks lists them,
+             // Home first, then by level
 Link       { action; label }
            // a control with data-action, its action ("@name: …", "back", words) and its words (aria-label, value or
            // its text in the reply), in the order they come. The reply is read as a browser reads it:

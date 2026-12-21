@@ -6,7 +6,7 @@ import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import {
-  DEFAULT_MODEL, ScreenCache, generateScreen, linksIn, readReply, recordedHtml, recordings, screenIdea, screenName, screenRules, type Link, type Version,
+  DEFAULT_MODEL, ScreenCache, generateScreen, linksIn, readReply, recordedHtml, recordedReply, recordings, screenIdea, screenName, screenRules, type Link, type Version,
 } from '@uxwoz/core'
 
 const ver = (html: string, at = '2026-12-21T00:00:00Z'): Version => ({
@@ -18,7 +18,7 @@ describe('the reader against the searches it replaced', () => {
     let n = 0
     const differ: string[] = []
     for (const rec of recordings().values()) for (const [screen, s] of Object.entries(rec.screens)) s.designs.forEach((d, i) => {
-      const html = recordedHtml(d), r = readReply(html)
+      const html = recordedReply(d), r = readReply(html)
       const today = { name: screenName(html), idea: screenIdea(html), rules: screenRules(html), links: linksIn(html) }
       n++
       // Only which field differs is said: the replies themselves stay unprinted.
@@ -29,7 +29,7 @@ describe('the reader against the searches it replaced', () => {
   })
 
   test('the replies hold links, names and rules, so the comparison compares something', () => {
-    const all = [...recordings().values()].flatMap((rec) => Object.values(rec.screens).flatMap((s) => s.designs.map((d) => readReply(recordedHtml(d)))))
+    const all = [...recordings().values()].flatMap((rec) => Object.values(rec.screens).flatMap((s) => s.designs.map((d) => readReply(recordedReply(d)))))
     expect(all.filter((r) => r.name).length).toBe(all.length)
     expect(all.filter((r) => r.links.length).length).toBeGreaterThan(200)
     expect(all.filter((r) => r.rules.length).length).toBeGreaterThan(0)

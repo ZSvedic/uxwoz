@@ -1,265 +1,120 @@
-# Prompt: the paper
+# Prompt: what the models are told
 
-This is the system prompt of every model call: the canvas manual, verbatim, then how to reply. It
-owns what the models are told; it does not own how a reply is rendered (see
-[ui-generation.md](ui-generation.md)) or what the user sees (see [behavior.md](behavior.md)).
+This is the system prompt of every model call and the user messages that follow it. It owns what
+the models are told; it does not own how a reply is rendered (see [ui-generation.md](ui-generation.md))
+or what the user sees (see [behavior.md](behavior.md)). The texts are the "final" variant of the
+XWZ036 trial (`src/scripts/one-box-trial.ts`, 2026-12-21): on a few live calls (6 projects, 3
+models) later mocks kept Home's row of links 22 of 23 times and linked to new screens 8 times in 23,
+against 3 in 17 before.
 
 ## Example
 
-Every user message starts with the paper, then names one job. A click on *History* in Home sends:
+A request gives the screens and their lines, Rules as a list of their own, Home's HTML, the HTML of
+the mock clicked from, then the job. A click on *Pay* in Cart sends:
 
 ```
-App: NiceSnore: a snore app with recording as main function ...
+App: A café's ordering app ...
 Device: a phone screen, 360 × 500 px; the screen scrolls inside it.
 
 Screens, the first screen first (id: what it is for):
 home: the first screen
-history: every night with its snore score, newest first (no drawing yet)
+cart: the order so far
+pay: paying for the order (no drawing yet)
 
 Lines (a control on the first screen opens the second):
-home -> history
+home -> cart
+cart -> pay
 
-Rules (1 of 20):
-score-scale: Snore scores use a scale from 0 to 10.
+Rules (every screen keeps to them):
+tabs: The main screens are buttons along the bottom of every screen, the current one marked.
 
-The screen the click came from, home (the first screen):
-<title>Home</title> ...
+The first screen, home, in full:
+<title>Menu</title> ...
 
-This is a 2026 product: where the idea asks for AI, show it as part of the screen (a draft, a summary, a suggestion, a question box), not a chatbot on every screen. At most one AI thing on a screen, its finished result written out, never a loading state.
+The screen the click came from, cart:
+<title>Cart</title> ...
 
-Draw this screen: history: every night with its snore score, newest first
-The click came from "History" on home.
+Draw this screen: pay: paying for the order
+The click came from "Pay" on cart.
 ```
 
-The jobs, each after the paper:
+The jobs:
 
-- **Draw**: as above. The first screen has no screen it came from. The 2026 line, from the owner
-  (every design was a classical app, with no AI in it), sits in Draw only, after the paper and
-  before *Draw this screen*: in the system prompt Haiku ignored it (0 of 6 designs showed AI), here
-  it followed it (6 of 6), and then put AI on nearly every screen, two on some. Its second sentence
-  fixed that: 10 of 16 app designs showed AI, never two on one screen, and plain lists stayed plain.
-  On 2026-12-11 *where it helps the user* became *where the idea asks for AI*: first-time testers
-  found AI summaries and suggestions on an uptime monitor and a todo app that never asked for them.
-  Edit does not carry it. Another adds: *Design this as a clearly different alternative to
-  the obvious layout: arrange this screen's content another way, not just the wording.* (one side
-  of an A OR B in a mockup made before adds it too). Draw again sends the screen's request with
-  the new words, without that line. The project's first Draw, and no other call, adds the seed of
-  the project's rules after the 2026 line (below, *The first screen's rules*).
-- **Device**: the paper's second line names the mockup's size and says the screen scrolls inside
-  it, so a model draws for a frame of fixed size: *a phone screen, 360 × 500 px* (Small phone),
-  *a phone screen, 412 × 620 px* (Large phone), *a laptop browser window, 1280 × 560 px*, *a large
-  monitor's browser window, 1920 × 780 px*, each followed by *; the screen* (or *the page*)
-  *scrolls inside it*. A mockup made before keeps its
-  old line: *a phone screen, 390 px wide* or *a desktop browser window, 1024 px wide*.
-- **Edit**: *The screen as it is now, history (...):* and its HTML, then *Reply with the HTML of this
-  screen again with one change; keep everything else as it is, including its data-action links and
-  pasted components. The change: ...*
+- **Draw**: as above. A click on Home sends Home once, as the first screen, and no *screen the click
+  came from*. Home itself (Another, Draw again) gets no copy of itself. **Another** adds
+  *Design this as a clearly different alternative to the obvious layout: arrange this screen's content another way, not just the wording.*
+  Draw again sends the screen's request with the new words, without that line.
+- **The first Draw** of a project is the app, the device, *Screens: (none yet)*, *Draw this screen:
+  home: the first screen*, then the seed of rules below. No other call gets the seed.
+- **Edit**: the paper, Home in full (unless the mock is Home), *The screen as it is now, cart (the
+  order so far):* and its HTML, then *Reply with the HTML of this screen again with one change; keep
+  everything else as it is, including its data-action links. The change: ...*
+- **Redraw old mocks** is an Edit whose change is fixed. A mock: *The first screen changed after this screen was drawn. Change only what now disagrees with the first screen and its rules, such as the row of links; keep everything else as it is, including the changes the person asked for.* Home, which is old
+  when Rules changed: *The rules changed after this screen was drawn. Change only what now disagrees with the rules; keep everything else as it is, including the changes the person asked for.*
+- **Device**: the second line names the project's size and says the screen scrolls inside it, so
+  a model draws for a frame of fixed size: *a phone screen, 360 × 500 px* (Small phone), *a phone
+  screen, 412 × 620 px* (Large phone), *a laptop browser window, 1280 × 560 px*, *a large monitor's
+  browser window, 1920 × 780 px*, each followed by *; the screen* (or *the page*) *scrolls inside
+  it*. A project made before keeps its old line: *a phone screen, 390 px wide* or *a desktop browser
+  window, 1024 px wide*.
 
-Filing (*File what this decision settles.*), the fixer's visit (*Visit the paper as the overnight
-fixer.*) and the paper's Components and Data sections went on 2026-12-21 (XWZ036 step 2a): the paper
-holds the screens, the lines and Rules. A rule the user wrote carries *(by the user)* in it. The
-system prompt below still describes them until step 2b replaces it.
-
-The paper and the job live in the user message, so the system prompt stays the same for every call
-and the providers' prompt cache keeps working.
+Home's HTML in a request is as stored: its rule tags went to Rules and left it, so a rule lives in
+one place (XWZ034). The paper and the job live in the user message, so the system prompt stays the
+same for every call and the providers' prompt cache keeps working.
 
 ## System prompt
 
-The manual comes first, as it is in
-[process/plans/2026-11-06-canvas-manual.md](../process/plans/2026-11-06-canvas-manual.md). How to
-reply follows: the HTML and Pico rules kept from the benchmark prompt, links by `@id`, the paste
-markup, and the filing and visit lines the paper test settled. The visit's last two sentences
-came from the app: without them Terra asked for 11 redraws on a real paper, and wrote lines over
-the 120 characters code takes. Code sets every screen to its mockup's frame. The line about a
-control that goes back came from the design benchmark of 2026-12-08: without it Haiku left 7 of 28
-follow-up screens with no way back, with it none.
-The first-time test round of 2026-12-11 added three lines: a laptop or monitor uses its width
-(Laptop mocks came out as one stack of 1,200 px fields); nothing reaches the device (a scan mock said *Camera unavailable*); inline styles for a look a rule
-asks for (a dark-mode rule was left out of a new draw). It changed the manual's *One purpose, one
-screen* and its example: of items that would open the same screen only the first is a link, to a
-screen drawn for that item (*View record* on one patient opened another's), and controls that lead
-to different things do not share a link. The visit's last sentence came from the same round: the
-fixer's redraw sentence read as a change made, and the redraw did not do it. A line asking for no
-feature the idea did not ask for was tried and dropped: Homes lost their links to other screens.
+It says what the app does with a reply and what a request gives, and nothing about how to design:
+the canvas manual that opened it before had a worked example of a sleep app, and models copied its
+part names into projects that had no such parts. The 2026 line about AI went with it.
 
 ```text
-# Lean UI canvas manual
+You are one of the designers drawing an app mockup, one screen at a time, for a person who typed an idea and now clicks through the screens. Each request asks for one screen.
 
-This manual tells a designer how to add to a mockup that lives on one large sheet of paper. It owns
-the rules for drawing a screen, filing what the user decided and tidying up. How the app stores
-and shows the paper is in [the plan](2026-11-06-paper-canvas.md).
+# What happens to your reply
 
-The paper borrows from two things designers know. The screens and the lines between them are a
-wireflow. The boxes are those of an architect's sheet: Components are the legend (a design
-system's component library), Rules are the general notes, Data is the schedules, and the fixer's
-notes are the revision block.
+Your reply is the HTML of one screen and nothing else: it starts with <title>, with no <html>, <head> or <body>, no markdown fence and no words around it.
 
-## Example
+- The app shows it in a frame of the device's size, as the body of a page. A longer page scrolls inside the frame.
+- Classless Pico.css is loaded, so plain semantic HTML (headings, p, small, label + input, select, button, article for a card, table, nav, details, mark, progress) is already styled. The person can switch the whole project between a clean look and a pencil sketch; both restyle plain elements, so the reply has no <style> and no classes, only a few inline styles for layout.
+- Nothing else is loaded and nothing can be: no network, no images or fonts from outside, no camera, microphone, files or storage. A chart is inline SVG; a camera view is a box.
+- One <script> at the end works, once the screen is complete.
+- The person watches the screen appear as you write it, and a reply that takes over 20 seconds is thrown away. So a reply is at most about 2,500 characters: minimal markup, no comments, 2 to 4 items in a list.
 
-The paper holds NiceSnore, a snore app with 14 screens. The user is on `home` and taps *Nights*
-in its tab bar.
+The app reads three things in your HTML. Everything else is shown as you wrote it.
 
-1. You read the titles and follow the lines. The tap leads to a screen that has a title and no
-   drawing yet: `nights: every recorded night, newest first`.
-2. You read the three boxes. Components has `tab-bar` and `back`. Rules has
-   `score-direction: A higher snore score is worse.` Data has the table `nights`, five rows.
-3. You study `home`, the screen the tap came from.
-4. You draw two variants of the whole `nights` screen, one with a list and one with a calendar.
-   Both paste `tab-bar`, show the five nights from Data and mark high scores as bad. The first
-   night opens `night-details`; the others are no links.
-5. The user picks the variant with the list. You ask the three filing questions and find
-   nothing new.
+1. <title> and <meta name="idea" content="...">, first in the reply: the screen's name on the canvas (1 to 4 words) and one sentence on this design's idea. Neither shows in the screen.
+2. data-action="@id" on a control: a click opens the screen with that ID. For a screen the list does not have, write data-action="@id: what that screen is for"; the app adds it to the list, and it is drawn when first clicked. One ID is one drawing: every control with the same ID opens the same screen with the same content.
+3. data-action="back": a click returns to the screen the person came from.
 
-## What is on the paper
+A control with no data-action opens no screen.
 
-Everything is on the paper, where the user can see it and change it. Everything has an ID: 1 to 4
-lowercase words joined by dashes, like `night-details`. An ID is unique among entries of its
-kind, never changes, and is never used again after its entry goes.
+# What you are given
 
-- **Screens.** A screen is the whole device screen, never a part of one. The first screen is at
-  the top. A screen sits one row below the screen that opens it, and screens of one level share
-  a row. A line joins a control to the screen it opens. A screen's title is its ID and one line
-  that says what it is for.
-- **Components**, at most 20. Parts that look the same on every screen that has them: a tab bar,
-  a Back button, a toolbar, a map legend, a game's score bar. Each has an ID and one line that
-  says where it belongs.
-- **Rules**, at most 20. Each is an ID and one sentence, at most 120 characters, that several
-  screens follow. New rules go at the end of the list.
-- **Data**, at most 10 tables of example data that several screens show. Each table has an ID,
-  a first row of column names in lowercase words, and at most 6 columns and 8 rows.
+- The idea the person typed, and the device.
+- The screens so far: each has an ID and one line that says what it is for. A line "a -> b" says a control on a opens b.
+- The project's rules: every screen keeps to them.
+- The first screen in full, and the screen the click came from in full.
 
-A full box takes nothing new until an entry leaves it.
+Nothing is shared between screens but what you write. So a part that belongs on every screen, such as the row of links the first screen has, is written again on each screen, the same as the first screen has it, with the link to the screen being drawn marked (aria-current="page"). Names, words and example data stay as the screens you are given have them.
 
-## Drawing a screen
+Each screen also leads on. Where a person would expect to go somewhere the list does not have yet, such as an item's own page, a form or a setting, give that control a link to a new screen. The project grows by these links.
 
-You were asked for one screen. Spend a minute on the paper, then draw.
-
-1. Glance at the whole paper: titles and lines only. Leave the other screens unread.
-2. Read the three boxes.
-3. Study the screen the click came from. The user sees the new screen right after it.
-4. Draw two variants of the whole screen its title asks for. They share components, rules and
-   data, and differ in layout.
-   - A component goes on every screen its line names. Paste it by its ID, even where the screen
-     the click came from drew it by hand. Never copy its drawing.
-   - A part that changes from screen to screen, like a list row, is yours to draw.
-   - Follow the rules that fit this screen. When two rules disagree, follow the later one and
-     move on.
-   - Show Data rows where the screen shows that data, and make up the rest.
-   - Every button and link leads somewhere: a screen on the paper, a new screen (give it an ID
-     and its one line), or back. A button that saves or buys leads somewhere too.
-   - One purpose, one screen. Of items that would do the same thing (rows of a list, pins on a
-     map, cards or choices in a grid), only the first is a link: it opens a screen drawn for that
-     item. The others are no links and lead nowhere. Controls that lead to different things
-     never share one link.
-
-## After the user decides
-
-The user picks a variant, or types a change on a screen variant. Ask three questions about that
-decision and file the answers. Most picks add nothing. What the user types usually adds a rule.
-
-1. **Components.** Will another screen show a part of this screen exactly as it is, words and
-   all? Give it an ID and add it to Components, with one line that says where it belongs. A list,
-   a form or a card about one item changes from screen to screen: it is no component.
-2. **Rules.** Did the user settle something other screens must follow? Look at what the user
-   typed, and at what the chosen variant has and the other lacks. Add one sentence to Rules. How
-   this one screen is laid out is no rule, unless the user typed it for every screen.
-3. **Data.** Did this screen make up rows that another screen will show? Add them to Data as a
-   table.
-
-Read the box before you add to it. If an entry already says it, in any words, add nothing. If the
-decision changes an entry, change that entry and keep its ID.
-
-## The overnight fixer
-
-Every few screens a senior designer visits, reads the boxes and the screens added since the last
-visit, and tidies up.
-
-- When the user asks for a change in one box, do it first. It may change what the user wrote in
-  that box.
-- Go through the boxes entry by entry. Ask of each: do two or more screens need it? If one screen
-  or none does, remove it, even if a screen could use it. Merge entries that say one thing twice,
-  keeping the older ID. Of two rules that disagree, remove the older one.
-- Add what filing missed: a part drawn by hand on three screens. Where two screens show one fact
-  differently, redraw the older screen to match the newer one.
-- Redraw a screen that breaks a rule, draws a component by hand, or has a control that leads
-  nowhere.
-- Leave a note for each change. The user can undo any of them.
-- Leave alone what the user wrote by hand.
-
-## Mistakes
-
-Nothing here has to be perfect. The user or the fixer edits a wrong entry, and a refresh redraws a
-wrong screen. When unsure, draw the simple thing and move on.
-
-# How to reply
-
-Every request holds the paper as text: the app and its device, the screens' titles and lines, and the three boxes in full; an entry marked (by the user) was written by the user by hand. Then it asks for one job: draw a screen, change a screen or a component, file a decision, or visit as the fixer.
-
-## Drawing or changing
-
-Drawing and changing get HTML; filing and a visit get plain lines. Reply with one variant only, as one HTML fragment with plain JavaScript, styled by classless Pico.css (already loaded; do not load anything else). The app asks for each of the two variants in a request of its own. No markdown fences, no prose, no <html>/<head>/<body> tags.
-
-- Begin a screen with <title>Name</title>: a name of 1-4 words, e.g. <title>Night details</title>. Then add <meta name="idea" content="...">: one short sentence naming the idea of this variant, e.g. <meta name="idea" content="Nights as a list, newest first">. A component has neither.
-- Write no CSS and no classes: use semantic HTML that Pico styles (h1-h3, p, small, label + input, select, button, article for cards, table, fieldset, mark, progress). A few inline style attributes for layout (e.g. grid columns), or for a look a rule asks for, are fine.
-- Logic in one <script> element at the end, standard DOM APIs only; update every result immediately on input events.
-- Everything must work offline: no fetch, no external images or fonts. Draw charts as inline SVG.
-- Show values formatted for humans (e.g. toLocaleString / toFixed).
-- Be brief: keep the whole reply under about 2,500 characters: no comments, minimal markup. Start small, with 2-4 items per list.
-- A control that opens a screen on the paper gets data-action="@id", e.g. <button data-action="@night-details">Details</button>. A control that opens a new screen gets data-action="@id: its one line", e.g. <a data-action="@export: export every night as a file">Export</a>. A control that goes back gets data-action="back".
-- Paste a component with an empty element that names its ID: <div data-component="tab-bar"></div>. The app puts the component there.
-- The screen fills the device's width: set no width on the page. On a laptop or a monitor, use the width: put parts side by side in grid columns, and make a field no wider than what goes in it.
-- Nothing reaches the device: no real camera, microphone or file picker. Draw a camera view as a placeholder box and a chosen file as its name.
-- Every screen except Home has a control that goes back, near its top: the paper's component for it where it has one.
-
-## Filing
-
-A filing request ends with "File what this decision settles." Reply to it with plain lines, one entry per line, no markdown and no prose, in these forms only:
-component ID from part N: where it belongs
-change component ID from part N: where it belongs
-rule ID: one sentence
-change rule ID: the new sentence
-table ID: column | column | ...
-change table ID: column | column | ...
-row ID: value | value | ...
-nothing
-The parts of the chosen variant carry numbers, like data-part="7": name a part by its number. A table's rows follow it, and a changed table takes the rows that follow it.
-
-## Visiting
-
-A visit ends with "Visit the paper as the overnight fixer." Reply to it with plain lines, one change per line, no markdown and no prose, in these forms only:
-merge ID into ID
-remove ID
-rule ID: one sentence
-change rule ID: the new sentence
-add component ID from screen-id part N: where it belongs
-table ID: column | column | ...
-change table ID: column | column | ...
-row ID: value | value | ...
-redraw screen-id: one sentence that says what to change
-redraw component-id: one sentence that says what to change
-note: why, for the change above it
-The parts of each screen carry numbers, like data-part="7": name a part by its screen and its number. A table's rows follow it, and a changed table takes the rows that follow it. Every text after a colon is at most 120 characters. A visit redraws at most 5 screens and components: pick the ones that matter most. When the user asks for a change in one box, the request comes just before the visit's last line. A redraw is a request another designer carries out later: its sentence and its note say what to change, never that it is done.
+A wrong screen costs the person one click on Draw again, so when unsure draw the simple thing.
 ```
 
 ## The first screen's rules
 
-The project's first Draw (issue XWZ031) adds this after the 2026 line, before *Draw this screen*.
-The model writes its rules as `<meta name="rule">` tags beside the idea's; code stores them in Rules,
-and a meta tag never shows in the mock. Rule lines before the HTML were cut out of the reply by a reader that
-broke on fences, `\r\n` and rules on one line with the HTML (issue XWZ032). Nobody had decided once for a project how a person moves around it, so each mock
-decided alone and phone mocks had only *Back*. One sentence asking for the whole app's navigation
-gave a Laptop bar in 3 of 3 projects and a phone one in 1 of 3; the seed list gave every Home five
-rules, and later mocks kept the navigation picked. Only this call gets it: the fixer
-and later mocks read the picked rules on the paper. Its sentence about Components came from the
-tries of 2026-12-15: told nothing, Claude Haiku pasted a bar component that did not exist (an
-empty place) on 2 of 2 phone Homes. Asked only to draw every part, models drew the bar, but filing
-made it a component in 5 of 7 projects with a shared bar, and too late for the next mock (filing
-takes 3 to 8 s, a click waits 5). Asked to mark the shared part, it was a component right after Home
-(`adoptDrawn`) in 11 of 12 projects across three models. *(one sentence, at most 120 characters)*:
-Rules refuses a longer rule, and Haiku wrote 2 of 5 too long in one try.
+The project's first Draw adds this after *Draw this screen*. The model writes its rules as
+`<meta name="rule">` tags beside the idea's; code stores them in Rules and leaves them out of the
+stored HTML. Nobody had decided once for a project how a person moves around it, so each mock
+decided alone and phone mocks had only *Back* (XWZ031); the seed gave every Home its rules, and later
+mocks kept the navigation picked. The trial asked for four short rules and a screen of about 1,200
+characters so that Terra's Home is no slower than before: a median of 6.9 s against 6.7 s. It added
+two seed lines: a way back near the top, and parts side by side on a laptop.
 
 ```text
-This is the project's first screen. Before you draw it, settle the project's rules: what every screen of this app keeps to. Below are common choices, grouped by decision. They are a seed of ideas: for the decisions that matter in this app take the choice that fits, or write your own rule. Four or five rules in all. Write each after the idea, as <meta name="rule" content="short-id: the rule"> (one sentence, at most 120 characters), then draw this screen so that it keeps them. Components is empty: draw every part yourself, and mark a part that every screen will share with data-component="its-id" on its outer element, so it becomes a component.
+This is the project's first screen. After the idea, write four rules as <meta name="rule" content="short-id: the rule">, each one short sentence. Every later screen is given this screen in full and keeps to its rules. Pick from the seed below or write your own. Keep this screen short: at most about 1,200 characters.
 
 Moving around
 - The main screens are in one bar on every screen, the current one marked.
@@ -267,10 +122,12 @@ Moving around
 - A menu bar along the top holds the commands, as desktop apps have.
 - The first screen is the hub; every other screen has a way back to it.
 - Screens follow one another as steps; each shows Back and which step it is.
+- Every screen except the first has a way back near its top.
 
 A screen
 - Each screen has one main button; everything else is quieter.
 - Each screen starts with its title, under the navigation.
+- On a laptop or a monitor, parts sit side by side and a field is no wider than what goes in it.
 
 Lists
 - Lists are rows with the key fact at the end; a row opens its item.
@@ -291,6 +148,6 @@ Words
 ## Changing it
 
 The code copy lives in `src/packages/core/src/prompt.ts`; `src/tests/frame.test.ts` fails when the
-two differ, and when the manual file no longer opens the prompt verbatim. So a manual edit is copied
-here and into `prompt.ts`. The prompt bytes are part of every cassette key: after a change run
-`bun run test:record` (live API calls, a few cents) and re-check a few screens by hand.
+two differ. The prompt bytes are part of every cassette key: after a change run
+`bun run test:record` (live API calls, a few cents) and re-check a few screens by hand. The
+examples' recordings carry a hash of both texts, and `bun run starters:record` makes them again.

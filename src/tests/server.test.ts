@@ -105,9 +105,10 @@ describe('web server', () => {
     const asked = sent.filter((x) => x.includes('Draw this screen: opening-hours: Opening hours of the bakery, by day'))
     expect(asked).toHaveLength(1)
     expect(asked[0]).toStartWith(`App: ${APP}\nDevice: a phone screen, 360 × 500 px; the screen scrolls inside it.\n\nScreens, the first screen first (id: what it is for):\nhome: the first screen\n`)
-    expect(asked[0]).toContain(`The screen the click came from, home (the first screen):\n${shown(first)}`)
-    // The paper holds Rules, and no Components or Data any more.
-    expect(asked[0]).toContain(`\n\nRules (${m.boxes.rules.length} of 20):\n`)
+    // Rules as a list of their own, then Home in full, once: the click came from it (XWZ036).
+    expect(asked[0]).toContain(`\n\nRules (every screen keeps to them):\n${m.boxes.rules.map((r: { id: string; text: string }) => `${r.id}: ${r.text}`).join('\n')}\n\nThe first screen, home, in full:\n${shown(first)}\n\nDraw this screen:`)
+    expect(asked[0]).not.toContain('The screen the click came from')
+    expect(asked[0]).not.toContain('name="rule"')
     expect(asked[0]).not.toMatch(/\nComponents \(|\nData \(/)
     expect(asked[0]).not.toContain(ALTERNATIVE_REQUEST)
     // A link by ID alone names a screen on the paper (made or planned); a new name never comes with two prompts.

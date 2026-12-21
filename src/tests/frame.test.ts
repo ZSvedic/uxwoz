@@ -167,13 +167,10 @@ test('the frame script reports the clicked control by its own words', () => {
   expect(labelOf(el)).toBe('View past orders')
 })
 
-test('spec/prompt-screen.md holds the exact system prompt the app sends, and it holds the manual verbatim', () => {
+test('spec/prompt-screen.md holds the exact system prompt the app sends', () => {
   const spec = readFileSync(resolve(import.meta.dir, '../../spec/prompt-screen.md'), 'utf8')
   const block = spec.match(/```text\n([\s\S]*?)\n```/)?.[1]
   expect(block).toBe(SYSTEM_PROMPT)
-  // A manual edit fails here until the manual is copied into the prompt (and the cassettes recorded).
-  const manual = readFileSync(resolve(import.meta.dir, '../../process/plans/2026-11-06-canvas-manual.md'), 'utf8').trim()
-  expect(SYSTEM_PROMPT.startsWith(`${manual}\n\n`)).toBe(true)
   // The first screen's seed of rules (XWZ031) is copied there too.
   expect(spec).toContain(`\`\`\`text\n${SEED_RULES}\n\`\`\``)
 })

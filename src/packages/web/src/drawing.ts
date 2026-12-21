@@ -3,8 +3,8 @@
 // In a starter's mockup a recording answers where a model would be called (spec/public.md, Recordings).
 
 import {
-  ALTERNATIVE_REQUEST, DEFAULT_DEVICE, HOME_LINE, HOME_NAME, canonicalAction, drawRequest, editRequest, generateScreen, isDevice,
-  normalizePrompt, plannedScreens, promptFromLabel, recordedDesign, ProviderError, recordingFor, screenKey, screenRef,
+  ALTERNATIVE_REQUEST, DEFAULT_DEVICE, HOME_LINE, HOME_NAME, REDRAW, REDRAW_HOME, canonicalAction, drawRequest, editRequest, generateScreen,
+  isDevice, normalizePrompt, plannedScreens, promptFromLabel, recordedDesign, ProviderError, recordingFor, screenKey, screenRef,
   type CacheEntry, type Device, type Io, type ModelId, type Recorded, type Recording, type ScreenCache, type Version,
 } from '@uxwoz/core'
 
@@ -16,8 +16,8 @@ export type ScreenEvent =
   | { type: 'done'; entry: CacheEntry; rules?: boolean }
   | { type: 'error'; message: string }
 
-/** What a revise asks for: an Edit (`change`), Draw again (`prompt`), or Another (neither). */
-export type Revise = { change: string } | { prompt: string } | null
+/** What a revise asks for: an Edit (`change`), Draw again (`prompt`), Redraw old mocks (`redraw`), or Another (null). */
+export type Revise = { change: string } | { prompt: string } | { redraw: true } | null
 
 const shown = (e: CacheEntry) => ({ id: e.name ?? HOME_NAME, line: e.action ?? HOME_LINE, html: e.versions.at(-1)?.html ?? '' })
 const message = (err: unknown) => (err instanceof Error ? err.message : String(err))
@@ -141,19 +141,22 @@ export function drawing(cache: ScreenCache, io: Omit<Io, 'log'>, log: (m: string
     const target = { id: ref ? ref.name : HOME_NAME, line: prompt ?? HOME_LINE }
     const recorded = recordedFirst(app, action, device)
     const parent = click && { key: click.from, label: click.label || prompt || 'home' }
+    // The first screen picks its rules (SEED_RULES); no later call is asked to. What the design is drawn from, as now.
+    const first = action == null
+    const basis = cache.basis(app, first)
     try {
-      // The project's first screen picks its rules first (SEED_RULES); no later call is asked to.
-      const first = action == null
       for await (const ev of generateScreen({ user: drawRequest(cache.paper(app, device), target, from ? { ...shown(from), label: click!.label } : null, false, first), model, device, signal, ...io, recorded: free(recorded) })) {
         if (ev.type === 'chunk') { yield { type: 'chunk', text: ev.text }; continue }
         // A finished design is paid for: keep it even if the browser left, unless its screen or mockup was deleted.
         if (gone()) return void (yield { type: 'error', message: 'this screen was deleted while it was being made' })
         const made = cache.find(app, action)
-        const entry = made ? cache.addVersion(made.key, ev.version) : cache.addScreen(app, action, ev.version, parent)
-        if (!entry) return void (yield { type: 'error', message: 'no screen was made' })
-        // Rules change with it: the page fetches them. Only the Home that got the seed: no later reply's rules are taken.
+        // Rules change with it, before it is stored, so Home is drawn from them; the page fetches them. Only the Home
+        // that got the seed: no later reply's rules are taken.
         const rules = first && !made ? pickRules(app, ev.rules) : 0
-        yield { type: 'version', version: ev.version }
+        const version: Version = { ...ev.version, drawnFrom: rules > 0 ? cache.basis(app, true) : basis }
+        const entry = made ? cache.addVersion(made.key, version) : cache.addScreen(app, action, version, parent)
+        if (!entry) return void (yield { type: 'error', message: 'no screen was made' })
+        yield { type: 'version', version }
         yield { type: 'done', entry, ...(rules > 0 && { rules: true }) }
       }
     } catch (err) {
@@ -163,10 +166,12 @@ export function drawing(cache: ScreenCache, io: Omit<Io, 'log'>, log: (m: string
     }
   }
 
-  /** A new version: an Edit (`change`), Draw again (`prompt`; Home's renames the mockup) or Another (neither). */
+  /** A new version: an Edit (`change`), Draw again (`prompt`; Home's renames the mockup), Redraw old mocks (`redraw`:
+   *  an Edit with REDRAW) or Another (null). */
   async function* reviseEvents(entry: CacheEntry, ask: Revise, model: ModelId, signal: AbortSignal): AsyncGenerator<ScreenEvent> {
-    const change = ask && 'change' in ask ? ask.change : null, words = ask && 'prompt' in ask ? ask.prompt : null
     const home = entry.key === normalizePrompt(entry.app)
+    const redraw = !!ask && 'redraw' in ask
+    const change = ask && 'change' in ask ? ask.change : redraw ? (home ? REDRAW_HOME : REDRAW) : null, words = ask && 'prompt' in ask ? ask.prompt : null
     yield { type: 'meta', key: entry.key, cached: false }
     const device = entry.versions.at(-1)?.device ?? deviceOf(entry.app) ?? DEFAULT_DEVICE
     const parent = entry.parent && cache.get(entry.parent.key)
@@ -176,10 +181,11 @@ export function drawing(cache: ScreenCache, io: Omit<Io, 'log'>, log: (m: string
       : words != null ? drawRequest(home ? { ...paper, app: words } : paper, { id: entry.name ?? HOME_NAME, line: home ? HOME_LINE : words }, from)
       : `${drawRequest(paper, shown(entry), from)}\n\n${ALTERNATIVE_REQUEST}`
     const recorded = ask ? null : recordedAnother(entry)
+    const basis = cache.basis(entry.app, home)
     try {
       for await (const ev of generateScreen({ user, model, device, signal, ...io, recorded: free(recorded) })) {
         if (ev.type === 'chunk') { yield { type: 'chunk', text: ev.text }; continue }
-        const version: Version = { ...ev.version, ...(change && { feedback: change }), ...(words != null && { prompt: words }) }
+        const version: Version = { ...ev.version, drawnFrom: basis, ...(redraw ? { redraw: true } : change && { feedback: change }), ...(words != null && { prompt: words }) }
         let key = entry.key
         if (words != null && cache.get(key)) {
           // Draw again: the new words are the screen's prompt; Home's are the mockup's name.
