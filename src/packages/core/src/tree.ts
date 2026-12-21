@@ -1,8 +1,8 @@
 // The tree of a mockup, worked out, never stored: a level is the fewest clicks from the first screen.
 // A name linked to before a screen has it is a planned screen. Runs in the browser too.
 
-import type { CacheEntry } from './cache.ts'
-import { OPEN_TAG, VOID, decode, pasteComponents } from './frame.ts'
+import type { CacheEntry, Link } from './cache.ts'
+import { OPEN_TAG, VOID, decode } from './frame.ts'
 import { nameWords, normalizePrompt, screenKey, screenRef } from './keys.ts'
 
 /** Where a screen sits: its level (1 for the first screen), the screen it hangs under, and the control clicked there. */
@@ -25,13 +25,34 @@ export function componentsOf(entries: CacheEntry[]): Record<string, string> {
   return out
 }
 
-/** The newest HTML of a screen with its components pasted, as the user sees it; '' while its A OR B is open. */
-const shownHtml = (e: CacheEntry, components: Record<string, string>) => {
-  const v = e.versions.at(-1)
-  return v ? pasteComponents(v.html, components) : ''
+/** A control with data-action: its action and its words. */
+export type Control = Extract<Link, { action: string }>
+
+/** A mockup's components, ID to the links of its newest version. */
+function componentLinks(entries: CacheEntry[]): Record<string, Link[]> {
+  const out: Record<string, Link[]> = {}
+  for (const e of entries) if (isComponent(e) && e.name && e.versions.length) out[e.name] = e.versions.at(-1)!.links ?? []
+  return out
 }
 
-/** The controls with data-action in a screen's markup: each one's action and its words (aria-label, value, or text). */
+/**
+ * The controls a screen shows, from the links the server read (Version.links), no HTML searched: each pasted
+ * component's in its place, three levels deep, as pasteComponents pastes its HTML; a place of an unknown ID keeps what it holds.
+ */
+export function shownLinks(links: Link[], components: Record<string, Link[]>, depth = 3): Control[] {
+  const all = (ls: Link[]): Control[] => ls.flatMap((l) => ('action' in l ? [l] : all(l.links)))
+  return links.flatMap((l) => {
+    if ('action' in l) return [l]
+    const c = components[l.component]
+    return !c ? shownLinks(l.links, components, depth) : depth > 1 ? shownLinks(c, components, depth - 1) : all(c)
+  })
+}
+
+/** The newest version's controls of a screen with its components pasted, as the user sees them; none while it has no version. */
+const shown = (e: CacheEntry, components: Record<string, Link[]>) => shownLinks(e.versions.at(-1)?.links ?? [], components)
+
+/** The controls with data-action in a screen's markup: each one's action and its words (aria-label, value, or text).
+ *  The server reads a reply once (reader.ts) and stores what this finds; scripts and the export still search. */
 export function linksIn(html: string): { action: string; label: string }[] {
   const out: { action: string; label: string }[] = []
   for (const m of html.matchAll(OPEN_TAG)) {
@@ -76,14 +97,14 @@ export function promptFromLabel(name: string, label: string): string {
 
 /** The planned screens: names linked to that no screen has, as entries with no versions; the first link gives prompt and parent. */
 export function plannedScreens(all: CacheEntry[]): CacheEntry[] {
-  const entries = all.filter((e) => !isComponent(e)), components = componentsOf(all)
+  const entries = all.filter((e) => !isComponent(e)), components = componentLinks(all)
   const first = entries[0]
   if (!first) return []
   const names = namesOf(entries)
   const planned = new Map<string, CacheEntry>()
   for (const e of entries) {
     if (!e.versions.length) continue
-    for (const l of linksIn(shownHtml(e, components))) {
+    for (const l of shown(e, components)) {
       const ref = screenRef(l.action)
       if (!ref || ref.name === HOME_NAME || names.has(ref.name)) continue
       const have = planned.get(ref.name)
@@ -103,7 +124,7 @@ export const screenTree = (made: CacheEntry[]): Map<string, TreeNode> => build(m
 
 /** The tree, its screens (made and open, then planned) and the links between them; a component's links count where it is pasted. */
 function build(all: CacheEntry[]): { tree: Map<string, TreeNode>; entries: CacheEntry[]; links: [string, string][] } {
-  const made = all.filter((e) => !isComponent(e)), components = componentsOf(all)
+  const made = all.filter((e) => !isComponent(e)), components = componentLinks(all)
   const entries = [...made, ...plannedScreens(all)]
   const tree = new Map<string, TreeNode>()
   const links: [string, string][] = []
@@ -124,7 +145,7 @@ function build(all: CacheEntry[]): { tree: Map<string, TreeNode>; entries: Cache
   }
   for (const e of entries) {
     if (!e.versions.length) continue
-    for (const l of linksIn(shownHtml(e, components))) {
+    for (const l of shown(e, components)) {
       // A link opens a screen the mockup has by its `@name`; back, words with no `@` and new screens open none.
       const to = byName.get(screenRef(l.action)?.name ?? '')
       if (!to || to === e.key || !keys.has(to)) continue

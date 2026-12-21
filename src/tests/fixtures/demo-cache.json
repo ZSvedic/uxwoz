@@ -1,5 +1,5 @@
 {
- "version": 6,
+ "version": 7,
  "entries": [
   {
    "name": "home",
@@ -20,7 +20,25 @@
      "finishReason": "stop",
      "device": "phone",
      "name": "Today",
-     "idea": "Today's habits as one checklist"
+     "idea": "Today's habits as one checklist",
+     "links": [
+      {
+       "action": "@habit-detail: one habit, its streak and history",
+       "label": "Details"
+      },
+      {
+       "action": "@add-habit: a form to add a habit",
+       "label": "Add a habit"
+      },
+      {
+       "action": "@settings: reminders off, week starts Monday",
+       "label": "Settings"
+      },
+      {
+       "component": "tab-bar",
+       "links": []
+      }
+     ]
     }
    ],
    "draws": 1,
@@ -50,7 +68,21 @@
      "finishReason": "stop",
      "device": "phone",
      "name": "Habit detail",
-     "idea": "One habit with its streak"
+     "idea": "One habit with its streak",
+     "links": [
+      {
+       "action": "back",
+       "label": "Back"
+      },
+      {
+       "action": "@reminders: when to remind me of this habit",
+       "label": "Reminders"
+      },
+      {
+       "component": "tab-bar",
+       "links": []
+      }
+     ]
     },
     {
      "html": "<title>Habit detail</title><meta name=\"idea\" content=\"One habit with its streak\">\n<a data-action=\"back\">Back</a>\n<h1>Drink water</h1>\n<h2>12 days</h2><p>Current streak</p>\n<button>Check off today</button>\n<a data-action=\"@reminders: when to remind me of this habit\">Reminders</a>\n<div data-component=\"tab-bar\"></div>",
@@ -65,7 +97,21 @@
      "device": "phone",
      "name": "Habit detail",
      "idea": "One habit with its streak",
-     "feedback": "Make the streak the biggest thing on the screen"
+     "feedback": "Make the streak the biggest thing on the screen",
+     "links": [
+      {
+       "action": "back",
+       "label": "Back"
+      },
+      {
+       "action": "@reminders: when to remind me of this habit",
+       "label": "Reminders"
+      },
+      {
+       "component": "tab-bar",
+       "links": []
+      }
+     ]
     }
    ],
    "draws": 1,
@@ -94,7 +140,17 @@
      "finishReason": "stop",
      "device": "phone",
      "name": "Add a habit",
-     "idea": "A short form, one field per line"
+     "idea": "A short form, one field per line",
+     "links": [
+      {
+       "action": "back",
+       "label": "Back"
+      },
+      {
+       "action": "@home",
+       "label": "Save"
+      }
+     ]
     }
    ],
    "draws": 1,
@@ -123,7 +179,21 @@
      "finishReason": "stop",
      "device": "phone",
      "name": "Stats",
-     "idea": "This week as bars, one per habit"
+     "idea": "This week as bars, one per habit",
+     "links": [
+      {
+       "action": "@habit-detail",
+       "label": "Drink water"
+      },
+      {
+       "action": "@history: every past week, newest first",
+       "label": "History"
+      },
+      {
+       "component": "tab-bar",
+       "links": []
+      }
+     ]
     }
    ],
    "draws": 1,
@@ -152,7 +222,13 @@
      "finishReason": "stop",
      "device": "phone",
      "name": "Reminders",
-     "idea": "One time per habit"
+     "idea": "One time per habit",
+     "links": [
+      {
+       "action": "back",
+       "label": "Back"
+      }
+     ]
     }
    ],
    "draws": 1,
@@ -181,7 +257,13 @@
      "finishReason": "stop",
      "device": "phone",
      "name": "History",
-     "idea": "Weeks as a table"
+     "idea": "Weeks as a table",
+     "links": [
+      {
+       "action": "back",
+       "label": "Back"
+      }
+     ]
     },
     {
      "html": "<title>History</title><meta name=\"idea\" content=\"Weeks as cards with a bar each\">\n<a data-action=\"back\">Back</a><h1>History</h1>\n<article>Oct 27 <progress value=\"15\" max=\"21\"></progress></article><article>Oct 20 <progress value=\"18\" max=\"21\"></progress></article>",
@@ -195,7 +277,13 @@
      "finishReason": "stop",
      "device": "phone",
      "name": "History",
-     "idea": "Weeks as cards with a bar each"
+     "idea": "Weeks as cards with a bar each",
+     "links": [
+      {
+       "action": "back",
+       "label": "Back"
+      }
+     ]
     }
    ],
    "draws": 2,
@@ -222,7 +310,17 @@
      "firstChunkMs": 900,
      "totalMs": 4000,
      "finishReason": "stop",
-     "device": "phone"
+     "device": "phone",
+     "links": [
+      {
+       "action": "@home",
+       "label": "Today"
+      },
+      {
+       "action": "@stats: this week, per habit",
+       "label": "Stats"
+      }
+     ]
     }
    ],
    "kind": "component",
