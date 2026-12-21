@@ -3,7 +3,7 @@ import { DEFAULT_MODEL, MODELS, RETIRED_LABELS, VERSIONS, isModelId, modelLabel 
 import { mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
-import { ALTERNATIVE_REQUEST, REDRAW, SEED_RULES, ScreenCache, drawRequest, editRequest, isBack, nameFrom, normalizePrompt, paperText, screenIdea, screenKey, screenTree, type Paper, type Version } from '@uxwoz/core'
+import { ALTERNATIVE_REQUEST, REDRAW, SEED_RULES, ScreenCache, drawRequest, editRequest, isBack, nameFrom, normalizePrompt, paperText, screenKey, screenTree, type Paper, type Version } from '@uxwoz/core'
 
 const ver = (html: string, createdAt = '2026-10-23T00:00:00Z'): Version => ({
   html, model: DEFAULT_MODEL, servedModel: null, createdAt,
@@ -94,12 +94,6 @@ describe('screen cache', () => {
     expect(isBack(' Back. ')).toBe(true)
     expect(isBack('@home')).toBe(false)
     expect(isBack('Back to cats')).toBe(false)
-  })
-
-  test('the idea is read from its meta tag', () => {
-    expect(screenIdea('<title>Home</title><meta name="idea" content="One big  button &amp; a list">')).toBe('One big button & a list')
-    expect(screenIdea("<meta name='idea' content='Cards first'>")).toBe('Cards first')
-    expect(screenIdea('<h1>No idea</h1>')).toBe('')
   })
 
   test('a new screen takes its parent from the click, only from a drawn screen of the same mockup', () => {

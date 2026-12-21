@@ -125,6 +125,7 @@ describe('100%', () => {
     expect(hundred(1280, 668, small) * (small.h + BUTTONS_H + 2 * ROPE_SHOW) + NAME_H).toBeGreaterThan(600)
     // A small phone mock on a phone fills its width, its name, buttons and ropes in view.
     const p = hundred(375, 700, small)
+    expect(p * small.w).toBeLessThanOrEqual(375 - 16)
     expect(p).toBeGreaterThan(0.95)
     expect(fits(p, 375, 700, small)).toBe(true)
     // On a roomy window it is larger than real, at most 1.5 times.

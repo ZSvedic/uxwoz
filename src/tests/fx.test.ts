@@ -3,15 +3,16 @@
 import { describe, expect, test } from 'bun:test'
 import { readFileSync, readdirSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { HOOKS, soundOn } from '../packages/web/src/design/fx.ts'
+import { HOOKS, playSound, soundOn } from '../packages/web/src/design/fx.ts'
 
 const WEB = resolve(import.meta.dir, '../packages/web/src')
 const DESIGN = resolve(WEB, 'design')
 const read = (path: string) => readFileSync(path, 'utf8')
 
 describe('fx.ts', () => {
-  test('sound is off unless stored as on', () => {
+  test('sound is off unless stored as on, and a sound with no page is harmless', () => {
     expect([soundOn(null), soundOn('off'), soundOn(''), soundOn('on')]).toEqual([false, false, false, true])
+    playSound('whoosh')
   })
 
   test('every hook is set by the feature file named for it', () => {

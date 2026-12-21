@@ -37,26 +37,6 @@ export function screenName(html: string): string {
   return t.replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim().slice(0, 60)
 }
 
-/** A <meta> tag's content, its entities read and its whitespace collapsed. */
-function metaContent(tag: string): string {
-  const t = tag.match(/content=(?:"([^"]*)"|'([^']*)')/i)
-  return decode(t?.[1] ?? t?.[2] ?? '').replace(/\s+/g, ' ').trim()
-}
-
-/** The one-sentence design idea the model gives a screen in <meta name="idea">, or '' if it gave none. */
-export function screenIdea(html: string): string {
-  return metaContent(html.match(/<meta\s+name=["']idea["'][^>]*>/i)?.[0] ?? '').slice(0, 140)
-}
-
-/** The rules a screen wrote as <meta name="rule" content="short-id: the rule"> (SEED_RULES), the ID lowercased; a tag
- *  with no ID or no text gives none. */
-export function screenRules(html: string): PickedRule[] {
-  return [...html.matchAll(/<meta\s+name=["']rule["'][^>]*>/gi)].flatMap(([tag]) => {
-    const m = /^([\w-]+)\s*:\s*(.+)$/.exec(metaContent(tag))
-    return m ? [{ id: m[1]!.toLowerCase(), text: m[2]! }] : []
-  })
-}
-
 /** The window height of a screen made before devices; the export turns vh units into pixels of it. */
 export const VIEWPORT_H = 800
 

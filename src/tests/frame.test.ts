@@ -236,6 +236,13 @@ function fakeFrame(opts: { final?: boolean; page?: Partial<El>; parts?: El[]; ac
 }
 
 describe('a mock scrolls inside its frame', () => {
+  test('a mock fills its frame and scrolls inside it, and reports no size', () => {
+    const doc = framePage('<h1>Hi</h1>', '', true)
+    expect(doc).not.toContain('overflow: hidden')
+    expect(doc).toContain('body > main { min-height: 100vh; }')
+    for (const gone of ["uxwoz: 'size'", "'pan'"]) expect(doc).not.toContain(gone)
+  })
+
   test('scroll says, at load and as it scrolls, whether content lies above or below the frame', () => {
     const f = fakeFrame({ page: { scrollHeight: 1200, clientHeight: 500 } })
     f.fire('load')

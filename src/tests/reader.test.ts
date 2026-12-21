@@ -45,6 +45,7 @@ describe('readReply', () => {
     const rules = `<meta name='rule' content='words: &quot;Book&quot;, not &lt;Submit&gt;'><meta name="rule" content="no id"><meta name="rule" content=": no id">`
       + '<meta name="rule" content="empty: "><meta name="rule"><p>rule c: not one</p>'
     expect(readReply(rules).rules).toEqual([{ id: 'words', text: '"Book", not <Submit>' }])
+    expect(readReply("<meta name='idea' content='Cards first'>").idea).toBe('Cards first')
     // A part with links inside: each read in its order.
     const nested = '<button data-action="@a">A</button><nav data-action="@n">'
       + '<button data-action="@b">B</button><div><a data-action="@c">C</a></div></nav><a data-action="@d">D</a>'
