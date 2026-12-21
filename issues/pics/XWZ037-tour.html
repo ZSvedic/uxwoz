@@ -1,0 +1,116 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>XWZ037 tour wireframes</title>
+<style>
+  body { font: 13px/1.35 system-ui, sans-serif; color: #222; background: #f4f4f2; margin: 0; padding: 18px 22px; width: 1220px; }
+  h2 { font-size: 15px; margin: 18px 0 2px; }
+  h2 small { font-weight: 400; color: #666; }
+  .row { display: flex; gap: 22px; align-items: flex-start; margin: 8px 0 6px; }
+  .cell { width: 240px; }
+  .tag { display: inline-block; font-size: 11px; border: 1px solid #999; border-radius: 8px; padding: 0 7px; margin-bottom: 4px; background: #fff; }
+  .tag.new { border-color: #c47b00; background: #fff4dc; }
+  .card { box-sizing: border-box; width: 240px; height: 333px; border: 1.5px solid #555; border-radius: 10px; background: #fff;
+          padding: 12px 12px 42px; font-size: 9.6px; line-height: 1.3; position: relative; }
+  .card.new { border: 2px dashed #c47b00; }
+  .card p { margin: 0 0 .8em; }
+  .card .btn { position: absolute; left: 12px; right: 12px; bottom: 10px; border: 1.3px solid #333; border-radius: 5px; text-align: center; padding: 5px; font-weight: 600; background: #eee; }
+  .bill { float: right; width: 34px; margin: 0 0 4px 10px; }
+  .muted { color: #888; font-style: italic; }
+  .same { color: #888; font-size: 12px; padding-top: 140px; text-align: center; width: 240px; }
+  .note { color: #555; max-width: 1100px; margin: 0 0 4px; }
+  .field { border: 1px solid #888; border-radius: 4px; padding: 4px 6px; background: #fafafa; font-style: italic; margin-bottom: 4px; }
+  .arrow { text-align: center; font-size: 14px; margin: 0 0 4px; color: #666; }
+  .phone { border: 1.2px solid #666; border-radius: 6px; padding: 5px 7px; margin: 0 18px 8px; font-size: 8.5px; }
+  .phone b { display: block; font-size: 10px; margin-bottom: 3px; }
+  .phone div { border-bottom: 1px dotted #aaa; padding: 2px 0; display: flex; justify-content: space-between; }
+  .phone .bar { border: 0; margin-top: 4px; justify-content: space-around; color: #36c; text-decoration: underline; }
+  .hdr { border-bottom: 1.3px solid #333; margin: -2px -2px 8px; padding: 0 2px 6px; }
+  .hdr b { font-size: 12px; }
+  .strike { text-decoration: line-through; color: #c00; }
+  hr { border: 0; border-top: 1px solid #ccc; margin: 14px 0 0; }
+</style>
+
+<template id="bill"><svg class="bill" viewBox="11 0 38 124" fill="none" stroke="#222" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="30" cy="26" r="13"/><path d="M17 23C18 9 42 9 43 23Z" fill="#222"/><circle cx="30" cy="9" r="3" fill="#222"/><path d="M30 39V84M30 52L13 70M30 52L47 70M30 84L16 120M30 84L44 120"/></svg></template>
+
+<section id="today">
+<h2>Today <small>— the pitch line sits on top of Bill's story and reads out of place</small></h2>
+<div class="row">
+  <div class="cell"><span class="tag">This is Bill.</span>
+    <div class="card"><i data-bill></i>
+      <p><b style="background:#ffe08a">UXWoz turns one sentence into a clickable mock of your app.</b></p>
+      <p>Bill has an awesome app idea. He asks an AI to build it. 20 min later, the app works!</p>
+      <p>But the menu is wrong. Change. <b>10 min wait.</b> The dialogs are wrong. Change. <b>15 min.</b> …</p>
+      <p>Bill worked <b>40h</b>. <b>4h</b> making decisions. The other <b>36h</b> waiting…</p>
+      <p><i>He still doesn't like the app.</i></p>
+      <div class="btn">Poor Bill. What went wrong?</div></div></div>
+  <div class="cell"><span class="tag">Meet Woz.</span><div class="card"><p>The bottleneck is <i>human decisions about what to build</i>.</p><p>… Wizard of Oz experiment …</p><p><b>UXWoz</b> (User eXperience Wizard of Oz) turns your idea into a clickable and editable mock…</p><div class="btn">Summon the Wizard!</div></div></div>
+  <div class="same">How Woz works →<br>Be like Bill</div>
+</div>
+
+</section><section id="a"><hr>
+<h2>A · Say it, then Bill <small>— a new first card in words; Bill's card loses the pitch line</small></h2>
+<div class="row">
+  <div class="cell"><span class="tag new">What is UXWoz?</span>
+    <div class="card new">
+      <p style="font-size:11.5px"><b>UXWoz turns one sentence into a clickable mock of your app.</b></p>
+      <p>You type: <i>"A plant care app with a watering schedule."</i></p>
+      <p>Woz draws the first screen in 3 sec. Click anything, and Woz draws the next screen.</p>
+      <p>Don't like it? Say what to change. 3 sec.</p>
+      <p>When the mocks feel right, hand them to your coding agent. It builds what you already tried.</p>
+      <p class="muted">Why does this exist? Ask Bill.</p>
+      <div class="btn">Who is Bill?</div></div></div>
+  <div class="cell"><span class="tag">This is Bill.</span>
+    <div class="card"><i data-bill></i>
+      <p><span class="strike">UXWoz turns one sentence…</span></p>
+      <p>Bill has an awesome app idea. He asks an AI to build it. 20 min later, the app works!</p>
+      <p>But the menu is wrong. Change. <b>10 min wait.</b> …</p>
+      <p>Bill worked <b>40h</b>. …</p>
+      <p><i>He still doesn't like the app.</i></p>
+      <div class="btn">Poor Bill. What went wrong?</div></div></div>
+  <div class="same">Meet Woz → How Woz works →<br>Be like Bill: as today<br>(5 mocks in all)</div>
+</div>
+
+</section><section id="b"><hr>
+<h2>B · Show it, then Bill <small>— recommended: a new first card that shows one sentence becoming a mock</small></h2>
+<div class="row">
+  <div class="cell"><span class="tag new">UXWoz</span>
+    <div class="card new">
+      <p style="font-size:11.5px;margin-bottom:.6em"><b>One sentence in. A clickable app mock out.</b></p>
+      <div class="field">"A plant care app with a watering schedule."</div>
+      <div class="arrow">↓ 3 sec</div>
+      <div class="phone"><b>My plants</b><div><span>Monstera</span><span>water Tue</span></div><div><span>Pothos</span><span>water today</span></div><div><span>Fern</span><span>water Fri</span></div><div class="bar"><span>Plants</span><span>Schedule</span><span>Add</span></div></div>
+      <p>Click anything: Woz draws the next screen. Say what to change: 3 sec. Then hand the mocks to your coding agent.</p>
+      <div class="btn">Why build it this way? Meet Bill.</div></div></div>
+  <div class="cell"><span class="tag">This is Bill.</span>
+    <div class="card"><i data-bill></i>
+      <p><span class="strike">UXWoz turns one sentence…</span></p>
+      <p>Bill has an awesome app idea. He asks an AI to build it. 20 min later, the app works!</p>
+      <p>But the menu is wrong. Change. <b>10 min wait.</b> …</p>
+      <p>Bill worked <b>40h</b>. …</p>
+      <p><i>He still doesn't like the app.</i></p>
+      <div class="btn">Poor Bill. What went wrong?</div></div></div>
+  <div class="same">Meet Woz → How Woz works →<br>Be like Bill: as today<br>(5 mocks in all)</div>
+</div>
+
+</section><section id="c"><hr>
+<h2>C · Keep four mocks, give Bill's card a header <small>— no new card; the pitch becomes the card's heading, set apart by a line</small></h2>
+<div class="row">
+  <div class="cell"><span class="tag">UXWoz, in four mocks</span>
+    <div class="card">
+      <div class="hdr"><b>UXWoz</b><br>One sentence in, a clickable app mock out. Here is why it exists.</div>
+      <i data-bill></i>
+      <p><b>This is Bill.</b> He has an awesome app idea. He asks an AI to build it. 20 min later, the app works!</p>
+      <p>But the menu is wrong. Change. <b>10 min wait.</b> …</p>
+      <p>Bill worked <b>40h</b>. …</p>
+      <p><i>He still doesn't like the app.</i></p>
+      <div class="btn">Poor Bill. What went wrong?</div></div></div>
+  <div class="same" style="padding-top:120px">Meet Woz → How Woz works →<br>Be like Bill: as today<br>(4 mocks, as now)</div>
+</div>
+
+</section>
+<script>
+  if (location.hash) for (const x of document.querySelectorAll('section')) if ('#' + x.id !== location.hash) x.remove()
+  for (const x of document.querySelectorAll('section:first-of-type hr')) x.remove()
+  const t = document.getElementById('bill').innerHTML
+  for (const el of document.querySelectorAll('[data-bill]')) el.outerHTML = t
+</script>
