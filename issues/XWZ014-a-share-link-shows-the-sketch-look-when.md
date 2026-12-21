@@ -1,8 +1,9 @@
 ---
 type: decision
-status: needs-human
+status: todo
 priority: mid
 created: 2026-12-11
+picked: A
 ---
 # XWZ014 A share link shows the sketch look when the owner works in Clean
 
@@ -22,4 +23,5 @@ The player shows the theme the owner had when the link was made. My recommendati
 Sketch tells a reviewer it is unfinished; add nothing.
 
 ## Thread
+- 2026-12-21 Zeljko: picked A (Follow the owner).
 - 2026-12-11 Claude: filed. First-time test round, four Opus 5.5 testers on a local copy of the public app.

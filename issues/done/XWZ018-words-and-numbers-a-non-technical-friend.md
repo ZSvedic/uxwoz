@@ -1,8 +1,10 @@
 ---
 type: decision
-status: needs-human
+status: done
 priority: mid
 created: 2026-12-11
+picked: A
+closed: 2026-12-21
 ---
 # XWZ018 Words and numbers a non-technical friend does not understand
 
@@ -24,4 +26,6 @@ Info says *free for you* beside the cost; the Model list leads with *fastest / b
 Hide Model and cost unless asked. Most work.
 
 ## Thread
+- 2026-12-21 Claude: resolved. Left as it is: the audience uses coding agents, and the cost line earned praise.
+- 2026-12-21 Zeljko: picked A (Leave it).
 - 2026-12-11 Claude: filed. First-time test round, four Opus 5.5 testers on a local copy of the public app.

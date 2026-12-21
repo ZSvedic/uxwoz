@@ -24,5 +24,6 @@ Turn the mark into a link only inside a `<nav>` or a row of links. A guess about
 No real mock has shown it yet. Fix it when one does.
 
 ## Thread
+- 2026-12-21 Zeljko: Option D: Wait for architecture review, then we will be smarter.
 - 2026-12-21 Claude: added three options; A recommended, it reads the mark's own value instead of guessing.
 - 2026-12-21 Claude: filed from limit 2 of the ten-defects plan; `currentAsLink` treats every non-false value alike.
