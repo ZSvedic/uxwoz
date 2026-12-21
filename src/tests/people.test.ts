@@ -184,8 +184,14 @@ describe('the meter', () => {
     s.block(p.id, true)
     expect(s.mayCall(p, IP)).toBe('blocked')
     s.block(p.id, false); s.setMode('open')
+    // Unblocked and open again: the day is past 70%, so a fresh guest still reads guests; a registered user goes on.
+    expect(s.mayCall(visitor(s), IP)).toBe('guests')
+    expect(s.mayCall(u, IP)).toBeNull()
     at('2026-11-12T00:00:00Z')
     expect(s.mayCall(visitor(s), IP)).toBeNull()
+    // The mode `starters` pauses a fresh visitor under every cap.
+    s.setMode('starters')
+    expect(s.mayCall(visitor(s), IP)).toBe('paused')
   })
 
   test('the public pauses at $100 a month, then the next month opens again', () => {

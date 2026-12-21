@@ -152,7 +152,8 @@ describe('sharing', () => {
     expect((await post('/api/share', { app: APP, role: 'edit' }, h)).status).toBe(403)
     expect((await fetch(url(`/api/map?app=${encodeURIComponent(APP)}`), { headers: { 'x-uxwoz-share': comment.token } })).status).toBe(403)
     // A cache hit costs nothing; an Edit counts; past the cap, 429.
-    expect((await post('/api/screen', { app: APP, action: '@nights' }, h)).status).toBe(200)
+    expect((await post('/api/screen', { app: APP, action: '@nights', from: home, label: 'Nights' }, h)).status).toBe(200)
+    expect(cache.share(edit.token)!.share.used).toBe(0)
     const first = await post('/api/revise', { key: nights, change: 'Bigger title' }, h)
     expect(first.status).toBe(200)
     await first.text()
@@ -266,11 +267,14 @@ describe('sharing', () => {
     expect(cache.share(edit.token)!.share.used).toBe(0)
   })
 
-  test('the player\'s words say mock, never mockup or screen', () => {
+  test('the player\'s words say mock, never mockup or screen; it waits for no size from its frame', () => {
     const html = readFileSync(new URL('../packages/web/src/player.html', import.meta.url), 'utf8')
+    const ts = readFileSync(new URL('../packages/web/src/player.ts', import.meta.url), 'utf8')
     const words = [...html.matchAll(/(?:title|content|aria-label)="([^"]*)"|<title>([^<]*)/g)].map((m) => m[1] ?? m[2]).join(' | ')
     expect(words).toContain('UXWoz mock')
     expect(words).not.toMatch(/mockup|screen/i)
+    // The player's frame reports no size: the player never waits for one.
+    expect(ts).not.toContain("'size'")
   })
 
   test('XWZ022: a dead link is the player\'s page with 404 that says so, with Go to UXWoz, read from the server once', async () => {

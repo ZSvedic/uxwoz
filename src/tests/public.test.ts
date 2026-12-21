@@ -291,6 +291,14 @@ describe('public mode', () => {
     expect((await (await ana.get('/api/apps')).json()).apps.map((a: { app: string }) => a.app)).toEqual(['First'])
   })
 
+  test('a reply that does not parse shows the generic phrase, never the parser\'s words', async () => {
+    start()
+    const ana = browser()
+    garbage = true
+    const res = await ana.post('/api/screen', { app: 'Garbled' })
+    expect((await lines(res)).at(-1)).toEqual({ type: 'error', message: 'something went wrong, try again' })
+  })
+
   test('through the owner\'s edit link a visitor draws with the default whatever it names; on their own project, the model named', async () => {
     start()
     const o = (p: string, body: object) => fetch(url(p), { method: 'POST', headers: { 'Content-Type': 'application/json', ...OWNER }, body: JSON.stringify(body) })
