@@ -67,6 +67,16 @@ means *no value*; and the records above.
 - Declarative present tense: *"The CLI uses ASCII output."* Not *"shall use,"* not *"this document specifies."*
 - Errors and edge cases live inline at the section they apply to, not in a per-doc "Errors" heading.
 
+## Plans and reviews
+A plan or a review is read by a person who must decide, then by an agent that builds. Write it in this order:
+
+1. Question what exists. Start from the least design that could work and add a piece only when a failing case forces it. Compare the really different options in one table, the radical ones too (fewer parts, one, none): what each removes and where it breaks.
+2. Test the main claim on a few live calls before you write.
+3. Write two parts. The first is an essay for the person: every term explained where it first appears, a few words on what each issue ID is, no code names, few lists, a number only where it decides something. The second is for the builder and holds the file and function names.
+4. Have a student, an editor and a builder who checks the claims against the code review it, and fix what they find, before the person sees it.
+
+[The architecture review of 2026-12-21](plans/2026-12-21-architecture-review.md) is the example.
+
 ## Size
 - 40–80 lines per doc. The cap is information density.
 
