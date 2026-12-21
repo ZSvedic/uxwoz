@@ -4,7 +4,7 @@ import { describe, expect, test } from 'bun:test'
 import { mkdtempSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { DEFAULT_MODEL, MODELS, LIMITS, REDRAW, REDRAW_HOME, SEED_RULES, drawRequest, isOld, oldMocks, rulesBefore, ScreenCache, type Fetch, type Version } from '@uxwoz/core'
+import { DEFAULT_MODEL, MODELS, LIMITS, REDRAW, REDRAW_HOME, SEED_RULES, drawRequest, isOld, oldMocks, ScreenCache, type Fetch, type Version } from '@uxwoz/core'
 import { createServer } from '@uxwoz/web/src/server.ts'
 
 const ver = (html: string): Version => ({
@@ -81,7 +81,6 @@ describe('Rules in the server', () => {
       expect((await post('/api/box', { app: 'Snore', op: 'seen', box: 'rules' })).status).toBe(200)
       for (const b of [{ op: 'drop', box: 'rules' }, { op: 'add', box: 'data', text: 'Nights' }, { op: 'seen', box: 'components' }, { op: 'undo-box', box: 'notes' },
         { op: 'edit', box: 'rules', text: 'Calmer' }, { op: 'visit' }, { op: 'undo', at: 'x', i: 0 }]) expect((await post('/api/box', { app: 'Snore', ...b })).status).toBe(400)
-      expect((await post('/api/settle', { key: 'snore' })).status).toBe(404)
       const cfg = await (await globalThis.fetch(new URL('/api/config', url))).json()
       expect(cfg.models.map((m: { id: string }) => m.id)).not.toContain('gpt-6.1-terra')
       expect((await post('/api/screen', { app: 'X', model: 'gpt-6.1-terra' })).status).toBe(200)
@@ -108,13 +107,6 @@ describe('Home picks the project\'s rules (XWZ031)', () => {
   const rules = (c: ScreenCache) => c.map('Snore').boxes.rules.map((r) => `${r.id}: ${r.text}`)
 
   const rule = (id: string, text: string) => `<meta name="rule" content="${id}: ${text}">`
-  test('rulesBefore reads the rule meta tags of the screen, in a fence too, and no rule lines (XWZ032)', () => {
-    expect(rulesBefore(`Sure:\n\`\`\`html\n<title>S</title>${rule('tab-bar', 'Buttons along the bottom.')}\n${rule('Plain-Words', 'Short words.')}<h1>x</h1>\n\`\`\``)).toEqual([
-      { id: 'tab-bar', text: 'Buttons along the bottom.' }, { id: 'plain-words', text: 'Short words.' }])
-    expect(rulesBefore('rule one: A.\n<title>S</title><h1>x</h1>')).toEqual([])
-    expect(rulesBefore(HOME)).toEqual([])
-  })
-
   test('only the first screen\'s call gets the seed; its rule lines go to Rules as one change, and leave the mock', async () => {
     const home = `${rule('tab-bar', 'The main screens are buttons along the bottom of every screen.')}\n${rule('plain-words', 'Short everyday words.')}\n${HOME}`
     const s = seeded(home)

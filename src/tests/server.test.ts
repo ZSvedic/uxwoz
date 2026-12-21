@@ -69,7 +69,6 @@ describe('web server', () => {
     expect(entry.key).toBe(`a tiny bakery website » @${nameOf(action)}`)
     expect(entry).toMatchObject({ name: nameOf(action), action: screenRef(action)!.prompt, parent: { key: first.key, label: 'Our breads' } })
     expect((await map()).past.rules).toHaveLength(1)
-    expect((await post('/api/settle', { key: first.key })).status).toBe(404)
   }, 30_000)
 
   test('another link with the same name, worded differently, opens the same screen with no model call', async () => {

@@ -58,7 +58,6 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 export const normalEmail = (e: string) => e.trim().toLowerCase()
 export const validEmail = (e: string) => e.length <= 254 && EMAIL.test(normalEmail(e))
 export const left = (p: Person) => Math.max(0, usd(micros(p.allowance) - micros(p.spent)))
-export const screensOf = (dollars: number) => Math.floor(micros(dollars) / micros(SCREEN_USD))
 /** The allowances before 11 December 2026 ($0.20, then $0.32 at sign-up): a database whose caps hold these, saved
  *  by the admin's form with every cap, gets today's defaults, at its first start with this code only. People's
  *  balances stay as they are. */

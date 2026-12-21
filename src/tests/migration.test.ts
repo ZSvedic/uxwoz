@@ -2,11 +2,12 @@
 // versions that paste them, the mock's own item marked current, links read again, and what filing and the fixer
 // kept dropped; Rules stays. Saved as format 8.
 import { describe, expect, test } from 'bun:test'
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { DEFAULT_MODEL, ScreenCache, migrateToOneBox, oldMocks, pasteOld, screenTree } from '@uxwoz/core'
 import { versionRows } from '../packages/web/src/flip.ts'
+import { convertOldFiles } from '../packages/web/src/desks.ts'
 
 const ver = (html: string, at: string, more: object = {}) => ({
   html, model: DEFAULT_MODEL, servedModel: null, createdAt: at, costUsd: 0.001, costEstimated: false, firstChunkMs: 900, totalMs: 4000, finishReason: 'stop', ...more,
@@ -186,5 +187,43 @@ describe('a migrated project and old mocks (XWZ036 step 2b)', () => {
     const c = new ScreenCache()
     c.addScreen('Cafe', null, ver('<title>Menu</title><meta name="rule" content="calm: Calm."><h1>Menu</h1>', T(1)))
     expect(c.paper('Cafe').home).toBe('<title>Menu</title><h1>Menu</h1>')
+  })
+})
+
+describe('the start-up pass (XWZ038 step 1)', () => {
+  test('the owner\'s file and every person\'s older than format 8 are saved as 8, one log line each; the rest are left as they are', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'uxwoz-convert-')), users = join(dir, 'users')
+    mkdirSync(users)
+    const owner = join(dir, 'screen-cache.json'), ana = join(users, 'a'.repeat(32) + '.json'), bo = join(users, 'b'.repeat(32) + '.json')
+    const newer = join(users, 'c'.repeat(32) + '.json'), broken = join(users, 'd'.repeat(32) + '.json'), notJson = join(users, 'notes.txt')
+    writeFileSync(owner, JSON.stringify(format7()))
+    writeFileSync(ana, JSON.stringify({ ...format7(), version: 6 }))
+    const current = JSON.stringify({ version: 8, entries: [], boxes: {}, states: {}, shared: {} })
+    writeFileSync(bo, current)
+    writeFileSync(newer, JSON.stringify({ version: 9, entries: [] }))
+    writeFileSync(broken, '{ half')
+    writeFileSync(notJson, '{"version": 7}')
+    const said: string[] = []
+    expect(convertOldFiles(owner, users, (m) => said.push(m))).toEqual([owner, ana])
+    expect(said).toEqual([`converted ${owner} from format 7 to 8`, `converted ${ana} from format 6 to 8`])
+    for (const f of [owner, ana]) {
+      const saved = JSON.parse(readFileSync(f, 'utf8'))
+      expect(saved.version).toBe(8)
+      expect(saved.entries.map((e: { key: string }) => e.key)).toContain('habits » @log')
+      expect(saved.boxes.habits.gone).toEqual({ rules: ['loud'] })
+    }
+    expect(readFileSync(bo, 'utf8')).toBe(current)
+    expect(readFileSync(newer, 'utf8')).toBe('{"version":9,"entries":[]}')
+    expect(readFileSync(broken, 'utf8')).toBe('{ half')
+    expect(readFileSync(notJson, 'utf8')).toBe('{"version": 7}')
+    // Run again, nothing is left to convert.
+    expect(convertOldFiles(owner, users, (m) => said.push(m))).toEqual([])
+    expect(said).toHaveLength(2)
+  })
+
+  test('no owner\'s file and no users folder: nothing to do', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'uxwoz-convert-'))
+    expect(convertOldFiles(join(dir, 'screen-cache.json'), join(dir, 'users'), () => { throw new Error('no log') })).toEqual([])
+    expect(existsSync(join(dir, 'screen-cache.json'))).toBe(false)
   })
 })

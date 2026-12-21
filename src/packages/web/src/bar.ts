@@ -16,18 +16,16 @@ export function sizeFor(width: number): Device {
   return width < 400 ? 'small-phone' : width < WIDE ? 'large-phone' : width < 1600 ? 'laptop' : 'monitor'
 }
 
-/** The boxes, in the bar's order, with their icon and name: Rules alone. */
-export const BOXES: [Box, string, string][] = [['rules', '📐', 'Rules']]
-export const boxName = (b: Box) => { const [, icon, name] = BOXES.find(([x]) => x === b)!; return `${icon} ${name}` }
+/** The box's name with its icon, in the bar. */
+export const BOX_NAME = '📐 Rules'
 
-/** The room the name keeps when the boxes join the bar: about ten letters. */
+/** The room the name keeps when Rules joins the bar: about ten letters. */
 export const NAME_ROOM = 120
-/** Whether the boxes fit the bar: the other buttons, the boxes and the name's room within its width (all in px). */
-export const boxesFit = (bar: number, rest: number, boxes: number, name = NAME_ROOM) => rest + boxes + name <= bar
-/** How the boxes show in a wide bar: with their words, as their icons alone (with their counts) when the words do not
- *  fit (half a laptop screen), else not at all (they are in the dropdown). `words` and `icons`: their widths in px. */
+/** How Rules shows in a wide bar, beside the other buttons (`rest`) and the name's room: with its word, as its icon
+ *  alone (with its count) when the word does not fit (half a laptop screen), else not at all (it is in the dropdown).
+ *  `words` and `icons`: its widths in px. */
 export const boxesShow = (bar: number, rest: number, words: number, icons: number): 'words' | 'icons' | 'none' =>
-  boxesFit(bar, rest, words) ? 'words' : boxesFit(bar, rest, icons) ? 'icons' : 'none'
+  rest + words + NAME_ROOM <= bar ? 'words' : rest + icons + NAME_ROOM <= bar ? 'icons' : 'none'
 
 export interface TreeRow { key: string; depth: number; planned: boolean; current: boolean }
 
@@ -152,7 +150,7 @@ export function renderToolbar() {
   const v = d.view()
   const cur = v.current ? v.mocks.find((e) => e.key === v.current) : undefined
   // A new mock is current while it is drawn: its name at once.
-  const name = v.making ?? (v.box ? boxName(v.box) : cur ? d.nameOf(cur) : v.app ? 'Home' : 'UXWoz')
+  const name = v.making ?? (v.box ? BOX_NAME : cur ? d.nameOf(cur) : v.app ? 'Home' : 'UXWoz')
   $('nameText').textContent = name
   $('nameButton').title = `${name}: Rules and every mock`
   $<HTMLButtonElement>('nameButton').disabled = !v.app
@@ -198,8 +196,8 @@ function renderDrop() {
   }))
 }
 
-/** A wide window shows the boxes in the bar while they fit beside the other buttons and the name's room: with their
- *  words, else as icons. */
+/** A wide window shows Rules in the bar while it fits beside the other buttons and the name's room: with its word,
+ *  else as its icon. */
 function fitBar() {
   const bar = $('bar'), boxes = $('barBoxes')
   if (!d || !bar) return

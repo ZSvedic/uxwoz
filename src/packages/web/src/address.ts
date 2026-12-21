@@ -10,9 +10,8 @@ import type { Box } from './boxes.ts'
 export interface Address { mid: string | null; at: string | null; box: Box | null }
 type Entries = Map<string, CacheEntry>
 
-/** Each box's last part of the address. */
-export const BOX_PATHS: Record<Box, string> = { rules: 'box-rules' }
-const boxOf = (part: string | undefined): Box | null => (Object.entries(BOX_PATHS).find(([, p]) => p === part)?.[0] as Box | undefined) ?? null
+/** Rules' last part of the address. */
+const BOX_PATH = 'box-rules'
 
 /** What an address names; null for any other path (`/`). */
 export function readAddress(path: string): Address | null {
@@ -20,7 +19,7 @@ export function readAddress(path: string): Address | null {
   const t = path.match(/^\/tour(?:\/([a-z0-9-]{1,40}))?\/?$/)
   const part = m ? m[2] : t?.[1]
   if (!m && !t) return null
-  const box = boxOf(part)
+  const box: Box | null = part === BOX_PATH ? 'rules' : null
   if (m && part && !box && !/^[a-z0-9]{1,8}$/.test(part)) return null
   return { mid: m ? m[1]! : null, at: box ? null : part ?? null, box }
 }
@@ -31,10 +30,10 @@ export function readAddress(path: string): Address | null {
  */
 export function addressOf(app: string | null, entries: Entries, key: string | null, box: Box | null = null, tour = false): string | null {
   if (!app) return '/'
-  if (tour) return `/tour/${box ? BOX_PATHS[box] : (key && entries.get(key)?.name) || 'home'}`
+  if (tour) return `/tour/${box ? BOX_PATH : (key && entries.get(key)?.name) || 'home'}`
   const mid = entries.get(normalizePrompt(app))?.mid
   if (!mid) return null
-  if (box) return `/m/${mid}/${BOX_PATHS[box]}`
+  if (box) return `/m/${mid}/${BOX_PATH}`
   if (!key) return `/m/${mid}`
   // A new mock's address comes once its first design is stored.
   const sid = entries.get(key)?.versions.length ? entries.get(key)!.sid : undefined

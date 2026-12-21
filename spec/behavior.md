@@ -368,7 +368,6 @@ fades into the paper on a side with more. The cap holds even where 20 lines are 
 Its buttons sit under its bottom. A child of Home that does not fit below Home goes right, under
 Rules; the row of Home's children and the ropes into it start below Rules and its buttons. Its
 words zoom with it. Every model call reads Rules in full, so what is in it is what the mocks share.
-(Components, Data and the fixer's box are gone, with filing and the fixer.)
 
 Rules is a page of ruled paper with dark ink, as a mock is white paper: a light yellow legal pad
 with a dark amber pin. Each rule is a line or two of writing on the ruling with no frame round it.
@@ -377,7 +376,7 @@ into the parchment. A tap in it, or on its button in the dropdown or the bar, ma
 gold ring, the top bar's name (*📐 Rules*), and its buttons under it. A tap on a rule while the box
 is not current only makes the box current; the next tap edits the rule. From the keyboard, Tab to a
 rule of the current box edits it, and Enter edits one already focused. Its buttons are three:
-➕ **Add rule**, ⏪ **History**, ℹ️ **Info**. It has no Edit in words: that went with the fixer.
+➕ **Add rule**, ⏪ **History**, ℹ️ **Info**.
 
 - **⏪ History** flips to **↶ Undo** and the changes it can take back, newest first, each with
   what it was and when: *Home picked the rules*, *You changed score-direction*. Undo puts the box
@@ -444,8 +443,7 @@ click opens a mock.
 The address bar shows the open project and mock by short IDs, never the sentence's words:
 `/m/<project>/<mock>` (`/m/k3f9x2/a7`). A project's ID is 6 letters and digits, a mock's 2 to 4,
 unique within its project; both are kept in the cache file. Rules' address ends in its name:
-`/m/k3f9x2/box-rules`. An old address of a box that went (`box-components`, `box-data`,
-`box-fixer`) opens `/`. The tour's is `/tour/<mock>` (`/tour/meet-woz`), and `/` opens the last
+`/m/k3f9x2/box-rules`. Any other `box-` address opens `/`. The tour's is `/tour/<mock>` (`/tour/meet-woz`), and `/` opens the last
 project, or the tour when there is none.
 
 - **Opening, reloading or pasting** an address opens that project at that mock or box;

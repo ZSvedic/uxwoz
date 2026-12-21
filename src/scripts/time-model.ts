@@ -2,21 +2,16 @@
 // one call at a time, through the real server: 3 made-up projects on a small phone and a laptop, Home and up to three
 // follow-ups each, 24 mocks. Prints each mock's first stroke and total time, then the median, the slowest tenth and how
 // many passed the 20 s limit. No model id: the default. Run it before a release that changes the default model.
-// A benchmark setting's id (scripts/bench/settings.ts: haiku, sol62, sonnet, terra, ...) times that setting through
-// OpenRouter with the setting's own deadline, so a mock slower than 20 s is timed, and counted as past the limit.
 // A folder as the second argument keeps the six caches there, for `bun scripts/mock-check.ts --caches <folder>`.
 import { mkdirSync, mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { DEFAULT_MODEL, ScreenCache, linksIn, screenRef, setRecordings, type Device } from '@uxwoz/core'
 import { createServer } from '@uxwoz/web/src/server.ts'
-import { configFor, settingOf } from './bench/settings.ts'
 
 delete process.env.UXWOZ_OWNER
 setRecordings(new Map())
 const model = process.argv[2] ?? DEFAULT_MODEL
-const setting = settingOf(model)
-const bench = setting && { models: { [setting.id]: configFor(setting) }, deadlineMs: setting.deadlineMs, maxTokens: setting.maxTokens }
 const LIMIT_MS = 20_000
 const APPS = [
   "A bike repair shop app: book a repair, follow its status, see the bill, the shop's opening hours",
@@ -32,7 +27,7 @@ const usdOf = (rs: Row[]) => (rs.reduce((n, r) => n + (r.usd ?? 0), 0) / Math.ma
 
 for (const [i, app] of APPS.entries()) for (const size of SIZES) {
   const cache = new ScreenCache(join(dir, `${i}-${size}.json`))
-  const server = createServer({ port: 0, cache, log: () => {}, ...(bench && { bench }) })
+  const server = createServer({ port: 0, cache, log: () => {} })
   const draw = async (name: string, body: object) => {
     const t = Date.now()
     const res = await fetch(new URL('/api/screen', server.url), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ app, model, device: size, ...body }) })

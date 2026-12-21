@@ -203,7 +203,6 @@ describe('public mode', () => {
     // Only the designs cost: there is no background call any more.
     expect(personOf(ana).spent).toBeCloseTo(4 * COST, 6)
     expect(calls.draws).toBe(5)
-    expect((await ana.post('/api/settle', { key: 'second' })).status).toBe(404)
   })
 
   test('two visitors never see each other\'s mockups', async () => {

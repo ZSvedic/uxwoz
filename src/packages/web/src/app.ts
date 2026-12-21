@@ -22,13 +22,13 @@ import { $, generate, state, store } from './state.ts'
 import './design/fx.ts' // the speaker and the whoosh
 
 export const side = createSide()
-// A press in a box makes it current (a step). Its buttons and the card it flipped to leave things as they are. Only a
-// press on a box already current edits a field.
-for (const [name, s] of Object.entries(side.sections)) s.addEventListener('pointerdown', (e) => {
+// A press in the box makes it current (a step). Its buttons and the card it flipped to leave things as they are. Only a
+// press on the box already current edits a field.
+side.sections.rules.addEventListener('pointerdown', (e) => {
   const t = e.target as Element
   if (t.closest('.acts, .flip')) return
-  if (state.box === name) openField(t)
-  focusBox(name as Box)
+  if (state.box) openField(t)
+  focusBox('rules')
   boxShown()
 })
 export const canvas = new Canvas($('stage'), {

@@ -17,14 +17,13 @@ export type Entry = Rule
 export type EntryBody = { id: string; text?: string }
 /** A mockup's Rules, the IDs it used and deleted, and which state of Rules shows (`rev`, unique in the mockup: every
  *  change takes the next of `revs`, an Undo the state's own); none is 0. */
-export interface Boxes { rules: Rule[]; gone: Record<BoxName, string[]>; rev?: number; revs?: number }
+export interface Boxes { rules: Rule[]; gone: { rules: string[] }; rev?: number; revs?: number }
 
 /** Rules as it was before a change (`what` it was, `at` when): its rules and the IDs it had used. It keeps the last BOX_STATES. */
 export interface BoxState { list: Entry[]; gone: string[]; what?: string; at?: string; rev?: number }
 /** A change Undo can take back: what it was, when. */
 export type Past = { what: string; at?: string }
 
-export const BOXES: BoxName[] = ['rules']
 export const idOf = (x: Entry) => x.id
 
 export class ScreenCache extends ScreenCacheBase {
@@ -67,10 +66,9 @@ export class ScreenCache extends ScreenCacheBase {
     return { ...(!home && at && { home: at }), rules: this.rulesRev(app) }
   }
 
-  /** Each box's changes that Undo can take back, oldest first: what each was and when. */
-  past(app: string): Record<BoxName, Past[]> {
-    const s = this.states.get(normalizePrompt(app))
-    return Object.fromEntries(BOXES.map((b) => [b, (s?.[b] ?? []).map((x) => ({ what: x.what ?? 'A change', at: x.at }))])) as Record<BoxName, Past[]>
+  /** Rules' changes that Undo can take back, oldest first: what each was and when. */
+  past(app: string): { rules: Past[] } {
+    return { rules: (this.states.get(normalizePrompt(app))?.rules ?? []).map((x) => ({ what: x.what ?? 'A change', at: x.at })) }
   }
 
   /** Put a box back as it was before its last change; an ID it drops stays used. Why not, or null. */

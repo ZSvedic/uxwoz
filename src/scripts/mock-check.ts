@@ -1,6 +1,5 @@
 // A mock shown the way the app shows it (framePage with Pico and the Mockup theme, a frame with the app's sandbox
-// flags, at the device's size) in one headless Chrome, and measured there. The benchmark's shoot.ts takes its pictures
-// with it; `starters:record` checks each design right after it is drawn, and `bun run starters:check` checks every
+// flags, at the device's size) in one headless Chrome, and measured there. `starters:record` checks each design right after it is drawn, and `bun run starters:check` checks every
 // design in recordings/*.json: one line a broken design (file, screen, design, why), then PASS or FAIL.
 // `bun scripts/mock-check.ts --caches <folder>` checks every screen's newest design in the cache files of a folder
 // (time-model.ts keeps its caches in one), as the app frames it, and ends with a CHECK line of counts.
@@ -254,7 +253,7 @@ export async function checker() {
 // ---- bun run starters:check ----
 
 async function main() {
-  // Imported here: recordings.ts reads the prompt and the starters, which a shoot of the benchmark does not need.
+  // Imported here: recordings.ts reads the prompt and the starters, which a cache check does not need.
   const { RECORDINGS_DIR, recordedHtml } = await import('@uxwoz/core')
   const files = readdirSync(RECORDINGS_DIR).filter((f) => f.endsWith('.json')).sort()
   const c = await checker()

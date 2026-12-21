@@ -4,10 +4,10 @@ import { describe, expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
 import type { CacheEntry, Rule, Version } from '@uxwoz/core'
 import {
-  REDRAW_BUTTON, ago, anotherAsks, boxButtons, boxFields, boxRows, boxTitle, boxUndoLive, edgesOf, mockFields, oldLine, pressedOf, redoAt, redrawNext, titleOf,
+  REDRAW_BUTTON, ago, anotherAsks, boxButtons, boxFields, boxRows, BOX_TITLE, boxUndoLive, edgesOf, mockFields, oldLine, pressedOf, redoAt, redrawNext, titleOf,
   undoLive, versionRows,
 } from '../packages/web/src/flip.ts'
-import { BOX_ORDER, boxesMarkdown, countLabel } from '../packages/web/src/boxes.ts'
+import { boxesMarkdown, countLabel } from '../packages/web/src/boxes.ts'
 import { DEFAULT_MODEL, LIMITS } from '@uxwoz/core'
 
 const NOW = Date.parse('2026-11-24T12:00:00Z')
@@ -102,14 +102,13 @@ describe('the buttons under a box', () => {
 
 describe('the box right of Home', () => {
   test('is Rules alone, in the bar and the dropdown too', () => {
-    expect(BOX_ORDER).toEqual(['rules'])
     const html = readFileSync(new URL('../packages/web/src/index.html', import.meta.url), 'utf8')
     expect([...html.matchAll(/data-look="(\w+)"/g)].map((m) => m[1])).toEqual(['rules', 'rules'])
-    expect([boxTitle('rules'), titleOf('history', boxTitle('rules'))]).toEqual(['Rules', 'History of Rules'])
+    expect([BOX_TITLE, titleOf('history', BOX_TITLE)]).toEqual(['Rules', 'History of Rules'])
   })
 
   test('its header counts against its limit', () => {
-    expect(countLabel(1, 'rules')).toBe(`1 of ${LIMITS.rules}`)
+    expect(countLabel(1)).toBe(`1 of ${LIMITS.rules}`)
   })
 
   test('Export the rules writes them as markdown', () => {

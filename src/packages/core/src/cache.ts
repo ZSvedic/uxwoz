@@ -9,7 +9,7 @@ import type { Device } from './frame.ts'
 import { readReply } from './reader.ts'
 import { migrateToOneBox } from './migration.ts'
 import { HOME_NAME, screenTree } from './tree.ts'
-import type { BoxName, BoxState, Boxes } from './cache-boxes.ts'
+import type { BoxState, Boxes } from './cache-boxes.ts'
 
 export interface Version {
   html: string
@@ -128,7 +128,7 @@ function fromFormat5(e: CacheEntry): CacheEntry | null {
 export abstract class ScreenCacheBase {
   protected entries = new Map<string, CacheEntry>()
   protected boxes = new Map<string, Boxes>()
-  protected states = new Map<string, Partial<Record<BoxName, BoxState[]>>>()
+  protected states = new Map<string, { rules?: BoxState[] }>()
   private shared = new Map<string, Shared>()
   /** When each key was last deleted, on a counter, so a design still streaming cannot bring it back. */
   private removed = new Map<string, number>()
@@ -155,7 +155,7 @@ export abstract class ScreenCacheBase {
       if (data.version < 8) migrateToOneBox(data)
       for (const e of data.entries as CacheEntry[]) this.entries.set(e.key, { name: HOME_NAME, ...e })
       for (const [root, b] of Object.entries(data.boxes ?? {}) as [string, Boxes][]) this.boxes.set(root, b)
-      for (const [root, s] of Object.entries(data.states ?? {})) this.states.set(root, s as Record<BoxName, BoxState[]>)
+      for (const [root, s] of Object.entries(data.states ?? {})) this.states.set(root, s as { rules?: BoxState[] })
       for (const [root, s] of Object.entries(data.shared ?? {}) as [string, Shared][]) {
         // Feedback from before ids gets one; a second entry with the same words gets its place in the list too.
         const ids = new Set<string>()

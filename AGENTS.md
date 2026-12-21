@@ -45,8 +45,8 @@ src/packages/core/src/       engine; frame.ts, keys.ts, models.ts and tree.ts al
   prompt.ts      the system prompt (what the app does with a reply) and the user messages (the paper, Rules, Home
                  and the mock clicked from, then Draw, Edit, Redraw); the first Draw's seed of rules; a copy of
                  spec/prompt-screen.md, kept equal by a test
-  providers.ts   streaming clients: OpenRouter for every model, OpenAI kept unused as an archive; `allow` before a live call, `spent` after, record and replay;
-                 `bench`, the benchmark's option (extra models, deadline, max tokens), never set by the app
+  providers.ts   the streaming client, OpenRouter for every model; `allow` before a live call, `spent` after, record
+                 and replay
   generate.ts    one design: stream, 20 s deadline, cost, the reply read once (reader.ts) and stored without its rule
                  tags, refuse cut-off replies
   reader.ts      a finished reply read once with Bun's HTMLRewriter as a browser reads it, scripts' text read
@@ -63,7 +63,7 @@ src/packages/core/src/       engine; frame.ts, keys.ts, models.ts and tree.ts al
   migration.ts   a file before v8 made one box once at load: components pasted, frozen (`pasteOld`)
   frame.ts       the page inside a mock's frame and its script (real clicks with the page's key, scroll, swipe, mouse
                  drag, pinch, rows that wrap, parts for comments and their
-                 pins' corners, a page's natural widths); the sizes;
+                 pins' corners); the sizes;
                  while it streams, its finished parts and growing them in place
   zip.ts         a zip of stored entries, for Export project
 src/packages/web/src/        the server
@@ -71,7 +71,8 @@ src/packages/web/src/        the server
   drawing.ts     the work behind the routes: one design a stream (`drawnFrom` on each), Home's picked rules, Redraw,
                  replays; a failure in
                  plain words (`plainOf`)
-  desks.ts       a desk per person: their cache and drawing, opened on demand, closed when idle
+  desks.ts       a desk per person: their cache and drawing, opened on demand, closed when idle; at start, every
+                 saved file older than format 8 converted (`convertOldFiles`)
   public.ts      public mode: who a request is, the gate (roles, the meter, one at a time), /api/me, steps; the
                  public's three models and what a mock is taken to cost with each
   people.ts      people and money over bun:sqlite: sessions, the meter, codes, caps, steps, share index; no routes
@@ -120,22 +121,7 @@ src/scripts/                 demo.ts (`bun run demo`), make-demo-cache.ts, recor
                              starters:check`, PASS or FAIL; `--caches <folder>` checks a timing run's mocks), backup.sh, touch-check.ts
                              (`bun run touch:check`: two fingers in headless Chrome, PASS or FAIL), time-model.ts
                              (one screen model timed alone on 24 live mocks: median, slowest tenth, past 20 s; a folder keeps its caches)
-                             one-box-trial.ts (XWZ036's trial: mocks drawn with Home's and the previous mock's HTML,
-                             no boxes; a gallery and result into temp/one-box-trial/)
-src/scripts/bench/           the design benchmark (process/plans/2026-12-08-design-benchmark.md), run into temp/bench/
-  settings.ts    the settings, one row each (a new row is a new setting): family, model, thinking, deadline; the
-                 six of round 4 and ten open-weight models, each pinned to one host
-  draw.ts        --probe; the frozen Homes; 42 mocks a setting, one setting a family at a time; spend.ts pays
-  spend.ts       the ledger (temp/bench/spend.jsonl), the $115 stops (reserved plus spent; the key's usage), a pid lock
-  plant.ts       the planted mocks _orig, _half, _items, _padded from the recordings; the damage functions
-  pairs.ts       the run's file formats and readers, the seeded pairing, the 40 planted pairs, a pair's outcome
-  judge.ts       the three judges, their instructions, one vote through OpenRouter, the seven lines parsed
-  vote.ts        --planted, --round, --at-once; three judges on every pair: votes into <run>/votes/, the pairs asked
-                 into <run>/asked/; resumed, error votes asked again
-  rate.ts        Bradley-Terry on the asked pairs, three ratings with spread, agreement, flips, time, cost: ratings.json
-  shoot.ts       each mock's two pictures (first view, page) and checks, shown by ../mock-check.ts
-  page.ts        static pages in the run: result.html (notes.md, table, chart, wins by project, the judges' splits,
-                 why settings lost), gallery-<project>.html, vote.html
+(removed)                    the benchmark, the OpenAI client and more: README.md, *Removed, kept in Git*
 recordings/                  the examples' recordings, 28 files; copied into the image
 tour/                        the tour's four mocks and its rules, edited by hand; copied into the image
 ```
@@ -214,19 +200,18 @@ neighbours only when the change crosses into them.
 
 ## Parts
 
-Eight parts. A change inside one part reads that part's files and no others; two builders work at the
+Seven parts. A change inside one part reads that part's files and no others; two builders work at the
 same time only in different parts.
 
 | Part | Files | Tests | Spec |
 |---|---|---|---|
-| Engine | core: `models`, `prompt`, `providers`, `generate`, `starters`, `recordings` | `generate-screen`, `cut-off`, `recordings` | `prompt-screen.md`, `ui-generation.md` |
-| Cache | core: `cache`, `cache-boxes`, `keys`, `tree` | `cache`, `boxes`, `tree`, `demo-cache` | contract: Types |
-| Server | web: `server`, `drawing`, `desks`, `public`, `export`, `people`, `mail`, `admin`, `account`, `tour`; core: `filing`, `fixer`, `zip` | `server`, `races`, `fixer`, `export`, `desks`, `public`, `people`, `mail`, `admin`, `account`, `signin`, `replay`, `journey`, `bursts`, `tour` | contract: HTTP API, `public.md` |
+| Engine | core: `models`, `prompt`, `providers`, `generate`, `reader`, `starters`, `recordings`; scripts: `mock-check` | `generate-screen`, `cut-off`, `reader`, `recordings`, `mock-check` | `prompt-screen.md`, `ui-generation.md` |
+| Cache | core: `cache`, `cache-boxes`, `migration`, `keys`, `tree` | `cache`, `boxes`, `migration`, `tree`, `demo-cache` | contract: Types |
+| Server | web: `server`, `drawing`, `desks`, `public`, `export`, `people`, `mail`, `admin`, `account`, `tour`; core: `zip` | `server`, `races`, `export`, `desks`, `public`, `people`, `mail`, `admin`, `account`, `signin`, `replay`, `journey`, `bursts`, `tour` | contract: HTTP API, `public.md` |
 | Canvas | web: `app`, `state`, `screens`, `nav`, `address`, `canvas`, `bar`, `menu`, `net`, `account-ui`; core: `frame` | `ropes`, `frame`, `bar`, `address`, `account-ui`, `old-browser` | behavior: Top bar to A mock, Navigation |
 | Boxes and cards | web: `boxes`, `cards`, `flip`, `voice` | `boxes`, `cards`, `voice` | behavior: The buttons under a mock, Voice, Boxes |
 | Sharing | web: `share`, `sharing`, `comments`, `pins`, `player.*` | `share`, `comments`, `pins` | behavior: Sharing |
 | Design | web: `design/` | `design`, `fx` | **Design** above |
-| Bench | scripts: `bench/`; the `bench` option in core's `providers`, `generate` and web's `server` | `bench`, `bench-draw`, `bench-shoot`, `bench-vote`, `bench-page` | `process/plans/2026-12-08-design-benchmark.md` |
 
 Facts that cost builders a search:
 

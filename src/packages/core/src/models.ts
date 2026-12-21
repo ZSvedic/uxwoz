@@ -7,18 +7,12 @@ export type ModelId = 'gpt-6.1-terra-screens' | 'gpt-6.2-sol' | 'gemini-4-hydrog
 export interface ModelConfig {
   id: ModelId
   label: string
-  /** 'openai': the archived direct client in providers.ts; no model uses it now. */
-  provider: 'openrouter' | 'openai'
   model: string
-  /** OpenRouter only: the one upstream we allow, no fallbacks. */
+  /** The one upstream we allow, no fallbacks. */
   providerOrder?: string[]
-  /** OpenAI only. */
-  serviceTier?: string
   reasoning: Record<string, unknown>
   /** A call's max tokens when the call names none (else 8,000). */
   maxTokens?: number
-  /** USD per 1M tokens, for providers that do not report billed cost (the 'openai' client). */
-  pricePerMTok?: { input: number; cachedInput: number; output: number }
   /** True when the cost shown is our estimate rather than the billed amount. */
   costEstimated: boolean
 }
@@ -27,17 +21,17 @@ export interface ModelConfig {
 // on 2026-12-09). Terra goes through OpenRouter to OpenAI's own upstream, the way the benchmark called it. Every model is OpenRouter's, so the app needs one key. DeepSeek V4.1 Flash is the one
 // open-weight model, as round 5 measured it (2026-12-09): one host, Nebius, and none of its paid speed tiers.
 export const MODELS: Record<ModelId, ModelConfig> = {
-  'gpt-6.1-terra-screens': { id: 'gpt-6.1-terra-screens', label: 'GPT-6.1 Terra', provider: 'openrouter', model: 'openai/gpt-6.1-terra', providerOrder: ['openai'],
+  'gpt-6.1-terra-screens': { id: 'gpt-6.1-terra-screens', label: 'GPT-6.1 Terra', model: 'openai/gpt-6.1-terra', providerOrder: ['openai'],
     reasoning: { effort: 'low' }, maxTokens: 16_000, costEstimated: false },
-  'gpt-6.2-sol': { id: 'gpt-6.2-sol', label: 'GPT-6.2 Sol', provider: 'openrouter', model: 'openai/gpt-6.2-sol', providerOrder: ['openai'],
+  'gpt-6.2-sol': { id: 'gpt-6.2-sol', label: 'GPT-6.2 Sol', model: 'openai/gpt-6.2-sol', providerOrder: ['openai'],
     reasoning: { effort: 'low' }, maxTokens: 16_000, costEstimated: false },
-  'gemini-4-hydrogen': { id: 'gemini-4-hydrogen', label: 'Gemini 4 Hydrogen', provider: 'openrouter', model: 'google/gemini-4-hydrogen',
+  'gemini-4-hydrogen': { id: 'gemini-4-hydrogen', label: 'Gemini 4 Hydrogen', model: 'google/gemini-4-hydrogen',
     reasoning: { effort: 'minimal' }, maxTokens: 16_000, costEstimated: false },
-  'claude-sonnet-5.5': { id: 'claude-sonnet-5.5', label: 'Claude Sonnet 5.5', provider: 'openrouter', model: 'anthropic/claude-sonnet-5.5', providerOrder: ['anthropic'],
+  'claude-sonnet-5.5': { id: 'claude-sonnet-5.5', label: 'Claude Sonnet 5.5', model: 'anthropic/claude-sonnet-5.5', providerOrder: ['anthropic'],
     reasoning: { effort: 'minimal' }, maxTokens: 16_000, costEstimated: false },
-  'claude-haiku-5.5': { id: 'claude-haiku-5.5', label: 'Claude Haiku 5.5', provider: 'openrouter', model: 'anthropic/claude-haiku-5.5', providerOrder: ['anthropic'],
+  'claude-haiku-5.5': { id: 'claude-haiku-5.5', label: 'Claude Haiku 5.5', model: 'anthropic/claude-haiku-5.5', providerOrder: ['anthropic'],
     reasoning: { enabled: false }, costEstimated: false },
-  'deepseek-v4.1-flash': { id: 'deepseek-v4.1-flash', label: 'DeepSeek V4.1 Flash', provider: 'openrouter', model: 'deepseek/deepseek-v4.1-flash-1017', providerOrder: ['nebius/fp4'],
+  'deepseek-v4.1-flash': { id: 'deepseek-v4.1-flash', label: 'DeepSeek V4.1 Flash', model: 'deepseek/deepseek-v4.1-flash-1017', providerOrder: ['nebius/fp4'],
     reasoning: { effort: 'low' }, maxTokens: 16_000, costEstimated: false },
 }
 

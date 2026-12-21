@@ -118,10 +118,9 @@ test('a screen\'s first design is 0 and Another 1, no more; a recording is per s
   expect(recordingFor('a dog walking app', 'small-phone', all)).toBeNull()
 })
 
-test('a recording missing a linked screen, a design or its size is incomplete; its old filings are read by nothing', () => {
+test('a recording missing a linked screen, a design or its size is incomplete', () => {
   const linking: Recording = { ...rec, screens: { home: { action: null, designs: rec.screens.home!.designs.map(() => ({ events: [[0, '<button data-action="@plant-page: one plant">Fern</button>']], final })) } } }
   expect(recordingProblems(linking)).toEqual(['home links to @plant-page, which has no recording'])
-  expect(recordingProblems({ ...rec, filings: [] })).toEqual([])
   expect(recordingProblems({ ...rec, screens: { home: { action: null, designs: rec.screens.home!.designs.slice(0, 1) } } })).toEqual(['home: 1 designs, not 2'])
   expect(recordingProblems({ ...rec, device: 'watch' as never })).toEqual(['no device watch'])
   expect(recordingProblems(rec)).toEqual([])

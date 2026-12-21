@@ -5,8 +5,7 @@
 
 import type { Boxes } from '@uxwoz/core'
 import { LIMITS } from '@uxwoz/core/keys'
-import { BOXES as BAR } from './bar.ts'
-import { REDRAW_BUTTON, boxTitle, edgesOf, oldLine } from './flip.ts'
+import { BOX_TITLE, REDRAW_BUTTON, edgesOf, oldLine } from './flip.ts'
 
 /** A box: Rules is the only one. */
 export type Box = 'rules'
@@ -81,11 +80,6 @@ export function openField(target: Element) {
   f.contentEditable = 'plaintext-only'
 }
 
-const HINTS: Record<Box, string> = {
-  rules: 'One sentence each that several mocks follow. Tap one to change it.',
-}
-/** The boxes left to right, in the bar's and the dropdown's order. */
-export const BOX_ORDER: Box[] = BAR.map(([b]) => b)
 
 /** Scroll corners, as a mock's: `el` gets `above` and `below` while it has more beyond that edge, checked as it
  *  scrolls, changes size or gets new content (at most once a frame). Returns what stops it. */
@@ -102,19 +96,14 @@ export function watchEdges(el: HTMLElement): () => void {
   return () => { sizes.disconnect(); content.disconnect(); el.removeEventListener('scroll', soon) }
 }
 
-/** The boxes: their sections, each with a place for its buttons (`.acts`). */
+/** The box: its section, with a place for its buttons (`.acts`). */
 export function createSide() {
-  const root = el('div', 'boxes')
-  const sections = {} as Record<Box, HTMLElement>
-  for (const name of BOX_ORDER) {
-    const body = el('div', 'box-body')
-    const s = el('section', `box box-${name}`, el('h3'), el('p', 'box-hint', HINTS[name]), body, el('p', 'box-hint box-old'), el('div', 'acts box-acts'))
-    s.dataset.box = name
-    watchEdges(body)
-    sections[name] = s
-    root.append(s)
-  }
-  return { el: root, sections }
+  const body = el('div', 'box-body')
+  const s = el('section', 'box box-rules', el('h3'), el('p', 'box-hint', 'One sentence each that several mocks follow. Tap one to change it.'),
+    body, el('p', 'box-hint box-old'), el('div', 'acts box-acts'))
+  s.dataset.box = 'rules'
+  watchEdges(body)
+  return { el: el('div', 'boxes', s), sections: { rules: s } }
 }
 
 /** Add rule: an empty rule in place with the cursor in it; left empty, it goes. */
@@ -134,31 +123,27 @@ export function addEmpty(box: HTMLElement, op: (o: BoxOp) => void) {
 /** True while the user types in a field inside `box`. */
 const typing = (box: HTMLElement) => document.activeElement instanceof HTMLElement && document.activeElement.isContentEditable && box.contains(document.activeElement)
 
-/** How many entries a box has, against its limit. */
-export const countLabel = (n: number, name: Box) => `${n} of ${LIMITS[name]}`
+/** How many rules the box has, against its limit. */
+export const countLabel = (n: number) => `${n} of ${LIMITS.rules}`
 
-/** Mark the current box: a gold border. A field opened in a box no longer current, and not typed in, closes. */
+/** Mark the box while current: a gold border. A field opened in it once it is no longer current, and not typed in, closes. */
 export const markBox = (side: ReturnType<typeof createSide>, current: Box | null) => {
-  for (const [name, s] of Object.entries(side.sections)) {
-    s.classList.toggle('current', name === current)
-    if (name !== current) for (const f of s.querySelectorAll('.field[contenteditable]')) if (f !== document.activeElement) f.removeAttribute('contenteditable')
-  }
+  const s = side.sections.rules
+  s.classList.toggle('current', !!current)
+  if (!current) for (const f of s.querySelectorAll('.field[contenteditable]')) if (f !== document.activeElement) f.removeAttribute('contenteditable')
 }
 
-/** Draw the boxes' headers and the rules, and under Rules the old mocks' line (`old` of them; its button waits while
+/** Draw the box's header and the rules, and under Rules the old mocks' line (`old` of them; its button waits while
  *  `busy`). A box the user is typing in is left alone. */
 export function renderSide(side: ReturnType<typeof createSide>, v: { boxes: Pick<Boxes, 'rules'>; current: Box | null; tour?: boolean; old?: number; busy?: boolean; redraw?: () => void }, op: (o: BoxOp) => void) {
   readOnly = !!v.tour
   markBox(side, v.current)
-  for (const name of BOX_ORDER) {
-    const s = side.sections[name]
-    const n = v.boxes[name].length
-    // Rebuilt only when it says something new.
-    const h3 = s.querySelector('h3')!, said = countLabel(n, name)
-    if (h3.dataset.said !== said) h3.replaceChildren(boxTitle(name), el('small', '', ` ${said}`))
-    h3.dataset.said = said
-    if (!typing(s)) s.querySelector<HTMLElement>('.box-hint:not(.box-old)')!.hidden = n > 0
-  }
+  const s = side.sections.rules, count = v.boxes.rules.length
+  // Rebuilt only when it says something new.
+  const h3 = s.querySelector('h3')!, said = countLabel(count)
+  if (h3.dataset.said !== said) h3.replaceChildren(BOX_TITLE, el('small', '', ` ${said}`))
+  h3.dataset.said = said
+  if (!typing(s)) s.querySelector<HTMLElement>('.box-hint:not(.box-old)')!.hidden = count > 0
   const old = side.sections.rules.querySelector<HTMLElement>('.box-old')!, n = readOnly ? 0 : v.old ?? 0
   old.hidden = !n
   if (old.dataset.said !== oldLine(n)) old.replaceChildren(oldLine(n), ' ', button(REDRAW_BUTTON, 'Draws Home again if it is old, then up to five old mocks', () => v.redraw?.()))

@@ -3,7 +3,7 @@ import { describe, expect, test } from 'bun:test'
 import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { ASK_USD, CAPS, CODE_AGAIN_MS, CODE_MS, CODES_PER_ADDRESS, SCREEN_USD, UNKNOWN_USD, network, people, screensOf, type People, type Person } from '../packages/web/src/people.ts'
+import { ASK_USD, CAPS, CODE_AGAIN_MS, CODE_MS, CODES_PER_ADDRESS, UNKNOWN_USD, network, people, type People, type Person } from '../packages/web/src/people.ts'
 import { DEFAULT_MODEL } from '@uxwoz/core'
 
 const IP = '203.0.113.7'
@@ -263,17 +263,7 @@ describe('the meter', () => {
     expect(visitor(s).allowance).toBe(0.2)
   })
 
-  test('screens left from dollars', () => {
-    // A visitor's allowance and sign-up's top-up, at today's price: whole screens, the last one fitting.
-    const m = (x: number) => Math.round(x * 1e6)
-    for (const cap of [CAPS.visitor, CAPS.topup]) {
-      expect(screensOf(cap) * m(SCREEN_USD)).toBeLessThanOrEqual(m(cap))
-      expect((screensOf(cap) + 1) * m(SCREEN_USD)).toBeGreaterThan(m(cap))
-    }
-    expect(screensOf(7 * SCREEN_USD)).toBe(7)
-    expect(screensOf(SCREEN_USD)).toBe(1)
-    expect(screensOf(SCREEN_USD - 0.0001)).toBe(0)
-  })
+
 })
 
 describe('sign-in codes', () => {

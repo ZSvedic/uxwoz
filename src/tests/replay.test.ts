@@ -97,7 +97,6 @@ describe('a starter replays its recording', () => {
     expect(d.replayed('/api/screen', { app: 'A habit tracker' })).toBe(false)
     expect(d.replayed('/api/revise', { key: 'nope' })).toBe(false)
     const home = (await draw(d, null)).entry
-    expect(d.replayed('/api/settle', { key: home.key })).toBe(false)
     expect(d.replayed('/api/undo', { key: home.key })).toBe(false)
     // A laptop mockup of the same starter draws live.
     const laptop = desk()

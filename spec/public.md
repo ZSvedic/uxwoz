@@ -248,8 +248,7 @@ where the model would be called. `recordings/<id>.<device>.json`, four per start
 
 ```
 {starter, device, prompt, promptHash, recordedAt,
- screens: {<name>: {action, designs: Recorded[2]}},   // home, and every @name either Home design links to
- filings?: Recorded[2]}                                // Home's filings, in files recorded before filing went: read by nothing
+ screens: {<name>: {action, designs: Recorded[2]}}}  // home, and every @name either Home design links to
 Recorded = {events: [ms, text][], final: FinalEvent}   // ms since the call began
 ```
 

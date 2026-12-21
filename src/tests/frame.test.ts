@@ -148,12 +148,6 @@ describe('frame page', () => {
     expect(streaming).toContain('<main><h1>Hi</h1></main>')
     expect(streaming).toContain('const final = false')
     expect(framePage('<h1>Hi</h1>', '', true)).toContain('const final = true')
-    // Only a page asked for them (`natural`) measures its natural widths.
-    expect([framePage('', '', true), framePage('', '', true, 'k', true)].map((p) => p.includes('const natural = true'))).toEqual([false, true])
-    // While it streams it is not measured (it keeps its width); the scrollbar's room is added.
-    expect(framePage('', '', true, 'k', true)).toContain("if (!natural || !final || !m) return {}")
-    expect(framePage('', '', true, 'k', true)).toContain('innerWidth - document.documentElement.clientWidth')
-    expect(framePage('', '', true, 'k', true)).toContain('return { min, max, h }')
     expect(FRAME_SANDBOX).toBe('allow-scripts allow-forms')
   })
 })

@@ -6,7 +6,6 @@ import { BOX_STATES, LIMITS } from '@uxwoz/core/keys'
 import { oldMocks } from '@uxwoz/core/tree'
 import type { Boxes, CacheEntry, Past, Version } from '@uxwoz/core'
 import type { Box } from './boxes.ts'
-import { BOXES } from './bar.ts'
 
 /** The card a mock or a box flips to; `describe` is 🎲's *Describe it differently*. */
 export type Tool = 'edit' | 'history' | 'info' | 'describe'
@@ -121,8 +120,8 @@ export function titleOf(tool: Tool, name: string): string {
   return tool === 'edit' ? `Edit ${name}` : tool === 'history' ? `History of ${name}` : tool === 'info' ? `Info on ${name}` : 'Describe it differently'
 }
 
-/** A box's name, in its header and its cards. */
-export const boxTitle = (box: Box) => BOXES.find(([b]) => b === box)![2]
+/** The box's name, in its header and its cards. */
+export const BOX_TITLE = 'Rules'
 
 /** The scroll edges of a card or a box's page, as a mock's frame works them out: more above, more below. */
 export const edgesOf = (s: { scrollTop: number; clientHeight: number; scrollHeight: number }) =>

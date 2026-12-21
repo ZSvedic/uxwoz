@@ -68,8 +68,8 @@ const free = (r: Recorded | null): Recorded | undefined => (r ? { ...r, final: {
 
 /** The screens of every mockup on a desk, drawn one design at a time. */
 export function drawing(cache: ScreenCache, io: Omit<Io, 'log'>, log: (m: string) => void) {
-  /** A failure's words for the browser; the benchmark keeps the provider's own, for its records. */
-  const said = (err: unknown) => (io.bench ? message(err) : plainOf(err))
+  /** A failure's words for the browser. */
+  const said = plainOf
   /** The screens being drawn now (a new screen, a revise), by key. */
   const drawingNow = new Set<string>()
 

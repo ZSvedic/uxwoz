@@ -24,20 +24,16 @@ interface GenerateOptions extends Io {
 
 export type GenerateEvent = { type: 'chunk'; text: string } | { type: 'done'; version: Version; rules: PickedRule[] }
 
-/** The rules a reply wrote as <meta name="rule"> tags in its screen (readReply). */
-export const rulesBefore = (raw: string): PickedRule[] => readReply(extractFragment(raw)).rules
-
 export async function* generateScreen(o: GenerateOptions): AsyncGenerator<GenerateEvent> {
-  const cfg = configOf(o.model, o.bench)
-  const deadlineMs = o.bench?.deadlineMs ?? DEADLINE_MS
-  const deadline = AbortSignal.timeout(deadlineMs)
+  const cfg = configOf(o.model)
+  const deadline = AbortSignal.timeout(DEADLINE_MS)
   const signal = o.signal ? AbortSignal.any([o.signal, deadline]) : deadline
   const t0 = performance.now()
   let raw = ''
   let firstChunkMs: number | null = null
   try {
     for await (const ev of streamModel({
-      model: o.model, system: SYSTEM_PROMPT, user: o.user, maxTokens: o.bench?.maxTokens, signal, ...ioOf(o), recorded: o.recorded,
+      model: o.model, system: SYSTEM_PROMPT, user: o.user, signal, ...ioOf(o), recorded: o.recorded,
     })) {
       if (ev.type === 'text') {
         firstChunkMs ??= performance.now() - t0
@@ -66,7 +62,7 @@ export async function* generateScreen(o: GenerateOptions): AsyncGenerator<Genera
     }
     throw new ProviderError('the stream ended without a final event')
   } catch (err) {
-    if (deadline.aborted) throw new ProviderError(`no complete screen within ${deadlineMs / 1000} s`)
+    if (deadline.aborted) throw new ProviderError(`no complete screen within ${DEADLINE_MS / 1000} s`)
     throw err
   }
 }

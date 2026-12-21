@@ -1,7 +1,7 @@
 // The top bar (spec/behavior.md, Top bar and New project), with no DOM: the dropdown's rows, the size a window is
 // offered, when the boxes fit the bar.
 import { describe, expect, test } from 'bun:test'
-import { BOXES, NAME_ROOM, boxName, projectLabel, boxesFit, keyOf, sizeFor, treeRows } from '../packages/web/src/bar.ts'
+import { BOX_NAME, NAME_ROOM, projectLabel, boxesShow, keyOf, sizeFor, treeRows } from '../packages/web/src/bar.ts'
 
 describe('the dropdown\'s tree', () => {
   // Home → Monstera → Care log (planned); Home → Schedule; Home → Add a plant → Scan a label (planned).
@@ -25,7 +25,7 @@ describe('the dropdown\'s tree', () => {
   })
 
   test('the one box, Rules, by its name with its icon', () => {
-    expect(BOXES.map(([b]) => boxName(b))).toEqual(['📐 Rules'])
+    expect(BOX_NAME).toBe('📐 Rules')
   })
 })
 
@@ -35,12 +35,12 @@ describe('Design for', () => {
   })
 })
 
-describe('the boxes in a wide bar', () => {
-  test('fit while the other buttons, the boxes and the name\'s room fit the bar', () => {
-    expect(boxesFit(1280, 420, 420)).toBe(true)
-    expect(boxesFit(800, 420, 420)).toBe(false)
-    expect(boxesFit(420 + 420 + NAME_ROOM, 420, 420)).toBe(true)
-    expect(boxesFit(420 + 420 + NAME_ROOM - 1, 420, 420)).toBe(false)
+describe('Rules in a wide bar', () => {
+  test('with its word while the other buttons, it and the name\'s room fit the bar, else its icon, else not at all', () => {
+    expect(boxesShow(1280, 420, 420, 40)).toBe('words')
+    expect(boxesShow(420 + 420 + NAME_ROOM, 420, 420, 40)).toBe('words')
+    expect(boxesShow(420 + 420 + NAME_ROOM - 1, 420, 420, 40)).toBe('icons')
+    expect(boxesShow(420 + 40 + NAME_ROOM - 1, 420, 420, 40)).toBe('none')
   })
 })
 

@@ -3,7 +3,7 @@
 This is the system prompt of every model call and the user messages that follow it. It owns what
 the models are told; it does not own how a reply is rendered (see [ui-generation.md](ui-generation.md))
 or what the user sees (see [behavior.md](behavior.md)). The texts are the "final" variant of the
-XWZ036 trial (`src/scripts/one-box-trial.ts`, 2026-12-21): on a few live calls (6 projects, 3
+XWZ036 trial ([the issue](../issues/done/XWZ036-one-box-mocks-share-rules-and-two.md), 2026-12-21): on a few live calls (6 projects, 3
 models) later mocks kept Home's row of links 22 of 23 times and linked to new screens 8 times in 23,
 against 3 in 17 before.
 

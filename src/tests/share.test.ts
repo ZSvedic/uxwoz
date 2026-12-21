@@ -247,13 +247,12 @@ describe('sharing', () => {
     expect((await post('/api/delete', { key: nights }, h)).status).toBe(200)
   })
 
-  test('a click into a drawn screen is free for an edit link: nothing is filed any more', async () => {
+  test('a click into a drawn screen is free for an edit link', async () => {
     const { cache, home } = mockup()
     start(cache)
     const edit = await share('edit', 1), h = { 'x-uxwoz-share': edit.token }
     for (let i = 0; i < 2; i++) await (await post('/api/screen', { app: APP, action: '@nights', from: home, label: 'Nights' }, h)).text()
     expect(cache.share(edit.token)!.share.used).toBe(0)
-    expect((await post('/api/settle', { key: home }, h)).status).toBe(404)
   })
 
   test('a click\'s `from` must be a screen of the same mockup: an edit link gets 403, the owner\'s click counts as none', async () => {

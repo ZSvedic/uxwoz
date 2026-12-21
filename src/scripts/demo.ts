@@ -13,7 +13,7 @@ copyFileSync(DEMO_FILE, file)
 const env: Record<string, string | undefined> = { ...process.env, PORT: String(port), UXWOZ_CACHE_FILE: file }
 // No owner gate, development mode (frontend edits show on reload), and empty keys: a model call fails at once.
 for (const k of ['UXWOZ_OWNER', 'UXWOZ_HOST', 'NODE_ENV']) delete env[k]
-for (const k of ['OPENROUTER_API_KEY', 'OPENAI_API_KEY', 'ANTHROPIC_API_KEY']) env[k] = ''
+for (const k of ['OPENROUTER_API_KEY', 'ANTHROPIC_API_KEY']) env[k] = ''
 
 const server = Bun.spawn(['bun', '--no-env-file', '--hot', resolve(import.meta.dir, '../packages/web/src/server.ts')], {
   cwd: resolve(import.meta.dir, '..'), env, stdout: 'inherit', stderr: 'inherit',

@@ -1,5 +1,5 @@
-// Streaming clients for OpenRouter (Chat Completions) and OpenAI (Responses API); every model goes through OpenRouter,
-// the OpenAI client is kept as an archive (see streamOpenAI). Both yield the same events: text deltas, then one `final` with usage and the served model.
+// The streaming client for OpenRouter (Chat Completions); every model goes through it. It yields text deltas, then one
+// `final` with usage and the served model.
 
 import { MODELS, type ModelConfig, type ModelId } from './models.ts'
 
@@ -23,30 +23,16 @@ export interface Io {
   allow?: () => void
   /** The clock a replay waits on: real time unless a test speeds it up. */
   sleep?: (ms: number, signal?: AbortSignal) => Promise<void>
-  /** The design benchmark's settings for screen calls (src/scripts/bench/); the app never sets it. */
-  bench?: Bench
 }
 
-/** A script's settings for screen calls. Without it every screen call is the app's own. */
-export interface Bench {
-  /** More screen models, by an id no app model has: a request may name one. The benchmark's are OpenRouter's; a test's
-   * reaches the archived OpenAI client. */
-  models?: Record<string, ModelConfig>
-  /** A screen's overall deadline, instead of 20 s. */
-  deadlineMs?: number
-  /** A screen call's max tokens, instead of 8,000. */
-  maxTokens?: number
-}
-
-/** A model's settings: the app's, else one of the benchmark's extra models. */
-export const configOf = (model: string, bench?: Bench): ModelConfig => {
-  const cfg = Object.hasOwn(MODELS, model) ? MODELS[model as ModelId] : bench?.models && Object.hasOwn(bench.models, model) ? bench.models[model] : undefined
-  if (!cfg) throw new ProviderError(`no model ${model}`)
-  return cfg
+/** A model's settings. */
+export const configOf = (model: string): ModelConfig => {
+  if (!Object.hasOwn(MODELS, model)) throw new ProviderError(`no model ${model}`)
+  return MODELS[model as ModelId]
 }
 
 /** The parts of an Io a call passes on. */
-export const ioOf = (o: Io): Io => ({ fetch: o.fetch, env: o.env, log: o.log, record: o.record, spent: o.spent, allow: o.allow, sleep: o.sleep, bench: o.bench })
+export const ioOf = (o: Io): Io => ({ fetch: o.fetch, env: o.env, log: o.log, record: o.record, spent: o.spent, allow: o.allow, sleep: o.sleep })
 
 export interface FinalEvent {
   type: 'final'
@@ -152,55 +138,14 @@ async function* streamOpenRouter(cfg: ModelConfig, o: StreamOptions, f: Fetch, e
   yield final
 }
 
-// Archive: no model uses the direct OpenAI client now (filing and the fixer moved to OpenRouter, XWZ033). It is kept,
-// working and tested (tests/cut-off.test.ts), only for an ultrafast model to be added later.
-async function* streamOpenAI(cfg: ModelConfig, o: StreamOptions, f: Fetch, env: Env, send: () => void) {
-  const body = {
-    model: cfg.model,
-    stream: true,
-    service_tier: cfg.serviceTier,
-    reasoning: cfg.reasoning,
-    max_output_tokens: o.maxTokens ?? cfg.maxTokens ?? 8000,
-    instructions: o.system,
-    input: o.user,
-    store: false,
-  }
-  const stream = await post(f, 'https://api.openai.com/v1/responses', body, {
-    Authorization: `Bearer ${key(env, 'OPENAI_API_KEY')}`,
-  }, send, o.signal)
-  const final = noFinal()
-  for await (const data of sseData(stream)) {
-    if (data === '[DONE]') break
-    const ev = JSON.parse(data)
-    if (ev.type === 'response.output_text.delta' && ev.delta) {
-      yield { type: 'text', text: ev.delta } as const
-    } else if (ev.type === 'response.completed' || ev.type === 'response.incomplete') {
-      const r = ev.response, u = r.usage ?? {}
-      Object.assign(final, { servedModel: r.model ?? null, finishReason: ev.type === 'response.completed' ? 'stop' : (r.incomplete_details?.reason ?? 'incomplete'),
-        inputTokens: u.input_tokens ?? null, cachedInputTokens: u.input_tokens_details?.cached_tokens ?? null, outputTokens: u.output_tokens ?? null })
-      final.costUsd = estimateCost(cfg, final)
-    } else if (ev.type === 'response.failed' || ev.type === 'error') {
-      throw new ProviderError(`OpenAI stream error: ${JSON.stringify(ev).slice(0, 300)}`)
-    }
-  }
-  yield final
-}
-
-function estimateCost(cfg: ModelConfig, f: FinalEvent): number | null {
-  const p = cfg.pricePerMTok
-  if (!p || f.inputTokens == null || f.outputTokens == null) return null
-  const cached = f.cachedInputTokens ?? 0
-  return ((f.inputTokens - cached) * p.input + cached * p.cachedInput + f.outputTokens * p.output) / 1_000_000
-}
-
 export function streamModel(o: StreamOptions): AsyncGenerator<StreamEvent> {
   if (o.recorded) return replay(o.recorded, o.sleep ?? sleep, o.signal)
-  const cfg = configOf(o.model, o.bench)
+  const cfg = configOf(o.model)
   const f = o.fetch ?? fetch
   const env = o.env ?? process.env
   const state = { sent: false }
   const send = () => { o.allow?.(); state.sent = true }
-  return metered(cfg.provider === 'openrouter' ? streamOpenRouter(cfg, o, f, env, send) : streamOpenAI(cfg, o, f, env, send), o, state)
+  return metered(streamOpenRouter(cfg, o, f, env, send), o, state)
 }
 
 /** A live call: its cost to `spent` once however it ends, if it was sent; the whole call to `record` when it reached its end. */

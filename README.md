@@ -13,13 +13,12 @@ You need [bun](https://bun.sh). Every `bun` command runs from `src/`.
 | To | Run | Needs |
 |---|---|---|
 | Look around on a made-up mockup | `bun install && bun run demo` | nothing: no keys, no model calls |
-| Make your own mockups | `bun run dev`, then http://127.0.0.1:3000 | a root `.env` with `OPENROUTER_API_KEY` (`OPENAI_API_KEY` is not needed: only the archived OpenAI client reads it) |
+| Make your own mockups | `bun run dev`, then http://127.0.0.1:3000 | a root `.env` with `OPENROUTER_API_KEY` |
 | Test and typecheck | `bun run check` | nothing: tests replay `cassettes/` offline |
 | Check two-finger pan and pinch | `bun run touch:check` (with `bun run demo` running) | Google Chrome; prints PASS or FAIL |
 | Re-record after a prompt change | `bun run test:record` | the keys, a few cents |
 | Re-record the examples after a prompt change | `bun run starters:record` (or `… plants --device laptop` for some): each mock is checked in headless Chrome and drawn again when broken, three tries | the keys, Google Chrome, about $2 for all 28 files |
 | Check the recorded examples for broken mocks | `bun run starters:check`: one line a broken design, then PASS or FAIL | Google Chrome |
-| Rate how well models draw (the design benchmark) | the scripts in `src/scripts/bench/`, in the order of [the run's journal](process/journal/2026-12-08-design-benchmark.md#run-it-again) | the keys, Google Chrome; the run of 8 December cost $109 |
 
 Your mockups are saved in `temp/screen-cache.json`. `PORT=3001` picks another port. Restart `bun run dev`
 after adding a frontend file: live reload cannot add one.
@@ -28,7 +27,7 @@ after adding a frontend file: live reload cannot add one.
 
 | You want | Read |
 |---|---|
-| To change the code, as an agent or a person | [AGENTS.md](AGENTS.md): the code map, the eight parts, the rules |
+| To change the code, as an agent or a person | [AGENTS.md](AGENTS.md): the code map, the seven parts, the rules |
 | What the user sees and the system does | [spec/behavior.md](spec/behavior.md) |
 | The HTTP API, types, env vars, tests | [spec/code-contract.md](spec/code-contract.md) |
 | How a screen is generated, and the prompt | [spec/ui-generation.md](spec/ui-generation.md), [spec/prompt-screen.md](spec/prompt-screen.md) |
@@ -43,6 +42,18 @@ recordings/  the starters' recorded designs, replayed in place of the model
 process/     product brief, writing style, journal
 temp/        local scratch, ignored by git
 ```
+
+### Removed, kept in Git
+
+Commit 52dc26e has all three; each is one command away.
+
+- **The design benchmark**, how a model was picked ([its plan](process/plans/2026-12-08-design-benchmark.md)):
+  `git checkout 52dc26e -- src/scripts/bench src/tests/bench*.test.ts`, then the `bench` option in `providers.ts`,
+  `generate.ts`, `server.ts` and `drawing.ts` from the same commit.
+- **The direct OpenAI client**, unused since every model went through OpenRouter:
+  `git show 52dc26e:src/packages/core/src/providers.ts` (`streamOpenAI`).
+- **The migration from before format 8** (it goes in XWZ038's step 2), needed only to open a backup older than the
+  start-up pass that converted every saved file: `git show 52dc26e:src/packages/core/src/migration.ts`.
 
 ## Host it
 

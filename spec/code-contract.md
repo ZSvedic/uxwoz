@@ -34,10 +34,6 @@ GET /api/map?app=A%20coffee%20shop%20ordering%20app
   `boxes.ts`, `sharing.ts`, `comments.ts`, the CSS in `design/`, bundled by Bun's HTML import), the player (`player.html`,
   `player.ts`, `pins.ts` (shared with the app), its CSS in `design/player.css` on the shared tokens), the design sheet (`design/sheet.html`, `design/sheet.ts`), the share routes (`share.ts`), the desks (`desks.ts`), the tour (`tour.ts`, reading `tour/`), and the themes in `themes/`.
 
-- `src/scripts/bench/`: the design benchmark. It draws through `createServer` with the option `bench`
-  (extra OpenRouter models, a deadline, max tokens); the system prompt is the app's.
-  Only these scripts set it; without it the engine sends the bytes it always sent.
-
 There are no runtime dependencies; `@types/bun` and `typescript` are dev-only.
 
 ## HTTP API
@@ -86,7 +82,7 @@ scheme from `X-Forwarded-Proto` (its first value) when present, else the request
   again* (the 20 s deadline), *the design came back unfinished, try again* (cut off, empty), *live
   designs are not set up on this server* (no key), and *something went wrong, try again* for anything
   else (a reply that does not parse, a network error). Only the meter's words (`Refusal`) pass as they
-  are; the benchmark (`bench`) keeps the provider's. `action` is
+  are. `action` is
   `@name: prompt`, `@name` alone (a screen the mockup has or plans; one with no plan is made from the
   name and `label`); anything else but `home` is 400. A screen with that name is a cache hit: `meta`
   (cached true) and `done` only. `device` counts for a first screen only: every later screen takes
@@ -224,11 +220,8 @@ only from a card's own frame.
 { uxwoz: 'touch' }                   // any press in the screen: it becomes the current screen
 { uxwoz: 'key', key, code, shift, mod } // a zoom key (⌘/Ctrl with + − 0), ⌘[ ⌘], ⇧1 outside a text field,
                                      // or Esc: the app handles it as if pressed outside the screen
-{ uxwoz: 'scroll', above, below, min?, max?, h? } // whether content lies beyond the frame's top and bottom edge, at
-                                     // load and as it changes: the card's scroll corners, and the pins asked for again;
-                                     // min, max: for a page loaded with framePage's `natural` (no card asks
-                                     // for it since the Components box went), its min-content and max-content
-                                     // widths and h, its height at its width now; none while it streams
+{ uxwoz: 'scroll', above, below }   // whether content lies beyond the frame's top and bottom edge, at
+                                     // load and as it changes: the card's scroll corners, and the pins asked for again
 { uxwoz: 'wheel', dx, dy }           // a scroll over the screen that nothing in it can take: the canvas pans;
                                      // also the rest of a one-finger swipe once the page under it is at its
                                      // end, its steps measured on the device's screen (swipeStep)
@@ -321,7 +314,7 @@ TreeNode   { level; parent: key | null; label }
 ModelId    'gpt-6.1-terra-screens' | 'gpt-6.2-sol' | 'gemini-4-hydrogen' | 'claude-sonnet-5.5' | 'claude-haiku-5.5'
            | 'deepseek-v4.1-flash'
            // the screen models in the chooser's order; a version keeps a retired id ('gpt-6-luna-fast',
-           // 'gpt-6.1-sol-ultrafast', 'gpt-6.1-terra', the background model filing and the fixer used),
+           // 'gpt-6.1-sol-ultrafast', 'gpt-6.1-terra'),
            // named by `modelLabel` from `RETIRED_LABELS`
 Device     'small-phone' (360 × 500 px) | 'large-phone' (412 × 620) | 'laptop' (1280 × 560) | 'monitor' (1920 × 780):
            the frame of every screen of the mockup. 'phone' (390 × 844) and 'desktop' (1024 × 768) are read
@@ -338,10 +331,9 @@ Read from the repo-root `.env` by `bun --env-file=../.env`; the browser never se
 | Var | Use |
 |---|---|
 | `OPENROUTER_API_KEY` | every model: the six screen models (GPT-6.1 Terra, GPT-6.2 Sol, Gemini 4 Hydrogen, Claude Sonnet 5.5, Claude Haiku 5.5, DeepSeek V4.1 Flash) |
-| `OPENAI_API_KEY` | not needed: only the archived direct OpenAI client reads it, and no model uses that client |
 | `PORT` | server port, default 3000 |
 | `UXWOZ_HOST` | listen address, default `127.0.0.1` |
-| `UXWOZ_CACHE_FILE` | screen cache `{version: 8, entries, boxes, states, shared}`, default `temp/screen-cache.json`; an older file is made one box once at load (`migrateToOneBox`: each component pasted into the versions that paste it, the mock's own item marked current, every `<meta name="rule">` tag left out, links read again, each showing version's `drawnFrom` set to Home's showing version and Rules' state 0; components, Data, the fixer's notes, settle and filing's fields dropped; Rules kept) and saved as 8 |
+| `UXWOZ_CACHE_FILE` | screen cache `{version: 8, entries, boxes, states, shared}`, default `temp/screen-cache.json`; an older file is made one box once at load (`migrateToOneBox`: each component pasted into the versions that paste it, the mock's own item marked current, every `<meta name="rule">` tag left out, links read again, each showing version's `drawnFrom` set to Home's showing version and Rules' state 0; components, Data, the fixer's notes, settle and filing's fields dropped; Rules kept) and saved as 8; at the server's start every file older than 8, this one and each in `UXWOZ_USERS_DIR`, is converted and saved so, one log line each (`convertOldFiles` in `desks.ts`) |
 | `UXWOZ_USERS_DIR` | people's caches, `<id>.json` each (see Desks), default `users/` beside the cache file |
 | `UXWOZ_OWNER` | the owner's secret: when set, only a browser with its cookie uses the app (see Sharing) |
 | `UXWOZ_PUBLIC`, `UXWOZ_URL`, … | the public app: see [public.md](public.md#mail) |

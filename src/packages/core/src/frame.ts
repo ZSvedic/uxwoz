@@ -129,7 +129,7 @@ export function swipeStep(s: Swipe, x: number, y: number, takes: (dx: number, dy
 
 // Our script, before the model's markup: clicks on data-action controls become messages to the app,
 // and the frame never navigates. While the screen streams (`final` false), controls do nothing.
-const bootstrap = (final: boolean, key: string, natural: boolean) => `(() => {
+const bootstrap = (final: boolean, key: string) => `(() => {
   const final = ${final}
   // A mock's own script runs in this page too, after this one. It must not be able to open a mock (a paid draw): so
   // this script takes out of its reach, before it runs, what a click message needs: its key (the app ignores an
@@ -307,32 +307,13 @@ const bootstrap = (final: boolean, key: string, natural: boolean) => `(() => {
   window.addEventListener('submit', (e) => e.preventDefault())
   // The page scrolls inside the frame: the app learns, at load and as it scrolls or grows, whether content lies
   // beyond the top or bottom edge (at most once a frame).
-  // With them, when asked (\`natural\`; no card asks since the Components box went), its natural widths: the narrowest it lays out in without
-  // spilling (\`min\`) and as wide as it gets with nothing wrapped (\`max\`), and its height (\`h\`) at its width now, a bar
-  // pinned to an edge taken into the flow.
-  // Measured under a style taken out again at once, so the page never shows it, and with the room a scrollbar takes,
-  // so the widest line does not wrap beside it. Not while it streams: it keeps its width, and is measured once done.
-  const natural = ${natural}
   const page = () => document.scrollingElement || document.documentElement
-  const widths = () => {
-    const m = document.querySelector('body > main')
-    if (!natural || !final || !m) return {}
-    const s = document.createElement('style'), bar = Math.max(0, innerWidth - document.documentElement.clientWidth)
-    const at = (w) => { s.textContent = 'body > main { width: ' + w + ' !important } body > main > * { position: static !important }'; return Math.ceil(m.getBoundingClientRect().width) + bar }
-    document.head.append(s)
-    const min = at('min-content'), max = at('max-content')
-    // Its height at the width it has now, not stretched to the frame's.
-    s.textContent = 'body > main { min-height: 0 !important } body > main > * { position: static !important }'
-    const h = Math.ceil(m.getBoundingClientRect().height)
-    s.remove()
-    return { min, max, h }
-  }
   let edges = '', queued = false
   const edgesNow = () => {
     queued = false
-    const p = page(), above = p.scrollTop > 1, below = p.scrollTop + p.clientHeight < p.scrollHeight - 1, n = widths()
-    const key = above + ',' + below + ',' + Math.round(p.scrollTop) + ',' + p.scrollHeight + ',' + n.min + ',' + n.max + ',' + n.h
-    if (key !== edges) { edges = key; parent.postMessage({ uxwoz: 'scroll', above, below, ...n }, '*') }
+    const p = page(), above = p.scrollTop > 1, below = p.scrollTop + p.clientHeight < p.scrollHeight - 1
+    const key = above + ',' + below + ',' + Math.round(p.scrollTop) + ',' + p.scrollHeight
+    if (key !== edges) { edges = key; parent.postMessage({ uxwoz: 'scroll', above, below }, '*') }
   }
   const edgesSoon = () => { if (!queued) { queued = true; requestAnimationFrame(edgesNow) } }
   addEventListener('scroll', edgesSoon, { passive: true })
@@ -497,13 +478,13 @@ ${OWN_LOOK} { flex-grow: 1; }\nfieldset { min-inline-size: 0; }\n${SCREEN_CSS}`
 
 /**
  * The iframe's srcdoc: theme CSS inlined, our script, the fragment in <main>. The frame has its device's size (the
- * caller sets it) and the page scrolls inside. `natural`: the page is told its natural widths (the scroll message).
+ * caller sets it) and the page scrolls inside.
  */
-export function framePage(fragment: string, css: string, final: boolean, key = '', natural = false): string {
+export function framePage(fragment: string, css: string, final: boolean, key = ''): string {
   const style = css.replace(/<\/style/gi, '<\\/style')
   return `<!doctype html><html data-theme="light"><head><meta charset="utf-8">`
     + `<meta name="viewport" content="width=device-width, initial-scale=1">`
-    + `<style>${style}</style><style>${FRAME_CSS}\n${NAV_CSS}</style><script>${bootstrap(final, key, natural)}</script></head>`
+    + `<style>${style}</style><style>${FRAME_CSS}\n${NAV_CSS}</style><script>${bootstrap(final, key)}</script></head>`
     + `<body${final ? '' : ' style="cursor:progress"'}><main>${fragment}</main></body></html>`
 }
 

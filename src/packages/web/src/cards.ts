@@ -18,7 +18,7 @@ import { commentsList, commentsSig, showRing } from './comments.ts'
 import { talkButton } from './voice.ts'
 import { $, enterSubmits, state } from './state.ts'
 import {
-  anotherAsks, boxButtons, boxFields, boxRows, boxTitle, boxUndoLive, mockFields, pressedOf, redoAt, redrawNext, titleOf, undoLive, versionRows,
+  anotherAsks, boxButtons, boxFields, boxRows, BOX_TITLE, boxUndoLive, mockFields, pressedOf, redoAt, redrawNext, titleOf, undoLive, versionRows,
   type Fields, type Row, type Tool,
 } from './flip.ts'
 
@@ -244,7 +244,7 @@ function fieldsOf(t: Target): Fields {
   return [...mockFields(e, parent ? { name: labelOf(parent), label: node!.label } : null, modelLabel, old), ...shareToken ? [] : screenFeedback(e.key)]
 }
 
-const nameOf = (t: Target) => (t.kind === 'box' ? boxTitle(t.box) : labelOf(entryOf(t)!))
+const nameOf = (t: Target) => (t.kind === 'box' ? BOX_TITLE : labelOf(entryOf(t)!))
 
 /** The card's parts: its title with ✕, then what the tool shows. */
 function build(t: Target, tool: Tool): Node[] {
@@ -334,26 +334,24 @@ function infoCard(t: Target): Node[] {
 // ---- The buttons under the current box
 
 function renderBoxButtons() {
-  for (const [name, s] of Object.entries(side.sections) as [Box, HTMLElement][]) {
-    const acts = s.querySelector<HTMLElement>('.box-acts')!
-    if (state.box !== name) { if (acts.childElementCount) acts.replaceChildren(); delete acts.dataset.sig; continue }
-    const pressed = pressedOf(state.flip)
-    const list = boxButtons(name)
-    const sig = JSON.stringify([name, pressed, state.tour])
-    if (acts.dataset.sig === sig) continue
-    acts.dataset.sig = sig
-    acts.replaceChildren(...list.map(([tool, icon, label, title]) => {
-      const b = el('button', 'act', el('i', '', icon), label)
-      b.type = 'button'
-      b.title = state.tour ? 'Off in the tour.' : title
-      b.setAttribute('aria-label', label)
-      b.dataset.act = tool
-      const off = state.tour
-      b.classList.toggle('off', off)
-      b.setAttribute('aria-disabled', String(off))
-      b.classList.toggle('on', pressed === tool)
-      b.addEventListener('click', () => onBoxTool(name, tool))
-      return b
-    }))
-  }
+  const acts = side.sections.rules.querySelector<HTMLElement>('.box-acts')!
+  if (!state.box) { if (acts.childElementCount) acts.replaceChildren(); delete acts.dataset.sig; return }
+  const name = state.box, pressed = pressedOf(state.flip)
+  const list = boxButtons(name)
+  const sig = JSON.stringify([name, pressed, state.tour])
+  if (acts.dataset.sig === sig) return
+  acts.dataset.sig = sig
+  acts.replaceChildren(...list.map(([tool, icon, label, title]) => {
+    const b = el('button', 'act', el('i', '', icon), label)
+    b.type = 'button'
+    b.title = state.tour ? 'Off in the tour.' : title
+    b.setAttribute('aria-label', label)
+    b.dataset.act = tool
+    const off = state.tour
+    b.classList.toggle('off', off)
+    b.setAttribute('aria-disabled', String(off))
+    b.classList.toggle('on', pressed === tool)
+    b.addEventListener('click', () => onBoxTool(name, tool))
+    return b
+  }))
 }

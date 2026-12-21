@@ -27,8 +27,6 @@ export interface Recording {
   recordedAt: string
   /** Home (as `home`) and every @name either Home design links to, by name. `action` is the screen's stored action, null for Home. */
   screens: Record<string, { action: string | null; designs: Recorded[] }>
-  /** Home's filings, in recordings made while filing was (before XWZ036): read by nothing. */
-  filings?: Recorded[]
 }
 
 /** A recording's file name. */

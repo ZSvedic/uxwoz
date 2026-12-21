@@ -2,7 +2,7 @@
 // its own person's desk and has no way to name another's. `owner` is the cache createServer gets; any
 // other person's opens from `<dir>/<id>.json` when their request comes and closes after 10 idle minutes.
 
-import { existsSync, readdirSync, rmSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { ScreenCache, type Share } from '@uxwoz/core'
 import type { drawing } from './drawing.ts'
@@ -11,6 +11,28 @@ import type { drawing } from './drawing.ts'
 export const PERSON_ID = /^[a-f0-9]{16,40}$/
 /** How long a person's desk stays open after their last request. */
 export const IDLE_MS = 10 * 60_000
+
+/**
+ * The start-up pass (XWZ038 step 1, gone with the migration in step 2): the owner's file and every `<usersDir>/*.json`
+ * older than format 8 is loaded, so made one box, and saved as 8 now, not when its person next comes. One log line a
+ * file converted; returns those files. A file that does not parse is left for its load to deal with.
+ */
+export function convertOldFiles(ownerFile: string, usersDir: string, log: (m: string) => void): string[] {
+  const files = [ownerFile, ...(existsSync(usersDir) ? readdirSync(usersDir).filter((f) => f.endsWith('.json')).sort().map((f) => join(usersDir, f)) : [])]
+  const done: string[] = []
+  for (const file of files) {
+    let version: unknown
+    try { version = JSON.parse(readFileSync(file, 'utf8'))?.version } catch { continue }
+    if (typeof version !== 'number' || version >= 8) continue
+    const cache = new ScreenCache(file)
+    // Unreadable as a cache: its load moved it aside, and an empty one is not written in its place.
+    if (!existsSync(file)) continue
+    cache.save()
+    done.push(file)
+    log(`converted ${file} from format ${version} to 8`)
+  }
+  return done
+}
 
 export type Drawing = ReturnType<typeof drawing>
 export interface Desk { id: string; cache: ScreenCache; draw: Drawing; used: number }

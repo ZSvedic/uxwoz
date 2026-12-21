@@ -4,11 +4,11 @@
 import { dirname, join, resolve } from 'node:path'
 import {
   DEFAULT_DEVICE, DEFAULT_MODEL, DEVICES, MODELS, OFFERED_DEVICES, ScreenCache, canonicalAction, isDevice, isModelId, isRetired, normalizePrompt,
-  screenKey, screenRef, STARTERS, startersCurrent, zip, type Io, type ModelId,
+  screenKey, screenRef, STARTERS, startersCurrent, zip, type Io,
 } from '@uxwoz/core'
 import { accountRoutes, startAsks } from './account.ts'
 import { adminRoutes } from './admin.ts'
-import { desks } from './desks.ts'
+import { convertOldFiles, desks } from './desks.ts'
 import { drawing, ndjson } from './drawing.ts'
 import { exportRoute } from './export.ts'
 import index from './index.html'
@@ -73,10 +73,7 @@ const badApp = (app: string) => (!app || app.length > 2000 ? fail('app must be 1
 
 export function createServer(opts: ServerOptions = {}) {
   const log = opts.log ?? ((m: string) => console.warn(m))
-  const io = { fetch: opts.fetch, env: opts.env, record: opts.record, spent: opts.spent, allow: opts.allow, sleep: opts.sleep, bench: opts.bench }
-  // The benchmark's extra models (a script's option, never the app's): OpenRouter only, under ids no app model has.
-  const extra = opts.bench?.models ?? {}
-  for (const [id, m] of Object.entries(extra)) if (Object.hasOwn(MODELS, id) || m.provider !== 'openrouter' || m.id !== id) throw new Error(`bench model ${id}: an OpenRouter model under an id of its own`)
+  const io = { fetch: opts.fetch, env: opts.env, record: opts.record, spent: opts.spent, allow: opts.allow, sleep: opts.sleep }
   const env = () => opts.env ?? process.env
   const owner = opts.owner ?? process.env.UXWOZ_OWNER
   // Public mode: a person's request passes the gate onto their own desk, and their calls are charged to them.
@@ -108,10 +105,9 @@ export function createServer(opts: ServerOptions = {}) {
     // meter: the public's default, whatever it names. A tab open across a release may still send a retired model: it
     // draws with the default.
     const model = pub?.isPublic(req) ? (req.headers.get('x-uxwoz-share') ? PUBLIC_MODEL : publicModelOf(asked)) : isRetired(asked) ? DEFAULT_MODEL : asked
-    if (!isModelId(model) && !(typeof model === 'string' && Object.hasOwn(extra, model))) return fail(`unknown model ${model}`)
+    if (!isModelId(model)) return fail(`unknown model ${model}`)
     if (!isDevice(device)) return fail(`unknown device ${device}`)
-    // A bench model's id stands where a ModelId does: the engine looks it up in the option (configOf).
-    return { model: model as ModelId, device }
+    return { model, device }
   }
 
   const { guard } = sharing(all, api, { app: index, player }, owner, pub)
@@ -173,8 +169,8 @@ export function createServer(opts: ServerOptions = {}) {
     port: opts.port ?? Number(process.env.PORT ?? 3000),
     // Only this machine: the API spends the owner's model credits.
     hostname: process.env.UXWOZ_HOST ?? '127.0.0.1',
-    // Bun closes connections idle for 10 s by default; a screen may take up to 20 s, or the bench's deadline (255 s at most).
-    idleTimeout: opts.bench?.deadlineMs ? Math.min(255, Math.ceil(opts.bench.deadlineMs / 1000) + 10) : 30,
+    // Bun closes connections idle for 10 s by default; a screen may take up to 20 s.
+    idleTimeout: 30,
     // No request needs more; a bigger one is refused before it is read.
     maxRequestBodySize: 64 * 1024,
     development: process.env.NODE_ENV !== 'production',
@@ -334,8 +330,10 @@ export function createServer(opts: ServerOptions = {}) {
 
 if (import.meta.main) {
   const file = process.env.UXWOZ_CACHE_FILE ?? resolve(import.meta.dir, '../../../../temp/screen-cache.json')
+  const usersDir = process.env.UXWOZ_USERS_DIR ?? join(dirname(file), 'users')
+  convertOldFiles(file, usersDir, console.log)
   const cache = new ScreenCache(file)
   const open = process.env.UXWOZ_PUBLIC === '1'
-  const server = createServer({ cache, usersDir: process.env.UXWOZ_USERS_DIR ?? join(dirname(file), 'users'), ...(open && { people: people(process.env.UXWOZ_DB ?? join(dirname(file), 'uxwoz.db')) }) })
+  const server = createServer({ cache, usersDir, ...(open && { people: people(process.env.UXWOZ_DB ?? join(dirname(file), 'uxwoz.db')) }) })
   console.log(`UXWoz on ${server.url} (cache: ${file}, ${cache.size} screens${open ? ', open to the public' : ''})`)
 }
