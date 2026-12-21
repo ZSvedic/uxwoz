@@ -17,8 +17,8 @@ export interface Caps {
 }
 export const CAPS: Caps = {
   visitor: 0.5, topup: 0.5,
-  addressUsd: 0.6, addressVisitors: 20, addressAccounts: 3,
-  dayUsd: 3, monthUsd: 20, mailPerDay: 100,
+  addressUsd: 2, addressVisitors: 20, addressAccounts: 3,
+  dayUsd: 25, monthUsd: 100, mailPerDay: 100,
 }
 /** What a call whose cost never arrived is charged; what one mock with the default model is taken to cost (the admin's
  *  *about N mocks*, Terra's `mockUsd`). */

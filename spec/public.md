@@ -92,9 +92,9 @@ store's methods take and give USD. Times are milliseconds since 1970, days and m
 | `reason` | When | `error` |
 |---|---|---|
 | `allowance` | the person's `spent` is at or over their `allowance`, or with the running calls' reservations over it | *Your free credit is used up.* |
-| `address` | a visitor, and visitors from this address spent $0.60 today | *This network has used today's free credit. Register to carry on.* |
+| `address` | a visitor, and visitors from this address spent $2 today | *This network has used today's free credit. Register to carry on.* |
 | `guests` | a visitor, and the public spent 70% of the day's cap (`dayUsd`) today, the running calls' reservations counted | *Today's free credit for guests is used up. Register to carry on.* |
-| `paused` | the mode is `starters`, or the public spent $3 today or $20 this month | *Live designs are paused for now. The examples still work.* |
+| `paused` | the mode is `starters`, or the public spent $25 today or $100 this month | *Live designs are paused for now. The examples still work.* |
 | `blocked` | the owner blocked the person | *This account is closed. Write to <contact>.* (`UXWOZ_CONTACT`, else `UXWOZ_ADMIN_EMAIL`; with neither, the first sentence only) |
 
 So registered users go on to the whole day's cap after guests stop. The store checks in the order
@@ -122,8 +122,10 @@ help. The 21st new visitor from an address in a day gets 402 `address` at their 
   no count of mocks left anywhere, so nothing can disagree. The menu's Ask for more comes when the
   balance no longer pays for one mock with the chosen model.
 - Defaults, each changeable on the admin's page: visitor allowance $0.50, top-up $0.50 at sign-up (so a
-  registered person starts with $1.00), $0.60 a day per address for visitors, 20 new visitors and 3 new accounts a day per address, $3 a day
-  and $20 a month for the public as a whole, 100 emails a day (Resend's free plan). Until 11 December 2026
+  registered person starts with $1.00), $2 a day per address for visitors, 20 new visitors and 3 new accounts a day per address, $25 a day
+  and $100 a month for the public as a whole, 100 emails a day (Resend's free plan). Until 21 December 2026
+  those three were $0.60, $3 and $20; caps saved from the admin's page still win over these, so a
+  database that saved the old ones keeps them until the owner types the new ones there. Until 11 December 2026
   the allowances were $0.20 and $0.32: a database whose saved caps hold exactly those (the admin's form
   saves every cap) gets the new defaults at its first start with this code, once (`settings` key
   `dollars` marks it done), so $0.20 set on purpose later stays; another amount the owner chose stays.
