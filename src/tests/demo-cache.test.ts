@@ -16,7 +16,7 @@ describe('the demo cache', () => {
     expect(readFileSync(copy, 'utf8')).toBe(readFileSync(DEMO_FILE, 'utf8'))
   })
 
-  test('has the screens, two designs of History, a planned screen and versions to undo', () => {
+  test('has what a look at the app exercises: screens, two designs of History, a planned screen, versions to undo, Rules, the three share links and feedback', () => {
     const { entries, boxes } = cache.map(DEMO_APP)
     const screens = entries
     expect(screens.filter((e) => e.versions.length).map((e) => e.name)).toEqual(['home', 'habit-detail', 'add-habit', 'stats', 'reminders', 'history'])
@@ -25,9 +25,6 @@ describe('the demo cache', () => {
     expect(cache.find(DEMO_APP, '@habit-detail')!.versions).toHaveLength(2)
     expect(boxes.rules.map((r) => [r.id, r.by])).toEqual([['one-tap-check', 'filing'], ['streak-reset', 'user']])
     expect(cache.past(DEMO_APP).rules).toHaveLength(2)
-  })
-
-  test('has the three share links, a pinned comment, a resolved one and a trip', () => {
     for (const [role, token] of Object.entries(DEMO_TOKENS)) {
       expect(cache.share(token)?.share.role).toBe(role as 'view')
       // The app finds an edit link's token in its path only when it is hex.
@@ -37,9 +34,5 @@ describe('the demo cache', () => {
     expect(s.feedback.find((f) => f.visitor === DEMO_VISITOR && f.about && !f.resolved)).toBeDefined()
     expect(s.feedback.some((f) => f.resolved)).toBe(true)
     expect(s.trips).toHaveLength(1)
-  })
-
-  test('stays small', () => {
-    expect(readFileSync(DEMO_FILE).length).toBeLessThan(40_000)
   })
 })

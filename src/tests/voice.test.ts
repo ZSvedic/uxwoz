@@ -22,7 +22,7 @@ const rig = () => {
 }
 
 describe('hold to talk', () => {
-  test('the words show after the text already typed, as the browser hears them', () => {
+  test('the words show after the text already typed, as the browser hears them, and never before a press or after listening ended', () => {
     const shown: string[] = []
     const t = new Talk((s) => shown.push(s))
     t.press('Make it blue. ')
@@ -33,16 +33,13 @@ describe('hold to talk', () => {
     empty.press('')
     empty.heard(' a dark header')
     expect(shown.at(-1)).toBe('a dark header')
-  })
-
-  test('nothing shows before a press or after listening ended', () => {
-    const shown: string[] = []
-    const t = new Talk((s) => shown.push(s))
-    t.heard('early')
-    t.press('x')
-    t.end()
-    t.heard('late')
-    expect(shown).toEqual([])
+    const quiet: string[] = []
+    const q = new Talk((s) => quiet.push(s))
+    q.heard('early')
+    q.press('x')
+    q.end()
+    q.heard('late')
+    expect(quiet).toEqual([])
   })
 
   test('a press listens in English with interim words, settled and interim pieces joined', () => {
@@ -84,7 +81,7 @@ describe('hold to talk', () => {
     expect(pills).toEqual(['No microphone found.'])
   })
 
-  test('without speech recognition there is nothing to press', () => {
+  test('without speech recognition a press listens to nothing and shows nothing', () => {
     expect(speechSupported()).toBe(false)
     const shown: string[] = []
     const v = new HoldToTalk((s) => shown.push(s), () => {}, undefined)

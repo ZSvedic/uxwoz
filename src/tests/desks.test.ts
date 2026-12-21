@@ -60,7 +60,7 @@ describe('desks', () => {
     expect(await apps(null)).toEqual([])
   })
 
-  test('an id that is not 16-40 lowercase hex is refused', async () => {
+  test('a person id that is not 16 to 40 lowercase hex is refused and opens no desk', async () => {
     start()
     for (const bad of ['xyz', 'a'.repeat(15), 'a'.repeat(41), 'A'.repeat(16), '../' + 'a'.repeat(16), 'Owner']) {
       const res = await get(bad, '/api/apps')

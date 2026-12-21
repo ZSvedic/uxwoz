@@ -25,14 +25,6 @@ function sleepApp() {
   return { cache, home, record, report, settings, levels }
 }
 
-test('controls with an action prompt are found with their words', () => {
-  expect(linksIn('<button data-action="@report" class="x">See <b>report</b></button><a href="#" data-action=\'Help &amp; FAQ\'>Help</a><p>no</p>'))
-    .toEqual([{ action: '@report', label: 'See report' }, { action: 'Help & FAQ', label: 'Help' }])
-  expect(linksIn('<button aria-label="Back" data-action="back">←</button>')).toEqual([{ action: 'back', label: 'Back' }])
-  expect(nameFrom('Sleep report')).toBe('sleep-report')
-  expect(nameFrom('Café — Menü!')).toBe('cafe-menu')
-})
-
 test('a level is the fewest clicks from the first screen, and follows an Edit and its Undo', () => {
   const { cache, home, report, levels } = sleepApp()
   expect(levels()).toEqual([1, 2, 3, 2])
@@ -67,7 +59,10 @@ test('the paper lists the screens as titles in tree order, and a line for each l
   })
 })
 
-test('links are found in nested controls, with > in a quoted attribute, and in self-closing and void tags', () => {
+test('linksIn finds every control with an action and its words: aria-label, value, nested, a quoted >, self-closing and void tags', () => {
+  expect(linksIn('<button data-action="@report" class="x">See <b>report</b></button><a href="#" data-action=\'Help &amp; FAQ\'>Help</a><p>no</p>'))
+    .toEqual([{ action: '@report', label: 'See report' }, { action: 'Help & FAQ', label: 'Help' }])
+  expect(linksIn('<button aria-label="Back" data-action="back">←</button>')).toEqual([{ action: 'back', label: 'Back' }])
   const html = '<div data-action="Details"><b>Latte</b><button data-action="Cart">Add</button></div>'
     + '<button onclick="if(n>0)go()" data-action="Pay">Pay</button><span data-action="@home"/><a data-action="Help">Help</a>'
     + '<input type="submit" value="Send" data-action="Sent">'
@@ -77,7 +72,9 @@ test('links are found in nested controls, with > in a quoted attribute, and in s
   ])
 })
 
-test('names drop filler words and apostrophes; a taken name gets a number', () => {
+test('a name is lowercase ASCII words joined by hyphens, without filler words or apostrophes; a taken name gets a number', () => {
+  expect(nameFrom('Sleep report')).toBe('sleep-report')
+  expect(nameFrom('Café — Menü!')).toBe('cafe-menu')
   expect(nameFrom("Mochi's profile")).toBe('mochis-profile')
   expect(nameFrom('Settings screen of a cat app')).toBe('settings-cat')
   expect(uniqueName('notes', new Set(['notes', 'notes-2']))).toBe('notes-3')

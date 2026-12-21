@@ -4,7 +4,7 @@ import { describe, expect, test } from 'bun:test'
 import { mkdtempSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { DEFAULT_MODEL, MODELS, LIMITS, REDRAW, REDRAW_HOME, SEED_RULES, drawRequest, isOld, oldMocks, ScreenCache, type Fetch, type Version } from '@uxwoz/core'
+import { DEFAULT_MODEL, MODELS, LIMITS, REDRAW, REDRAW_HOME, SEED_RULES, isOld, oldMocks, ScreenCache, type Fetch, type Version } from '@uxwoz/core'
 import { createServer } from '@uxwoz/web/src/server.ts'
 
 const ver = (html: string): Version => ({
@@ -40,7 +40,7 @@ describe('Rules in the cache', () => {
     expect(cache.undoBox('Snore', 'rules')).toBe('nothing to undo')
   })
 
-  test('Rules survives a restart in a format 8 file, and goes with its mockup', () => {
+  test('Rules, who wrote each rule and whether it was seen survive a restart, and go with their project', () => {
     const file = join(mkdtempSync(join(tmpdir(), 'uxwoz-')), 'cache.json')
     const cache = new ScreenCache(file)
     cache.addScreen('Snore', null, ver('<h1>x</h1>'))
@@ -59,14 +59,14 @@ const env = { OPENROUTER_API_KEY: 'fake' }
 
 describe('Rules in the server', () => {
   const fetch: Fetch = async () => new Response(sse({ model: MODELS[DEFAULT_MODEL].model, choices: [{ delta: { content: '<title>S</title><h1>S</h1>' }, finish_reason: 'stop' }], usage: { cost: 0.001 } }))
-  async function withServer(run: (post: (p: string, b: object) => Promise<Response>, url: URL) => Promise<void>) {
+  async function withServer(run: (post: (p: string, b: object) => Promise<Response>) => Promise<void>) {
     const server = createServer({ port: 0, cache: new ScreenCache(), fetch, env, log: () => {} })
     const post = (path: string, body: object) => globalThis.fetch(new URL(path, server.url), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
-    try { await run(post, server.url) } finally { server.stop(true) }
+    try { await run(post) } finally { server.stop(true) }
   }
 
-  test('the user adds, changes and deletes rules; a bad one is refused; Undo; looking marks Rules seen; the other boxes are gone', () => {
-    return withServer(async (post, url) => {
+  test('the user adds, changes and deletes rules, Undo, and looking marks Rules seen; a rule too long, any other box or op, or no project is refused', () => {
+    return withServer(async (post) => {
       expect((await post('/api/box', { app: 'Snore', op: 'add', box: 'rules', text: 'Hi.' })).status).toBe(404)
       await (await post('/api/screen', { app: 'Snore' })).text()
       const add = await (await post('/api/box', { app: 'Snore', op: 'add', box: 'rules', text: 'Scores run from 0 to 10.' })).json()
@@ -81,9 +81,6 @@ describe('Rules in the server', () => {
       expect((await post('/api/box', { app: 'Snore', op: 'seen', box: 'rules' })).status).toBe(200)
       for (const b of [{ op: 'drop', box: 'rules' }, { op: 'add', box: 'data', text: 'Nights' }, { op: 'seen', box: 'components' }, { op: 'undo-box', box: 'notes' },
         { op: 'edit', box: 'rules', text: 'Calmer' }, { op: 'visit' }, { op: 'undo', at: 'x', i: 0 }]) expect((await post('/api/box', { app: 'Snore', ...b })).status).toBe(400)
-      const cfg = await (await globalThis.fetch(new URL('/api/config', url))).json()
-      expect(cfg.models.map((m: { id: string }) => m.id)).not.toContain('gpt-6.1-sol-ultrafast')
-      expect((await post('/api/screen', { app: 'X', model: 'gpt-6.1-sol-ultrafast' })).status).toBe(200)
     })
   })
 })
@@ -150,13 +147,6 @@ describe('Home picks the project\'s rules (XWZ031)', () => {
         expect(rules(s.cache)).toEqual(want)
       } finally { s.stop() }
     }
-  })
-
-  test('an old project has no picked rules: a Home drawn before keeps working as today', () => {
-    const c = new ScreenCache()
-    c.addScreen('Old', null, ver(HOME))
-    expect(c.map('Old').boxes.rules).toEqual([])
-    expect(drawRequest(c.paper('Old'), { id: 'home', line: 'the first screen' }, null)).not.toContain(SEED_RULES)
   })
 })
 

@@ -43,14 +43,11 @@ describe('History', () => {
     expect([undoLive(e), redoAt(e)]).toEqual([true, after.createdAt])
   })
 
-  test('a box lists its changes newest first and has Undo only while one can be taken back', () => {
+  test('Rules lists its changes newest first, when in plain words, and has Undo only while one can be taken back', () => {
     const past = [{ what: 'Home picked the rules', at: new Date(NOW - 90 * 60_000).toISOString() }, { what: 'You changed score-direction', at: new Date(NOW - 30_000).toISOString() }]
     expect(boxRows('rules', past, NOW).map((r) => [r.label, r.when])).toEqual([['You changed score-direction', 'just now'], ['Home picked the rules', '1 h ago']])
     expect([boxUndoLive(past), boxUndoLive([])]).toEqual([true, false])
-  })
-
-  test('when reads in plain words', () => {
-    expect([ago(undefined, NOW), ago(new Date(NOW - 5_000).toISOString(), NOW), ago(new Date(NOW - 3 * 3600_000).toISOString(), NOW)]).toEqual(['', 'just now', '3 h ago'])
+    expect(ago(undefined, NOW)).toBe('')
   })
 })
 
@@ -95,19 +92,16 @@ describe('Info', () => {
 })
 
 describe('the buttons under a box', () => {
-  test('Rules has Add rule, then History and Info: its Edit in words went with the fixer', () => {
+  test('Rules has Add rule, then History and Info', () => {
     expect(boxButtons('rules').map(([, icon, label]) => `${icon} ${label}`)).toEqual(['➕ Add rule', '⏪ History', 'ℹ️ Info'])
   })
 })
 
 describe('the box right of Home', () => {
-  test('is Rules alone, in the bar and the dropdown too', () => {
+  test('is Rules alone, in the bar and the dropdown too, its header counting against its limit', () => {
     const html = readFileSync(new URL('../packages/web/src/index.html', import.meta.url), 'utf8')
     expect([...html.matchAll(/data-look="(\w+)"/g)].map((m) => m[1])).toEqual(['rules', 'rules'])
     expect([BOX_TITLE, titleOf('history', BOX_TITLE)]).toEqual(['Rules', 'History of Rules'])
-  })
-
-  test('its header counts against its limit', () => {
     expect(countLabel(1)).toBe(`1 of ${LIMITS.rules}`)
   })
 
@@ -137,7 +131,7 @@ describe('old mocks (XWZ036)', () => {
     ({ key: `plants » @${name}`, app: 'Plants', action: name, name, parent: { key: from, label: name }, versions: [v(10, { drawnFrom })] })
   const links = (e: CacheEntry, ...names: string[]) => ({ ...e, versions: [{ ...e.versions[0]!, links: names.map((n) => ({ action: `@${n}`, label: n })) }] })
 
-  test('Rules says how many; the button\'s words', () => {
+  test('Rules says how many mocks are old, and its button reads Redraw old mocks', () => {
     expect(oldLine(1)).toBe('1 mock was drawn before Home or Rules last changed.')
     expect(oldLine(6)).toBe('6 mocks were drawn before Home or Rules last changed.')
     expect(REDRAW_BUTTON).toBe('Redraw old mocks')

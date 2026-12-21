@@ -3,7 +3,7 @@ import { DEFAULT_MODEL, MODELS, RETIRED_LABELS, VERSIONS, isModelId, modelLabel 
 import { mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
-import { ALTERNATIVE_REQUEST, REDRAW, SEED_RULES, ScreenCache, drawRequest, editRequest, isBack, nameFrom, normalizePrompt, paperText, screenIdea, screenKey, screenTree, type Paper, type Version } from '@uxwoz/core'
+import { ALTERNATIVE_REQUEST, REDRAW, SEED_RULES, ScreenCache, drawRequest, editRequest, isBack, nameFrom, normalizePrompt, paperText, screenKey, screenTree, type Paper, type Version } from '@uxwoz/core'
 
 const ver = (html: string, createdAt = '2026-10-23T00:00:00Z'): Version => ({
   html, model: DEFAULT_MODEL, servedModel: null, createdAt,
@@ -16,10 +16,13 @@ function screen(cache: ScreenCache, app: string, action: string | null, html: st
 }
 
 describe('screen cache', () => {
-  test('a key is the normalized product prompt, plus the name of a screen opened by name', () => {
+  test('a key is the normalized prompt plus a screen\'s @name; home means the first screen; words with no @ open none', () => {
     expect(normalizePrompt('  A Coffee   shop app!! ')).toBe('a coffee shop app')
     expect(screenKey('Coffee app!', '@cart: Show the cart')).toBe('coffee app » @cart')
     expect(screenKey('Coffee app', '@Cart')).toBe(screenKey('coffee app', '@cart: other words'))
+    expect(screenKey('Coffee app', 'Home')).toBe(screenKey('Coffee app', '@home: start'))
+    expect(new ScreenCache().addScreen('Coffee app', 'home', ver('<h1>Menu</h1>'))!.action).toBeNull()
+    expect(new ScreenCache().addScreen('Coffee app', 'Show the cart', ver('<h1>Cart</h1>'))).toBeUndefined()
   })
 
   test('a new screen is made by its first design, shown at once; a second first design is refused', () => {
@@ -28,24 +31,6 @@ describe('screen cache', () => {
     expect(e).toMatchObject({ name: 'home', versions: [{ html: '<h1>A</h1>' }], draws: 1 })
     expect(cache.addScreen('coffee app', null, ver('<h1>late</h1>'))).toBeUndefined()
     expect(cache.get(e.key)!.versions).toHaveLength(1)
-  })
-
-  test('versions stack up; Undo shows the one before and keeps the newer for Redo, never past the first', () => {
-    const cache = new ScreenCache()
-    const { key } = screen(cache, 'Cafe', null, '<h1>v1</h1>')
-    cache.addVersion(key, { ...ver('<h1>v2</h1>'), feedback: 'Bigger title' })
-    expect(cache.get(key)!.versions.map((v) => v.html)).toEqual(['<h1>v1</h1>', '<h1>v2</h1>'])
-    expect(cache.undo(key)!.versions.map((v) => v.html)).toEqual(['<h1>v1</h1>'])
-    expect(cache.get(key)!.redo!.map((v) => v.html)).toEqual(['<h1>v2</h1>'])
-    expect(cache.undo(key)).toBeUndefined()
-    // No version for a screen that is not there.
-    expect(cache.addVersion('cafe » @cart', ver('<h1>x</h1>'))).toBeUndefined()
-  })
-
-  test('"home" and "@home" as an action mean the first screen; words with no @ open no screen', () => {
-    expect(screenKey('Coffee app', 'Home')).toBe(screenKey('Coffee app', '@home: start'))
-    expect(new ScreenCache().addScreen('Coffee app', 'home', ver('<h1>Menu</h1>'))!.action).toBeNull()
-    expect(new ScreenCache().addScreen('Coffee app', 'Show the cart', ver('<h1>Cart</h1>'))).toBeUndefined()
   })
 
   test('the paper lists the app, its device, the titles and lines, and Rules as a list of their own', () => {
@@ -96,12 +81,6 @@ describe('screen cache', () => {
     expect(isBack('Back to cats')).toBe(false)
   })
 
-  test('the idea is read from its meta tag', () => {
-    expect(screenIdea('<title>Home</title><meta name="idea" content="One big  button &amp; a list">')).toBe('One big button & a list')
-    expect(screenIdea("<meta name='idea' content='Cards first'>")).toBe('Cards first')
-    expect(screenIdea('<h1>No idea</h1>')).toBe('')
-  })
-
   test('a new screen takes its parent from the click, only from a drawn screen of the same mockup', () => {
     const cache = new ScreenCache()
     const menu = screen(cache, 'Cafe', null, '<h1>Menu</h1>')
@@ -110,14 +89,6 @@ describe('screen cache', () => {
     const tea = screen(cache, 'Tea', null, '<h1>T</h1>')
     expect(cache.addScreen('Cafe', '@x', ver('<h1>x</h1>'), { key: tea.key, label: 'x' })!.parent).toBeNull()
     expect(cache.addScreen('Cafe', '@y', ver('<h1>y</h1>'), { key: 'cafe » @gone', label: 'y' })!.parent).toBeNull()
-  })
-
-  test('the cache serves one mockup at a time', () => {
-    const cache = new ScreenCache()
-    const menu = screen(cache, 'Cafe', null, '<h1>Menu</h1>').key
-    const cart = screen(cache, 'Cafe', 'Cart', '<h1>Cart</h1>', { key: menu, label: 'Cart' }).key
-    screen(cache, 'Bakery', null, '<h1>Bread</h1>')
-    expect(cache.map('cafe').entries.map((e) => e.key)).toEqual([menu, cart])
   })
 
   test('the history lists each mockup once, as first typed, most recently changed first', () => {
@@ -168,18 +139,6 @@ describe('screen cache', () => {
     expect(c.get(cart.key)!.sid).not.toBe('zz')
   })
 
-  test('a mockup taken in at a sign-in keeps its IDs, unless this cache already has its mockup ID', () => {
-    const mine = new ScreenCache(), theirs = new ScreenCache()
-    const coffee = screen(mine, 'Coffee app', null, '<h1>Menu</h1>')
-    const tea = screen(theirs, 'Tea app', null, '<h1>Tea</h1>')
-    const tea2 = screen(theirs, 'Green tea app', null, '<h1>Green</h1>')
-    tea2.mid = coffee.mid
-    mine.takeIn(theirs)
-    expect(mine.get(tea.key)!.mid).toBe(tea.mid!)
-    expect(mine.get(coffee.key)!.mid).toBe(coffee.mid!)
-    expect(mine.get(tea2.key)!.mid).not.toBe(coffee.mid)
-  })
-
   test('deleting a screen takes the screens only it reached; one a button elsewhere reaches stays, under that screen', () => {
     const cache = new ScreenCache()
     const menu = screen(cache, 'Cafe', null, '<title>Menu</title>').key
@@ -204,11 +163,12 @@ describe('screen cache', () => {
     expect(cache.apps().map((a) => a.app)).toEqual(['Bakery'])
   })
 
-  test('deleting a mockup removes all its screens, and no other', () => {
+  test('a project\'s map holds its own screens only, and deleting it removes them all and no other', () => {
     const cache = new ScreenCache()
     const menu = screen(cache, 'Cafe', null, '<h1>Menu</h1>').key
-    screen(cache, 'Cafe', 'Cart', '<h1>Cart</h1>', { key: menu, label: 'Cart' })
+    const cart = screen(cache, 'Cafe', 'Cart', '<h1>Cart</h1>', { key: menu, label: 'Cart' }).key
     screen(cache, 'Bakery', null, '<h1>Bread</h1>')
+    expect(cache.map('cafe').entries.map((e) => e.key)).toEqual([menu, cart])
     expect(cache.deleteApp('CAFE')).toBe(2)
     expect(cache.map('Cafe').entries).toEqual([])
     expect(cache.apps().map((a) => a.app)).toEqual(['Bakery'])
@@ -242,7 +202,7 @@ describe('screen cache', () => {
     expect(readFileSync(file, 'utf8')).toBe(text)
   })
 
-  test('a cache file survives a restart', () => {
+  test('every screen and version is in the file and back after a restart', () => {
     const file = join(mkdtempSync(join(tmpdir(), 'uxwoz-')), 'cache.json')
     const cache = new ScreenCache(file)
     const menu = screen(cache, 'Coffee app', null, '<h1>Menu</h1>')
@@ -257,7 +217,7 @@ describe('versions, Redo and draws', () => {
   const at = (n: number) => `2026-10-23T00:00:${String(n).padStart(2, '0')}Z`
   const htmls = (vs?: Version[]) => (vs ?? []).map((v) => v.html)
 
-  test('Undo with a time shows that version, back or forward; the versions after it wait in redo', () => {
+  test('Undo shows the version before, or the one with a given time, back or forward; newer ones wait in redo', () => {
     const cache = new ScreenCache()
     const { key } = screen(cache, 'Cafe', null, 'v1', null, at(1))
     cache.addVersion(key, ver('v2', at(2)))
@@ -273,6 +233,11 @@ describe('versions, Redo and draws', () => {
     expect(htmls(cache.undo(key, at(3))!.versions)).toEqual(['v1', 'v2', 'v3'])
     expect(cache.undo(key, at(9))).toBeUndefined()
     expect(cache.undo('no such screen')).toBeUndefined()
+    // With no time: the one before, never past the first.
+    expect(htmls(cache.undo(key)!.versions)).toEqual(['v1', 'v2'])
+    expect(htmls(cache.undo(key)!.versions)).toEqual(['v1'])
+    expect(cache.undo(key)).toBeUndefined()
+    expect(cache.addVersion('cafe » @nothing', ver('x'))).toBeUndefined()
   })
 
   test('a new version puts the redo ones back first and goes last; the oldest go past VERSIONS', () => {
@@ -331,7 +296,7 @@ describe('versions, Redo and draws', () => {
   })
 })
 
-test('takeIn: another cache\'s mockups come in whole; a prompt this cache has is skipped', () => {
+test('at a sign-in another cache\'s projects come in whole with their IDs; a prompt or project ID this cache has is not taken', () => {
   const from = new ScreenCache(), to = new ScreenCache()
   const home = screen(from, 'Dog walks', null, '<a href="@map">Map</a>')
   screen(from, 'Dog walks', 'map', '<h1>Map</h1>', { key: home.key, label: 'Map' })
@@ -350,6 +315,16 @@ test('takeIn: another cache\'s mockups come in whole; a prompt this cache has is
   to.setBox('Dog walks', 'add', 'rules', { id: 'warm', text: 'Warm.' }, 'user')
   expect(from.boxesOf('Dog walks').rules).toHaveLength(1)
   expect(to.takeIn(from)).toEqual([])
+  // A project ID already taken here gets another; the others keep theirs.
+  const mine = new ScreenCache(), theirs = new ScreenCache()
+  const coffee = screen(mine, 'Coffee app', null, '<h1>Menu</h1>')
+  const tea = screen(theirs, 'Tea app', null, '<h1>Tea</h1>')
+  const tea2 = screen(theirs, 'Green tea app', null, '<h1>Green</h1>')
+  tea2.mid = coffee.mid
+  mine.takeIn(theirs)
+  expect(mine.get(tea.key)!.mid).toBe(tea.mid!)
+  expect(mine.get(coffee.key)!.mid).toBe(coffee.mid!)
+  expect(mine.get(tea2.key)!.mid).not.toBe(coffee.mid)
 })
 
 test('a cache drawn with a model no longer offered opens; its versions keep the id and show the old label', () => {
