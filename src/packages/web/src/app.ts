@@ -196,7 +196,12 @@ async function init() {
   // or the tour. An edit link keeps its own address. Until then no draw writes an address; then it replaces this one.
   try {
     if (!shareToken && readAddress(location.pathname)) return await followAddress()
-    if (shareToken) { const last = await editLinkApp(); if (last) return await start(last, false, { inPlace: true }) }
+    if (shareToken) {
+      // An edit link opens in the theme the owner works in.
+      const last = await editLinkApp()
+      if (last && state.themes.some((t) => t.id === last.theme)) { state.theme = last.theme; await themeCss(state.theme) }
+      if (last) return await start(last.app, false, { inPlace: true })
+    }
     else return await openLast(true)
     draw()
   } finally { address.hold--; syncAddress(true) }

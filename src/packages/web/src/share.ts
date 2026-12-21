@@ -13,9 +13,13 @@ export const SHARE_KEEP = 500
 export const TRIP_KEEP = 50
 export const FEEDBACK_CHARS = 1000
 export const EDIT_CAP = 20
+/** The themes a project's links can show in: the ids of server.ts's THEMES. Mockup, the first, is the default. */
+export const SHARE_THEMES = ['mockup', 'clean']
+/** A theme a body names, if it is one of them. */
+const themeOf = (v: unknown) => (SHARE_THEMES.includes(String(v)) ? String(v) : undefined)
 const ROLES = ['view', 'comment', 'edit'] as const
 /** The routes an edit link may not use: the share links themselves, resolving feedback, deleting the whole mockup, the backup, the admin's. */
-const OWNER_ONLY = new Set(['/api/share', '/api/shares', '/api/unshare', '/api/feedback', '/api/delete-app', '/api/backup', '/api/admin'])
+const OWNER_ONLY = new Set(['/api/share', '/api/shares', '/api/share-theme', '/api/unshare', '/api/feedback', '/api/delete-app', '/api/backup', '/api/admin'])
 /** The routes that call a model when an edit link uses them (a new screen only when it is not in the cache, a settle only when it files). */
 const PAID = new Set(['/api/screen', '/api/revise'])
 
@@ -116,7 +120,8 @@ export function sharing(desks: Desks, api: Api, pages: { app: Route; player: Rou
       if (!f) return fail('This link does not work any more.', 404)
       // Counted in memory; the next save keeps it (a GET never writes the file).
       f.share.opens++
-      return json({ role: f.share.role, app: f.desk.cache.get(f.root)?.app ?? f.root, ...playerMap(f.desk.cache, f.root) })
+      const c = f.desk.cache
+      return json({ role: f.share.role, app: c.get(f.root)?.app ?? f.root, theme: c.sharedOf(f.root).theme ?? SHARE_THEMES[0], ...playerMap(c, f.root) })
     },
     '/api/s/:token/feedback': { POST: visitor((b, root, who, cache) => {
       const kind = b?.kind
@@ -169,7 +174,10 @@ export function sharing(desks: Desks, api: Api, pages: { app: Route; player: Rou
       if (!ROLES.includes(role)) return fail('role must be view, comment or edit')
       const cap = role === 'edit' ? Math.max(1, Math.min(1000, Math.round(Number(b?.cap) || EDIT_CAP))) : undefined
       const s: Share = { token: token(), role, createdAt: new Date().toISOString(), ...(cap && { cap }), used: 0, opens: 0 }
-      cache.ownShared(app).shares.push(s)
+      const own = cache.ownShared(app)
+      own.shares.push(s)
+      const theme = themeOf(b?.theme)
+      if (theme) own.theme = theme
       cache.save()
       pub?.shared(s.token, desks.of(req)!.id)
       return json(linkOf(req, s))
@@ -177,8 +185,17 @@ export function sharing(desks: Desks, api: Api, pages: { app: Route; player: Rou
     '/api/shares': (req: Request) => {
       const app = new URL(req.url).searchParams.get('app')?.trim() ?? ''
       const s = cacheOf(req).sharedOf(app)
-      return json({ shares: s.shares.map((x) => linkOf(req, x)), feedback: s.feedback, trips: s.trips })
+      return json({ shares: s.shares.map((x) => linkOf(req, x)), feedback: s.feedback, trips: s.trips, theme: s.theme ?? SHARE_THEMES[0] })
     },
+    // The theme the owner works in now, for every link of the project; nothing is stored for a project with no links.
+    '/api/share-theme': { POST: api((b, req) => {
+      const cache = cacheOf(req), app = str(b?.app, 2000), theme = themeOf(b?.theme)
+      if (!theme) return fail(`theme must be ${SHARE_THEMES.join(' or ')}`)
+      if (!cache.sharedOf(app).shares.length) return json({ ok: true })
+      const own = cache.ownShared(app)
+      if (own.theme !== theme) { own.theme = theme; cache.save() }
+      return json({ ok: true })
+    }) },
     '/api/feedback': { POST: api((b, req) => {
       const cache = cacheOf(req), f = cache.sharedOf(str(b?.app, 2000)).feedback.find((x) => x.id === b?.id)
       if (!f) return fail('no such feedback', 404)

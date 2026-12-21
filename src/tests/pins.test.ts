@@ -1,7 +1,7 @@
 // The pins' helpers: the anchor a comment sends its frame, and the pin numbers of a screen's comments.
 import { expect, test } from 'bun:test'
 import type { Feedback } from '@uxwoz/core'
-import { anchorOf, copyWay, dayOf, flash, inLayer, numbered, numbers, partLabel, PIN, pinAt, pinSpots, sideOf, playerFit, scrollToCard, SHARE_REFRESH_MS, tabTitle, trailOf, visit, whereOf, whileOpen } from '../packages/web/src/pins.ts'
+import { anchorOf, copyWay, dayOf, flash, inLayer, numbered, numbers, partLabel, PIN, pinAt, pinSpots, sideOf, playerFit, playerThemeFiles, scrollToCard, SHARE_REFRESH_MS, tabTitle, trailOf, visit, whereOf, whileOpen } from '../packages/web/src/pins.ts'
 
 const f = (id: string, at: string, more: Partial<Feedback> = {}): Feedback =>
   ({ id, at, visitor: 'v', name: 'Ana', screen: 's', title: 'Home', kind: 'comment', text: id, ...more })
@@ -135,4 +135,10 @@ test('XWZ022: Copy uses a phone\'s share sheet, else the clipboard, else selects
   expect(copyWay({ share, clipboard: {} }, false)).toBe('clipboard')
   expect(copyWay({ clipboard: {} }, true)).toBe('clipboard')
   expect(copyWay({}, false)).toBe('select')
+})
+
+test('the player\'s frame takes the owner\'s theme: Clean is Pico alone, Mockup or none adds mockup.css', () => {
+  expect(playerThemeFiles('clean')).toEqual(['pico'])
+  expect(playerThemeFiles('mockup')).toEqual(['pico', 'mockup'])
+  expect(playerThemeFiles(undefined)).toEqual(['pico', 'mockup'])
 })

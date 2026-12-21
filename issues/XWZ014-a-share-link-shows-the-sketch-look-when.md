@@ -1,6 +1,6 @@
 ---
 type: decision
-status: needs-human
+status: done
 priority: mid
 created: 2026-12-11
 ---
@@ -23,3 +23,4 @@ Sketch tells a reviewer it is unfinished; add nothing.
 
 ## Thread
 - 2026-12-11 Claude: filed. First-time test round, four Opus 5.5 testers on a local copy of the public app.
+- 2026-12-21 Claude: built A, with one change: a link shows the theme the owner works in now, not the one they had when it was made, so a switch never leaves old links in the old look. The owner's page tells the server the theme with a new link, on a switch, and when the project's links load.

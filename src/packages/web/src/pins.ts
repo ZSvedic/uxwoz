@@ -126,6 +126,12 @@ export function pinSpots(spots: Spot[], W: number, H: number): Map<string, { lef
 export const scrollToCard = (r: { top: number; bottom: number }, room: { top: number; bottom: number }) =>
   r.top < room.top || r.bottom > room.bottom
 
+/**
+ * The stylesheets the player's frame takes, in order, for the theme the owner works in: Clean is Pico alone, as on
+ * the canvas; Mockup, and anything unknown (a server from before themes), is Pico plus mockup.css.
+ */
+export const playerThemeFiles = (theme?: string) => (theme === 'clean' ? ['pico'] : ['pico', 'mockup'])
+
 /** The player's tab title: the mock's name and Home's name, never the sentence the project was started with. Home
  * itself: its name and UXWoz. */
 export const tabTitle = (mock: string, home: string) => `${mock} · ${home && home !== mock ? home : 'UXWoz'}`

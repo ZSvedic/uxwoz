@@ -210,12 +210,16 @@ scheme from `X-Forwarded-Proto` (its first value) when present, else the request
   Both 409 with why: *Wait for Home.*, or for an Edit *The fixer is visiting now*. The whole mockup as `/api/map` sends it; 400 with `{error}` for a refused edit, 404 for
   a mockup with no first screen. A component is deleted with `/api/delete`, changed with
   `/api/revise`, undone with `/api/undo`.
-- **Sharing** (`web/src/share.ts`): `POST /api/share {app, role, cap?}` makes a link (`role` view,
+- **Sharing** (`web/src/share.ts`): `POST /api/share {app, role, cap?, theme?}` makes a link (`role` view,
   comment or edit; `cap` 1-1,000, default 20, edit only) and answers the `Share` with its `url`; 404
-  before the first screen is drawn. `GET /api/shares?app=` → `{shares, feedback, trips}`. `POST /api/unshare
+  before the first screen is drawn. `GET /api/shares?app=` → `{shares, feedback, trips, theme}`.
+  `POST /api/share-theme {app, theme}` → `{ok}` keeps the theme the owner works in (`mockup` or
+  `clean`, else 400) as the project's `Shared.theme`, stored only for a project with links; the
+  owner's page sends it with a new link, when the theme is switched, and when the project's links
+  load in another theme. `theme` is `mockup` where none is kept. `POST /api/unshare
   {token}` (404 if unknown). `GET /s/:token` serves the player (`player.html`), or the app for an
   edit link, from the hidden routes `/_player` and `/_app`; 404 for a revoked link. A visitor's
-  routes: `GET /api/s/:token/map` → `{role, app, root, components, screens: {key, name, title, html,
+  routes: `GET /api/s/:token/map` → `{role, app, theme, root, components, screens: {key, name, title, html,
   device, parent}[]}` (drawn screens' showing versions and their tree parents only; it counts an
   open in memory; a GET never writes the file), `POST /api/s/:token/feedback {visitor, name, kind,
   screen, text?, about?, tag?, nth?, up?, label?}` → `{ok, id}` (`kind` comment, thumb or done; 400
@@ -235,7 +239,7 @@ scheme from `X-Forwarded-Proto` (its first value) when present, else the request
   `/api/revise`, `/api/undo`, `/api/box` and `/api/delete`, each for its own mockup only: the mockup
   is a GET's `?app=`, or a POST body's `app` or the first part of its `key`; a POST whose `app` or
   `key` is not a string, or whose `?app=` names another mockup than its body, is 403. It may not use
-  `/api/share`, `/api/shares`, `/api/unshare`, `/api/feedback`, `/api/delete-app`, `/api/backup`, `/api/admin`, or `/api/delete` of
+  `/api/share`, `/api/shares`, `/api/share-theme`, `/api/unshare`, `/api/feedback`, `/api/delete-app`, `/api/backup`, `/api/admin`, or `/api/delete` of
   its first screen (all 403). Its budget (`cap`) counts each call that makes a model work: a new
   screen that is not a cache hit, a `/api/settle` that starts a filing, `/api/revise`, and `/api/box` with `edit` or
   `visit`. A unit is taken before the call and given back when the call is refused; past the cap,
@@ -346,7 +350,8 @@ Version    { html; model: ModelId | a retired id; servedModel; createdAt; costUs
              // name comes from the model's <title>, idea from its <meta name="idea">;
              // feedback is the Edit request that made this version, by: 'fixer' when a visit asked;
              // prompt is the new words of a Draw again
-Shared     { shares: Share[]; feedback: Feedback[]; trips: Trip[] }   // per mockup, in the cache file under `shared`
+Shared     { shares: Share[]; feedback: Feedback[]; trips: Trip[]; theme? }   // per mockup, in the cache file under `shared`;
+           // theme: the one the owner works in, which the links show (none: mockup)
 Share      { token; role: 'view' | 'comment' | 'edit'; createdAt; cap?; used; opens }   // token: 32 hex characters
 Feedback   { id; at; visitor; name; screen: key; title; kind: 'comment' | 'thumb' | 'dead' | 'done'; text?; about?; tag?; nth?;
              up?; label?; resolved? }   // id: 16 hex, given on load to old entries; 'dead' is read, no longer
