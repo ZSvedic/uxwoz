@@ -181,6 +181,9 @@ the last project, and the tour is in the menu.
   doesn't like the app.*, *Bill is smart. Be like Bill.*), an aside is grey italics (*(Bill was me,
   by the way.)*), and *How Woz works* opens its lists with short bold lead-ins (**Under the mock:**,
   **Right of Home:**, **Get around:**). The tour calls the fixer's box **Fixer**.
+- **The pitch comes first.** The first mock's first line, in bold, is *UXWoz turns one sentence into a
+  clickable mock of your app.*; Bill's story follows. That mock names no tools or services (no
+  token counts, test counts or hosts), so a person who has never coded follows it.
 - **Bill**, a stick figure, stands at the right of the first and last mocks, a quarter of the
   width, the text beside him.
 - **The last button**, *Try another example*, opens New project.
