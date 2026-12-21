@@ -1,9 +1,10 @@
 ---
 type: decision
-status: todo
+status: done
 priority: mid
 created: 2026-12-21
 picked: B
+closed: 2026-12-21
 ---
 # XWZ037 Tour: say what UXWoz is before Bill
 
@@ -37,5 +38,7 @@ A new first card shows it instead of telling it: a typed sentence, an arrow, the
 No new card. The pitch becomes the first card's heading, set apart by a line: *UXWoz. One sentence in, a clickable app mock out. Here is why it exists.* Then *This is Bill.* starts the story. Cheapest, but the story has less room on a small phone.
 
 ## Thread
+- 2026-12-21 Claude: resolved. B built and live
+- 2026-12-21 Claude: built B: a new first card, *UXWoz*, a typed sentence becoming a plant-app mock in 3 sec; its button opens *This is Bill.*, without the pitch line. Five cards, each fits 360 × 500. Live at [app.uxwoz.com/tour](https://app.uxwoz.com/tour).
 - 2026-12-21 Zeljko: picked B (Show it, then Bill (recommended)).
 - 2026-12-21 Claude: filed with three sketches at Zel's request; the stale card text was already fixed by XWZ036 step 2.

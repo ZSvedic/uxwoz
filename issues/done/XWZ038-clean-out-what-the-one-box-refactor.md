@@ -1,8 +1,9 @@
 ---
 type: feature
-status: todo
+status: done
 priority: mid
 created: 2026-12-21
+closed: 2026-12-21
 ---
 # XWZ038 Clean out what the one-box refactor left behind
 
@@ -41,6 +42,8 @@ After XWZ036 the code is about 22,500 lines. A survey found about 3,800 lines to
 Kept, and why: `time-model.ts` (used today to time Terra), `backup.sh`, `mock-check.ts`, `touch-check.ts`, `record-starters.ts` (all in use); the cassettes (2 files, nothing stale); the CSS (120 lines under its cap, nothing left of the removed boxes); the stored name `'filing'` for "Home picked the rule" (renaming it changes saved data for nothing).
 
 ## Thread
+- 2026-12-21 Claude: resolved. steps 1 and 2 live
+- 2026-12-21 Claude: steps 1 and 2 live. Step 1 converted 17 live files to format 8 at start (logged); a fresh backup showed all 17 at 8. Step 2 removed the migration: an older file is now moved aside with one log line. Kept on a critic's find: 11 live versions and one rule carry `by: 'fixer'`, so History still says *Fixer:* for them. Also gone: `screenIdea`, `screenRules`. README *Removed, kept in Git* names 52dc26e (benchmark, OpenAI client) and 9a0ff64 (migration).
 - 2026-12-21 Claude: Zel cut all of A to C; the migration goes in two steps (convert every saved file, then remove the code); README to say how to get the removed parts back from Git. The tests got their own issue, XWZ039.
 - 2026-12-21 Zeljko: I also suspect 516 tests are too much for the simplified app?
 - 2026-12-21 Claude: filed at Zel's request from a read-only survey of the repo after XWZ036.
