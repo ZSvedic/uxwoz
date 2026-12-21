@@ -6,7 +6,7 @@ import type { Device } from './frame.ts'
 import type { ModelId } from './models.ts'
 import { SYSTEM_PROMPT } from './prompt.ts'
 import { ProviderError, configOf, ioOf, streamModel, type Io, type Recorded } from './providers.ts'
-import { readReply } from './reader.ts'
+import { readReply, withoutRules } from './reader.ts'
 
 /** A slower screen is useless, and keep-alive comments can stall a stream, so this is an overall deadline. */
 const DEADLINE_MS = 20_000
@@ -50,12 +50,13 @@ export async function* generateScreen(o: GenerateOptions): AsyncGenerator<Genera
       if (ev.finishReason !== 'stop') throw new ProviderError(`the screen was cut off (${ev.finishReason})`)
       const html = extractFragment(raw)
       if (!html.trim()) throw new ProviderError('the model returned an empty screen')
-      // The reply is read once, here: its name, summary and links are stored on the version, its rules go to Home's Rules.
+      // The reply is read once, here: its name, summary and links are stored on the version, its rules go to Home's Rules
+      // and leave the stored HTML (a later reply's are taken by nothing and leave it too).
       const { name, idea, rules, links } = readReply(html)
       yield {
         type: 'done',
         version: {
-          html, model: o.model, servedModel: ev.servedModel, createdAt: new Date().toISOString(), costUsd: ev.costUsd, costEstimated: cfg.costEstimated,
+          html: withoutRules(html), model: o.model, servedModel: ev.servedModel, createdAt: new Date().toISOString(), costUsd: ev.costUsd, costEstimated: cfg.costEstimated,
           firstChunkMs: firstChunkMs == null ? null : Math.round(firstChunkMs), totalMs: Math.round(performance.now() - t0), finishReason: ev.finishReason,
           ...(o.device && { device: o.device }), ...(name && { name }), ...(idea && { idea }), links,
         },

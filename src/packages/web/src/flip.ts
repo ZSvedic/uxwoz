@@ -3,6 +3,7 @@
 // No DOM: cards.ts and boxes.ts draw them.
 
 import { BOX_STATES, LIMITS } from '@uxwoz/core/keys'
+import { oldMocks } from '@uxwoz/core/tree'
 import type { Boxes, CacheEntry, Past, Version } from '@uxwoz/core'
 import type { Box } from './boxes.ts'
 import { BOXES } from './bar.ts'
@@ -45,6 +46,7 @@ export interface Row { label: string; when: string; at: string; showing: boolean
 
 /** A version's words in History. */
 function versionLabel(v: Version, first: boolean): string {
+  if (v.redraw) return 'Redrawn to match Home and Rules'
   if (v.feedback) return `Edit: ${v.feedback}`
   if (v.prompt) return `New words: ${v.prompt}`
   return first ? 'First design' : 'Another design'
@@ -73,17 +75,33 @@ export type Fields = [string, string][]
 const fmtS = (ms: number) => `${(ms / 1000).toFixed(1)} s`
 const fmtUsd = (v: number) => `$${v < 0.01 ? v.toFixed(4) : v.toFixed(3)}`
 
-/** A mock's Info: Asked for, Drawn as, Link ID, Reached by, Model. `parent`: its tree parent's name and the click's
- *  words; `model`: a model's label by its ID. */
-export function mockFields(e: CacheEntry, parent: { name: string; label: string } | null, model: (id: string) => string): Fields {
+/** A mock's Info: Asked for, Drawn as, Link ID, Reached by, Model, and Old when it is (isOld). `parent`: its tree
+ *  parent's name and the click's words; `model`: a model's label by its ID. */
+export function mockFields(e: CacheEntry, parent: { name: string; label: string } | null, model: (id: string) => string, old = false): Fields {
   const v = e.versions.at(-1)!
+  const home = e.action == null
   return [
     ['Asked for', v.prompt ?? e.action ?? e.app],
     ['Drawn as', v.idea || '–'],
     ['Link ID', `@${e.name ?? 'home'}`],
     ['Reached by', parent ? `${parent.label || 'A click'} in ${parent.name}` : e.action ? '–' : 'Home: the project opens here'],
     ['Model', `${model(v.model)} in ${fmtS(v.totalMs)}${v.costUsd == null ? '' : v.costUsd === 0 ? ', free' : ` for ${v.costEstimated ? '~' : ''}${fmtUsd(v.costUsd)}`}`],
+    ...old ? [['Old', `Drawn before ${home ? 'Rules' : 'Home or Rules'} last changed. Redraw old mocks, under Rules, draws it again.`] as [string, string]] : [],
   ]
+}
+
+/** Under Rules while some mocks are old: how many, and the button that redraws them. */
+export const oldLine = (n: number) => `${n} ${n === 1 ? 'mock was' : 'mocks were'} drawn before Home or Rules last changed.`
+export const REDRAW_BUTTON = 'Redraw old mocks'
+/** How many mocks one press of Redraw old mocks redraws after Home. */
+export const REDRAW_AT_ONCE = 5
+
+/** What one press redraws next: Home when it is old, else up to five old mocks, nearest Home first. Home goes alone,
+ *  as the mocks after it are drawn from its new version. */
+export function redrawNext(entries: CacheEntry[], rules: number): string[] {
+  const old = oldMocks(entries, rules)
+  if (old[0] && old[0].action == null) return [old[0].key]
+  return old.slice(0, REDRAW_AT_ONCE).map((e) => e.key)
 }
 
 /** A box's Info: its count against its limit, a rule's limit, how many are new since the user looked, and Undo. */

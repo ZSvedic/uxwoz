@@ -4,7 +4,7 @@ import { describe, expect, test } from 'bun:test'
 import { mkdtempSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { DEFAULT_MODEL, MODELS, LIMITS, SEED_RULES, drawRequest, rulesBefore, ScreenCache, type Fetch, type Version } from '@uxwoz/core'
+import { DEFAULT_MODEL, MODELS, LIMITS, REDRAW, REDRAW_HOME, SEED_RULES, drawRequest, isOld, oldMocks, rulesBefore, ScreenCache, type Fetch, type Version } from '@uxwoz/core'
 import { createServer } from '@uxwoz/web/src/server.ts'
 
 const ver = (html: string): Version => ({
@@ -36,7 +36,7 @@ describe('Rules in the cache', () => {
     expect(cache.undoBox('Snore', 'rules')).toBeNull()
     expect(cache.boxesOf('Snore').rules.map((r) => r.text)).toEqual(['Calm.'])
     expect(cache.undoBox('Snore', 'rules')).toBeNull()
-    expect(cache.boxesOf('Snore')).toEqual({ rules: [], gone: { rules: ['calm'] } })
+    expect(cache.boxesOf('Snore')).toMatchObject({ rules: [], gone: { rules: ['calm'] } })
     expect(cache.undoBox('Snore', 'rules')).toBe('nothing to undo')
   })
 
@@ -75,7 +75,7 @@ describe('Rules in the server', () => {
       expect(Object.keys(add).sort()).toEqual(['boxes', 'entries', 'past', 'root'])
       expect((await post('/api/box', { app: 'Snore', op: 'set', box: 'rules', id: 'scores-run-from', text: 'x'.repeat(121) })).status).toBe(400)
       const del = await (await post('/api/box', { app: 'Snore', op: 'delete', box: 'rules', id: 'scores-run-from' })).json()
-      expect(del.boxes).toEqual({ rules: [], gone: { rules: ['scores-run-from'] } })
+      expect(del.boxes).toMatchObject({ rules: [], gone: { rules: ['scores-run-from'] } })
       const undone = await (await post('/api/box', { app: 'Snore', op: 'undo-box', box: 'rules' })).json()
       expect(undone.boxes.rules.map((r: { id: string }) => r.id)).toEqual(['scores-run-from'])
       expect((await post('/api/box', { app: 'Snore', op: 'seen', box: 'rules' })).status).toBe(200)
@@ -122,7 +122,8 @@ describe('Home picks the project\'s rules (XWZ031)', () => {
       const evs = (await (await s.post('/api/screen', { app: 'Snore' })).text()).trim().split('\n').map((l) => JSON.parse(l))
       expect(evs.at(-1)).toMatchObject({ type: 'done', rules: true }) // the page fetches Rules
       expect(s.screens[0]).toContain(SEED_RULES)
-      expect(s.cache.get('snore')!.versions[0]!.html).toBe(home)
+      // The rule tags left Home's stored HTML, each with its line (XWZ036): a rule lives in Rules alone.
+      expect(s.cache.get('snore')!.versions[0]!.html).toBe(HOME)
       expect(rules(s.cache)).toEqual(['tab-bar: The main screens are buttons along the bottom of every screen.', 'plain-words: Short everyday words.'])
       expect(s.cache.map('Snore').boxes.rules[0]).toMatchObject({ by: 'filing', seen: false })
       expect(s.cache.past('Snore').rules).toMatchObject([{ what: 'Home picked the rules' }])
@@ -131,7 +132,9 @@ describe('Home picks the project\'s rules (XWZ031)', () => {
       expect(later.at(-1).rules).toBeUndefined()
       await (await s.post('/api/revise', { key: 'snore' })).text()
       expect(s.screens.slice(1).map((m) => m.includes(SEED_RULES))).toEqual([false, false])
-      expect(s.screens[1]).toContain('tab-bar: The main screens are buttons along the bottom of every screen.')
+      expect(s.screens[1]).toContain('Rules (every screen keeps to them):\ntab-bar: The main screens are buttons along the bottom of every screen.')
+      expect(s.screens[1]).toContain(`The first screen, home, in full:\n${HOME}`)
+      expect(s.screens[1]).not.toContain('name="rule"')
       expect(rules(s.cache)).toHaveLength(2)
       // They are rules like any: one Undo takes them all back.
       expect(s.cache.undoBox('Snore', 'rules')).toBeNull()
@@ -151,7 +154,7 @@ describe('Home picks the project\'s rules (XWZ031)', () => {
       try {
         const evs = (await (await s.post('/api/screen', { app: 'Snore' })).text()).trim().split('\n').map((l) => JSON.parse(l))
         expect(evs.at(-1).type).toBe('done')
-        expect(s.cache.get('snore')!.versions[0]!.html).toBe(reply)
+        expect(s.cache.get('snore')!.versions[0]!.html).toBe(HOME)
         expect(rules(s.cache)).toEqual(want)
       } finally { s.stop() }
     }
@@ -162,5 +165,93 @@ describe('Home picks the project\'s rules (XWZ031)', () => {
     c.addScreen('Old', null, ver(HOME))
     expect(c.map('Old').boxes.rules).toEqual([])
     expect(drawRequest(c.paper('Old'), { id: 'home', line: 'the first screen' }, null)).not.toContain(SEED_RULES)
+  })
+})
+
+describe('old mocks and Redraw (XWZ036)', () => {
+  /** A project: Home (version h1) and Cart drawn from it, each recording what it was drawn from. */
+  function project() {
+    const c = new ScreenCache()
+    const at = (s: number) => `2026-12-21T00:00:${String(s).padStart(2, '0')}Z`
+    const home = c.addScreen('Cafe', null, { ...ver('<h1>Menu</h1><a data-action="@cart: the cart">Cart</a>'), createdAt: at(1), drawnFrom: c.basis('Cafe', true) })!
+    const cart = c.addScreen('Cafe', '@cart: the cart', { ...ver('<h1>Cart</h1>'), createdAt: at(2), drawnFrom: c.basis('Cafe', false) }, { key: home.key, label: 'Cart' })!
+    const old = () => oldMocks(c.map('Cafe').entries, c.rulesRev('Cafe')).map((e) => e.name)
+    return { c, home, cart, at, old }
+  }
+
+  test('a mock records Home\'s showing version and Rules\' state; it is old once either moved on, and fresh again on an Undo back', () => {
+    const { c, home, at, old } = project()
+    expect(c.get('cafe » @cart')!.versions[0]!.drawnFrom).toEqual({ home: at(1), rules: 0 })
+    expect(old()).toEqual([])
+    // An Edit of Home: Cart is old, Home is not.
+    c.addVersion(home.key, { ...ver('<h1>Menu!</h1>'), createdAt: at(3), feedback: 'x', drawnFrom: c.basis('Cafe', true) })
+    expect(old()).toEqual(['cart'])
+    // Undo shows Home's older version, with an older time: Cart was drawn from it, so it is fresh.
+    c.undo(home.key)
+    expect(old()).toEqual([])
+    // A rule changes: Home and Cart are old, Home first. Undo of Rules puts the state back, and both are fresh.
+    c.setBox('Cafe', 'add', 'rules', { id: 'calm', text: 'Calm.' }, 'user')
+    expect(old()).toEqual(['home', 'cart'])
+    c.undoBox('Cafe', 'rules')
+    expect(old()).toEqual([])
+    // A change after that Undo is a state never seen before.
+    c.setBox('Cafe', 'add', 'rules', { id: 'warm', text: 'Warm.' }, 'user')
+    expect(c.rulesRev('Cafe')).toBe(2)
+    expect(old()).toEqual(['home', 'cart'])
+  })
+
+  test('a version that records nothing (made before) is never old; Rules\' state is saved with the file', () => {
+    const file = join(mkdtempSync(join(tmpdir(), 'uxwoz-old-')), 'cache.json')
+    const c = new ScreenCache(file)
+    const home = c.addScreen('Cafe', null, ver('<h1>Menu</h1><a data-action="@cart: the cart">Cart</a>'))!
+    c.addScreen('Cafe', '@cart: the cart', ver('<h1>Cart</h1>'), { key: home.key, label: 'Cart' })
+    c.setBox('Cafe', 'add', 'rules', { id: 'calm', text: 'Calm.' }, 'user')
+    expect(oldMocks(c.map('Cafe').entries, c.rulesRev('Cafe'))).toEqual([])
+    expect(new ScreenCache(file).rulesRev('Cafe')).toBe(1)
+  })
+
+  test('the mocks of a deeper level come after those nearer Home', () => {
+    const { c, cart, at } = project()
+    c.addScreen('Cafe', '@pay: paying', { ...ver('<h1>Pay</h1>'), createdAt: at(4), drawnFrom: { home: 'gone', rules: 0 } }, { key: cart.key, label: 'Pay' })
+    c.addVersion(cart.key, { ...ver('<h1>Cart</h1><a data-action="@pay">Pay</a>'), createdAt: at(5), drawnFrom: { home: 'gone', rules: 0 } })
+    const all = c.map('Cafe').entries
+    expect(oldMocks([...all].reverse(), 0).map((e) => e.name)).toEqual(['cart', 'pay'])
+    expect(isOld(c.get(cart.key)!, c.get('cafe'), 0)).toBe(true)
+  })
+
+  test('the server records what each design was drawn from; Home is fresh after its rules; Redraw is an Edit with the fixed sentence', async () => {
+    const screens: string[] = []
+    const fetch: Fetch = async (_url, init) => {
+      screens.push(JSON.parse(String(init?.body)).messages[1].content)
+      const reply = screens.length === 1 ? '<title>Menu</title><meta name="rule" content="calm: Calm words."><h1>Menu</h1><a data-action="@cart: the cart">Cart</a>' : `<title>S${screens.length}</title><h1>S</h1>`
+      return new Response(sse({ model: MODELS[DEFAULT_MODEL].model, choices: [{ delta: { content: reply }, finish_reason: 'stop' }], usage: { cost: 0.001 } }))
+    }
+    const cache = new ScreenCache()
+    const server = createServer({ port: 0, cache, fetch, env: { OPENROUTER_API_KEY: 'k' }, log: () => {} })
+    const post = (path: string, body: object) => globalThis.fetch(new URL(path, server.url), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+    const old = () => oldMocks(cache.map('Cafe').entries, cache.rulesRev('Cafe')).map((e) => e.name)
+    try {
+      await (await post('/api/screen', { app: 'Cafe' })).text()
+      expect(cache.rulesRev('Cafe')).toBe(1)
+      expect(cache.get('cafe')!.versions[0]!.drawnFrom).toEqual({ rules: 1 })
+      await (await post('/api/screen', { app: 'Cafe', action: '@cart: the cart', from: 'cafe', label: 'Cart' })).text()
+      expect(cache.get('cafe » @cart')!.versions[0]!.drawnFrom).toEqual({ home: cache.get('cafe')!.versions[0]!.createdAt, rules: 1 })
+      expect(old()).toEqual([])
+      // The user changes Rules: both are old. Home's Redraw first: the Home sentence, no copy of Home.
+      expect((await post('/api/box', { app: 'Cafe', op: 'set', box: 'rules', id: 'calm', text: 'Very calm words.' })).ok).toBe(true)
+      expect(old()).toEqual(['home', 'cart'])
+      await (await post('/api/revise', { key: 'cafe', redraw: true })).text()
+      expect(screens.at(-1)).toEndWith(`The change: ${REDRAW_HOME}`)
+      expect(screens.at(-1)).not.toContain('The first screen, home, in full')
+      expect(screens.at(-1)).toContain('calm: Very calm words.')
+      expect(old()).toEqual(['cart'])
+      await (await post('/api/revise', { key: 'cafe » @cart', redraw: true })).text()
+      expect(screens.at(-1)).toContain(`The first screen, home, in full:\n<title>S3</title>`)
+      expect(screens.at(-1)).toEndWith(`The change: ${REDRAW}`)
+      expect(old()).toEqual([])
+      const v = cache.get('cafe » @cart')!.versions.at(-1)!
+      expect([v.redraw, v.feedback, cache.get('cafe » @cart')!.draws]).toEqual([true, undefined, 1])
+      for (const bad of [{ redraw: 'yes' }, { redraw: true, change: 'x' }, { redraw: true, prompt: 'x' }]) expect((await post('/api/revise', { key: 'cafe', ...bad })).status).toBe(400)
+    } finally { server.stop(true) }
   })
 })

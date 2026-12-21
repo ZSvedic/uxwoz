@@ -34,6 +34,13 @@ export interface Version {
   feedback?: string
   /** The new words of a Draw again that made this version. */
   prompt?: string
+  /** Made by Redraw old mocks: an Edit with REDRAW. */
+  redraw?: boolean
+  /**
+   * What it was drawn from: Home's showing version (its `createdAt`; none on Home's own) and Rules' state
+   * (`Boxes.rev`). The mock is old once either moved on (`isOld` in tree.ts). None on versions made before.
+   */
+  drawnFrom?: { home?: string; rules: number }
 }
 
 /** A control with data-action: its action (`@name: …`, `back`, words) and its words. */
@@ -238,7 +245,7 @@ export abstract class ScreenCacheBase {
 
   /**
    * A new version, shown at once: any `redo` ones go back into `versions` first, and the oldest go past VERSIONS.
-   * One with no `feedback` is a design: Another counts one more in `draws`, a Draw again (`prompt`) starts at 1.
+   * One with no `feedback` and no `redraw` is a design: Another counts one more in `draws`, a Draw again (`prompt`) starts at 1.
    */
   addVersion(key: string, version: Version): CacheEntry | undefined {
     const entry = this.entries.get(key)
@@ -246,7 +253,7 @@ export abstract class ScreenCacheBase {
     entry.versions.push(...entry.redo ?? [], version)
     delete entry.redo
     entry.versions.splice(0, Math.max(0, entry.versions.length - VERSIONS))
-    if (!version.feedback) entry.draws = version.prompt ? 1 : (entry.draws ?? 1) + 1
+    if (!version.feedback && !version.redraw) entry.draws = version.prompt ? 1 : (entry.draws ?? 1) + 1
     this.save()
     return entry
   }

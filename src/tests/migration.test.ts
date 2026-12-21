@@ -74,7 +74,7 @@ describe('a format 7 file made one box', () => {
     expect(cache.boxesOf('Habits')).toEqual({ rules: [{ id: 'calm', text: 'Calm words.', by: 'user', at: T(1), seen: true }], gone: { rules: ['loud'] } })
     expect(cache.past('Habits').rules.map((p) => p.what)).toEqual(['You added calm'])
     expect(cache.undoBox('Habits', 'rules')).toBeNull()
-    expect(cache.boxesOf('Habits')).toEqual({ rules: [], gone: { rules: ['loud', 'calm'] } })
+    expect(cache.boxesOf('Habits')).toMatchObject({ rules: [], gone: { rules: ['loud', 'calm'] } })
     cache.save()
     const saved = JSON.parse(readFileSync(file, 'utf8'))
     expect(saved.version).toBe(8)

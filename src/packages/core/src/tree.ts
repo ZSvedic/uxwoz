@@ -154,3 +154,25 @@ export function screenList(all: CacheEntry[]): { titles: string[]; lines: string
   const name = new Map(entries.map((e) => [e.key, e.name]))
   return { titles, lines: links.filter(([f, t]) => name.get(f) && name.get(t)).map(([f, t]) => `${name.get(f)} -> ${name.get(t)}`) }
 }
+
+/**
+ * A mock is old when Home's showing version or Rules' state (`rules`, Boxes.rev) moved on since its showing version
+ * was drawn; Home is old when Rules moved on. Versions are compared, not times: an Undo shows an older time. A version
+ * that records nothing (made before) is not old.
+ */
+export function isOld(e: CacheEntry, home: CacheEntry | undefined, rules: number): boolean {
+  const d = e.versions.at(-1)?.drawnFrom
+  if (!d) return false
+  if (d.rules !== rules) return true
+  return !!home && e.key !== home.key && d.home !== home.versions.at(-1)?.createdAt
+}
+
+/** A project's old mocks, Home first, then the rest nearest Home first (the tree's levels; one it does not reach last). */
+export function oldMocks(entries: CacheEntry[], rules: number): CacheEntry[] {
+  const first = entries[0]
+  if (!first) return []
+  const home = entries.find((e) => e.key === normalizePrompt(first.app))
+  const tree = screenTree(entries)
+  const level = (e: CacheEntry) => (e === home ? 0 : tree.get(e.key)?.level ?? Infinity)
+  return entries.filter((e) => e.versions.length && isOld(e, home, rules)).sort((a, b) => level(a) - level(b))
+}

@@ -237,7 +237,7 @@ export function createServer(opts: ServerOptions = {}) {
           return ndjson(at(req).screenEvents(app, action, p.model, p.device, click, req.signal))
         }),
       },
-      // One new version: an Edit (`change`), Draw again (`prompt`), or Another (neither).
+      // One new version: an Edit (`change`), Draw again (`prompt`), Redraw old mocks (`redraw`), or Another (none).
       '/api/revise': {
         POST: api(async (b, req) => {
           const { cache, reviseEvents, drawingNow } = at(req)
@@ -245,7 +245,9 @@ export function createServer(opts: ServerOptions = {}) {
           const change = text(b?.change, 1000), prompt = text(b?.prompt, 500)
           if (change === false) return fail('change must be 1-1000 characters')
           if (prompt === false) return fail('prompt must be 1-500 characters')
-          if (change && prompt) return fail('send a change or a prompt, not both')
+          if (b?.redraw != null && b.redraw !== true) return fail('redraw must be true')
+          const redraw = b?.redraw === true
+          if ([change, prompt, redraw].filter(Boolean).length > 1) return fail('send one of a change, a prompt or redraw')
           const p = pickers(b, req)
           if (p instanceof Response) return p
           const entry = cache.get(String(b?.key ?? ''))
@@ -256,7 +258,7 @@ export function createServer(opts: ServerOptions = {}) {
           const other = home ? cache.find(prompt, null) : null
           if (other && other.key !== entry.key) return fail('You have another project with these words.', 409)
           if (home && isTour(prompt)) return fail('That is the tour\'s name: choose other words.', 409)
-          return ndjson(reviseEvents(entry, change ? { change } : prompt ? { prompt } : null, p.model, req.signal))
+          return ndjson(reviseEvents(entry, change ? { change } : prompt ? { prompt } : redraw ? { redraw } : null, p.model, req.signal))
         }),
       },
       '/api/undo': {

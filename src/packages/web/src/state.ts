@@ -37,7 +37,7 @@ export const state = {
   /** Counts mockups opened, so a slower earlier open gives way to a newer one. */
   starts: 0,
   /** Rules; the changes of each box that Undo can take back, oldest first. */
-  boxes: null as Pick<Boxes, 'rules'> | null,
+  boxes: null as Pick<Boxes, 'rules' | 'rev'> | null,
   past: { rules: [] } as Record<Box, Past[]>,
   css: {} as Record<string, string>,
   /** The theme every screen shows in, and the ones to choose from. */

@@ -6,9 +6,9 @@ which models to call with which settings. It does not own the product flow, cach
 
 ## Example
 
-The app sends the system prompt in [prompt-screen.md](prompt-screen.md) (the canvas manual, then
-how to reply, with the HTML and Pico rules that came from the October benchmark)
-and the paper with the screen to draw. The model streams back one HTML fragment, ending in one
+The app sends the system prompt in [prompt-screen.md](prompt-screen.md) (what the app does with a
+reply, with the HTML and Pico rules that came from the October benchmark), then the screens, Rules,
+Home and the mock clicked from, with the screen to draw. The model streams back one HTML fragment, ending in one
 `<script>`:
 
 ```html

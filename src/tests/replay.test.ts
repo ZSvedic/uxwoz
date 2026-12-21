@@ -1,7 +1,7 @@
 // A starter's mockup replays its recording wherever drawing.ts would call a model (spec/public.md,
 // Recordings): the plants recording at the small phone, a fetch that throws when called, a clock that does not wait.
 import { describe, expect, test } from 'bun:test'
-import { DEFAULT_MODEL, HOME_NAME, ScreenCache, STARTERS, readReply, recordedHtml, recordingFor, type CacheEntry, type Device, type Recording } from '@uxwoz/core'
+import { DEFAULT_MODEL, HOME_NAME, ScreenCache, STARTERS, readReply, recordedHtml, recordedReply, recordingFor, type CacheEntry, type Device, type Recording } from '@uxwoz/core'
 import { drawing, type ScreenEvent } from '../packages/web/src/drawing.ts'
 
 const APP = STARTERS.find((s) => s.id === 'plants')!.prompt
@@ -40,7 +40,9 @@ describe('a starter replays its recording', () => {
       const { evs, entry } = await draw(d, null)
       expect(evs.filter((e) => e.type === 'chunk').length).toBeGreaterThan(2)
       expect(versions(evs).map((v) => [v.html, v.costUsd])).toEqual([[design(HOME_NAME, 0), 0]])
-      const picked = readReply(design(HOME_NAME, 0)).rules.map((r) => r.id)
+      // The reply's rule tags went to Rules and left the stored design.
+      const picked = readReply(recordedReply(rec.screens[HOME_NAME]!.designs[0]!)).rules.map((r) => r.id)
+      expect(design(HOME_NAME, 0)).not.toContain('name="rule"')
       expect(picked.length).toBeGreaterThan(0)
       expect(d.cache.boxesOf(APP).rules.map((r) => r.id)).toEqual(picked)
       if (n) {

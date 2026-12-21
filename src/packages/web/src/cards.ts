@@ -4,20 +4,21 @@
 // What the cards say is worked out in flip.ts (no DOM).
 
 import { screenKey } from '@uxwoz/core/keys'
+import { isOld } from '@uxwoz/core/tree'
 import { modelLabel } from '@uxwoz/core/models'
 import { addEmpty, boxesMarkdown, button, el, markBox, watchEdges, type Box, type BoxOp } from './boxes.ts'
 import { canvas, side } from './app.ts'
 import { hint, post, showError } from './net.ts'
 import { refused } from './account-ui.ts'
 import { applyMap, setCurrent } from './nav.ts'
-import { another, deleteQuestion, draw, hooks, labelOf, removeScreen, revise, undo, views } from './screens.ts'
+import { all, another, deleteQuestion, draw, hooks, labelOf, removeScreen, revise, undo, views } from './screens.ts'
 import { closeMenus } from './bar.ts'
 import { isShared, loadShared, screenFeedback, shareToken } from './sharing.ts'
 import { commentsList, commentsSig, showRing } from './comments.ts'
 import { talkButton } from './voice.ts'
 import { $, enterSubmits, state } from './state.ts'
 import {
-  anotherAsks, boxButtons, boxFields, boxRows, boxTitle, boxUndoLive, mockFields, pressedOf, redoAt, titleOf, undoLive, versionRows,
+  anotherAsks, boxButtons, boxFields, boxRows, boxTitle, boxUndoLive, mockFields, pressedOf, redoAt, redrawNext, titleOf, undoLive, versionRows,
   type Fields, type Row, type Tool,
 } from './flip.ts'
 
@@ -65,6 +66,28 @@ export function seenSoon(box: Box) {
     seeing.delete(box)
     if (state.app === app && !state.tour) boxOp({ op: 'seen', box, ids })
   }, 3000)
+}
+
+/** True while Redraw old mocks runs. */
+let redrawing = false
+/** Redraw old mocks: Home first when it is old, then up to five old mocks, nearest Home first, one at a time, each an
+ *  Edit with REDRAW. A failure, or another project opened, stops it; what is still old stays counted under Rules. */
+export async function redrawOld() {
+  if (state.tour) return hint('Off in the tour.')
+  if (state.busy || redrawing) return hint()
+  const app = state.app
+  if (!app) return
+  redrawing = true
+  try {
+    for (const round of [0, 1]) {
+      const keys = redrawNext(all(), state.boxes?.rev ?? 0)
+      for (const key of keys) if (state.app !== app || !(await revise(key, null, undefined, true))) return
+      // Home went alone: the mocks follow, drawn from its new version.
+      if (round || !keys.length || keys[0] !== screenKey(app, null)) return
+    }
+  } finally {
+    redrawing = false
+  }
 }
 
 /** Export the rules: Rules as a markdown file. */
@@ -215,7 +238,9 @@ function fieldsOf(t: Target): Fields {
   if (t.kind === 'box') return boxFields(t.box, state.boxes!, pastOf(t.box))
   const e = entryOf(t)!
   const node = state.tree.get(e.key), parent = node?.parent ? state.entries.get(node.parent) : undefined
-  return [...mockFields(e, parent ? { name: labelOf(parent), label: node!.label } : null, modelLabel), ...shareToken ? [] : screenFeedback(e.key)]
+  const home = state.app ? state.entries.get(screenKey(state.app, null)) : undefined
+  const old = isOld(e, home, state.boxes?.rev ?? 0)
+  return [...mockFields(e, parent ? { name: labelOf(parent), label: node!.label } : null, modelLabel, old), ...shareToken ? [] : screenFeedback(e.key)]
 }
 
 const nameOf = (t: Target) => (t.kind === 'box' ? boxTitle(t.box) : labelOf(entryOf(t)!))

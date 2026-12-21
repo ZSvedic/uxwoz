@@ -6,6 +6,7 @@ import { createHash } from 'node:crypto'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { extractFragment, isDevice, type Device } from './frame.ts'
+import { withoutRules } from './reader.ts'
 import { normalizePrompt, screenRef } from './keys.ts'
 import { SEED_RULES, SYSTEM_PROMPT } from './prompt.ts'
 import type { Recorded } from './providers.ts'
@@ -38,8 +39,10 @@ const slot = (prompt: string, device: Device) => `${normalizePrompt(prompt)}\n${
 /** A short hash of the system prompt and Home's seed of rules: a recording made with another prompt is out of date. */
 export const promptHash = (system = SYSTEM_PROMPT, seed = SEED_RULES) => createHash('sha256').update(system).update('\n').update(seed).digest('hex').slice(0, 16)
 
-/** The screen a recorded design draws. */
-export const recordedHtml = (r: Recorded) => extractFragment(r.events.map(([, text]) => text).join(''))
+/** The reply a recorded design streamed, as the model wrote it (Home's rule tags in it). */
+export const recordedReply = (r: Recorded) => extractFragment(r.events.map(([, text]) => text).join(''))
+/** The screen a recorded design draws, as the app stores it: its rule tags left out (generateScreen). */
+export const recordedHtml = (r: Recorded) => withoutRules(recordedReply(r))
 
 /** The names a screen links to by @name, home left out, in order. */
 export function linkedNames(html: string): string[] {

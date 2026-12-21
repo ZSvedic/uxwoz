@@ -3,7 +3,7 @@ import { DEFAULT_MODEL, MODELS, RETIRED_LABELS, VERSIONS, isModelId, modelLabel 
 import { mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
-import { AI_LINE, ALTERNATIVE_REQUEST, ScreenCache, drawRequest, editRequest, isBack, nameFrom, normalizePrompt, paperText, screenIdea, screenKey, screenTree, type Paper, type Version } from '@uxwoz/core'
+import { ALTERNATIVE_REQUEST, REDRAW, SEED_RULES, ScreenCache, drawRequest, editRequest, isBack, nameFrom, normalizePrompt, paperText, screenIdea, screenKey, screenTree, type Paper, type Version } from '@uxwoz/core'
 
 const ver = (html: string, createdAt = '2026-10-23T00:00:00Z'): Version => ({
   html, model: DEFAULT_MODEL, servedModel: null, createdAt,
@@ -48,31 +48,45 @@ describe('screen cache', () => {
     expect(new ScreenCache().addScreen('Coffee app', 'Show the cart', ver('<h1>Cart</h1>'))).toBeUndefined()
   })
 
-  test('the paper lists the app, its device, the titles and lines, and Rules', () => {
+  test('the paper lists the app, its device, the titles and lines, and Rules as a list of their own', () => {
     const p: Paper = {
       app: 'Coffee app', device: 'phone', titles: ['home: the first screen', 'cart: the cart (no drawing yet)'], lines: ['home -> cart'],
-      rules: [{ id: 'prices', text: 'Prices show in euros.' }, { id: 'calm', text: 'Calm words.', by: 'user' }],
+      rules: [{ id: 'prices', text: 'Prices show in euros.' }, { id: 'calm', text: 'Calm words.' }],
     }
     expect(paperText(p)).toBe(['App: Coffee app', 'Device: a phone screen, 390 px wide.', '',
       'Screens, the first screen first (id: what it is for):', 'home: the first screen', 'cart: the cart (no drawing yet)', '',
       'Lines (a control on the first screen opens the second):', 'home -> cart', '',
-      'Rules (2 of 20):', 'prices: Prices show in euros.', 'calm: Calm words. (by the user)'].join('\n'))
-    expect(paperText({ ...p, titles: [], lines: [], rules: [] })).toEndWith('Rules (0 of 20):\n(none)')
+      'Rules (every screen keeps to them):', 'prices: Prices show in euros.', 'calm: Calm words.'].join('\n'))
+    expect(paperText({ ...p, titles: [], lines: [], rules: [] })).toEndWith('Rules (every screen keeps to them):\n(none)')
   })
 
-  test('a Draw sends the paper, the screen the click came from and the screen to draw; one side asks for a different design', () => {
-    const p: Paper = { app: 'Coffee app', titles: [], lines: [], rules: [] }
-    const from = { id: 'home', line: 'the first screen', html: '<h1>Menu</h1>', label: 'Cart' }
-    const msg = drawRequest(p, { id: 'cart', line: 'the cart' }, from, true)
-    expect(msg).toEndWith(`The screen the click came from, home (the first screen):\n<h1>Menu</h1>\n\n${AI_LINE}\n\nDraw this screen: cart: the cart\nThe click came from "Cart" on home.\n\n${ALTERNATIVE_REQUEST}`)
-    expect(drawRequest(p, { id: 'home', line: 'the first screen' }, null)).toEndWith(`(none)\n\n${AI_LINE}\n\nDraw this screen: home: the first screen`)
-  })
+  describe('the requests (the XWZ036 trial\'s "final" texts)', () => {
+    const p: Paper = { app: 'Coffee app', titles: ['home: the first screen'], lines: [], rules: [{ id: 'calm', text: 'Calm words.' }], home: '<h1>Menu</h1>' }
+    const rules = 'Rules (every screen keeps to them):\ncalm: Calm words.'
 
-  test('an Edit sends the screen as it is now and the change, last', () => {
-    const p: Paper = { app: 'Coffee app', titles: [], lines: [], rules: [] }
-    expect(editRequest(p, { id: 'home', line: 'the first screen', html: '<h1>Menu</h1>' }, 'Add prices'))
-      .toMatch(/The screen as it is now, home \(the first screen\):\n<h1>Menu<\/h1>\n\nReply with the HTML of this screen again with one change;.* The change: Add prices$/)
-    expect(editRequest(p, { id: 'home', line: 'the first screen', html: '<h1>Menu</h1>' }, 'Add prices')).not.toContain(AI_LINE)
+    test('a click from Home sends the paper, Home in full once, and the screen to draw; one side asks for a different design', () => {
+      const msg = drawRequest(p, { id: 'cart', line: 'the cart' }, { id: 'home', line: 'the first screen', html: '<h1>Menu</h1>', label: 'Cart' }, true)
+      expect(msg).toEndWith(`${rules}\n\nThe first screen, home, in full:\n<h1>Menu</h1>\n\nDraw this screen: cart: the cart\nThe click came from "Cart" on home.\n\n${ALTERNATIVE_REQUEST}`)
+      expect(msg.split('<h1>Menu</h1>')).toHaveLength(2)
+    })
+
+    test('a click from a later mock sends Home and the mock clicked from, both in full', () => {
+      const msg = drawRequest(p, { id: 'pay', line: 'pay' }, { id: 'cart', line: 'the cart', html: '<h1>Cart</h1>', label: 'Pay' })
+      expect(msg).toEndWith(`${rules}\n\nThe first screen, home, in full:\n<h1>Menu</h1>\n\nThe screen the click came from, cart:\n<h1>Cart</h1>\n\nDraw this screen: pay: pay\nThe click came from "Pay" on cart.`)
+    })
+
+    test('Home again (Another, Draw again) gets no copy of itself; the first Home is the app, the device and the seed only', () => {
+      expect(drawRequest(p, { id: 'home', line: 'the first screen' }, null)).toBe(`${paperText(p)}\n\nDraw this screen: home: the first screen`)
+      expect(drawRequest({ app: 'Coffee app', device: 'phone', titles: [], lines: [], rules: [] }, { id: 'home', line: 'the first screen' }, null, false, true))
+        .toBe(`App: Coffee app\nDevice: a phone screen, 390 px wide.\n\nScreens: (none yet)\n\nDraw this screen: home: the first screen\n\n${SEED_RULES}`)
+    })
+
+    test('an Edit sends Home in full (unless it is Home), the screen as it is now and the change, last; a Redraw is an Edit', () => {
+      expect(editRequest(p, { id: 'home', line: 'the first screen', html: '<h1>Menu</h1>' }, 'Add prices'))
+        .toBe(`${paperText(p)}\n\nThe screen as it is now, home (the first screen):\n<h1>Menu</h1>\n\nReply with the HTML of this screen again with one change; keep everything else as it is, including its data-action links. The change: Add prices`)
+      expect(editRequest(p, { id: 'cart', line: 'the cart', html: '<h1>Cart</h1>' }, REDRAW))
+        .toBe(`${paperText(p)}\n\nThe first screen, home, in full:\n<h1>Menu</h1>\n\nThe screen as it is now, cart (the cart):\n<h1>Cart</h1>\n\nReply with the HTML of this screen again with one change; keep everything else as it is, including its data-action links. The change: ${REDRAW}`)
+    })
   })
 
   test('only the action back goes back; a label never decides where a click goes', () => {

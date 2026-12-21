@@ -1,11 +1,12 @@
 // The box right of Home: Rules, a page of the ruled pad with its buttons under it while current (cards.ts draws them
-// and the cards it flips to). Rules are edited in place, and added there empty. Export writes markdown. A page or a
+// and the cards it flips to). Rules are edited in place, and added there empty. Under its page, while mocks are old,
+// a line says how many and Redraw old mocks (cards.ts runs it). Export writes markdown. A page or a
 // card that scrolls shows its scroll corners (`watchEdges`).
 
 import type { Boxes } from '@uxwoz/core'
 import { LIMITS } from '@uxwoz/core/keys'
 import { BOXES as BAR } from './bar.ts'
-import { boxTitle, edgesOf } from './flip.ts'
+import { REDRAW_BUTTON, boxTitle, edgesOf, oldLine } from './flip.ts'
 
 /** A box: Rules is the only one. */
 export type Box = 'rules'
@@ -107,7 +108,7 @@ export function createSide() {
   const sections = {} as Record<Box, HTMLElement>
   for (const name of BOX_ORDER) {
     const body = el('div', 'box-body')
-    const s = el('section', `box box-${name}`, el('h3'), el('p', 'box-hint', HINTS[name]), body, el('div', 'acts box-acts'))
+    const s = el('section', `box box-${name}`, el('h3'), el('p', 'box-hint', HINTS[name]), body, el('p', 'box-hint box-old'), el('div', 'acts box-acts'))
     s.dataset.box = name
     watchEdges(body)
     sections[name] = s
@@ -122,7 +123,7 @@ export function addEmpty(box: HTMLElement, op: (o: BoxOp) => void) {
   const text = editable(el('span', 'rule-text'), (t) => op({ op: 'add', box: 'rules', text: t }), true)
   text.dataset.placeholder = 'A new rule, one sentence'
   const row = el('div', 'rule', el('b', '', 'new:'), ' ', text)
-  const hint = box.querySelector<HTMLElement>('.box-hint')!
+  const hint = box.querySelector<HTMLElement>('.box-hint:not(.box-old)')!
   text.addEventListener('blur', () => { if (!text.textContent?.trim()) { row.remove(); hint.hidden = body.children.length > 0 } })
   body.append(row)
   hint.hidden = true
@@ -144,8 +145,9 @@ export const markBox = (side: ReturnType<typeof createSide>, current: Box | null
   }
 }
 
-/** Draw the boxes' headers and the rules. A box the user is typing in is left alone. */
-export function renderSide(side: ReturnType<typeof createSide>, v: { boxes: Pick<Boxes, 'rules'>; current: Box | null; tour?: boolean }, op: (o: BoxOp) => void) {
+/** Draw the boxes' headers and the rules, and under Rules the old mocks' line (`old` of them; its button waits while
+ *  `busy`). A box the user is typing in is left alone. */
+export function renderSide(side: ReturnType<typeof createSide>, v: { boxes: Pick<Boxes, 'rules'>; current: Box | null; tour?: boolean; old?: number; busy?: boolean; redraw?: () => void }, op: (o: BoxOp) => void) {
   readOnly = !!v.tour
   markBox(side, v.current)
   for (const name of BOX_ORDER) {
@@ -155,8 +157,13 @@ export function renderSide(side: ReturnType<typeof createSide>, v: { boxes: Pick
     const h3 = s.querySelector('h3')!, said = countLabel(n, name)
     if (h3.dataset.said !== said) h3.replaceChildren(boxTitle(name), el('small', '', ` ${said}`))
     h3.dataset.said = said
-    if (!typing(s)) s.querySelector<HTMLElement>('.box-hint')!.hidden = n > 0
+    if (!typing(s)) s.querySelector<HTMLElement>('.box-hint:not(.box-old)')!.hidden = n > 0
   }
+  const old = side.sections.rules.querySelector<HTMLElement>('.box-old')!, n = readOnly ? 0 : v.old ?? 0
+  old.hidden = !n
+  if (old.dataset.said !== oldLine(n)) old.replaceChildren(oldLine(n), ' ', button(REDRAW_BUTTON, 'Draws Home again if it is old, then up to five old mocks', () => v.redraw?.()))
+  old.dataset.said = oldLine(n)
+  old.querySelector('button')!.disabled = !!v.busy
   const rules = side.sections.rules.querySelector<HTMLElement>('.box-body')!
   if (!typing(rules)) rules.replaceChildren(...v.boxes.rules.map((r) => el('div', `rule${fresh(r)}`, el('b', '', `${r.id}:`), ' ',
     editable(el('span', 'rule-text', r.text), (t) => op(t ? { op: 'set', box: 'rules', id: r.id, text: t } : { op: 'delete', box: 'rules', id: r.id })),

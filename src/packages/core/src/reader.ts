@@ -81,3 +81,14 @@ function tidy(links: Link[]): Link[] {
   for (const l of links) l.label = l.label.replace(/\s+/g, ' ').trim().slice(0, 80)
   return links
 }
+
+/** Home's reply as stored: its <meta name="rule"> tags left out (they went to Rules), found as readReply finds them,
+ *  each with the spaces and the one line break after it. Everything else stays byte for byte. */
+export function withoutRules(html: string): string {
+  const mark = '\u0000rule\u0000'
+  if (html.includes(mark)) return html
+  return new HTMLRewriter()
+    .on('meta', { element(el) { if (el.getAttribute('name')?.toLowerCase() === 'rule') el.replace(mark) } })
+    .transform(html)
+    .replace(/\u0000rule\u0000[ \t]*\n?/g, '')
+}

@@ -4,7 +4,8 @@ import { describe, expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
 import type { CacheEntry, Rule, Version } from '@uxwoz/core'
 import {
-  ago, anotherAsks, boxButtons, boxFields, boxRows, boxTitle, boxUndoLive, edgesOf, mockFields, pressedOf, redoAt, titleOf, undoLive, versionRows,
+  REDRAW_BUTTON, ago, anotherAsks, boxButtons, boxFields, boxRows, boxTitle, boxUndoLive, edgesOf, mockFields, oldLine, pressedOf, redoAt, redrawNext, titleOf,
+  undoLive, versionRows,
 } from '../packages/web/src/flip.ts'
 import { BOX_ORDER, boxesMarkdown, countLabel } from '../packages/web/src/boxes.ts'
 import { DEFAULT_MODEL, LIMITS } from '@uxwoz/core'
@@ -127,5 +128,35 @@ describe('scroll corners of a card or a box\'s page', () => {
     expect(at(599.5)).toEqual({ above: true, below: false })
     expect(at(0, 300, 300)).toEqual({ above: false, below: false })
     expect(at(0, 300, 301)).toEqual({ above: false, below: false })
+  })
+})
+
+describe('old mocks (XWZ036)', () => {
+  const home = (more: Partial<CacheEntry> = {}): CacheEntry => ({ key: 'plants', app: 'Plants', action: null, name: 'home', parent: null, versions: [v(20, { drawnFrom: { rules: 1 } })], ...more })
+  const at = home().versions[0]!.createdAt
+  const child = (name: string, from = 'plants', drawnFrom: Version['drawnFrom'] = { home: at, rules: 1 }): CacheEntry =>
+    ({ key: `plants » @${name}`, app: 'Plants', action: name, name, parent: { key: from, label: name }, versions: [v(10, { drawnFrom })] })
+  const links = (e: CacheEntry, ...names: string[]) => ({ ...e, versions: [{ ...e.versions[0]!, links: names.map((n) => ({ action: `@${n}`, label: n })) }] })
+
+  test('Rules says how many; the button\'s words', () => {
+    expect(oldLine(1)).toBe('1 mock was drawn before Home or Rules last changed.')
+    expect(oldLine(6)).toBe('6 mocks were drawn before Home or Rules last changed.')
+    expect(REDRAW_BUTTON).toBe('Redraw old mocks')
+  })
+
+  test('a press redraws Home alone when it is old, else up to five old mocks, nearest Home first', () => {
+    const kids = ['a', 'b', 'c', 'd', 'e', 'f'].map((n) => child(n, 'plants', { home: 'older', rules: 1 }))
+    const deep = child('g', 'plants » @a', { home: 'older', rules: 1 })
+    const all = [links(home(), 'a', 'b', 'c', 'd', 'e', 'f'), deep, ...kids.map((k) => (k.name === 'a' ? links(k, 'g') : k))]
+    expect(redrawNext(all, 1)).toEqual(['a', 'b', 'c', 'd', 'e'].map((n) => `plants » @${n}`))
+    expect(redrawNext(all, 2)).toEqual(['plants'])
+    expect(redrawNext([home(), child('a')], 1)).toEqual([])
+  })
+
+  test('an old mock\'s Info says so; Home\'s names Rules only; History names a Redraw', () => {
+    expect(mockFields(mock(), null, (id) => id, true).at(-1)).toEqual(['Old', 'Drawn before Home or Rules last changed. Redraw old mocks, under Rules, draws it again.'])
+    expect(mockFields(home(), null, (id) => id, true).at(-1)![1]).toStartWith('Drawn before Rules last changed.')
+    expect(mockFields(mock(), null, (id) => id).map(([k]) => k)).not.toContain('Old')
+    expect(versionRows(mock({ versions: [v(10), v(2, { redraw: true })] }), NOW)[0]!.label).toBe('Redrawn to match Home and Rules')
   })
 })

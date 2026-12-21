@@ -14,11 +14,12 @@ export interface Rule extends Mark { id: string; text: string }
 export type BoxName = 'rules'
 export type Entry = Rule
 export type EntryBody = { id: string; text?: string }
-/** A mockup's Rules, and the IDs it used and deleted. */
-export interface Boxes { rules: Rule[]; gone: Record<BoxName, string[]> }
+/** A mockup's Rules, the IDs it used and deleted, and which state of Rules shows (`rev`, unique in the mockup: every
+ *  change takes the next of `revs`, an Undo the state's own); none is 0. */
+export interface Boxes { rules: Rule[]; gone: Record<BoxName, string[]>; rev?: number; revs?: number }
 
 /** Rules as it was before a change (`what` it was, `at` when): its rules and the IDs it had used. It keeps the last BOX_STATES. */
-export interface BoxState { list: Entry[]; gone: string[]; what?: string; at?: string }
+export interface BoxState { list: Entry[]; gone: string[]; what?: string; at?: string; rev?: number }
 /** A change Undo can take back: what it was, when. */
 export type Past = { what: string; at?: string }
 
@@ -48,7 +49,21 @@ export class ScreenCache extends ScreenCacheBase {
     this.kept.set(k, change)
     const s = this.states.get(root) ?? {}
     this.states.set(root, s)
-    s[box] = [...s[box] ?? [], structuredClone({ list: this.list(app, box), gone: this.boxesOf(app).gone[box], what: this.whats.get(change) ?? what, at: new Date().toISOString() })].slice(-BOX_STATES)
+    const b = this.own(app)
+    s[box] = [...s[box] ?? [], structuredClone({ list: this.list(app, box), gone: b.gone[box], what: this.whats.get(change) ?? what, at: new Date().toISOString(), rev: b.rev ?? 0 })].slice(-BOX_STATES)
+    // Rules moves on: every mock drawn before is old.
+    b.rev = b.revs = Math.max(b.revs ?? 0, b.rev ?? 0) + 1
+  }
+
+  /** Which state of Rules shows (Boxes.rev): what a version records it was drawn from. */
+  rulesRev(app: string): number {
+    return this.boxesOf(app).rev ?? 0
+  }
+
+  /** What a design of the screen at `key` is drawn from now: Home's showing version (none for Home) and Rules' state. */
+  basis(app: string, home: boolean): { home?: string; rules: number } {
+    const at = this.get(normalizePrompt(app))?.versions.at(-1)?.createdAt
+    return { ...(!home && at && { home: at }), rules: this.rulesRev(app) }
   }
 
   /** Each box's changes that Undo can take back, oldest first: what each was and when. */
@@ -65,13 +80,17 @@ export class ScreenCache extends ScreenCacheBase {
     for (const x of this.list(app, box)) if (!then.has(idOf(x))) gone.add(idOf(x))
     b[box] = st.list
     b.gone[box] = [...gone].filter((x) => !then.has(x))
+    // Back to that state: a mock drawn from it is no longer old.
+    b.revs = Math.max(b.revs ?? 0, b.rev ?? 0)
+    b.rev = st.rev ?? 0
     this.save()
     return null
   }
 
-  /** The paper every model call reads: the screens' titles and lines, and Rules. */
+  /** The paper every model call reads: the screens' titles and lines, Rules, and Home's showing HTML. */
   paper(app: string, device?: Device): Paper {
-    return { app, device, ...screenList(this.mockup(app)), rules: this.boxesOf(app).rules }
+    const home = this.get(normalizePrompt(app))?.versions.at(-1)?.html
+    return { app, device, ...screenList(this.mockup(app)), rules: this.boxesOf(app).rules, ...(home != null && { home }) }
   }
 
   map(app: string): { root: string; entries: CacheEntry[]; boxes: Boxes } {
