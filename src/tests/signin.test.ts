@@ -59,7 +59,7 @@ async function signUp(b: ReturnType<typeof browser>, email: string) {
 }
 
 describe('sign-in and mail against abuse', () => {
-  test('a mail Resend refuses: 503, the code is dead, the mail is counted', async () => {
+  test('a code mail Resend refuses is 503, the code is dead, and the day\'s mail still counts it', async () => {
     start()
     resend = 429
     const b = browser()
@@ -69,7 +69,7 @@ describe('sign-in and mail against abuse', () => {
     expect((await b.post('/api/verify', { email: 'ana@example.com', code })).status).toBe(400)
   })
 
-  test('guesses spread over networks: 5 codes and 15 wrong tries an email a day, then 429 for it until tomorrow', async () => {
+  test('an email gets 5 codes and 15 wrong tries a day across all networks, then 429 until tomorrow', async () => {
     start()
     resend = 429
     // From many /64s: each code's mail fails, and still only 5 codes come for the email.
@@ -96,7 +96,7 @@ describe('sign-in and mail against abuse', () => {
     expect((await signUp(ana, 'ana@example.com')).status).toBe(200)
   })
 
-  test('5 wrong verifies kill the code, and the minute\'s wait still holds', async () => {
+  test('a code killed by 5 wrong tries does not skip the minute\'s wait for a new one', async () => {
     start()
     const b = browser()
     expect((await b.post('/api/signin', { email: 'ana@example.com' })).status).toBe(204)
@@ -107,7 +107,7 @@ describe('sign-in and mail against abuse', () => {
     expect((await again.json() as any).error).toContain('wait a minute')
   })
 
-  test('8 sign-ins at once with 2 emails a day: 2 mails go', async () => {
+  test('sign-ins at once never pass the day\'s mail cap', async () => {
     start()
     store.setCaps({ mailPerDay: 2 })
     const all = await Promise.all(Array.from({ length: 8 }, (_, n) => browser(`10.0.${n}.1`).post('/api/signin', { email: `u${n}@example.com` })))
@@ -116,7 +116,7 @@ describe('sign-in and mail against abuse', () => {
     expect(store.mailToday()).toBe(2)
   })
 
-  test('a blocked email stays closed after delete-account; it cannot ask; unblock opens it', async () => {
+  test('a blocked email cannot ask, stays closed after delete-account (403 at verify), and unblock opens it', async () => {
     start()
     const ana = browser()
     expect((await signUp(ana, 'ana@example.com')).status).toBe(200)
@@ -154,7 +154,7 @@ describe('sign-in and mail against abuse', () => {
     expect((await signUp(browser('10.0.0.4'), 'bo@example.com')).status).toBe(200)
   })
 
-  test('the network\'s 3 accounts refuse a fourth at verify, and its right code stays good from elsewhere', async () => {
+  test('a fourth new account from a network is 429 at verify, and its right code stays good from another network', async () => {
     start()
     for (const n of [1, 2, 3]) expect((await signUp(browser(), `a${n}@example.com`)).status).toBe(200)
     const b = browser()
@@ -164,13 +164,15 @@ describe('sign-in and mail against abuse', () => {
     expect((await browser('10.9.9.9').post('/api/verify', { email: 'a4@example.com', code })).status).toBe(200)
   })
 
-  test('the owner\'s pages answer only through their gate; caps take CAPS\'s own keys only', async () => {
+  test('/admin and /design are the owner\'s, their inner paths hidden, / open to all; caps take CAPS\'s own keys only', async () => {
     start()
     for (const p of ['/_admin', '/_design']) expect((await fetch(url(p))).status).toBe(404)
     expect((await fetch(url('/admin'))).status).toBe(403)
     expect((await fetch(url('/design'))).status).toBe(403)
     expect((await owner.get('/admin')).status).toBe(200)
     expect((await owner.get('/design')).status).toBe(200)
+    // The app's page is open to everyone.
+    expect((await fetch(url('/'))).status).toBe(200)
     for (const k of ['toString', '__proto__', 'constructor', 'hasOwnProperty']) {
       const r = await fetch(url('/api/admin'), { method: 'POST', headers: { ...OWNER, 'Content-Type': 'application/json' }, body: `{"op":"caps","caps":{"${k}":1}}` })
       expect(r.status).toBe(400)

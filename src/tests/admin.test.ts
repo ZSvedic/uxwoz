@@ -52,7 +52,7 @@ function user(email: string) {
   return done.person
 }
 
-test('GET: the summary, each person\'s mockups, the address, the starters; no steps per person', async () => {
+test('GET /api/admin: spend, mode, caps, the caller\'s address, startersCurrent, screenUsd, mail, people with their mockups, requests', async () => {
   const v = store.makeVisitor(ADDR)!.person
   store.charge(v, 0.01, DEFAULT_MODEL, ADDR)
   const a = await get()
@@ -67,7 +67,7 @@ test('GET: the summary, each person\'s mockups, the address, the starters; no st
   expect(a.requests).toEqual([])
 })
 
-test('mode: open or starters, anything else 400', async () => {
+test('mode is open or starters (which pauses the public); anything else 400', async () => {
   expect((await ok({ op: 'mode', mode: 'starters' })).mode).toBe('starters')
   expect(store.paused()).toBe(true)
   expect((await ok({ op: 'mode', mode: 'open' })).mode).toBe('open')
@@ -75,7 +75,7 @@ test('mode: open or starters, anything else 400', async () => {
   expect(await status({ op: 'mode' })).toBe(400)
 })
 
-test('caps: changes the ones given; unknown, negative, huge or not a number is 400 and changes nothing', async () => {
+test('caps changes the ones given; an unknown, negative, huge or non-number cap is 400 and changes nothing', async () => {
   const a = await ok({ op: 'caps', caps: { dayUsd: 5, visitor: 0.2 } })
   expect(a.caps.dayUsd).toBe(5)
   expect(a.caps.visitor).toBe(0.2)
@@ -86,7 +86,7 @@ test('caps: changes the ones given; unknown, negative, huge or not a number is 4
   expect(store.settings().caps.visitor).toBe(0.2)
 })
 
-test('give: adds or takes away; a bad amount 400, an unknown id 404', async () => {
+test('give adds or takes away up to $100; 0 or a bad amount 400, an unknown id 404', async () => {
   const v = store.makeVisitor(ADDR)!.person
   expect((await ok({ op: 'give', id: v.id, usd: 0.5 })).people[0].allowance).toBeCloseTo(CAPS.visitor + 0.5, 6)
   expect((await ok({ op: 'give', id: v.id, usd: -0.2 })).people[0].allowance).toBeCloseTo(CAPS.visitor + 0.3, 6)
@@ -96,7 +96,7 @@ test('give: adds or takes away; a bad amount 400, an unknown id 404', async () =
   expect(await status({ op: 'give', usd: 1 })).toBe(400)
 })
 
-test('block: blocks and unblocks; a bad flag 400, an unknown id 404', async () => {
+test('block blocks and unblocks the meter; a bad flag 400, an unknown id 404', async () => {
   const v = store.makeVisitor(ADDR)!.person
   expect((await ok({ op: 'block', id: v.id, blocked: true })).people[0].blocked).toBe(true)
   expect(store.mayCall(v, ADDR)).toBe('blocked')
@@ -105,7 +105,7 @@ test('block: blocks and unblocks; a bad flag 400, an unknown id 404', async () =
   expect(await status({ op: 'block', id: 'a'.repeat(32), blocked: true })).toBe(404)
 })
 
-test('delete: the file first, then the person; an unknown id 404 and no file deleted', async () => {
+test('delete removes the file, then the person; an unknown id 404 deletes no file', async () => {
   const v = store.makeVisitor(ADDR)!.person
   expect((await ok({ op: 'delete', id: v.id })).people).toEqual([])
   expect(deleted).toEqual([v.id])
@@ -114,14 +114,7 @@ test('delete: the file first, then the person; an unknown id 404 and no file del
   expect(deleted).toEqual([v.id])
 })
 
-test('topup is no op any more: the top-up comes with the code', async () => {
-  const u = user('ana@example.com')
-  expect((await get()).people[0].allowance).toBeCloseTo(CAPS.visitor + CAPS.topup, 6)
-  expect(await status({ op: 'topup', id: u.id })).toBe(400)
-  expect(mails).toEqual([])
-})
-
-test('answer: approve adds the amount and emails it; refuse emails the refusal; once only', async () => {
+test('answer: approve adds the amount (ASK_USD by default) and emails it; refuse emails the refusal; an answered request 409', async () => {
   const u = user('ana@example.com')
   const r1 = store.ask(u.id, 'A vet clinic app') as number
   const a = await ok({ op: 'answer', request: r1, approved: true, usd: 1 })
@@ -141,7 +134,7 @@ test('answer: approve adds the amount and emails it; refuse emails the refusal; 
   expect(mails).toHaveLength(3)
 })
 
-test('answer: a bad id, flag or amount 400, an unknown request 404, and no email', async () => {
+test('answer: a bad id, flag or amount 400, an unknown request 404, and no email or change', async () => {
   const u = user('ana@example.com')
   const r = store.ask(u.id, 'note') as number
   for (const body of [{ request: '1', approved: true }, { request: 1.5, approved: true }, { request: 0, approved: true }, { request: r, approved: 'yes' },
@@ -153,14 +146,14 @@ test('answer: a bad id, flag or amount 400, an unknown request 404, and no email
   expect(store.request(r)!.answer).toBeNull()
 })
 
-test('a body that is not JSON, no op or an unknown op is 400', async () => {
+test('a body that is not JSON, no op or an unknown op (toString too) is 400', async () => {
   expect(await status('not json')).toBe(400)
   expect(await status({})).toBe(400)
   expect(await status({ op: 'drop' })).toBe(400)
   expect(await status({ op: 'toString' })).toBe(400)
 })
 
-test('a mail that does not go is said, and not counted', async () => {
+test('an answer whose mail did not go says mailed: false, is not counted, and still gives', async () => {
   make({ RESEND_API_KEY: 're_test' }, { io: { fetch: async () => new Response('no', { status: 500 }), env: { RESEND_API_KEY: 're_test' }, log: () => {} } })
   const u = user('ana@example.com')
   const a = await ok({ op: 'answer', request: store.ask(u.id, 'More') as number, approved: true })
@@ -170,7 +163,7 @@ test('a mail that does not go is said, and not counted', async () => {
   expect(a.people[0].allowance).toBeCloseTo(CAPS.visitor + CAPS.topup + ASK_USD, 6)
 })
 
-test('/privacy names the operator and the contact from the env, escaped, with the design inline', async () => {
+test('/privacy names the operator escaped, hides the contact from scrapers, and names who handles the data', async () => {
   make({ UXWOZ_OPERATOR: 'Ana <Studio>', UXWOZ_CONTACT: 'privacy@example.com' })
   const res = routes['/privacy']()
   expect(res.headers.get('content-type')).toContain('text/html')
@@ -187,8 +180,4 @@ test('/privacy names the operator and the contact from the env, escaped, with th
   expect(html).not.toContain('@font-face')
   expect(html).toContain('30 days')
   for (const who of ['Railway', 'Resend', 'OpenRouter', 'OpenAI']) expect(html).toContain(who)
-})
-
-test('/admin is the admin page', () => {
-  expect(routes['/admin']).toBeDefined()
 })

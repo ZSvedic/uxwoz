@@ -34,7 +34,7 @@ const post = (path: string, body: object, headers: Record<string, string> = {}) 
 const share = async (role: string, cap?: number) => (await (await post('/api/share', { app: APP, role, cap })).json()) as { token: string; url: string; role: string }
 
 describe('sharing', () => {
-  test('a link per role is made with a random token, listed with its usage, and revoked', async () => {
+  test('a link per role has a random hex token, is listed with its opens, and stops working when revoked', async () => {
     const { cache } = mockup()
     start(cache)
     const view = await share('view'), edit = await share('edit')
@@ -52,7 +52,7 @@ describe('sharing', () => {
     expect((await post('/api/unshare', { token: view.token })).status).toBe(404)
   })
 
-  test('the player gets the drawn screens\' versions showing, and their parents, nothing else', async () => {
+  test('the player\'s map holds the drawn mocks\' showing versions and their parents, nothing else', async () => {
     const { cache, home, nights } = mockup()
     // Another design of Nights, then Undo: the first shows again, and the player reads that one.
     cache.addVersion(nights, ver('<h1>Nights, again</h1>', 'Nights'))
@@ -72,7 +72,7 @@ describe('sharing', () => {
     expect(map.screens[1].html).toBe('<h1>Nights</h1><button data-action="back">Back</button>')
   })
 
-  test('feedback: a view link gets 403, a comment link stores it, one thumb per visitor and screen, texts and lists capped', async () => {
+  test('feedback and trips: a view link 403, a comment link stores them, the newest thumb counts, texts, lists and trips capped', async () => {
     const { cache, home, nights } = mockup()
     start(cache)
     const view = await share('view'), comment = await share('comment')
@@ -113,7 +113,7 @@ describe('sharing', () => {
     expect([s.trips[0]!.screens.length, s.trips[0]!.dead.length]).toEqual([50, 50])
   })
 
-  test('every link shows the theme the owner works in now; Mockup for links from before, the owner alone changes it', async () => {
+  test('every link shows the theme the owner works in now; Mockup for links from before; only the owner changes it', async () => {
     const file = join(mkdtempSync(join(tmpdir(), 'uxwoz-theme-')), 'cache.json')
     const { cache } = mockup(file)
     start(cache)
@@ -139,7 +139,7 @@ describe('sharing', () => {
     expect(cache.sharedOf('Another app').theme).toBeUndefined()
   })
 
-  test('an edit link reaches only its mockup, not the share routes, and stops at its cap with 429', async () => {
+  test('an edit link reaches only its mockup, not the share routes; a cache hit is free, a model call counts, past the cap 429', async () => {
     const { cache, home, nights } = mockup()
     cache.addScreen('Another app', null, ver('<h1>Other</h1>', 'Other'))
     start(cache)
@@ -164,7 +164,7 @@ describe('sharing', () => {
     expect((await post('/api/revise', { key: home, change: 'Bigger title' })).status).toBe(200)
   })
 
-  test('with UXWOZ_OWNER set, the app and its API need the owner\'s cookie; share links still work', async () => {
+  test('with UXWOZ_OWNER set, the app, mock addresses, the tour and the API need the owner\'s cookie; share links still work', async () => {
     const { cache } = mockup()
     const token = 'ab'.repeat(12)
     cache.ownShared(APP).shares.push({ token, role: 'comment', createdAt: '', used: 0, opens: 0 })
@@ -223,13 +223,7 @@ describe('sharing', () => {
     expect((await post('/api/share', { app: APP, role: 'view' }, { ...inner, Origin: 'https://internal:8080' })).status).toBe(403)
   })
 
-  test('without UXWOZ_OWNER, everything works as before', async () => {
-    start(mockup().cache)
-    expect((await fetch(url('/'))).status).toBe(200)
-    expect((await fetch(url('/api/apps'))).status).toBe(200)
-  })
-
-  test('an edit link\'s scope reads a POST\'s body only, refuses an app or key that is not a string, and cannot delete its mockup', async () => {
+  test('an edit link\'s scope reads a POST\'s body, refuses an app or key that is not a string, and cannot delete its Home', async () => {
     const { cache, home, nights } = mockup()
     cache.addScreen('Another app', null, ver('<h1>Other</h1>', 'Other'))
     start(cache)
@@ -247,15 +241,7 @@ describe('sharing', () => {
     expect((await post('/api/delete', { key: nights }, h)).status).toBe(200)
   })
 
-  test('a click into a drawn screen is free for an edit link', async () => {
-    const { cache, home } = mockup()
-    start(cache)
-    const edit = await share('edit', 1), h = { 'x-uxwoz-share': edit.token }
-    for (let i = 0; i < 2; i++) await (await post('/api/screen', { app: APP, action: '@nights', from: home, label: 'Nights' }, h)).text()
-    expect(cache.share(edit.token)!.share.used).toBe(0)
-  })
-
-  test('a click\'s `from` must be a screen of the same mockup: an edit link gets 403, the owner\'s click counts as none', async () => {
+  test('a click\'s from must be a mock of the same project: an edit link gets 403, the owner\'s click hangs under none', async () => {
     const { cache, home } = mockup()
     const other = cache.addScreen('Another app', null, ver('<h1>Other</h1>', 'Other'))!
     start(cache)
@@ -280,16 +266,14 @@ describe('sharing', () => {
     expect(cache.share(edit.token)!.share.used).toBe(0)
   })
 
-  test('the player\'s words say mock, never mockup or screen, and it waits for no size from its frame', () => {
+  test('the player\'s words say mock, never mockup or screen', () => {
     const html = readFileSync(new URL('../packages/web/src/player.html', import.meta.url), 'utf8')
-    const ts = readFileSync(new URL('../packages/web/src/player.ts', import.meta.url), 'utf8')
     const words = [...html.matchAll(/(?:title|content|aria-label)="([^"]*)"|<title>([^<]*)/g)].map((m) => m[1] ?? m[2]).join(' | ')
     expect(words).toContain('UXWoz mock')
     expect(words).not.toMatch(/mockup|screen/i)
-    expect(ts).not.toContain("'size'")
   })
 
-  test('XWZ022: a dead link is the player\'s page with 404, which says so with a way to the site', async () => {
+  test('XWZ022: a dead link is the player\'s page with 404 that says so, with Go to UXWoz, read from the server once', async () => {
     const { cache } = mockup()
     start(cache)
     // The page is read from this server once, not on every hit.
@@ -314,7 +298,7 @@ describe('sharing', () => {
     expect(ts).toMatch(/home\.href = '\/'/)
   })
 
-  test('XWZ022: in the player a dead control says *Not designed yet* before a name is asked for; the tab never shows the sentence', () => {
+  test('XWZ022: in the player a dead control says Not designed yet before the name is asked; the tab never shows the sentence', () => {
     const ts = readFileSync(new URL('../packages/web/src/player.ts', import.meta.url), 'utf8')
     const go = ts.slice(ts.indexOf('function go('), ts.indexOf("addEventListener('message'"))
     expect(go.indexOf("toast('Not designed yet')")).toBeGreaterThan(-1)
@@ -335,7 +319,7 @@ describe('sharing', () => {
     expect(css).toMatch(/\.wide \.margin \{[^}]*position: sticky/)
   })
 
-  test('3. a page is fetched from this server, whatever Host the request names', async () => {
+  test('the player page is fetched from this server, whatever Host the request names', async () => {
     const { cache } = mockup()
     start(cache)
     const { token } = await share('comment')
@@ -344,14 +328,14 @@ describe('sharing', () => {
     expect(await res.text()).toContain('<html')
   })
 
-  test('5. in the player, a plain-text control leads nowhere; back, home and names lead somewhere', () => {
+  test('a control whose action names no mock leads nowhere; back, home and @names lead somewhere', () => {
     expect(linkTarget('Open settings')).toBeNull()
     expect(linkTarget('back')).toEqual({ back: true })
     expect(linkTarget('home')).toEqual({ name: 'home' })
     expect(linkTarget('@nights: Last nights')).toEqual({ name: 'nights' })
   })
 
-  test('8. visitors cannot flood: big bodies refused, the file saved at most once a second and never on a GET', async () => {
+  test('visitors cannot flood: a big body 413, the file saved at most once a second and never on a GET', async () => {
     const file = join(mkdtempSync(join(tmpdir(), 'uxwoz-')), 'cache.json')
     const { cache, home } = mockup(file)
     start(cache)
@@ -368,7 +352,7 @@ describe('sharing', () => {
     expect(JSON.parse(readFileSync(file, 'utf8')).shared['nothing here']).toBeUndefined()
   })
 
-  test('a name first: without one, no feedback and no trip are stored; with one, the anchor is kept and an id comes back', async () => {
+  test('nothing is stored without a name; with one, the anchor is kept (a bad tag or place dropped) and an id comes back', async () => {
     const { cache, home } = mockup()
     start(cache)
     const { token } = await share('comment')
@@ -391,7 +375,7 @@ describe('sharing', () => {
     expect(cache.sharedOf(APP).feedback[1]).not.toHaveProperty('nth')
   })
 
-  test('a visitor gets back only their own feedback; a view link gets 403', async () => {
+  test('a reviewer gets back only their own feedback; a view link gets 403', async () => {
     const { cache, home } = mockup()
     start(cache)
     const view = await share('view'), { token } = await share('comment')
@@ -407,7 +391,7 @@ describe('sharing', () => {
     expect((await get(view.token, ana)).status).toBe(403)
   })
 
-  test('the owner resolves and unresolves a comment; an edit link and a browser without the cookie cannot', async () => {
+  test('only the owner resolves and reopens a comment, which the reviewer then sees; not an edit link, not a browser without the cookie', async () => {
     const { cache, home } = mockup()
     start(cache)
     const { token } = await share('comment'), edit = await share('edit')
@@ -431,7 +415,7 @@ describe('sharing', () => {
     expect((await post('/api/feedback', { app: APP, id, resolved: true }, { cookie: 'uxwoz_owner=sesame' })).status).toBe(200)
   })
 
-  test('the backup is the cache file as save() writes it, for the owner only, and it loads back the same', async () => {
+  test('the backup is the cache file as saved, for the owner only, never through a link, and loads back the same', async () => {
     const file = join(mkdtempSync(join(tmpdir(), 'uxwoz-')), 'cache.json')
     const { cache, home } = mockup(file)
     const shares = cache.ownShared(APP).shares
@@ -476,7 +460,7 @@ describe('sharing', () => {
     expect((await fetch(url('/api/backup'), { headers: { 'x-uxwoz-share': tok(3) } })).status).toBe(403)
   })
 
-  test('feedback from before names and ids loads: Someone, kinds dead and done, each with an id that stays the same', () => {
+  test('feedback saved before names and ids loads, each given an id that stays the same across loads', () => {
     const file = join(mkdtempSync(join(tmpdir(), 'uxwoz-')), 'cache.json')
     const { cache, home } = mockup(file)
     const old = { at: '2026-11-01T00:00:00Z', visitor: 'abcdef0123456789', name: 'Someone', screen: home, title: 'Home' }

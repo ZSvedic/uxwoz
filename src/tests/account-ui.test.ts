@@ -8,7 +8,7 @@ const visitor: Me = { role: 'visitor', left: 0.4984, allowance: 0.5, more: 0.5, 
 const user: Me = { role: 'user', email: 'ana@example.com', left: 0, allowance: 1, may: { share: true, exportZip: true } }
 
 describe('the account\'s line in the menu', () => {
-  test('only in the public app, and never for the owner', () => {
+  test('the account line shows in the public app only, never for the owner', () => {
     expect(shows({ role: 'owner' }, true)).toBe(false)
     expect(shows(visitor, false)).toBe(false)
     expect(shows(null, true)).toBe(false)
@@ -21,7 +21,7 @@ describe('the account\'s line in the menu', () => {
     expect(lineOf({ ...visitor, left: 0 })[0]!.text).toBe('👤 $0.00 free credit · Register')
   })
 
-  test('a registered user: the email, the credit, Ask for more when it pays for no mock, Sign out and Delete my account…', () => {
+  test('a registered user\'s line: the email, the credit, Ask for more when it pays for no mock with the chosen model and none is open, Sign out, Delete my account…', () => {
     expect(lineOf(user).map((r) => r.text)).toEqual(['👤 ana@example.com', '$0.00 free credit', 'Ask for more', 'Sign out', 'Delete my account…'])
     expect(lineOf({ ...user, left: 1 }).map((r) => r.text)).toEqual(['👤 ana@example.com', '$1.00 free credit', 'Sign out', 'Delete my account…'])
     expect(lineOf({ ...user, request: { at: 1 } }).some((r) => r.kind === 'ask')).toBe(false)
@@ -31,7 +31,7 @@ describe('the account\'s line in the menu', () => {
     expect(lineOf({ ...user, left: 0.01 }, 0.008).some((r) => r.kind === 'ask')).toBe(false)
   })
 
-  test('dollars: two decimals, never more than there is', () => {
+  test('dollars show two decimals, rounded down to the cent, never below $0.00', () => {
     expect([usd(0.5), usd(1), usd(0.4999), usd(0.0049), usd(0), usd(-1), usd(0.32)]).toEqual(['$0.50', '$1.00', '$0.49', '$0.00', '$0.00', '$0.00', '$0.32'])
   })
 })
@@ -41,19 +41,14 @@ describe('the Model select\'s lines', () => {
   const sol = { id: 'gpt-6.2-sol', label: 'GPT-6.2 Sol', mockUsd: 0.0115, note: 'best' }
   const haiku = { id: 'claude-haiku-5.5', label: 'Claude Haiku 5.5', mockUsd: 0.0054, note: 'fastest' }
 
-  test('the public: the name, the note and the mocks $1 pays for, rounded down; the balance never changes it', () => {
+  test('a public model\'s line: the name, the note and the mocks $1 pays for, rounded down, whatever the balance; the owner\'s: the name', () => {
     expect(modelLineOf(terra)).toBe('GPT-6.1 Terra · 125 mocks per $1')
     expect(modelLineOf(sol)).toBe('GPT-6.2 Sol · best · 86 mocks per $1')
     expect(modelLineOf(haiku)).toBe('Claude Haiku 5.5 · fastest · 185 mocks per $1')
     expect(MODELS_HEAD).not.toMatch(/left|free mocks/)
-  })
-
-  test('the owner and the private app: the plain name', () => {
-    expect(modelLineOf({ id: 'gemini-4-hydrogen', label: 'Gemini 4 Hydrogen' })).toBe('Gemini 4 Hydrogen')
-  })
-
-  test('mocks a sum pays for, rounded down', () => {
     expect([mocksOf(0.2, 0.008), mocksOf(1, 0.0115), mocksOf(0.0114, 0.0115)]).toEqual([25, 86, 0])
+    // The owner and the private app: the plain name.
+    expect(modelLineOf({ id: 'gemini-4-hydrogen', label: 'Gemini 4 Hydrogen' })).toBe('Gemini 4 Hydrogen')
   })
 })
 
@@ -100,30 +95,26 @@ describe('the account card', () => {
 })
 
 describe('a refused request', () => {
-  test('402 for free screens opens the card; paused and blocked are the red pill with the server\'s words', () => {
+  test('402 allowance, address or guests, and 403 register, open the card; paused and blocked are the red pill in the server\'s words', () => {
     expect(refusalOf(402, { error: 'Your free mocks are used up.', reason: 'allowance' })).toEqual({ card: 'allowance' })
     expect(refusalOf(402, { error: 'x', reason: 'address' })).toEqual({ card: 'address' })
     expect(refusalOf(402, { error: 'Live designs are paused for now. The starters still work.', reason: 'paused' })).toEqual({ pill: 'Live designs are paused for now. The starters still work.' })
     expect(refusalOf(402, { error: 'This account is closed.', reason: 'blocked' })).toEqual({ pill: 'This account is closed.' })
     expect(refusalOf(403, { error: 'Register first.', reason: 'register' })).toEqual({ card: 'register' })
-  })
-
-  test('402 for the guests\' day opens the card too', () => {
     expect(refusalOf(402, { error: 'Today\'s free mocks for guests are used up. Register to carry on.', reason: 'guests' })).toEqual({ card: 'guests' })
   })
 
-  test('a side of an A OR B the meter refused: Register for a visitor, Ask for more for a user', () => {
+  test('a side the meter refused offers Register to a visitor, Ask for more to a user, nothing to the owner', () => {
     expect(sideOf('Your free credit is used up.', visitor)).toEqual({ text: 'Register', why: 'allowance' })
     expect(sideOf('Today\'s free credit for guests is used up. Register to carry on.', fresh)).toEqual({ text: 'Register', why: 'guests' })
     expect(sideOf('This network has used today\'s free credit. Register to carry on.', visitor)).toEqual({ text: 'Register', why: 'address' })
     expect(sideOf('Your free credit is used up.', user)).toEqual({ text: 'Ask for more', why: 'ask' })
     expect(sideOf('Your free mocks are used up.', user)).toEqual({ text: 'Ask for more', why: 'ask' })
-    expect(sideOf('Your free mocks are used up.', user)).toEqual({ text: 'Ask for more', why: 'ask' })
     expect(sideOf('the model timed out', visitor)).toBeNull()
     expect(sideOf('Your free mocks are used up.', { role: 'owner' })).toBeNull()
   })
 
-  test('anything else is not the account\'s', () => {
+  test('any other refusal opens no account card', () => {
     expect(refusalOf(401, { error: 'x', reason: 'new' })).toBeNull()
     expect(refusalOf(403, { error: 'That model is not open to the public.' })).toBeNull()
     expect(refusalOf(409, { error: 'One at a time: wait for this one.' })).toBeNull()
@@ -158,7 +149,7 @@ describe('a field left empty or not right says so (XWZ020)', () => {
 })
 
 describe('after Delete my account', () => {
-  test('every uxwoz: key is gone from a storage but arrived (counted once per browser); the others stay', () => {
+  test('Delete my account forgets every uxwoz: key but arrived; other keys stay', () => {
     const m = new Map([['uxwoz:app', 'x'], ['uxwoz:hints', '{}'], ['other', '1'], ['uxwoz:arrived', '1'], ['uxwoz:current:a', 'k']])
     const s = { get length() { return m.size }, key: (i: number) => [...m.keys()][i] ?? null, removeItem: (k: string) => void m.delete(k) }
     forget(s)
@@ -167,18 +158,15 @@ describe('after Delete my account', () => {
 })
 
 describe('the live hint', () => {
-  test('a live design brings it, in plain words; the next click or key ends it for good', () => {
+  test('the live hint comes with the first live design, ends for good at the next act, never for a browser that came with mockups', () => {
     expect(LIVE_HINT).toBe('This design was drawn fresh for you, so it used some of your free credit.')
     expect(liveHint(null, 'live')).toBe('due')
     expect(liveHint('due', 'live')).toBe('due') // still due after a reload: the next live design shows it
     expect(liveHint('due', 'act')).toBe('done')
     expect(liveHint('done', 'live')).toBe('done') // only the first time
     expect(liveHint(null, 'act')).toBeNull()
-  })
-
-  test('a browser first seen with mockups in Recent never shows it', () => {
+    // A browser first seen with mockups in Recent never shows it.
     expect(liveHint(null, 'veteran')).toBe('done')
-    expect(liveHint('done', 'live')).toBe('done')
     expect(liveHint('due', 'veteran')).toBe('due')
   })
 })
