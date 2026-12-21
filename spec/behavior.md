@@ -498,11 +498,10 @@ as it finishes, so one that was paid for is kept even if the browser leaves. The
 remembered per project in this browser. A reload opens the project that was open; it never starts
 a new design by itself.
 
-The cache file is version 7: each version also stores its links, read once from the model's reply. A
-version 6 file loads as it is, its links read at load. A version 5 file loads as it is, with one change: a mock that was an
-open A OR B becomes a mock with A showing and B in its History (the one side that finished, when
-only one did; a mock with neither is planned again). Older files load as before. A file from a
-newer app is left as it is: the app says so in the red pill and saves nothing.
+The cache file is format 8: Rules is the project's one box, and each version stores its links, read
+once from the model's reply. An older file is moved aside as `<file>.corrupt-<time>` with one line in
+the log, and the project starts empty. A file from a newer app is left as it is: the app says so in
+the red pill and saves nothing.
 
 ## Choices
 

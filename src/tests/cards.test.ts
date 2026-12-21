@@ -19,10 +19,11 @@ const mock = (more: Partial<CacheEntry> = {}): CacheEntry => ({ key: 'plants » 
 const rule = (id: string, seen = true): Rule => ({ id, text: 'x', by: 'user', at: '', seen } as Rule)
 
 describe('History', () => {
-  test('every version newest first, each with what made it and when, the one showing marked', () => {
-    const e = mock({ versions: [v(10), v(9), v(6, { feedback: 'put the care log under the photo' }), v(2, { feedback: 'show the light as three sun icons' })] })
+  test('every version newest first, each with what made it and when, the one showing marked; a stored fixer\'s says Fixer', () => {
+    const e = mock({ versions: [v(10), v(9), v(6, { feedback: 'put the care log under the photo' }), v(4, { feedback: 'calmer', by: 'fixer' }), v(2, { feedback: 'show the light as three sun icons' })] })
     expect(versionRows(e, NOW).map((r) => [r.label, r.when, r.showing])).toEqual([
       ['Edit: show the light as three sun icons', '2 min ago', true],
+      ['Fixer: calmer', '4 min ago', false],
       ['Edit: put the care log under the photo', '6 min ago', false],
       ['Another design', '9 min ago', false],
       ['First design', '10 min ago', false],

@@ -53,8 +53,10 @@ Each is one command away from the last commit that has it.
 - **The direct OpenAI client**, unused since every model went through OpenRouter:
   `git show 52dc26e:src/packages/core/src/providers.ts` (`streamOpenAI`).
 - **The migration from before format 8**, needed only to open a backup older than 2026-12-21's start-up pass that
-  converted every saved file: `git worktree add ../uxwoz-9a0ff64 9a0ff64` (the last commit that converts one), start
-  that app with `UXWOZ_CACHE_FILE` on a copy of the backup, and it saves the copy as format 8.
+  converted every saved file. In a worktree of the last commit that converts one, start that app on a copy of the
+  backup; it saves the copy as format 8 at start:
+  `git worktree add ../uxwoz-9a0ff64 9a0ff64 && cd ../uxwoz-9a0ff64/src && bun install --frozen-lockfile &&
+  UXWOZ_CACHE_FILE=/path/to/copy.json bun run start` (stop it once it prints *UXWoz on …*).
 
 ## Host it
 

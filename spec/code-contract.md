@@ -276,15 +276,17 @@ CacheEntry { key; app; action: string | null; name?: string; parent: { key; labe
              // The last of versions shows. redo holds the versions newer than it, oldest first, after
              // an Undo; versions and redo together keep 10. draws counts the designs drawn from the
              // current prompt (an Edit is not one).
-Mark       { by: 'filing' | 'user'; at; seen }   // who last wrote a rule ('filing': Home picked it), when, and
-                                              // whether Rules was looked at since
+Mark       { by: 'filing' | 'fixer' | 'user'; at; seen }   // who last wrote a rule ('filing': Home picked it; 'fixer'
+                                                          // only in stored files: the fixer is gone), when, and whether
+                                                          // Rules was looked at since
 Boxes      { rules: (Mark & { id; text })[]; gone: { rules: string[] }; rev?; revs? }
            // gone: IDs used and deleted, never used again; rev: the number of the state showing (none: 0), revs:
            // the last number given; each change takes revs + 1, an Undo the state's own
 Version    { html; model: ModelId | a retired id; servedModel; createdAt; costUsd: number | null;
              costEstimated; firstChunkMs; totalMs; finishReason; device?: Device;
              name?; idea?; links?: Link[]; feedback?; prompt?; redraw?: boolean;
-             drawnFrom?: { home?: string; rules: number } }
+             drawnFrom?: { home?: string; rules: number }; by?: 'fixer' }
+             // by: 'fixer' only in stored files (the fixer is gone); History says Fixer: <its words>
              // name comes from the model's <title>, idea from its <meta name="idea">, links from its data-action
              // controls: the server reads a finished reply once (reader.ts, Bun's HTMLRewriter) and stores them;
              // a version made otherwise (the tour, the demo) gets its links at save, an older file's versions at

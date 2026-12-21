@@ -33,6 +33,8 @@ export interface Version {
   feedback?: string
   /** The new words of a Draw again that made this version. */
   prompt?: string
+  /** 'fixer': a redraw the fixer asked for; its History says *Fixer: …*. Only in stored files: the fixer is gone. */
+  by?: 'fixer'
   /** Made by Redraw old mocks: an Edit with REDRAW. */
   redraw?: boolean
   /**
