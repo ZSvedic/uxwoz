@@ -113,7 +113,10 @@ function shortId(seed: string, lengths: number[], taken: Set<string>): string {
 const FORMAT = 7
 
 /** Read a version's links again, after its HTML changed or when it has none (reader.ts). */
-export const readLinks = (v: Version) => { v.links = readReply(v.html).links }
+export const readLinks = (v: Version) => {
+  // A version with no HTML string (a broken file) gets none, so the rest of the file still loads.
+  if (typeof v.html === 'string') v.links = readReply(v.html).links
+}
 
 /** An entry from a file before format 6: its open A OR B becomes its versions (B, then A, which shows), and a picked screen counts as filed. Null when no side finished. */
 function fromFormat5(e: CacheEntry): CacheEntry | null {

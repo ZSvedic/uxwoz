@@ -359,8 +359,9 @@ Link       { action; label } | { component; links: Link[] }
            // its text in the reply), in the order they come; or a place with data-component that pastes a component,
            // with the links it holds itself (its own data-action first). The reply is read as a browser reads it:
            // comments, <textarea> and <noscript> hold no links or rules, a <meta> takes its attributes in any order,
-           // an element with no end tag ends with its parent; a script's text is searched for controls too, as a
-           // script writes them. The tree (shownLinks) takes the component's links in the place, three levels deep
+           // an element with no end tag ends with its parent; a script's text is read too (controls and places), as
+           // a script writes them; a place still open when the reply ends holds only its own action, as
+           // pasteComponents pastes over its opening tag alone. The tree (shownLinks) takes the component's links in the place, three levels deep
            // as pasteComponents pastes its HTML; a place of an unknown ID keeps its own; a control's words are never
            // read from a pasted component
 Shared     { shares: Share[]; feedback: Feedback[]; trips: Trip[]; theme? }   // per mockup, in the cache file under `shared`;

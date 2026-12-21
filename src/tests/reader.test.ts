@@ -2,11 +2,11 @@
 // the searches it replaced find (screenName, screenIdea, screenRules, linksIn); the cache stores what it reads and
 // reads it again where a version's HTML changes; a file of format 6 gets its links at load.
 import { describe, expect, test } from 'bun:test'
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import {
-  DEFAULT_MODEL, ScreenCache, currentAsLink, cutParts, drawnParts, linksIn, pasteComponents, readReply, recordedHtml, recordings, screenIdea, screenName, screenRules,
+  DEFAULT_MODEL, ScreenCache, generateScreen, currentAsLink, cutParts, drawnParts, linksIn, pasteComponents, readReply, recordedHtml, recordings, screenIdea, screenName, screenRules,
   screenTree, shownLinks, type Link, type Version,
 } from '@uxwoz/core'
 
@@ -91,6 +91,21 @@ describe('the reader reads as a browser does', () => {
   test('1. a script\'s links sit where the script is: inside a place, they are the place\'s', () => {
     expect(readReply('<nav data-component="bar"><script>x = \'<a data-action="@s">S</a>\'</script></nav>').links)
       .toEqual([{ component: 'bar', links: [{ action: '@s', label: 'S' }] }])
+  })
+
+  test('a place inside a script\'s text is followed too, in its order, so its component\'s links count as the page pastes them', () => {
+    const html = '<a data-action="@a">A</a><script>l.innerHTML = `<li><div data-component="card"></div><b data-action="@b">B</b></li>`</script>'
+    const comps = { card: '<button data-action="@detail">Open</button>' }
+    expect(actions(html, comps)).toEqual(['@a', '@detail', '@b'])
+    expect(actions(html, comps)).toEqual(linksIn(pasteComponents(html, comps)).map((l) => l.action))
+  })
+
+  test('a place still open when the reply ends pastes over its tag only, as the page does: what follows stays', () => {
+    const html = '<div data-component="nav" data-action="@own"><a data-action="@x">X</a><main><a data-action="@y">Y</a></main>'
+    const comps = { nav: '<a data-action="@n">N</a>' }
+    expect(readReply(html).links).toEqual([{ component: 'nav', links: [{ action: '@own', label: '' }] }, { action: '@x', label: 'X' }, { action: '@y', label: 'Y' }])
+    expect(actions(html, comps)).toEqual(['@n', '@x', '@y'])
+    expect(actions(html, comps)).toEqual(linksIn(pasteComponents(html, comps)).map((l) => l.action))
   })
 
   test('2. links and rules in a comment, a <textarea> or a <noscript> are text, no longer found (the old search found @c, @t, @n and the rule)', () => {
@@ -185,6 +200,26 @@ describe('the cache stores the links', () => {
     const saved = JSON.parse(readFileSync(file, 'utf8'))
     expect(saved.version).toBe(7)
     expect(saved.entries[0].versions[0].links).toEqual([{ action: '@menu', label: 'Menu' }])
+  })
+
+  test('a version whose HTML is no string gets no links, and the rest of the file loads', () => {
+    const file = join(mkdtempSync(join(tmpdir(), 'uxwoz-reader-')), 'cache.json')
+    writeFileSync(file, JSON.stringify({
+      version: 6, boxes: {}, states: {}, shared: {},
+      entries: [{ key: 'cafe', app: 'Cafe', action: null, name: 'home', parent: null, versions: [{ ...ver('x'), html: null }, ver('<a data-action="@m">M</a>')] }],
+    }))
+    const cache = new ScreenCache(file)
+    expect(cache.warning).toBeNull()
+    expect(cache.get('cafe')!.versions.map((v) => v.links)).toEqual([undefined, [{ action: '@m', label: 'M' }]])
+    expect(existsSync(file)).toBe(true)
+  })
+
+  test('a model\'s finished design carries the links read from its reply, before any save', async () => {
+    const d = [...recordings().values()][0]!.screens.home!.designs[0]!
+    let done: Version | undefined
+    for await (const ev of generateScreen({ user: 'x', model: DEFAULT_MODEL, recorded: d, sleep: async () => {} })) if (ev.type === 'done') done = ev.version
+    expect(done!.links).toEqual(readReply(recordedHtml(d)).links)
+    expect(done!.links!.length).toBeGreaterThan(0)
   })
 
   test('links stored by a model reply are not read again', () => {

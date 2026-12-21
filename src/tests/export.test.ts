@@ -93,6 +93,8 @@ describe('export project', () => {
     expect(files['README.md']).toContain('**Tonight**')
     expect(files['README.md']).toContain('**Sleep report**')
     expect(files['README.md']).toContain('"Report" on Tonight')
+    // A control in a pasted component leads there too, from the stored links as the tree takes them.
+    expect(files['README.md']).toContain('"Home" on Sleep report')
     expect(files['README.md']).toMatch(/## Not drawn yet[\s\S]*`@alarm`: Set an alarm/)
     expect(files['rules.md']).toContain('- calm: Use calm colors.')
     expect(files['data.md']).toContain('| Mon | 7.5 |')

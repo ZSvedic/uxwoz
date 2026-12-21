@@ -47,7 +47,7 @@ src/packages/core/src/       engine; frame.ts, keys.ts, models.ts and tree.ts al
   providers.ts   streaming clients: OpenRouter for every model, OpenAI kept unused as an archive; `allow` before a live call, `spent` after, record and replay;
                  `bench`, the benchmark's option (extra models, deadline, max tokens), never set by the app
   generate.ts    one design: stream, 20 s deadline, cost, the reply read once (reader.ts), refuse cut-off replies
-  reader.ts      a finished reply read once with Bun's HTMLRewriter as a browser reads it, scripts' text searched
+  reader.ts      a finished reply read once with Bun's HTMLRewriter as a browser reads it, scripts' text read
                  too (server only): name, idea, rules, links
   starters.ts    the seven examples: id, label, prompt (data only)
   recordings.ts  recordings/<id>.<device>.json: a recorded mock's two designs, Home's filing, promptHash

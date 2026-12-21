@@ -51,6 +51,9 @@ export function shownLinks(links: Link[], components: Record<string, Link[]>, de
 /** The newest version's controls of a screen with its components pasted, as the user sees them; none while it has no version. */
 const shown = (e: CacheEntry, components: Record<string, Link[]>) => shownLinks(e.versions.at(-1)?.links ?? [], components)
 
+/** A screen's controls as the tree takes them, with the components of `all` (a mockup's entries) pasted. */
+export const controlsOf = (e: CacheEntry, all: CacheEntry[]): Control[] => shown(e, componentLinks(all))
+
 /** The controls with data-action in a screen's markup: each one's action and its words (aria-label, value, or text).
  *  The server reads a reply once (reader.ts) and stores what this finds; scripts and the export still search. */
 export function linksIn(html: string): { action: string; label: string }[] {
