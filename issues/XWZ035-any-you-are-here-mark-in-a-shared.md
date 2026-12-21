@@ -15,7 +15,7 @@ When a part becomes a component, every item marked `aria-current` turns into a l
 ## Options
 
 ### A: Only "page" becomes a link (recommended)
-`aria-current` already says what it means: `page` is "the screen you are on", while `date`, `step`, `time` and `location` mean other things. `currentAsLink` turns only `page` (and a bare `aria-current`, which also means it) into a link. Other values just lose the mark, so a calendar's today cell stays a plain cell. One condition in `core/src/frame.ts`, a test for each value. No prompt change.
+`aria-current` already says what it means: `page` is "the screen you are on", while `date`, `step`, `time` and `location` mean other things. `currentAsLink` turns only `page` (and `true`, the plain "current one of a set" a model may write on a row of links) into a link. Other values just lose the mark, so a calendar's today cell stays a plain cell. One condition in `core/src/frame.ts`, a test for each value. No prompt change.
 
 ### B: Guess by where the item sits
 Turn the mark into a link only inside a `<nav>` or a row of links. A guess about what a part "is": the kind of special case the ten defects taught us to avoid.
