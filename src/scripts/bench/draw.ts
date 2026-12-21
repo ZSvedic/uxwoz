@@ -4,8 +4,8 @@
 // --recordings: the recordings the Homes and the follow-ups' names come from, else recordings/. A later run that
 // copies an earlier run's frozen/ passes that run's recordings, so its follow-ups are the same.
 // --probe: one tiny live call a setting, with its thinking value: accepted or the provider's refusal (<dir>/probe.json).
-// Else: the frozen Homes first (a recording's design 0 replayed through the real server, settled, its filing 0
-// replayed: frozen/<project>.<device>.json and the cache in frozen/caches/), then the settings: one at a time within
+// Else: the frozen Homes first (a recording's design 0 replayed through the real server, its rules in Rules:
+// frozen/<project>.<device>.json and the cache in frozen/caches/), then the settings: one at a time within
 // a family (anthropic, openai, google side by side), 6 draws at once inside a setting: 14 Homes on fresh caches and
 // 28 follow-ups (the first two names the recorded design 0 links to, in page order), each on a fresh copy of the
 // frozen cache, through createServer as scripts/record-starters.ts does. One record a mock in
@@ -85,8 +85,8 @@ async function metered<T>(money: Ledger, what: What, who: string, worst: number,
   }
 }
 
-/** A stored mock as the app puts it in the frame: as it is stored (XWZ036: no components to paste). */
-const framed = (_cache: ScreenCache, entry: CacheEntry) => entry.versions.at(-1)?.html ?? ''
+/** A stored mock as the app puts it in the frame: as it is stored. */
+const framed = (entry: CacheEntry) => entry.versions.at(-1)?.html ?? ''
 
 /** The follow-ups' briefs: the first two names design 0 links to, in page order, each with its recorded action and its link's label. */
 export function briefsOf(rec: Recording, frozen: ScreenCache): Brief[] {
@@ -120,7 +120,7 @@ async function post(url: URL, path: string, body: unknown): Promise<Drawn> {
 
 const projectOf = (id: string) => { const s = STARTERS.find((s) => s.id === id); if (!s) throw new Error(`no project ${id}; the projects are ${STARTERS.map((s) => s.id).join(', ')}`); return s }
 
-/** Frozen Home: the recording's design 0 and filing 0 replayed by the real server, with no model reachable. */
+/** Frozen Home: the recording's design 0 replayed by the real server, with no model reachable. */
 async function freeze(o: RunOptions, project: string, device: Device, recs: Map<string, Recording>, log: (m: string) => void) {
   const file = join(o.dir, 'frozen', `${project}.${device}.json`), cacheFile = join(o.dir, 'frozen', 'caches', `${project}.${device}.json`)
   if (existsSync(file) && existsSync(cacheFile)) return
@@ -139,7 +139,7 @@ async function freeze(o: RunOptions, project: string, device: Device, recs: Map<
     if (lines.some((l) => /fail/.test(l))) throw new Error(`Home failed: ${lines.join(' | ')}`)
     const entry = cache.get(home)!, r = design0.final, ms = design0.events.map(([t]) => t)
     const record: MockRecord = {
-      setting: 'frozen', project, device, slot: 'home', brief: null, ok: true, reply: recordedHtml(design0), html: framed(cache, entry),
+      setting: 'frozen', project, device, slot: 'home', brief: null, ok: true, reply: recordedHtml(design0), html: framed(entry),
       chars: recordedHtml(design0).length, firstChunkMs: ms[0] ?? null, totalMs: ms.at(-1) ?? null, late: (ms.at(-1) ?? 0) > LATE_MS,
       costUsd: r.costUsd, servedModel: r.servedModel, at: new Date().toISOString(),
     }
@@ -165,13 +165,12 @@ async function drawOne(o: RunOptions, job: Job, money: Ledger, scratch: string, 
   }
   const cache = new ScreenCache(cacheFile)
   const worst = worstUsd(st)
-  const lines: string[] = []
   const bench: Bench = { models: { [st.id]: configFor(st) }, deadlineMs: st.deadlineMs, maxTokens: st.maxTokens }
   const env = o.env ?? { OPENROUTER_API_KEY: process.env.OPENROUTER_API_KEY }
   // One call at a time on this server: each attempt's own `spent`.
   let spent: (usd: number | null) => void = () => {}
   const server = createServer({
-    port: 0, cache, public: false, bench, fetch: o.fetch, env: { OPENROUTER_API_KEY: env.OPENROUTER_API_KEY }, log: (m) => lines.push(m),
+    port: 0, cache, public: false, bench, fetch: o.fetch, env: { OPENROUTER_API_KEY: env.OPENROUTER_API_KEY }, log: () => {},
     spent: (usd) => spent(usd),
   })
   const fail = (error: string): MockRecord => ({
@@ -193,16 +192,13 @@ async function drawOne(o: RunOptions, job: Job, money: Ledger, scratch: string, 
       log(`${who}: ${d.error.slice(0, 80)}; again in ${RETRY_S[i]} s`)
       await (o.sleep ?? Bun.sleep)(RETRY_S[i]! * 1000)
     }
-    // A filing or a visit means the frozen cache is not what the follow-up needs: the whole run is wrong.
-    const filing = lines.find((l) => /^fil|^visit/.test(l))
-    if (filing) throw new Error(`${who}: a filing or visit started (${filing}); the frozen cache is wrong`)
     if (money.stop && d.error) return null
     if (d.error || !d.version || !d.entry) return fail(d.error ?? 'no design')
     const v = d.version
     if (v.costUsd === 0) throw new Error(`${who}: a recording answered (cost 0)`)
     if (v.costUsd == null) return fail('the cost did not come back')
     return {
-      setting: st.id, project, device, slot, brief, ok: true, reply: v.html, html: framed(cache, cache.get(d.entry.key) ?? d.entry), chars: v.html.length,
+      setting: st.id, project, device, slot, brief, ok: true, reply: v.html, html: framed(cache.get(d.entry.key) ?? d.entry), chars: v.html.length,
       firstChunkMs: v.firstChunkMs, totalMs: v.totalMs, late: v.totalMs > LATE_MS, costUsd: v.costUsd, servedModel: v.servedModel, at: new Date().toISOString(),
     }
   } finally {

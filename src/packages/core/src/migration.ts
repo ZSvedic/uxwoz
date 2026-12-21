@@ -51,8 +51,7 @@ function markCurrent(html: string, name: string | undefined): string {
   return html.replace(re, '$1 aria-current="page"')
 }
 
-/** A mock's HTML with the components it pastes in their places and, when it pasted one, its own item marked current.
- *  Also the tour's, until tour/ holds its parts in place (XWZ036 step 2c). */
+/** A mock's HTML with the components it pastes in their places and, when it pasted one, its own item marked current. */
 export function pasteOld(html: string, parts: Record<string, string>, name: string | undefined): string {
   const pasted = pasteComponents(html, parts)
   return pasted === html ? html : markCurrent(pasted, name)

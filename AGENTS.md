@@ -57,7 +57,7 @@ src/packages/core/src/       engine; frame.ts, keys.ts, models.ts and tree.ts al
   cache.ts       the screens: entries and versions, Undo and Redo, draws, rename, delete, the JSON file (v8, links
                  read at load and save), IDs
   cache-boxes.ts Rules, the one box: its rules, its states and Undo, the paper
-  migration.ts   a file before v8 made one box once at load: components pasted, frozen (`pasteOld`, also the tour's)
+  migration.ts   a file before v8 made one box once at load: components pasted, frozen (`pasteOld`)
   frame.ts       the page inside a mock's frame and its script (real clicks with the page's key, scroll, swipe, mouse
                  drag, pinch, rows that wrap, parts for comments and their
                  pins' corners, a page's natural widths); the sizes;
@@ -77,8 +77,8 @@ src/packages/web/src/        the server
   share.ts       share links per role, the player's map and theme, feedback and trips, an edit link's scope and budget,
                  the owner's gate; `guard` wraps every route
   export.ts      /api/export: a project as a zip for a coding agent
-  tour.ts        the tour read from tour/ at each request (its components pasted); `isTour`, refused by every
-                 changing route
+  tour.ts        the tour read from tour/ at each request, its mocks as the files hold them; `isTour`, refused
+                 by every changing route
 src/packages/web/src/        the page
   app.ts         entry: builds the canvas, opens a project or the tour, what `/` opens, Start over, Delete
   state.ts       the shared state, local storage, elements by id
@@ -133,7 +133,7 @@ src/scripts/bench/           the design benchmark (process/plans/2026-12-08-desi
   page.ts        static pages in the run: result.html (notes.md, table, chart, wins by project, the judges' splits,
                  why settings lost), gallery-<project>.html, vote.html
 recordings/                  the examples' recordings, 28 files; copied into the image
-tour/                        the tour's four mocks and boxes, edited by hand; copied into the image
+tour/                        the tour's four mocks and its rules, edited by hand; copied into the image
 ```
 
 ## Do not read (large or generated)

@@ -1,7 +1,8 @@
 // The tour (spec/behavior.md, The tour; GET /api/tour in the contract): `tour/` reads as a project of four mocks in a
 // chain with its boxes, every button leads somewhere that exists, and no route changes it. No model is called.
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
-import { readdirSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { DEFAULT_MODEL, HOME_NAME, ScreenCache, linksIn, screenRef, screenTree, type CacheEntry } from '@uxwoz/core'
 import { createServer } from '@uxwoz/web/src/server.ts'
 import { TOUR_APP, TOUR_DIR, isTour, tourMap } from '../packages/web/src/tour.ts'
@@ -23,10 +24,16 @@ describe('the tour', () => {
   })
 
   // Zel edits tour/ by hand, so this checks the box's shape, not its words.
-  test('its Rules read, and the parts in tour/components/ are pasted where a mock pastes them', () => {
+  test('its Rules read, and each mock is shown as its file holds it: Bill drawn in place, nothing pasted', () => {
     expect(map.boxes.rules.length).toBeGreaterThan(0)
     for (const r of map.boxes.rules) expect(r.id && r.text).toBeTruthy()
-    for (const e of screens) expect(e.versions.at(-1)!.html).not.toMatch(/data-component="[^"]*"><\/div>/)
+    expect(readdirSync(TOUR_DIR).sort()).toEqual([...CHAIN.map((n) => `${n}.html`), 'rules.md'].sort())
+    for (const e of screens) {
+      const file = readFileSync(join(TOUR_DIR, `${e.name}.html`), 'utf8').trim()
+      expect(e.versions.at(-1)!.html).toBe(file)
+      expect(file).not.toContain('data-component')
+      expect(file.includes('aria-label="Bill"'), e.name).toBe(e.name === 'home' || e.name === 'be-like-bill')
+    }
   })
 
   test('every button leads to a mock that exists (the last opens New project)', () => {

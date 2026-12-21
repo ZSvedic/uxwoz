@@ -124,10 +124,9 @@ scheme from `X-Forwarded-Proto` (its first value) when present, else the request
   `:screen` that starts with `box-` names a box.
 - `GET /api/tour`: the tour as `/api/map` sends a mockup, read from the folder `tour/` at each
   request (`web/src/tour.ts`): `<name>.html` is a screen whose name is the file's (`home.html`
-  first), its `<title>` the screen's title; `rules.md` in the form Export writes. Until the tour's
-  screens hold their parts (XWZ036 step 2c), `components/<id>.html` are pasted into them at load as
-  the migration pastes (`pasteOld`); `data.md` and `notes.md` are not read. Parents come from the
-  links, as in any mockup. Every other route refuses the tour's `app` (404), so nothing changes it.
+  first), its `<title>` the screen's title, shown as the file holds it; `rules.md` in the form Export
+  writes. Parents come from the links, as in any mockup. Every other route refuses the tour's `app`
+  (404), so nothing changes it.
 - `GET /api/export?app=…`: the mockup as a zip (`application/zip`, stored entries, written by
   `core/src/zip.ts`), `Content-Disposition: attachment; filename="<slug>.zip"`, the slug being the
   prompt's letters, digits and dashes (40 at most, cut after a whole word when that keeps 20 or more; else cut at 40). It holds one folder, `<slug>/`, with `HANDOFF.md`,

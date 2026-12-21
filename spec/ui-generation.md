@@ -126,8 +126,10 @@ with max tokens 16,000 (Haiku 8,000); OpenRouter reports the billed cost.
   through OpenRouter. `gpt-6.1-terra` was the background model of filing and the fixer, gone on
   2026-12-21 (XWZ036): it is a retired id now.
 - The public chooses from three: Terra (the default), Sol and Haiku ([public.md](public.md),
-  The meter). Each line of its Model select says how many mocks the balance still pays for with that
-  model, at `SCREEN_USD` plus the model's median a mock less Terra's.
+  The meter). Each line of its Model select says how many mocks $1 pays for with that model, at
+  `SCREEN_USD` plus the model's median a mock less Terra's. The seconds and cents above were measured
+  with the requests of before XWZ036; a request now also carries Home's HTML and the HTML of the mock
+  clicked from, so both will be measured again, and the mocks per $1 with them.
 - Hydrogen starts drawing after about 5 s, and about 1 mock in 40 misses the 20 s deadline: the
   person sees the usual error and draws again.
 - The system prompt goes as one text part marked `cache_control: {type: "ephemeral"}`: Claude caches

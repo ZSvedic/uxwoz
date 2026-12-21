@@ -108,7 +108,9 @@ help. The 21st new visitor from an address in a day gets 402 `address` at their 
   owner's mockup, no meter) a request draws with the default whatever it names. The meter is the same for all three: each call's real cost, so Sol takes
   more. Each model's `mockUsd` is what one mock is taken to cost with it, for the words *N mocks per $1*:
   Terra `SCREEN_USD` $0.008 (125), Sol $0.0115 (86), Haiku $0.0054 (185) (`SCREEN_USD` plus the model's
-  median a mock less Terra's, [ui-generation.md](ui-generation.md), Models). The page counts
+  median a mock less Terra's, [ui-generation.md](ui-generation.md), Models). These figures were measured
+  before a request carried Home's and the clicked-from mock's HTML (XWZ036), so a mock now costs somewhat
+  more; they stay until they are measured again with the new requests. The page counts
   `floor(1 / mockUsd)` for each line of its Model select, whatever the balance. **Everywhere else the
   balance is dollars**, two decimals, rounded down to the cent (the menu, the account card, the emails):
   no count of mocks left anywhere, so nothing can disagree. The menu's Ask for more comes when the

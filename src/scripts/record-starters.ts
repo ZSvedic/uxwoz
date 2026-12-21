@@ -109,7 +109,7 @@ for (const s of chosen) for (const size of devices) {
     const file = join(RECORDINGS_DIR, recordingFile(s.id, size))
     writeFileSync(file, JSON.stringify(rec) + '\n')
     const designs = Object.values(rec.screens).reduce((n, x) => n + x.designs.length, 0)
-    const cost = [...Object.values(rec.screens).flatMap((x) => x.designs), ...rec.filings ?? []].reduce((n, r) => n + (r.final.costUsd ?? 0), 0)
+    const cost = [...Object.values(rec.screens).flatMap((x) => x.designs), ].reduce((n, r) => n + (r.final.costUsd ?? 0), 0)
     console.log(`${s.id} (${size}): ${Object.keys(rec.screens).length} screens, ${designs} designs, $${cost.toFixed(4)} recorded → ${file}`)
   } catch (err) {
     failed++

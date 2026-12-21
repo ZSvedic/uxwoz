@@ -178,12 +178,16 @@ the last project, and the tour is in the menu.
   clickable mock of your app.*; Bill's story follows. That mock names no tools or services (no
   token counts, test counts or hosts), so a person who has never coded follows it.
 - **Bill**, a stick figure, stands at the right of the first and last mocks, a quarter of the
-  width, the text beside him.
+  width, the text beside him. Each of the two draws him in its own file, as a mock draws a part
+  it shares with another.
+- ***How Woz works*** names Rules as the one box right of Home, and says each new mock is drawn
+  from Rules, Home and the mock clicked from.
 - **The last button**, *Try another example*, opens New project.
 - The Wikipedia link in *Meet Woz.* opens in a new tab, as every link to a full web address does
   (see Navigation).
 
-The saved files in `tour/` are the source: an edit to one shows on reload.
+The saved files in `tour/` are the source: a mock a file (shown as it is, nothing pasted into it)
+and `rules.md`. An edit to one shows on reload.
 
 ## Canvas
 
@@ -669,8 +673,8 @@ page before it, so the app teaches itself. Shapes and limits: [public.md](public
   and the contact address.
 - **What needs an account**: Share (View and Comment links) and Export project. A visitor who
   presses either (or Feedback) gets the account card with *Register to share a project* or
-  *Register to export it*. Edit links are the owner's only. Export the boxes, voice and the boxes
-  work for everyone.
+  *Register to export it*. Edit links are the owner's only. Export the rules, voice and Rules work
+  for everyone.
 - **The admin's page** (`/admin`, the owner): today's and the month's public spend beside their
   caps, and the switch **Open / Starters only**; the caps and allowances, each editable; the steps
   by day for 30 days (arrived, finished the tour, picked an example, clicked on from a mock, typed
