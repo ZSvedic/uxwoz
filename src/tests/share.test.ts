@@ -68,7 +68,7 @@ describe('sharing', () => {
     const map = await (await fetch(url(`/api/s/${token}/map`))).json()
     expect(map).toMatchObject({ role: 'view', app: APP, root: home, components: { 'tab-bar': '<nav>Tabs</nav>' } })
     expect(map.screens.map((s: any) => [s.key, s.name, s.title, s.parent])).toEqual([[home, 'home', 'Home', null], [nights, 'nights', 'Nights', home]])
-    expect(Object.keys(map)).toEqual(['role', 'app', 'root', 'components', 'screens'])
+    expect(Object.keys(map)).toEqual(['role', 'app', 'theme', 'root', 'components', 'screens'])
     expect(Object.keys(map.screens[0])).toEqual(['key', 'name', 'title', 'html', 'device', 'parent'])
     expect(map.screens[1].html).toBe('<h1>Nights</h1><button data-action="back">Back</button>')
   })
@@ -112,6 +112,32 @@ describe('sharing', () => {
     // A trip keeps at most 50 screens and 50 dead clicks.
     await post(`/api/s/${comment.token}/trip`, { ...trip, screens: Array(80).fill('Home'), dead: Array(80).fill('X') })
     expect([s.trips[0]!.screens.length, s.trips[0]!.dead.length]).toEqual([50, 50])
+  })
+
+  test('every link shows the theme the owner works in now; Mockup for links from before, the owner alone changes it', async () => {
+    const file = join(mkdtempSync(join(tmpdir(), 'uxwoz-theme-')), 'cache.json')
+    const { cache } = mockup(file)
+    start(cache)
+    const theme = async (token: string) => (await (await fetch(url(`/api/s/${token}/map`))).json()).theme
+    // A link made before themes were stored, or with none named: Mockup, as before.
+    const old = await share('view')
+    expect(await theme(old.token)).toBe('mockup')
+    // A link made in Clean: that link and the old one both show Clean.
+    const made = await (await post('/api/share', { app: APP, role: 'comment', theme: 'clean' })).json()
+    expect([await theme(made.token), await theme(old.token)]).toEqual(['clean', 'clean'])
+    expect((await (await fetch(url(`/api/shares?app=${encodeURIComponent(APP)}`))).json()).theme).toBe('clean')
+    // The owner switches back: every link follows, and it is kept in the file.
+    expect((await post('/api/share-theme', { app: APP, theme: 'mockup' })).status).toBe(200)
+    expect(await theme(made.token)).toBe('mockup')
+    expect(new ScreenCache(file).sharedOf(APP).theme).toBe('mockup')
+    expect((await post('/api/share-theme', { app: APP, theme: 'neon' })).status).toBe(400)
+    // An edit link cannot change it; a project with no links stores nothing.
+    const edit = await share('edit')
+    expect((await post('/api/share-theme', { app: APP, theme: 'clean' }, { 'x-uxwoz-share': edit.token })).status).toBe(403)
+    expect(await theme(edit.token)).toBe('mockup')
+    cache.addScreen('Another app', null, ver('<h1>Other</h1>', 'Other'))
+    expect((await post('/api/share-theme', { app: 'Another app', theme: 'clean' })).status).toBe(200)
+    expect(cache.sharedOf('Another app').theme).toBeUndefined()
   })
 
   test('an edit link reaches only its mockup, not the share routes, and stops at its cap with 429', async () => {

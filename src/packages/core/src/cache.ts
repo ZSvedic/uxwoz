@@ -81,8 +81,11 @@ export interface Feedback {
 export const feedbackId = (seed: string) => Bun.hash(seed).toString(16).padStart(16, '0').slice(-16)
 /** One visit of a share link: the screens seen in order and the dead controls clicked. */
 export interface Trip { id: string; visitor: string; name: string; at: string; screens: string[]; dead: string[] }
-/** A mockup's share links and what came back through them. */
-export interface Shared { shares: Share[]; feedback: Feedback[]; trips: Trip[] }
+/**
+ * A mockup's share links and what came back through them; `theme`, the theme its owner works in (the owner's page
+ * sends it), which the player shows. None: Mockup.
+ */
+export interface Shared { shares: Share[]; feedback: Feedback[]; trips: Trip[]; theme?: string }
 
 const emptyBoxes = (): Boxes => ({ rules: [], data: [], gone: { components: [], rules: [], data: [] }, visitedAt: 0 })
 

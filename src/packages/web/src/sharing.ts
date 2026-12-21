@@ -29,15 +29,24 @@ if (shareToken) {
   for (const id of ['menuNew', 'shareMenu', 'feedbackMenu']) $(id).hidden = true
 }
 
-/** The project an edit link opens. */
-export async function editLinkApp(): Promise<string | null> {
+/** The project an edit link opens, and the theme its owner works in. */
+export async function editLinkApp(): Promise<{ app: string; theme: string } | null> {
   const res = await fetch(`/api/s/${shareToken}/map`)
   if (!res.ok) { showError('This link does not work any more.'); return null }
-  return (await res.json()).app
+  const { app, theme } = await res.json()
+  return { app, theme }
 }
 
 type Link = Share & { url: string }
-let shared: { app: string; shares: Link[]; feedback: Feedback[]; trips: Trip[] } | null = null
+let shared: { app: string; shares: Link[]; feedback: Feedback[]; trips: Trip[]; theme: string } | null = null
+
+/** The project's links show the theme the owner works in: tell the server when it differs (only a project with links). */
+function followTheme(theme: string, s = mine()) {
+  if (shareToken || !s?.shares.length || s.theme === theme) return
+  s.theme = theme
+  post('/api/share-theme', { app: s.app, theme }).catch(() => null)
+}
+$('themeSelect').addEventListener('change', (e) => followTheme((e.target as HTMLSelectElement).value))
 
 /** The open project's links and feedback from the server; the open page and a flipped card show them once they come. */
 export async function loadShared() {
@@ -46,6 +55,7 @@ export async function loadShared() {
   const res = await fetch(`/api/shares?app=${encodeURIComponent(app)}`).catch(() => null)
   if (!res?.ok || app !== state.app) return
   const got = { app, ...await res.json() }
+  followTheme(state.theme, got)
   // A list read again with nothing new leaves the page as it is (a half-made choice of role, the scroll).
   if (JSON.stringify(got) === JSON.stringify(shared)) return
   shared = got
@@ -178,7 +188,7 @@ function showOnMock(key: string, id: string) {
 }
 
 async function makeLink(role: string, cap: number) {
-  const res = await post('/api/share', { app: state.app, role, cap }).catch(() => null)
+  const res = await post('/api/share', { app: state.app, role, cap, theme: state.theme }).catch(() => null)
   if (!res?.ok) return showError(`Could not make the link: ${(await res?.json().catch(() => null))?.error ?? 'no answer'}`)
   // No share sheet here: after the wait for the server a phone refuses it. The clipboard if allowed; else the new
   // link's field, once its row is drawn, is selected to copy by hand.

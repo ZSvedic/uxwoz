@@ -637,7 +637,12 @@ the browser and says what they think. Nothing is real-time and nobody signs in: 
     mock, Another, Draw again, an Edit, an Edit of a box, Run fixer), since they cost the owner's
     credits; the link shows how much is used. Past it, the red pill says *This link's budget is
     used up*.
-- **The player** shows one mock at a time in its frame, in the Mockup theme, components pasted, on
+- **The theme a link shows**: the one the owner works in now, not the one they had when the link
+  was made. Every link of a project follows it: when the owner switches the theme, or opens the
+  project in another theme, the links show the new one at their next open. An edit link opens in
+  it too, then the visitor may switch. A link made before this was kept shows Mockup until the
+  owner opens the project again.
+- **The player** shows one mock at a time in its frame, in the theme the owner works in, components pasted, on
   the night sky; on a parchment strip at the top, the logo, **← Back**, its name and the trail of
   names (each one clickable); Home has no **← Back** and no trail. The tab says the mock's name and
   Home's (*Stats · Today*; on Home *Today · UXWoz*), never the sentence the project began with. A

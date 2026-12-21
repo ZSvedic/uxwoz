@@ -7,10 +7,10 @@ import type { Feedback } from '@uxwoz/core'
 import { FRAME_SANDBOX, framePage, markCurrent, pasteComponents, type Device } from '@uxwoz/core/frame'
 import { linkTarget } from '@uxwoz/core/keys'
 import { el } from './boxes.ts'
-import { anchorOf, numbered, partLabel, pinLayer, playerFit, sideOf, scrollToCard, tabTitle, trailOf, visit, type Spot } from './pins.ts'
+import { anchorOf, numbered, partLabel, pinLayer, playerFit, playerThemeFiles, sideOf, scrollToCard, tabTitle, trailOf, visit, type Spot } from './pins.ts'
 
 interface Screen { key: string; name: string; title: string; html: string; device?: Device; parent: string | null }
-interface PlayerMap { role: 'view' | 'comment'; app: string; root: string; components: Record<string, string>; screens: Screen[] }
+interface PlayerMap { role: 'view' | 'comment'; app: string; theme?: string; root: string; components: Record<string, string>; screens: Screen[] }
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
 const token = location.pathname.split('/')[2] ?? ''
@@ -379,8 +379,7 @@ async function init() {
   map = await res.json()
   for (const s of map.screens) { byKey.set(s.key, s); byName.set(s.name, s) }
   if (!byKey.has(map.root)) return note('Nothing to show yet.')
-  const [pico, mockup] = await Promise.all(['pico', 'mockup'].map((t) => fetch(`/themes/${t}.css`).then((r) => r.text())))
-  css = `${pico}\n${mockup}`
+  css = (await Promise.all(playerThemeFiles(map.theme).map((t) => fetch(`/themes/${t}.css`).then((r) => r.text())))).join('\n')
   if (map.role === 'comment') {
     const got = await fetch(`/api/s/${token}/feedback?visitor=${visitor}`).then((r) => r.json()).catch(() => null)
     mine = Array.isArray(got?.feedback) ? got.feedback : []

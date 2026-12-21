@@ -73,7 +73,7 @@ src/packages/web/src/        the server
   account.ts     /api/signin, verify, signout, delete-account, ask; the owner's mail of requests
   admin.ts       /api/admin, /admin, /privacy
   mail.ts        mail through Resend and the emails' texts
-  share.ts       share links per role, the player's map, feedback and trips, an edit link's scope and budget,
+  share.ts       share links per role, the player's map and theme, feedback and trips, an edit link's scope and budget,
                  the owner's gate; `guard` wraps every route
   export.ts      /api/export: a project as a zip for a coding agent
   tour.ts        the tour read from tour/ at each request; `isTour`, refused by every changing route
@@ -96,10 +96,10 @@ src/packages/web/src/        the page
   net.ts         fetches and NDJSON streams, theme CSS, the red pill, hints, the note while drawing
   account-ui.ts  the public's account line and card in dollars, the Model select's mocks per $1, a field's words
                  when empty or wrong; what each shows as functions (no DOM, tested)
-  sharing.ts     the menu's Share and Feedback pages, an edit link's token on every call
+  sharing.ts     the menu's Share and Feedback pages, an edit link's token on every call, the theme the links show
   comments.ts    the owner's comments: pins on the canvas, the list in Info, the jump to one
-  pins.ts        anchors, pin numbers, the pin layer and where pins sit, the player's frame size, trail, tab title and
-                 when it scrolls to a card; how Copy hands a link over and says Copied (no DOM, tested)
+  pins.ts        anchors, pin numbers, the pin layer and where pins sit, the player's frame size and theme files, trail,
+                 tab title and when it scrolls to a card; how Copy hands a link over and says Copied (no DOM, tested)
   player.html, player.ts       the player at /s/<token>
   admin.html, admin-page.ts    the admin's page
   index.html, privacy.html     the app's page, the privacy page
