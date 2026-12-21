@@ -48,19 +48,15 @@ async function run(between: (cache: ScreenCache) => void) {
   }
 }
 
-test('a design that finishes after its mockup was deleted does not bring it back', async () => {
-  const { cache, evs } = await run((c) => c.deleteApp('Shop'))
-  expect(cache.get(screenKey('Shop', null))).toBeUndefined()
-  expect(evs.at(-1)).toMatchObject({ type: 'error', message: 'this screen was deleted while it was being made' })
+test('a design that finishes after its mockup or its screen was deleted is not stored', async () => {
+  for (const del of [(c: ScreenCache) => c.deleteApp('Shop'), (c: ScreenCache) => { c.delete(screenKey('Shop', null)) }]) {
+    const { cache, evs } = await run(del)
+    expect(cache.get(screenKey('Shop', null))).toBeUndefined()
+    expect(evs.at(-1)).toMatchObject({ type: 'error', message: 'this screen was deleted while it was being made' })
+  }
 })
 
-test('a design that finishes after its screen was deleted (an unknown key, then) stays dropped', async () => {
-  const { cache, evs } = await run((c) => c.delete(screenKey('Shop', null)))
-  expect(cache.get(screenKey('Shop', null))).toBeUndefined()
-  expect(evs.at(-1)?.type).toBe('error')
-})
-
-test('a second request for a new screen while it is drawn gets 409, and one design is stored', async () => {
+test('a second request for a screen being drawn gets 409: one model call, one design stored', async () => {
   const cache = new ScreenCache()
   const { fetch, open } = gated()
   let calls = 0
