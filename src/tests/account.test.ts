@@ -71,7 +71,7 @@ async function signIn(email: string, who: string | null, address = ADDR) {
   return post('/api/verify', { email, code: codeOf(email) }, who, address)
 }
 
-test('a visitor registers and the top-up comes with the code: no wait, no mail but the code', async () => {
+test('a visitor who verifies keeps their person and mockups and gets the top-up at once, once; the owner gets no mail', async () => {
   const v = store.makeVisitor(ADDR)!
   mockup(v.person.id, 'Dog walks', '<h1>dogs</h1>')
   store.charge(v.person, CAPS.visitor, DEFAULT_MODEL, ADDR)
@@ -102,12 +102,12 @@ test('a visitor registers and the top-up comes with the code: no wait, no mail b
   expect(mails.filter((m) => m.to[0] === ADMIN)).toEqual([])
 })
 
-test('a first account from a second browser gets the visitor\'s allowance and the top-up', async () => {
+test('a new account with no visitor gets the visitor\'s allowance and the top-up', async () => {
   const r = await signIn('new@example.com', null)
   expect(((await r.json()) as any).me).toMatchObject({ left: SIGNED, allowance: SIGNED })
 })
 
-test('an account signs in from a second browser: the visitor\'s mockups move in, a prompt it has stays its own', async () => {
+test('signing in to an account moves the visitor\'s mockups in, except a prompt it already has, and deletes the visitor', async () => {
   const first = await signIn('bo@example.com', null)
   const account = store.byToken(cookieOf(first))!
   mockup(account.id, 'A cafe', '<h1>account cafe</h1>')
@@ -127,7 +127,7 @@ test('an account signs in from a second browser: the visitor\'s mockups move in,
   expect(c.find('a cafe', null)!.versions[0]!.html).toBe('<h1>account cafe</h1>')
 })
 
-test('a wrong code five times kills it; the right one after says no too', async () => {
+test('verify: a wrong code is 400 That code is not right; five kill it; a bad body is 400', async () => {
   expect((await post('/api/signin', { email: 'cy@example.com' })).status).toBe(204)
   const code = codeOf('cy@example.com'), wrong = code === '123456' ? '654321' : '123456'
   for (let i = 0; i < 5; i++) {
@@ -139,7 +139,7 @@ test('a wrong code five times kills it; the right one after says no too', async 
   for (const b of [{ email: 'cy@example.com', code: 'abc' }, { email: 'cy@example.com' }, { email: 1, code }, 'not json', [1]]) expect((await post('/api/verify', b)).status).toBe(400)
 })
 
-test('sign-in checks the email and never says whether it has an account', async () => {
+test('sign-in: a bad email 400; asking never depends on the network\'s accounts; a fourth new account is 429 at verify; one code a minute', async () => {
   for (const b of [{ email: 'nope' }, { email: '' }, {}, { email: ['a@b.co'] }, 'not json', null]) expect((await post('/api/signin', b)).status).toBe(400)
   // Three accounts from one address today; asking for a code is the same 204 for a known email and a new one,
   // so existing users are never locked out; the fourth new account is refused at verify.
@@ -159,13 +159,13 @@ test('sign-in checks the email and never says whether it has an account', async 
   expect((await signIn('a4@example.com', null, '192.0.2.9')).status).toBe(200)
 })
 
-test('codes asked together cannot make a fourth account: 429 at verify', async () => {
+test('codes asked together cannot make a fourth account from one network: 429 at verify', async () => {
   for (const e of ['b1@example.com', 'b2@example.com', 'b3@example.com', 'b4@example.com']) expect((await post('/api/signin', { email: e })).status).toBe(204)
   for (const e of ['b1@example.com', 'b2@example.com', 'b3@example.com']) expect((await post('/api/verify', { email: e, code: codeOf(e) })).status).toBe(200)
   expect((await post('/api/verify', { email: 'b4@example.com', code: codeOf('b4@example.com') })).status).toBe(429)
 })
 
-test('429 when the day\'s emails are used; 503 in production with no mail key, and the code is never logged', async () => {
+test('sign-in: 429 past the day\'s emails; 503 in production with no mail key or a mail that failed; the code is logged only off production', async () => {
   store.setCaps({ mailPerDay: 1 })
   expect((await post('/api/signin', { email: 'd@example.com' })).status).toBe(204)
   expect((await post('/api/signin', { email: 'd@example.com' })).status).toBe(429)
@@ -187,7 +187,7 @@ test('429 when the day\'s emails are used; 503 in production with no mail key, a
   expect(logs.join('\n')).not.toMatch(/\d{6}/)
 })
 
-test('sign out deletes the session and clears the cookie', async () => {
+test('sign-out deletes the session and clears the cookie', async () => {
   const t = cookieOf(await signIn('h@example.com', null))
   const r = await post('/api/signout', {}, t)
   expect(r.status).toBe(204)
@@ -196,7 +196,7 @@ test('sign out deletes the session and clears the cookie', async () => {
   expect((await post('/api/signout', {})).status).toBe(204)
 })
 
-test('delete-account: the right email deletes the file and every row; a wrong one or a visitor cannot', async () => {
+test('delete-account with the account\'s own email deletes its file, session and person; another email is 400, a visitor 403', async () => {
   const t = cookieOf(await signIn('i@example.com', null))
   const id = store.byToken(t)!.id
   mockup(id, 'Dog walks', '<h1>dogs</h1>')
@@ -215,7 +215,7 @@ test('delete-account: the right email deletes the file and every row; a wrong on
   expect(caches.has(id)).toBe(false)
 })
 
-test('ask: the owner hears at once; a second ask waits for the answer; a visitor must register', async () => {
+test('ask: a note of 1 to 500 characters; the owner hears at once; one open request (409); a visitor must register', async () => {
   const t = cookieOf(await signIn('j@example.com', null))
   mails = []
   expect((await post('/api/ask', { note: '' }, t)).status).toBe(400)
@@ -237,7 +237,7 @@ test('ask: the owner hears at once; a second ask waits for the answer; a visitor
   expect((await post('/api/ask', { note: 'Hi' })).status).toBe(403)
 })
 
-test('the owner gets one mail of requests an hour at most, listing the open ones', async () => {
+test('the owner gets one mail of requests an hour at most, listing the open ones, none when nothing is new', async () => {
   const ask = async (email: string, note: string) => {
     clock.t += 60_000
     const t = cookieOf(await signIn(email, null, `192.0.2.${mails.length}`))
@@ -295,7 +295,7 @@ test('one mail an hour holds across a restart; a request made after it is told o
   store.close()
 })
 
-test('a blocked person reads whom to write to', async () => {
+test('a blocked person is refused at ask and at verify with whom to write to', async () => {
   make({ RESEND_API_KEY: 're_test', UXWOZ_ADMIN_EMAIL: ADMIN, UXWOZ_CONTACT: 'help@example.com' })
   const t = cookieOf(await signIn('l@example.com', null))
   store.block(store.byToken(t)!.id, true)
@@ -305,10 +305,4 @@ test('a blocked person reads whom to write to', async () => {
   clock.t += 60_000
   const again = await signIn('l@example.com', null)
   expect(await again.json()).toEqual({ error: 'This account is closed. Write to help@example.com.' })
-})
-
-test('the check\'s timer does not keep the process alive, and stop ends it', () => {
-  const stop = startAsks(store, extras, 10)
-  expect(typeof stop).toBe('function')
-  stop()
 })

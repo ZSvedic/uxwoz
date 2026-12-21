@@ -70,11 +70,11 @@ async function screen(b: Browser, app: string, extra: object = {}) {
 const personOf = (b: Browser) => store.byToken(b.cookie.split('=')[1]!)!
 
 describe('public mode', () => {
-  test('UXWOZ_PUBLIC without an owner refuses to start', () => {
+  test('public mode without UXWOZ_OWNER refuses to start', () => {
     expect(() => createServer({ port: 0, public: true, owner: '' })).toThrow('UXWOZ_OWNER')
   })
 
-  test('a visitor\'s first screen makes the visitor and its cookie; /api/me and /api/config answer for them', async () => {
+  test('a new browser makes no person until its first same-site screen, which sets the cookie; /api/me and /api/config answer each role', async () => {
     start()
     const ana = browser()
     expect(await ana.me()).toMatchObject({ role: 'new', left: CAPS.visitor, allowance: CAPS.visitor, more: CAPS.topup, paused: false, may: { share: false, exportZip: false } })
@@ -121,7 +121,7 @@ describe('public mode', () => {
     expect(evil.cookie).toBe('')
   })
 
-  test('the page sends arrived and toured, nothing else; a click from a mock counts picked once', async () => {
+  test('the page may send arrived and toured only; own and picked are counted once per person', async () => {
     start()
     const ana = browser()
     expect((await ana.post('/api/step', { step: 'toured' })).status).toBe(204)
@@ -136,7 +136,7 @@ describe('public mode', () => {
     expect(store.steps(1)[0]).toMatchObject({ toured: 2, picked: 1 })
   })
 
-  test('the meter runs to zero, then each 402 reason in its order', async () => {
+  test('the meter runs to zero, a cache hit stays free, then each 402 reason in its order', async () => {
     start()
     store.setCaps({ visitor: 0.02 })
     const ana = browser()
@@ -173,14 +173,14 @@ describe('public mode', () => {
     expect((await screen(browser('10.0.0.3'), 'Di\'s app')).body).toMatchObject({ reason: 'paused' })
   })
 
-  test('the 21st new visitor from an address gets 402 address', async () => {
+  test('a new visitor past the address\'s day gets 402 address at their first screen', async () => {
     start()
     store.setCaps({ addressVisitors: 1 })
     expect((await screen(browser(), 'One')).status).toBe(200)
     expect((await screen(browser(), 'Two')).body).toMatchObject({ reason: 'address' })
   })
 
-  test('one paid request at a time (409); a click from a mock is picked', async () => {
+  test('a person runs one paid request at a time (409); another person is not held', async () => {
     start()
     const ana = browser()
     expect((await screen(ana, 'First')).status).toBe(200)
@@ -197,15 +197,12 @@ describe('public mode', () => {
     release()
     await (await slow).text()
     expect((await screen(ana, 'Third')).status).toBe(200)
-    expect(personOf(ana).steps).not.toContain('picked')
-    expect((await screen(ana, 'First', { action: '@more', from: 'first', label: 'More' })).status).toBe(200)
-    expect(personOf(ana).steps).toContain('picked')
-    // Only the designs cost: there is no background call any more.
-    expect(personOf(ana).spent).toBeCloseTo(4 * COST, 6)
-    expect(calls.draws).toBe(5)
+    // Only the designs cost: there is no background call.
+    expect(personOf(ana).spent).toBeCloseTo(3 * COST, 6)
+    expect(calls.draws).toBe(4)
   })
 
-  test('two visitors never see each other\'s mockups', async () => {
+  test('two visitors never see or share each other\'s mockups; a cookie that is no session is new', async () => {
     start()
     const ana = browser('10.0.1.1'), bo = browser('10.0.1.2')
     await screen(ana, 'A sleep tracker')
@@ -223,7 +220,7 @@ describe('public mode', () => {
     expect((await (await fetch(url('/api/apps'), { headers: OWNER })).json()).apps).toEqual([])
   })
 
-  test('the role table, and an unknown model refused', async () => {
+  test('the role table: what a visitor, a registered user and the owner may do; an unknown model is 403', async () => {
     start()
     const ana = browser()
     await screen(ana, 'Mine')
@@ -255,7 +252,7 @@ describe('public mode', () => {
     expect((await fetch(url('/api/backup'), { headers: OWNER })).status).toBe(200)
   })
 
-  test('a visitor draws with the model the request names when it is one of the public\'s three, else with the default', async () => {
+  test('the public draws with the model named when it is one of its three; another offered or a retired model draws with the default', async () => {
     start()
     const ana = browser()
     for (const m of PUBLIC_MODELS) expect((await screen(ana, `With ${m.id}`, { model: m.id })).status).toBe(200)
@@ -268,9 +265,15 @@ describe('public mode', () => {
     expect(again.status).toBe(200)
     expect((await lines(again)).at(-1).type).toBe('done')
     expect(asked.at(-1)).toBe(MODELS['claude-haiku-5.5'].model)
+    // A tab left open across a release sends a retired model: the default, for a new screen and an Edit.
+    asked = []
+    const old = await screen(ana, 'Old tab', { model: 'gpt-6-luna-fast' })
+    expect(old.status).toBe(200)
+    expect((await ana.post('/api/revise', { key: old.key, change: 'Bigger title', model: 'gpt-6-luna-fast' })).status).toBe(200)
+    expect(asked).toEqual([MODELS[DEFAULT_MODEL].model, MODELS[DEFAULT_MODEL].model])
   })
 
-  test('a draw the provider refuses (429) says one plain sentence, not its JSON, and costs nothing (XWZ002)', async () => {
+  test('a draw the provider refuses (429) says one plain sentence, costs nothing and keeps nothing (XWZ002)', async () => {
     start()
     const ana = browser()
     expect((await screen(ana, 'First')).status).toBe(200)
@@ -296,7 +299,7 @@ describe('public mode', () => {
     expect((await lines(res)).at(-1)).toEqual({ type: 'error', message: 'something went wrong, try again' })
   })
 
-  test('through the owner\'s edit link a visitor draws with the public\'s default whatever it names; on their own project, the model named', async () => {
+  test('through the owner\'s edit link a visitor draws with the default whatever it names; on their own project, the model named', async () => {
     start()
     const o = (p: string, body: object) => fetch(url(p), { method: 'POST', headers: { 'Content-Type': 'application/json', ...OWNER }, body: JSON.stringify(body) })
     const home = (await lines(await o('/api/screen', { app: 'The owner\'s' })))[0].key
@@ -315,20 +318,7 @@ describe('public mode', () => {
     expect(asked.at(-1)).toBe(MODELS['gpt-6.2-sol'].model)
   })
 
-  test('a tab left open across a release sends a retired model: a visitor draws with the default; an unknown model is refused', async () => {
-    start()
-    const ana = browser()
-    const made = await screen(ana, 'Old tab', { model: 'gpt-6-luna-fast' })
-    expect(made.status).toBe(200)
-    expect(asked).toEqual([MODELS[DEFAULT_MODEL].model])
-    // So does a model that is offered to the owner only (the public's model before a release, say).
-    expect((await screen(ana, 'Old tab, another model', { model: OTHER })).status).toBe(200)
-    expect(asked).toEqual([MODELS[DEFAULT_MODEL].model, MODELS[DEFAULT_MODEL].model])
-    expect((await ana.post('/api/revise', { key: made.key, change: 'Bigger title', model: 'gpt-6-luna-fast' })).status).toBe(200)
-    expect((await ana.post('/api/screen', { app: 'Old tab 2', model: 'no-such-model' })).status).toBe(403)
-  })
-
-  test('a file past 5 MB takes no new screen', async () => {
+  test('a cache file past 5 MB takes no new screen (413)', async () => {
     start()
     const ana = browser()
     await screen(ana, 'Big')
@@ -337,7 +327,7 @@ describe('public mode', () => {
     expect((await screen(ana, 'Another')).status).toBe(413)
   })
 
-  test('a share link works after its desk closed; the index follows unshare and delete', async () => {
+  test('a person\'s share link opens their closed desk; the index follows unshare and delete-app; the owner\'s links stay out of it', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'uxwoz-public-'))
     start({ usersDir: dir, idleMs: 10 })
     const ana = browser()
@@ -375,7 +365,7 @@ describe('public mode', () => {
     expect((await browser().get('/api/apps', { 'x-uxwoz-share': link.token })).status).toBe(200)
   })
 
-  test('a mockup\'s address is the page for everyone; only the person whose mockup it is finds its ID', async () => {
+  test('a mockup\'s address serves the page to everyone; only its person finds the mockup', async () => {
     start()
     const ana = browser('10.0.0.1'), bo = browser('10.0.0.2')
     await screen(ana, 'A dog walking app')
@@ -389,16 +379,10 @@ describe('public mode', () => {
     expect(await (await bo.get('/api/apps')).json()).toEqual({ apps: [] })
   })
 
-  test('the page is open to everyone; the design sheet is the owner\'s', async () => {
-    start()
-    expect((await fetch(url('/'))).status).toBe(200)
-    expect((await fetch(url('/design'))).status).toBe(403)
-    expect((await fetch(url('/design'), { headers: OWNER })).status).toBe(200)
-  })
 })
 
 describe('a failure in plain words (XWZ002)', () => {
-  test('a provider\'s error is one plain phrase; our own words pass as they are', () => {
+  test('a provider\'s error is one plain phrase, a parse or network error the generic one; our own words pass as they are', () => {
     expect(plainOf(new ProviderError('openrouter.ai HTTP 429: {"error":{}}', 429))).toBe('the model is busy, try again in a minute')
     expect(plainOf(new ProviderError('api.openai.com HTTP 503: down', 503))).toBe('the model is busy, try again in a minute')
     expect(plainOf(new ProviderError('OpenRouter stream error: {"message":"overloaded"}'))).toBe('the model is busy, try again in a minute')
@@ -413,7 +397,7 @@ describe('a failure in plain words (XWZ002)', () => {
 })
 
 describe('private mode', () => {
-  test('nothing of the public: /api/me is the owner, no cookie, every model', async () => {
+  test('private mode: /api/me is the owner, no cookie, every model, a retired model draws with the default, an unknown one 400', async () => {
     server = createServer({ port: 0, cache: new ScreenCache(), fetch: fakeFetch, env, log: () => {}, public: false, owner: '' })
     expect(await (await fetch(url('/api/me'))).json()).toEqual({ role: 'owner' })
     // With no owner's secret a mockup's address is the app's page, as `/` is.

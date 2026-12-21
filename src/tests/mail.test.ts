@@ -9,7 +9,7 @@ function fake(status = 200) {
   return { f, calls }
 }
 
-test('a mail goes to Resend with the key, the sender, one recipient and plain text', async () => {
+test('a mail goes to Resend with the key, the sender, one recipient and plain text; the code mail says 15 minutes', async () => {
   const { f, calls } = fake()
   expect(await send(codeMail('ana@example.com', '123456'), { fetch: f, env: { RESEND_API_KEY: 're_test' } })).toBe(true)
   expect(calls).toHaveLength(1)
@@ -21,13 +21,13 @@ test('a mail goes to Resend with the key, the sender, one recipient and plain te
   })
 })
 
-test('UXWOZ_MAIL_FROM changes the sender', async () => {
+test('UXWOZ_MAIL_FROM sets the sender', async () => {
   const { f, calls } = fake()
   await send(codeMail('a@b.co', '000001'), { fetch: f, env: { RESEND_API_KEY: 'k', UXWOZ_MAIL_FROM: 'Me <me@x.co>' } })
   expect(JSON.parse(calls[0]!.init.body as string).from).toBe('Me <me@x.co>')
 })
 
-test('a refusal or a network error is false and logged', async () => {
+test('a mail Resend refuses or a network error is false and logged', async () => {
   const logs: string[] = []
   const { f } = fake(422)
   expect(await send(codeMail('a@b.co', '1'), { fetch: f, env: { RESEND_API_KEY: 'k' }, log: (m) => logs.push(m) })).toBe(false)
@@ -36,7 +36,7 @@ test('a refusal or a network error is false and logged', async () => {
   expect(logs).toEqual([expect.stringContaining('422'), expect.stringContaining('offline')])
 })
 
-test('no key: logged on a dev machine, not sent in production', async () => {
+test('with no key a mail is logged off production, refused in production without the code', async () => {
   const { f, calls } = fake()
   const logs: string[] = []
   expect(await send(codeMail('a@b.co', '654321'), { fetch: f, env: {}, log: (m) => logs.push(m) })).toBe(true)
@@ -49,7 +49,7 @@ test('no key: logged on a dev machine, not sent in production', async () => {
   expect(mailReady({ env: { NODE_ENV: 'production', RESEND_API_KEY: 'k' } })).toBe(true)
 })
 
-test('the texts', () => {
+test('the request and answer mails say who, the note, the money and the admin link; no dash; the contact falls back to the admin', () => {
   const r = requestMail('owner@x.co', [{ email: 'ana@example.com', note: 'For a pitch on Friday', spent: 0.25, allowance: 0.25 }], 'https://app.uxwoz.com/admin')
   expect(r.to).toBe('owner@x.co')
   expect(r.subject).toBe('UXWoz: ana@example.com asks for more')

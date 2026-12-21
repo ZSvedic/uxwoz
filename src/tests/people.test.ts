@@ -34,7 +34,7 @@ function rowsAbout(s: People, id: string) {
 }
 
 describe('people and sessions', () => {
-  test('a visitor gets a session; the database keeps a hash of the token', () => {
+  test('a visitor gets a session token; the database keeps only its hash; sign-out ends it', () => {
     const { s } = store()
     const v = s.makeVisitor(IP)!
     expect(v.token).toMatch(/^[a-f0-9]{32}$/)
@@ -45,13 +45,6 @@ describe('people and sessions', () => {
     expect(s.byToken('not a token')).toBeNull()
     s.signOut(v.token)
     expect(s.byToken(v.token)).toBeNull()
-  })
-
-  test('byToken marks the person as seen', () => {
-    const { s, later } = store()
-    const v = s.makeVisitor(IP)!
-    later(60_000)
-    expect(s.byToken(v.token)!.seen).toBe(v.person.created + 60_000)
   })
 
   test('20 new visitors a day per address, then none until the next UTC day', () => {
@@ -74,7 +67,7 @@ describe('the address', () => {
     expect(network(' 203.0.113.7 ')).toBe('203.0.113.7')
   })
 
-  test('an HMAC under a salt made new each UTC day', () => {
+  test('an address is stored only as an HMAC under a salt made new each UTC day, never raw', () => {
     const { s, at } = store()
     const a = s.addressOf('2001:db8:1:2::1')
     expect(a).toMatch(/^[a-f0-9]{64}$/)
@@ -82,17 +75,15 @@ describe('the address', () => {
     expect(s.addressOf('2001:db8:1:3::1')).not.toBe(a)
     at('2026-11-12T00:00:00Z')
     expect(s.addressOf('2001:db8:1:2::1')).not.toBe(a)
-  })
-
-  test('the raw address is never stored', () => {
-    const { s } = store()
+    // The raw address is never stored.
     spend(s, visitor(s), 0.01)
     expect(JSON.stringify(s.db.query('SELECT * FROM addresses').all())).not.toContain('203.0.113')
   })
+
 })
 
 describe('the meter', () => {
-  test('the allowance: one cent under, at, over', () => {
+  test('the allowance refuses at or over what was given: one cent under, at, over', () => {
     const { s } = store()
     const p = visitor(s)
     spend(s, p, usd(CAPS.visitor - 0.01))
@@ -104,7 +95,7 @@ describe('the meter', () => {
     expect(s.person(p.id)!.spent).toBe(usd(CAPS.visitor + 0.01))
   })
 
-  test('micro-dollars: many small calls add up exactly', () => {
+  test('money is whole micro-dollars: many small calls add up exactly', () => {
     const { s } = store()
     const p = visitor(s)
     for (let i = 0; i < 250; i++) spend(s, p, 0.002)
@@ -163,7 +154,7 @@ describe('the meter', () => {
     expect(s.spent()).toEqual({ today: 0, month: 25 })
   })
 
-  test('guests stop at 70% of the day; registered users go on to the whole, then the next UTC day opens again', async () => {
+  test('guests stop at 70% of the day, reservations counted; registered users go on; the order is blocked, paused, guests; the next UTC day opens again', async () => {
     const { s, at } = store('2026-11-11T23:00:00Z')
     const rich = visitor(s, '198.51.100.9')
     s.give(rich.id, 1000)
@@ -193,8 +184,14 @@ describe('the meter', () => {
     s.block(p.id, true)
     expect(s.mayCall(p, IP)).toBe('blocked')
     s.block(p.id, false); s.setMode('open')
+    // Unblocked and open again: the day is past 70%, so a fresh guest still reads guests; a registered user goes on.
+    expect(s.mayCall(visitor(s), IP)).toBe('guests')
+    expect(s.mayCall(u, IP)).toBeNull()
     at('2026-11-12T00:00:00Z')
     expect(s.mayCall(visitor(s), IP)).toBeNull()
+    // The mode `starters` pauses a fresh visitor under every cap.
+    s.setMode('starters')
+    expect(s.mayCall(visitor(s), IP)).toBe('paused')
   })
 
   test('the public pauses at $100 a month, then the next month opens again', () => {
@@ -215,22 +212,7 @@ describe('the meter', () => {
     expect(s.mayCall(p, IP)).toBeNull()
   })
 
-  test('the mode `starters` pauses everyone; blocked comes before all', () => {
-    const { s } = store()
-    const p = visitor(s)
-    s.setMode('starters')
-    expect(s.mayCall(p, IP)).toBe('paused')
-    s.block(p.id, true)
-    expect(s.mayCall(p, IP)).toBe('blocked')
-    s.setMode('open')
-    s.block(p.id, false)
-    expect(s.mayCall(p, IP)).toBeNull()
-    spend(s, p, 0.1)
-    s.setMode('starters')
-    expect(s.mayCall(p, IP)).toBe('paused')
-  })
-
-  test('one paid request at a time per person', () => {
+  test('a person holds one paid request at a time; another person is not held', () => {
     const { s } = store()
     const [p, q] = [visitor(s), visitor(s)]
     const release = s.hold(p.id)!
@@ -241,7 +223,7 @@ describe('the meter', () => {
     expect(s.hold(p.id)).not.toBeNull()
   })
 
-  test('two calls racing past a cap: both were let in, the overshoot is theirs, the next is refused', async () => {
+  test('two calls racing past a cap are both let in, the overshoot is theirs, the next is refused', async () => {
     const { s } = store()
     const [a, b] = [visitor(s), visitor(s)]
     s.give(a.id, CAPS.addressUsd); s.give(b.id, 1)
@@ -255,7 +237,7 @@ describe('the meter', () => {
     expect(s.mayCall(b, IP)).toBe('address')
   })
 
-  test('the caps change on the admin page; a bad value is ignored', () => {
+  test('the caps change; a bad value is ignored; a new visitor gets the new allowance', () => {
     const { s } = store()
     expect(s.settings()).toEqual({ mode: 'open', caps: CAPS })
     s.setCaps({ visitor: 0.2, dayUsd: -1, monthUsd: NaN } as any)
@@ -267,7 +249,7 @@ describe('the meter', () => {
 })
 
 describe('sign-in codes', () => {
-  test('six digits, 15 minutes', () => {
+  test('a code is six digits, good for 15 minutes', () => {
     const { s, later } = store()
     const c = s.makeCode('Ana@Example.com ', null, IP) as { code: string }
     expect(c.code).toMatch(/^\d{6}$/)
@@ -278,7 +260,7 @@ describe('sign-in codes', () => {
     expect(s.checkCode('ana@example.com', d.code)).toBe(false)
   })
 
-  test('a code works once; a new one replaces the old', () => {
+  test('a code works once, and a new one replaces the old', () => {
     const { s, later } = store()
     const a = s.makeCode('ana@example.com', null, IP) as { code: string }
     let b: { code: string }
@@ -288,7 +270,7 @@ describe('sign-in codes', () => {
     expect(s.checkCode('ana@example.com', b.code)).toBe(false)
   })
 
-  test('dead after 5 wrong tries: the fourth wrong still leaves it alive', () => {
+  test('a code dies after 5 wrong tries; the fourth still leaves it alive', () => {
     const { s } = store()
     const wrong = (c: string) => String((Number(c) + 1) % 1_000_000).padStart(6, '0')
     const a = s.makeCode('ana@example.com', null, IP) as { code: string }
@@ -299,7 +281,7 @@ describe('sign-in codes', () => {
     expect(s.checkCode('ana@example.com', b.code)).toBe(false)
   })
 
-  test('a bad email; the mail quota; 3 new accounts a day per address, refused at verify only', async () => {
+  test('a bad email is refused; the day\'s mail cap; 3 new accounts a day per address, refused at verify only', async () => {
     const { s, at, later } = store()
     expect(s.makeCode('ana', null, IP)).toBe('email')
     expect(s.makeCode('ana@example', null, IP)).toBe('email')
@@ -321,7 +303,7 @@ describe('sign-in codes', () => {
     expect(s.mailToday()).toBe(0)
   })
 
-  test('a network asks for 10 codes a day; an email for one a minute', () => {
+  test('a network asks for 10 codes a day, an email for one a minute', () => {
     const { s, later, at } = store()
     expect(s.makeCode('a@example.com', null, IP)).toHaveProperty('code')
     expect(s.makeCode('A@example.com ', null, IP)).toBe('soon')
@@ -337,14 +319,6 @@ describe('sign-in codes', () => {
     expect(s.makeCode('late2@example.com', null, IP)).toHaveProperty('code')
   })
 
-  test('codes asked before the cap cannot make a fourth account at verify', () => {
-    const { s } = store()
-    const codes = [1, 2, 3, 4].map((n) => (s.makeCode(`u${n}@example.com`, null, IP) as { code: string }).code)
-    const results = codes.map((c, i) => s.verify(`u${i + 1}@example.com`, c, null, IP))
-    expect(results.slice(0, 3).every((r) => typeof r === 'object')).toBe(true)
-    expect(results[3]).toBe('address')
-    expect(s.verify('u1@example.com', 'x', null, IP)).toBe('code')
-  })
 })
 
 describe('verify: takeover and merge', () => {
@@ -368,7 +342,7 @@ describe('verify: takeover and merge', () => {
     expect((await signUp(s, 'bo@example.com', null)).person.allowance).toBe(usd(CAPS.visitor + 0.5))
   })
 
-  test('an old database: a waiting top-up arrives at start, once, and the column and the old cap go', () => {
+  test('a database from when the top-up waited gives each waiting top-up at start, once', () => {
     const dir = mkdtempSync(join(tmpdir(), 'uxwoz-old-'))
     const file = join(dir, 'old.db')
     const old = people(file)
@@ -431,7 +405,7 @@ describe('verify: takeover and merge', () => {
     expect(people(file).settings().caps.visitor).toBe(0.2)
   })
 
-  test('an existing account: both ids come back and the visitor is gone', async () => {
+  test('signing in to an existing account merges the visitor: its rows go, the day keeps its money', async () => {
     const { s, later } = store()
     const account = (await signUp(s, 'ana@example.com', visitor(s).id)).person
     const v = s.makeVisitor(IP)!
@@ -498,7 +472,7 @@ describe('requests, steps, shares, the admin', () => {
     expect(s.steps().map((d) => d.day)).toEqual(['2026-11-12'])
   })
 
-  test('the share-token index', () => {
+  test('the share-token index follows add, move and remove', () => {
     const { s } = store()
     const [a, b] = [visitor(s), visitor(s)]
     s.addShare('abc123', a.id)
@@ -509,7 +483,7 @@ describe('requests, steps, shares, the admin', () => {
     expect(s.shareOwner('abc123')).toBeNull()
   })
 
-  test("the admin's summary; give, block", async () => {
+  test("the admin's summary counts spend, people, requests, steps and mail; give and block", async () => {
     const { s } = store()
     const v = visitor(s)
     const u = (await signUp(s, 'ana@example.com', null)).person
@@ -545,7 +519,7 @@ describe('requests, steps, shares, the admin', () => {
     expect(s.spent().today).toBe(0.04)
   })
 
-  test('visitors idle 30 days', async () => {
+  test('a visitor idle 30 days is due for deletion; a request (byToken) marks them seen again', async () => {
     const { s, later } = store()
     const old = s.makeVisitor(IP)!
     const user = (await signUp(s, 'ana@example.com', null)).person
@@ -560,7 +534,7 @@ describe('requests, steps, shares, the admin', () => {
   })
 })
 
-test('a file survives a reopen', () => {
+test('the database file keeps sessions, spend and mode across a reopen', () => {
   const file = join(mkdtempSync(join(tmpdir(), 'uxwoz-people-')), 'uxwoz.db')
   const a = people(file)
   const v = a.makeVisitor(IP)!
