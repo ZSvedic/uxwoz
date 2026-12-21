@@ -20,7 +20,7 @@ describe('the reader against the searches it replaced', () => {
     const differ: string[] = []
     for (const rec of recordings().values()) for (const [screen, s] of Object.entries(rec.screens)) s.designs.forEach((d, i) => {
       // Links as the tree takes them with no component known: each place's own links where it is (linksIn on raw HTML).
-      const html = recordedHtml(d), read = readReply(html), r = { ...read, links: shownLinks(read.links, {}) }
+      const html = recordedHtml(d), read = readReply(html), r = { ...read, links: shownLinks(read.links) }
       const today = { name: screenName(html), idea: screenIdea(html), rules: screenRules(html), links: linksIn(html) }
       n++
       // Only which field differs is said: the replies themselves stay unprinted.
@@ -35,10 +35,9 @@ describe('the reader against the searches it replaced', () => {
     for (const rec of recordings().values()) for (const d of rec.screens.home!.designs) {
       const html = recordedHtml(d), parts = drawnParts(html)
       const comps = Object.fromEntries(parts.map((p) => [p.id, currentAsLink(p.html, 'home')]))
-      const stored = Object.fromEntries(Object.entries(comps).map(([id, h]) => [id, readReply(h).links]))
       const adopted = cutParts(html, parts)
       places += parts.length
-      expect(shownLinks(readReply(adopted).links, stored)).toEqual(linksIn(pasteComponents(adopted, comps)))
+      expect(shownLinks(readReply(adopted).links, shown(comps))).toEqual(linksIn(pasteComponents(adopted, comps)))
     }
     expect(places).toBeGreaterThan(0)
   })
@@ -65,14 +64,68 @@ describe('readReply', () => {
     expect(readReply('<h1>No title</h1>')).toEqual({ name: '', idea: '', rules: [], links: [] })
   })
 
-  test('a place that pastes a component holds its own action first, then the links inside it', () => {
+  test('a place that pastes a component holds its own action first, then the links inside it; words that hold a place are kept', () => {
     const html = '<button data-action="@a">A</button><nav data-component="Tab-Bar" data-action="@n">'
       + '<button data-action="@b">B</button><div data-component="inner"><a data-action="@c">C</a></div></nav><a data-action="@d">D</a>'
     expect(readReply(html).links).toEqual([
       { action: '@a', label: 'A' },
-      { component: 'tab-bar', links: [{ action: '@n', label: 'B C' }, { action: '@b', label: 'B' }, { component: 'inner', links: [{ action: '@c', label: 'C' }] }] },
+      { component: 'tab-bar', links: [{ action: '@n', label: 'B C', words: '<button data-action="@b">B</button><div data-component="inner"><a data-action="@c">C</a></div></nav', tag: 'nav' }, { action: '@b', label: 'B' }, { component: 'inner', links: [{ action: '@c', label: 'C' }] }] },
       { action: '@d', label: 'D' },
     ])
+  })
+})
+
+/** What the tree pastes, for components given by HTML. */
+const shown = (comps: Record<string, string>) => ({ links: Object.fromEntries(Object.entries(comps).map(([id, h]) => [id, readReply(h).links])), html: comps })
+
+// The critic's cases (none is in the 228 recordings): where a browser's parser and the old search disagree, the
+// reader does what the old search did, so no link, label or rule the user sees changes.
+describe('the reader finds what the old search found where a parser would not', () => {
+  const same = (html: string, comps: Record<string, string> = {}) =>
+    expect(shownLinks(readReply(html).links, shown(comps))).toEqual(linksIn(pasteComponents(html, comps)))
+
+  test('1. a link in a script\'s text counts (the frame makes it clickable once the script runs)', () => {
+    const html = '<ul id="l"></ul><script>l.innerHTML = `<li><button data-action="@detail: a walker">Ana</button></li>`</script><a data-action="@b">B</a>'
+    expect(shownLinks(readReply(html).links)).toEqual([{ action: '@detail: a walker', label: 'Ana' }, { action: '@b', label: 'B' }])
+    same(html)
+  })
+
+  test('2. links and rules in a comment, a <textarea> or a <noscript> count', () => {
+    const html = '<!-- <meta name="rule" content="tabs: Tabs at the bottom."> <a data-action="@c">C</a> -->'
+      + '<textarea><button data-action="@t">T</button></textarea><noscript><a data-action="@n">N</a></noscript>'
+    const r = readReply(html)
+    expect(r.rules).toEqual(screenRules(html))
+    expect(r.rules).toEqual([{ id: 'tabs', text: 'Tabs at the bottom.' }])
+    expect(shownLinks(r.links).map((l) => l.action)).toEqual(['@c', '@t', '@n'])
+    same(html)
+  })
+
+  test('3. a link whose words hold a component is labelled with the pasted words', () => {
+    const html = '<button data-action="@cart"><div data-component="badge"></div></button><a data-action="@x">X</a>'
+    const comps = { badge: '<span>Cart (2)</span>' }
+    expect(shownLinks(readReply(html).links, shown(comps))).toEqual([{ action: '@cart', label: 'Cart (2)' }, { action: '@x', label: 'X' }])
+    same(html, comps)
+    same(html)
+    // A pasted part that ends the control early, and a placeholder whose own content held the end tag.
+    same('<b data-action="@b">one <div data-component="p"></div> two</b>', { p: '<b>in</b> out' })
+    same('<button data-action="@k"><div data-component="q"><button>old</button></div> after</button>', { q: '<i>new</i>' })
+    // In a component, pasted one level less deep.
+    same('<div data-component="bar"></div>', { bar: '<a data-action="@cart"><div data-component="badge"></div></a>', badge: 'Cart <b>3</b>' })
+  })
+
+  test('4. a place with no end tag inside a closed parent pastes over its tag only: what follows stays', () => {
+    const html = '<main><div data-component="nav"><a data-action="@q">Q</a></main>'
+    const comps = { nav: '<a data-action="@n">N</a>' }
+    expect(shownLinks(readReply(html).links, shown(comps)).map((l) => l.action)).toEqual(['@n', '@q'])
+    same(html, comps)
+    same(html)
+  })
+
+  test('6. a <meta> is read only with `name` before `content`, as before', () => {
+    const html = '<meta content="Cards first" name="idea"><meta content="a: A." name="rule"><meta name="rule" content="b: B.">'
+    const r = readReply(html)
+    expect([r.idea, r.rules]).toEqual([screenIdea(html), screenRules(html)])
+    expect([r.idea, r.rules]).toEqual(['', [{ id: 'b', text: 'B.' }]])
   })
 })
 
@@ -86,8 +139,7 @@ describe('the tree from stored links, components pasted', () => {
     ['<div data-component="cut"><a data-action="@gone">G</a></div><a data-action="@after">A</a>', { cut: '' }],
   ]
   test.each(cases)('%p', (html, comps) => {
-    const stored = Object.fromEntries(Object.entries(comps).map(([id, h]) => [id, readReply(h).links]))
-    expect(shownLinks(readReply(html).links, stored)).toEqual(linksIn(pasteComponents(html, comps)))
+    expect(shownLinks(readReply(html).links, shown(comps))).toEqual(linksIn(pasteComponents(html, comps)))
   })
 
   test('a screen links through the component it pastes', () => {

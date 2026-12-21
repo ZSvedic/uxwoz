@@ -51,7 +51,7 @@ export function tourCache(dir = TOUR_DIR, log: (m: string) => void = console.war
   const queue = [HOME_NAME], seen = new Set(queue)
   while (queue.length) {
     const from = queue.shift()!
-    for (const l of shownLinks(readReply(html.get(from)!).links, {})) {
+    for (const l of shownLinks(readReply(html.get(from)!).links)) {
       const ref = screenRef(l.action)
       if (!ref || seen.has(ref.name) || !html.has(ref.name)) continue
       seen.add(ref.name)
