@@ -704,7 +704,7 @@ export function growInto(live: GrowNode, was: GrowNode, now: GrowNode): void {
   for (const y of n.slice(i)) live.append(y.cloneNode(true))
 }
 
-// Tags read with quotes in mind: tree.ts's linksIn and the benchmark's planted mocks (scripts/bench/plant.ts).
+// Tags read with quotes in mind: tree.ts's linksIn.
 
 /** An opening tag, its attributes read with quotes in mind (a `>` inside a quoted value is no end). */
 export const OPEN_TAG = /<([a-z][\w-]*)((?:\s+[^\s=>"'/]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>"']+))?)*)\s*(\/?)>/gi

@@ -1,6 +1,6 @@
 // The system prompt (what the app does with a reply) and the user messages: the screens and their lines, Rules as a
 // list, Home's HTML and the HTML of the mock clicked from, then the job (Draw, Edit, Redraw). The texts are the "final"
-// variant of the XWZ036 trial (src/scripts/one-box-trial.ts). A test keeps SYSTEM_PROMPT and SEED_RULES equal to
+// variant of the XWZ036 trial (issues/done/XWZ036*, the script in Git). A test keeps SYSTEM_PROMPT and SEED_RULES equal to
 // spec/prompt-screen.md. Their bytes key every cassette: a change means `bun run test:record`.
 
 import { DEVICES, type Device } from './frame.ts'
