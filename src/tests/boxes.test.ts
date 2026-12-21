@@ -4,46 +4,9 @@ import { describe, expect, test } from 'bun:test'
 import { mkdtempSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { DEFAULT_MODEL, MODELS, LIMITS, SEED_RULES, cutParts, drawnParts, drawRequest, rulesBefore, mocksToVisit, ScreenCache, applyFiling, elementEnd, fileDecision, markCurrent, currentAsLink, numberParts, parseFiling, pasteComponents, type Fetch, type Version } from '@uxwoz/core'
+import { DEFAULT_MODEL, MODELS, LIMITS, SEED_RULES, cutParts, drawnParts, drawRequest, rulesBefore, ScreenCache, applyFiling, elementEnd, fileDecision, markCurrent, currentAsLink, numberParts, parseFiling, pasteComponents, type Fetch, type Version } from '@uxwoz/core'
 import { createServer } from '@uxwoz/web/src/server.ts'
-import { boxesMarkdown, countLabel, nextVisit, visitLine, workOf } from '../packages/web/src/boxes.ts'
 import { isTerra, terraReply, userOf } from './terra.ts'
-
-describe('the boxes on the canvas', () => {
-  test('while the fixer works, the edited box says Making the change… and Fixer says Visiting…', () => {
-    expect(workOf('rules', 'rules', true)).toBe('Making the change…')
-    expect(workOf('notes', 'rules', true)).toBe('Visiting…')
-    expect(workOf('data', 'rules', true)).toBe('')
-    expect(workOf('notes', 'notes', true)).toBe('Making the change…')
-    expect(['rules', 'components', 'data', 'notes'].map((b) => workOf(b as 'rules', null, false))).toEqual(['', '', '', ''])
-  })
-  test('the fixer\'s notes end with the mocks left before the next visit', () => {
-    const b = { rules: [], data: [], gone: { components: [], rules: [], data: [] } }
-    expect([nextVisit({ ...b, settled: 2 }), nextVisit({ ...b, settled: 9, visitedAt: 5 }), nextVisit(b)])
-      .toEqual(['The next visit comes after 3 more mocks.', 'The next visit comes after 1 more mock.', 'The next visit comes after 5 more mocks.'])
-    // Counted from the last visit of any kind; a visit that is due (it could not start) comes with the next mock.
-    expect([nextVisit({ ...b, settled: 3, visitedAt: 3 }), nextVisit({ ...b, settled: 9, visitedAt: 6 }), nextVisit({ ...b, settled: 12, visitedAt: 4 })])
-      .toEqual(['The next visit comes after 5 more mocks.', 'The next visit comes after 2 more mocks.', 'The next visit comes after 1 more mock.'])
-    expect([mocksToVisit({ settled: 10, visitedAt: 5 }), mocksToVisit({ settled: 9, visitedAt: 5 })]).toEqual([0, 1])
-  })
-
-  test('a visit\'s line counts its changes in words, and leaves out a time and a cost it does not have', () => {
-    expect(visitLine({ screens: 5, changes: [1], ms: 2400, costUsd: 0.0012 })).toBe('Read 5 mocks, made 1 change · 2.4 s · $0.0012')
-    expect(visitLine({ screens: 1, changes: [1, 2] })).toBe('Read 1 mock, made 2 changes')
-    expect(visitLine({ screens: 4, changes: [], ms: 0, costUsd: 0 })).toBe('Read 4 mocks, changed nothing')
-  })
-
-  test('a box\'s header counts against its limit; the fixer\'s, its visits, one in the singular', () => {
-    expect([countLabel(0, 'notes'), countLabel(1, 'notes'), countLabel(2, 'notes')]).toEqual(['0 visits', '1 visit', '2 visits'])
-    expect(countLabel(1, 'rules')).toBe(`1 of ${LIMITS.rules}`)
-  })
-
-  test('Export the boxes writes the rules and the tables as markdown', () => {
-    const md = boxesMarkdown('Snore', [], { rules: [{ id: 'calm', text: 'Calm.', by: 'user', at: '', seen: true }], data: [], gone: { components: [], rules: [], data: [] } })
-    expect(md).toContain('# Boxes of Snore')
-    expect(md).toContain('- **calm**: Calm.')
-  })
-})
 
 const ver = (html: string): Version => ({
   html, model: DEFAULT_MODEL, servedModel: null, createdAt: '2026-11-07T00:00:00Z',

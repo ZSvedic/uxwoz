@@ -1,18 +1,18 @@
 // The mocks: how each shows on the canvas, a new one drawn into its place, clicks (@names, back, new), Another, Edit,
 // Undo, delete.
 
-import { markCurrent, pasteComponents, type Device } from '@uxwoz/core/frame'
+import type { Device } from '@uxwoz/core/frame'
 import { canonicalAction, isBack, nameWords, screenKey, screenRef } from '@uxwoz/core/keys'
-import { componentsOf, isComponent, namesOf, screenTree } from '@uxwoz/core/tree'
+import { namesOf, screenTree } from '@uxwoz/core/tree'
 import type { CacheEntry, Version } from '@uxwoz/core'
 import { renderSide } from './boxes.ts'
 import type { ScreenView } from './canvas.ts'
 import { canvas, closeMockup, side, start } from './app.ts'
-import { applyOffer, boxOp, renderCards } from './cards.ts'
+import { boxOp, renderCards } from './cards.ts'
 import { pressedOf } from './flip.ts'
 import { commentCount } from './comments.ts'
 import { endHint, liveDesign, showLasting, post, showError, hint, note, stream, streamInto, themeCss } from './net.ts'
-import { applyMap, filed, saveCurrent, setCurrent, syncAddress } from './nav.ts'
+import { applyMap, saveCurrent, setCurrent, syncAddress } from './nav.ts'
 import { renderToolbar } from './bar.ts'
 import { loadRecent, openGenerate } from './menu.ts'
 import { deviceSelect, generate, modelSelect, promptInput, state, type Making } from './state.ts'
@@ -31,19 +31,14 @@ function nameOf(e: CacheEntry, v: Version): string {
 /** A link's name as words, for a mock not drawn yet: `care-log` is *Care log*; none is Home. */
 const wordsOf = (name: string | null | undefined) => (name ? nameWords(name).replace(/^./, (c) => c.toUpperCase()) : 'Home')
 
-/** e.g. "Camera"; a planned mock's from its name; a component's is its ID. */
-export const labelOf = (e: CacheEntry) => isComponent(e) ? e.name! : e.versions.length ? nameOf(e, e.versions.at(-1)!) : wordsOf(e.name)
+/** e.g. "Camera"; a planned mock's from its name. */
+export const labelOf = (e: CacheEntry) => e.versions.length ? nameOf(e, e.versions.at(-1)!) : wordsOf(e.name)
 
 /** The tree parent: the mock fewest clicks from Home that leads here. */
 export const treeParent = (key: string) => state.tree.get(key)?.parent ?? null
 
-/** Every mock and component, as the server last sent them. */
+/** Every mock, as the server last sent them. */
 export const all = () => [...state.entries.values()]
-export const components = () => all().filter(isComponent)
-/** A stored mock as it shows: its components pasted, links to itself marked current. */
-export const page = (html: string, name: string | undefined, c = componentsOf(all())) => markCurrent(pasteComponents(html, c), name)
-/** The mocks whose showing version pastes a component. */
-export const pastedOn = (id: string) => all().filter((e) => !isComponent(e) && new RegExp(`data-component\\s*=\\s*["']?${id}["'\\s>]`, 'i').test(e.versions.at(-1)?.html ?? ''))
 
 export function views(): ScreenView[] {
   const out: ScreenView[] = []
@@ -56,8 +51,7 @@ export function views(): ScreenView[] {
     if (!v) continue
     const changing = state.revising?.key === e.key
     const view = { key: e.key, device: v.device, current: current === e.key, streaming: changing, changing, tour: state.tour }
-    if (isComponent(e)) out.push({ ...view, current: state.box === 'components' && state.component === e.key, parent: null, name: e.name!, component: true, fresh: !e.seen && !state.tour, line: e.action ?? undefined })
-    else out.push({ ...view, parent: treeParent(e.key), name: labelOf(e), pressed: view.current ? pressed : null, comments: view.current ? commentCount(e.key) : 0 })
+    out.push({ ...view, parent: treeParent(e.key), name: labelOf(e), pressed: view.current ? pressed : null, comments: view.current ? commentCount(e.key) : 0 })
   }
   if (m && !state.entries.has(m.key)) out.push({ key: m.key, parent: makingParent(m), name: m.version?.name || m.name, device: m.device, current: true, streaming: !m.version, tour: state.tour })
   return out
@@ -77,7 +71,7 @@ export async function draw() {
   syncAddress()
   state.tree = screenTree(all())
   side.el.hidden = !state.app || !state.entries.size || !state.boxes
-  if (state.boxes) renderSide(side, { boxes: state.boxes, components: components(), current: state.box, tour: state.tour, making: state.boxEdit, visiting: state.visiting, offer: state.offer, apply: applyOffer }, boxOp)
+  if (state.boxes) renderSide(side, { boxes: state.boxes, current: state.box, tour: state.tour }, boxOp)
   canvas.render(views(), !!state.busy)
   generate.hidden = !!state.app && !generate.classList.contains('open')
   renderCards()
@@ -86,14 +80,13 @@ export async function draw() {
   const theme = state.theme
   const css = await themeCss(theme)
   if (theme !== state.theme) return // a newer draw shows the newer theme
-  // Today's components, so a changed component redraws the mocks that paste it.
-  const c = componentsOf(all())
+  // A stored mock shows as it is.
   for (const e of state.entries.values()) {
     const v = e.versions.at(-1)
-    if (v && state.revising?.key !== e.key) canvas.show(e.key, isComponent(e) ? v.html : page(v.html, e.name, c), true, css)
+    if (v && state.revising?.key !== e.key) canvas.show(e.key, v.html, true, css)
   }
   const m = state.making
-  if (m?.version && !state.entries.has(m.key)) canvas.show(m.key, page(m.version.html, undefined, c), true, css)
+  if (m?.version && !state.entries.has(m.key)) canvas.show(m.key, m.version.html, true, css)
 }
 
 // ---- Mocks
@@ -137,9 +130,6 @@ export async function openScreen(action: string | null, from: string | null, lab
       saveCurrent()
       await draw()
       if (!m) canvas.reveal(ev.entry.key)
-      // The server settled the mock clicked in: its filing runs, and the boxes follow once it is done. A first Home's
-      // picked rules, or a part drawn as a component (`filing`), come the same way.
-      if (from || ev.filing) { state.filing = true; filed() }
     }
   }, (failed, answered) => {
     note(null)
@@ -190,7 +180,6 @@ export function stopMaking() {
 /** A mock as the server sent it, applied here. */
 function keep(e: CacheEntry) {
   state.entries.set(e.key, e)
-  state.edits++
 }
 
 /** Where a click leads: back to the tree parent, `@name` to that mock (made if missing); words with no `@` nowhere. */
@@ -207,7 +196,7 @@ function target(app: string, from: string, prompt: string): { to: string; prompt
 
 /**
  * A click in a drawn mock: `new` opens New project (the event `uxwoz:new-project`); a drawn mock becomes current and
- * the canvas glides to it, and the mock clicked in is settled (not waited for); a new one is drawn.
+ * the canvas glides to it; a new one is drawn.
  */
 export function onAction(from: string, action: string, label: string) {
   const app = state.app
@@ -218,29 +207,18 @@ export function onAction(from: string, action: string, label: string) {
   if (state.making?.key === from) return
   const { to, prompt } = target(app, from, action)
   setCurrent(from)
-  if (to === from) return void (screenRef(action) || isBack(action) || hint('This control leads nowhere yet: the fixer redraws it.'))
+  if (to === from) return void (screenRef(action) || isBack(action) || hint('This control leads nowhere yet.'))
   const there = state.entries.get(to)
   if (there?.versions.length) {
     setCurrent(to)
     canvas.moved = performance.now()
     canvas.reveal(to)
-    if (!state.tour) settle(from)
     return
   }
   // The tour is read-only: a click walks only to its drawn mocks.
   if (state.tour) return
   if (state.busy || state.making) return void hint()
   openScreen(prompt, from, label)
-}
-
-/** A click on from a drawn mock: the server files it (the first time, and after a new design), not waited for. */
-async function settle(key: string) {
-  const app = state.app
-  const res = await post('/api/settle', { key }).catch(() => null)
-  if (!res?.ok || app !== state.app) return
-  const { entry, filing, visiting } = await res.json() as { entry: CacheEntry; filing: boolean; visiting: boolean }
-  if (entry) keep(entry)
-  if (filing || visiting) { Object.assign(state, { filing: filing || state.filing, visiting: visiting || state.visiting }); filed() }
 }
 
 /** What 🎲 does after two designs from the same words: the cards (cards.ts) set it to flip to *Describe it
@@ -250,12 +228,12 @@ export const hooks: { describe?: (key: string) => void } = {}
 /** 🎲 Another: one more design from the same words; after two, the hook `describe`. */
 export function another(key: string) {
   const e = state.entries.get(key)
-  if (!e?.versions.length || isComponent(e)) return
+  if (!e?.versions.length) return
   if ((e.draws ?? 1) >= 2 && hooks.describe) return hooks.describe(key)
   revise(key, null)
 }
 
-/** One new version of a mock or a component, streamed into its own frame: an Edit with `change`, Draw again with
+/** One new version of a mock, streamed into its own frame: an Edit with `change`, Draw again with
  *  `prompt` (new words), else Another. The stored entry once done. Home's new words are the project's new name: every
  *  key changed, so the project opens again under it (also when the request is sent again after a sign-up). */
 export async function revise(key: string, change: string | null, prompt?: string): Promise<CacheEntry | null> {
@@ -271,9 +249,8 @@ export async function revise(key: string, change: string | null, prompt?: string
     if (ev.type === 'done') {
       keep(ev.entry)
       done = ev.entry
-      if (ev.filing) { state.filing = true; filed() }
       state.revising = null
-      if (!isComponent(e) && ev.entry.versions.at(-1)?.costUsd !== 0) liveDesign()
+      if (ev.entry.versions.at(-1)?.costUsd !== 0) liveDesign()
     }
   }, (failed, answered) => {
     note(null)
@@ -291,28 +268,27 @@ export async function undo(key: string, at?: string) {
   if (state.busy) return hint()
   const res = await post('/api/undo', { key, ...(at && { at }) }).catch(() => null)
   if (!res?.ok) return showError('Nothing to undo')
-  // The whole project comes back with it: an Edit undone takes back what its filing added to the boxes.
+  // The whole project may come back with it, or the mock alone.
   const body = await res.json()
   if (Array.isArray(body.entries) && state.app && state.entries.has(key)) return applyMap(body)
   keep(body.entry)
   draw()
 }
 
-/** The question before a delete: what goes with the mock or component. */
+/** The question before a delete: what goes with the mock. */
 export function deleteQuestion(key: string): string {
   const e = state.entries.get(key)
   if (!e || !state.app) return ''
   const root = screenKey(state.app, null) === key
-  // The mocks that paste a component, or the mocks Home would no longer reach.
+  // The mocks Home would no longer reach.
   const rest = screenTree(all().filter((x) => x.key !== key))
-  const n = isComponent(e) ? pastedOn(e.name!).length : [...state.tree.keys()].filter((k) => k !== key && state.entries.has(k) && !rest.has(k)).length
-  const what = isComponent(e) ? `the component ${e.name}? ${n ? `The ${n === 1 ? 'mock' : `${n} mocks`} that paste it show nothing in its place.` : 'No mock pastes it.'}`
-    : root ? `${labelOf(e)}? That deletes the whole project.`
+  const n = [...state.tree.keys()].filter((k) => k !== key && state.entries.has(k) && !rest.has(k)).length
+  const what = root ? `${labelOf(e)}? That deletes the whole project.`
     : `${labelOf(e)}${n ? ` and the ${n === 1 ? 'mock' : `${n} mocks`} only it leads to` : ''}?`
   return `Delete ${what}`
 }
 
-/** Delete a mock or a component, after asking (`asked`: its card asked already). Mocks only it leads to go too; Home
+/** Delete a mock, after asking (`asked`: its card asked already). Mocks only it leads to go too; Home
  *  takes the project. */
 export async function removeScreen(key: string, asked = false) {
   const e = state.entries.get(key)
@@ -326,7 +302,6 @@ export async function removeScreen(key: string, asked = false) {
   if (root) return closeMockup()
   const parent = treeParent(key)
   applyMap(map)
-  if (isComponent(e)) return
   setCurrent(parent && state.entries.has(parent) ? parent : screenKey(state.app, null))
   if (state.current) canvas.reveal(state.current)
 }

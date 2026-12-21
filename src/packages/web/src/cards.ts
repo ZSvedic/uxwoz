@@ -1,31 +1,29 @@
-// The cards a mock, a box or a component flips to (spec/behavior.md, The buttons under a mock, and Boxes): Edit,
-// History, Info and 🎲's Describe it differently, laid over the mock's screen or the box in place, the same size. The
-// buttons under the current box. The boxes' changes (`boxOp`), what is new in a box, and Export the boxes.
+// The cards a mock or a box flips to (spec/behavior.md, The buttons under a mock, and Boxes): Edit, History, Info and
+// 🎲's Describe it differently, laid over the mock's screen or the box in place, the same size. The buttons under the
+// current box. The boxes' changes (`boxOp`), what is new in a box, and Export the rules.
 // What the cards say is worked out in flip.ts (no DOM).
 
 import { screenKey } from '@uxwoz/core/keys'
-import { isComponent } from '@uxwoz/core/tree'
 import { modelLabel } from '@uxwoz/core/models'
-import type { CacheEntry } from '@uxwoz/core'
 import { addEmpty, boxesMarkdown, button, el, markBox, watchEdges, type Box, type BoxOp } from './boxes.ts'
 import { canvas, side } from './app.ts'
 import { hint, post, showError } from './net.ts'
-import { loadMe, refused } from './account-ui.ts'
-import { applyMap, boxShown, setCurrent } from './nav.ts'
-import { another, components, deleteQuestion, draw, hooks, labelOf, pastedOn, removeScreen, revise, undo, views } from './screens.ts'
+import { refused } from './account-ui.ts'
+import { applyMap, setCurrent } from './nav.ts'
+import { another, deleteQuestion, draw, hooks, labelOf, removeScreen, revise, undo, views } from './screens.ts'
 import { closeMenus } from './bar.ts'
 import { isShared, loadShared, screenFeedback, shareToken } from './sharing.ts'
 import { commentsList, commentsSig, showRing } from './comments.ts'
 import { talkButton } from './voice.ts'
 import { $, enterSubmits, state } from './state.ts'
 import {
-  anotherAsks, boxButtons, nextOffer, offerAsk, boxFields, boxRows, boxTitle, boxUndoLive, componentFields, mockFields, pressedOf, redoAt, titleOf,
-  undoLive, versionRows, type Fields, type Row, type Tool,
+  anotherAsks, boxButtons, boxFields, boxRows, boxTitle, boxUndoLive, mockFields, pressedOf, redoAt, titleOf, undoLive, versionRows,
+  type Fields, type Row, type Tool,
 } from './flip.ts'
 
 // ---- The boxes' changes
 
-/** A change to the boxes, an Undo, or a visit asked for (an Edit is one); the server answers with the whole project. True when it was done. */
+/** A change to the boxes, or its Undo; the server answers with the whole project. True when it was done. */
 export async function boxOp(o: BoxOp | { op: 'seen'; box: Box; ids: string[] }): Promise<boolean> {
   const app = state.app
   if (!app) return false
@@ -35,40 +33,16 @@ export async function boxOp(o: BoxOp | { op: 'seen'; box: Box; ids: string[] }):
   if (o.op !== 'seen') showError(null)
   const res = await post('/api/box', { app, ...o }).catch(() => null)
   const body = await res?.json().catch(() => null)
-  // The fixer's Undo sends the map with the changes it could not undo.
   if (body?.entries && app === state.app) applyMap(body)
-  // A box's Edit and Run fixer call the models: the free screens left.
-  if (o.op === 'edit' || o.op === 'visit') loadMe()
-  if (res?.ok && !body?.error) { if (app === state.app) noteOffer(o); return true }
+  if (res?.ok && !body?.error) return true
   if (res && refused(res.status, body)) { draw(); return false }
   showError(`Could not change the box: ${body?.error ?? 'no answer'}`)
   draw()
   return false
 }
 
-/** The user changed a rule or a table: the box offers to apply it to the mocks now (`applyOffer`), listing what changed
- *  since it last offered; a visit or an Edit of the box, asked for any way, ends the offer. */
-function noteOffer(o: BoxOp | { op: 'seen' }) {
-  if (state.tour) return
-  const next = nextOffer(state.offer, o)
-  if (next === state.offer) return
-  state.offer = next
-  draw()
-}
-
-/** Apply the change: an Edit of the box that asks the fixer to redraw the mocks it touches. */
-export async function applyOffer(box: 'rules' | 'data') {
-  const o = state.offer
-  if (!o || o.box !== box) return
-  if (state.visiting) return hint('The fixer is visiting now.')
-  const ok = await boxOp({ op: 'edit', box, text: offerAsk(o).slice(0, 1000) })
-  if (ok && state.visiting) state.boxEdit = box
-  draw()
-}
-
-/** What is new in a box since the user last looked: entries by ID, visits by when they started. */
-export const unseen = (box: Box): string[] => (((box === 'components' ? components() : box === 'notes' ? state.boxes?.visits : state.boxes?.[box]) ?? []) as { seen?: boolean; id?: string; name?: string; at?: string }[])
-  .filter((x) => !x.seen).map((x) => x.id ?? x.name ?? x.at!)
+/** What is new in a box since the user last looked: its entries by ID. */
+export const unseen = (box: Box): string[] => (state.boxes?.[box] ?? []).filter((x) => !x.seen).map((x) => x.id)
 
 /** The bar or the dropdown: glide to a box, which becomes current; after a moment its new entries are no longer marked. */
 export function lookAt(box: Box) {
@@ -81,7 +55,7 @@ export function lookAt(box: Box) {
 /** The boxes whose new entries wait their 3 seconds. */
 const seeing = new Set<Box>()
 /** A box looked at, or getting new entries while it is current: 3 s later what was new then counts as seen, while that
- *  project is still open. Only the entries new at the start count: one filed meanwhile stays marked until the map
+ *  project is still open. Only the entries new at the start count: one added meanwhile stays marked until the map
  *  that brings it (applyMap) starts its own 3 s. The tour changes nothing. */
 export function seenSoon(box: Box) {
   const ids = unseen(box), app = state.app
@@ -93,13 +67,13 @@ export function seenSoon(box: Box) {
   }, 3000)
 }
 
-/** Export the boxes: the three boxes as a markdown file. */
+/** Export the rules: Rules as a markdown file. */
 $('exportBoxes').addEventListener('click', () => {
   closeMenus()
   if (!state.app || !state.boxes) return
   const a = document.createElement('a')
-  a.href = URL.createObjectURL(new Blob([boxesMarkdown(state.app, components(), state.boxes)], { type: 'text/markdown' }))
-  a.download = `${state.app.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 40).replace(/^-+|-+$/g, '') || 'mockup'}-boxes.md`
+  a.href = URL.createObjectURL(new Blob([boxesMarkdown(state.app, state.boxes)], { type: 'text/markdown' }))
+  a.download = `${state.app.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 40).replace(/^-+|-+$/g, '') || 'mockup'}-rules.md`
   a.click()
   setTimeout(() => URL.revokeObjectURL(a.href), 1000)
 })
@@ -108,31 +82,18 @@ $('exportBoxes').addEventListener('click', () => {
 
 /** Make a box current, its buttons its own. The boxes' content is not redrawn, so the press still lands. */
 export function focusBox(box: Box) {
-  if (state.box === box && !state.component) return
+  if (state.box === box) return
   state.box = box
-  state.component = null
   markBox(side, box)
   canvas.render(views(), !!state.busy)
   renderCards()
 }
 
-/** A tap on a component: the Components box is current with the line round that component, and the box's three
- *  buttons are the component's. */
-export function focusComponent(key: string) {
-  if (state.box === 'components' && state.component === key) return
-  state.box = 'components'
-  state.component = key
-  markBox(side, 'components')
-  canvas.render(views(), !!state.busy)
-  renderCards()
-  boxShown()
-}
+type Target = { kind: 'mock'; key: string } | { kind: 'box'; box: Box }
 
-type Target = { kind: 'mock'; key: string } | { kind: 'component'; key: string } | { kind: 'box'; box: Box }
-
-/** What the buttons are under now: a box, a component in its box, or the current mock. */
+/** What the buttons are under now: a box, or the current mock. */
 function current(): Target | null {
-  if (state.box) return state.box === 'components' && state.component && state.entries.has(state.component) ? { kind: 'component', key: state.component } : { kind: 'box', box: state.box }
+  if (state.box) return { kind: 'box', box: state.box }
   const key = state.making?.key ?? state.current
   return key ? { kind: 'mock', key } : null
 }
@@ -175,15 +136,10 @@ export function onTool(key: string, tool: string) {
   another(key)
 }
 
-/** A button under the current box, or under a component current in it. */
+/** A button under the current box. */
 function onBoxTool(box: Box, tool: string) {
   if (state.tour) return hint('Off in the tour.')
-  if (tool === 'add') { closeCard(); return addEmpty(side.sections[box], box === 'rules', boxOp) }
-  if (tool === 'visit') {
-    closeCard()
-    if (state.visiting) return hint('The fixer is visiting now.')
-    return void boxOp({ op: 'visit' })
-  }
+  if (tool === 'add') { closeCard(); return addEmpty(side.sections[box], boxOp) }
   const want = tool as Tool
   if (state.flip === want) return closeCard()
   flip(want)
@@ -205,7 +161,7 @@ export function renderCards() {
   renderBoxButtons()
   const t = current()
   if (state.flip && (idOf(t) !== flippedOn || !t || (t.kind !== 'box' && !state.entries.get(t.key)?.versions.length))) { state.flip = null; flippedOn = '' }
-  const host = !state.flip || !t ? null : t.kind === 'mock' ? canvas.face(t.key)?.screen ?? null : side.sections[t.kind === 'box' ? t.box : 'components']
+  const host = !state.flip || !t ? null : t.kind === 'mock' ? canvas.face(t.key)?.screen ?? null : side.sections[t.box]
   if (!host || !t || !state.flip) return drop()
   const sig = `${idOf(t)}|${state.flip}|${signature(t, state.flip)}`
   if (shown && shown.host === host && shown.sig === sig) return update(t)
@@ -236,9 +192,9 @@ function drop() {
   shown = null
 }
 
-/** The buttons that wait: Make the change and Draw again while a design is drawn (a box's while the fixer visits). */
+/** The buttons that wait: Make the change and Draw again while a design is drawn. */
 function update(t: Target) {
-  const wait = t.kind === 'box' ? state.visiting : !!state.busy
+  const wait = t.kind === 'mock' && !!state.busy
   for (const b of shown?.el.querySelectorAll<HTMLButtonElement>('button.primary') ?? []) b.disabled = wait
 }
 
@@ -247,19 +203,17 @@ const entryOf = (t: Target) => (t.kind === 'box' ? undefined : state.entries.get
 /** What a card shows, as a string: Edit and Describe hold a field, so only their target counts. */
 function signature(t: Target, tool: Tool): string {
   if (tool === 'edit' || tool === 'describe') return ''
-  if (tool === 'history') return t.kind === 'box' ? JSON.stringify([boxRowsOf(t.box).map((r) => [r.label, r.at, r.undone]), boxUndoLive(t.box, state.boxes!, state.past[t.box as 'rules'] ?? [])]) : JSON.stringify(rowsOf(t).map((r) => [r.label, r.at, r.showing]))
+  if (tool === 'history') return t.kind === 'box' ? JSON.stringify([boxRowsOf(t.box).map((r) => [r.label, r.at]), boxUndoLive(pastOf(t.box))]) : JSON.stringify(rowsOf(t).map((r) => [r.label, r.at, r.showing]))
   return JSON.stringify(fieldsOf(t)) + (t.kind === 'mock' ? commentsSig(t.key) : '')
 }
 
-const fromOf = (e: CacheEntry) => (e.parent ? state.entries.get(e.parent.key) : undefined)
-const rowsOf = (t: Target): Row[] => { const e = entryOf(t)!; const from = fromOf(e); return versionRows(e, Date.now(), isComponent(e) && from ? labelOf(from) : undefined) }
-const pastOf = (box: Box) => (box === 'notes' ? [] : state.past[box])
-const boxRowsOf = (box: Box) => boxRows(box, state.boxes!, pastOf(box))
+const rowsOf = (t: Target): Row[] => versionRows(entryOf(t)!, Date.now())
+const pastOf = (box: Box) => state.past[box] ?? []
+const boxRowsOf = (box: Box) => boxRows(box, pastOf(box))
 
 function fieldsOf(t: Target): Fields {
-  if (t.kind === 'box') return boxFields(t.box, state.boxes!, components(), pastOf(t.box))
+  if (t.kind === 'box') return boxFields(t.box, state.boxes!, pastOf(t.box))
   const e = entryOf(t)!
-  if (isComponent(e)) { const from = fromOf(e); return componentFields(e, pastedOn(e.name!).map(labelOf), from ? labelOf(from) : null) }
   const node = state.tree.get(e.key), parent = node?.parent ? state.entries.get(node.parent) : undefined
   return [...mockFields(e, parent ? { name: labelOf(parent), label: node!.label } : null, modelLabel), ...shareToken ? [] : screenFeedback(e.key)]
 }
@@ -286,7 +240,7 @@ function fieldForm(t: Target, label: string, text: string, go: string, send: (te
     ev.preventDefault()
     const v = field.value.trim()
     if (!v) { hint(empty); return field.focus() }
-    if (make.disabled) return hint(t.kind === 'box' ? 'The fixer is visiting now.' : undefined)
+    if (make.disabled) return hint()
     drafts.set(id, field.value)
     send(v).then((done) => { if (done && drafts.get(id) === field.value) drafts.delete(id) })
   })
@@ -295,21 +249,18 @@ function fieldForm(t: Target, label: string, text: string, go: string, send: (te
 }
 
 function editCard(t: Target): Node[] {
-  const e = entryOf(t)
-  const form = fieldForm(t, t.kind === 'box' ? `What should change in ${boxTitle(t.box)}?` : 'What should change?', '', 'Make the change', (text) => {
-    // The card flips back at once when the visit starts; the box says Making the change… until it ends.
-    if (t.kind === 'box') return boxOp({ op: 'edit', box: t.box, text }).then((ok) => { if (ok && state.visiting) state.boxEdit = t.box; if (ok) closeCard(); draw(); return ok })
+  const e = entryOf(t)!
+  const form = fieldForm(t, 'What should change?', '', 'Make the change', (text) => {
     closeCard()
-    return revise(t.key, text).then((d) => !!d)
-  }, t.kind === 'box' ? 'e.g. Merge the two rules about scores' : 'e.g. Make the main button bigger')
+    return revise(e.key, text).then((d) => !!d)
+  }, 'e.g. Make the main button bigger')
   // Delete at the bottom, asked in the card; Home has none (the project's is in the menu), nor an edit link's Home.
-  const home = !!e && !!state.app && e.key === screenKey(state.app, null)
-  if (!e || home) return [form]
-  const what = isComponent(e) ? 'component' : 'mock'
+  const home = !!state.app && e.key === screenKey(state.app, null)
+  if (home) return [form]
   const del = el('div', 'del')
   const ask = () => del.replaceChildren(el('p', '', deleteQuestion(e.key)),
-    el('div', 'row', button('Delete', `Delete this ${what}`, () => { closeCard(); removeScreen(e.key, true) }, 'danger'), button('Cancel', 'Keep it', offer)))
-  const offer = () => del.replaceChildren(button(`Delete this ${what}…`, `Asks first`, ask, 'link'))
+    el('div', 'row', button('Delete', 'Delete this mock', () => { closeCard(); removeScreen(e.key, true) }, 'danger'), button('Cancel', 'Keep it', offer)))
+  const offer = () => del.replaceChildren(button('Delete this mock…', `Asks first`, ask, 'link'))
   offer()
   return [form, del]
 }
@@ -326,10 +277,10 @@ function describeCard(t: Target): Node[] {
 function historyCard(t: Target): Node[] {
   if (t.kind === 'box') {
     const box = t.box
-    const undoB = button('↶ Undo', box === 'notes' ? 'Undo every change of the newest visit not undone' : 'Put the box back as it was before its last change', () => boxOp({ op: 'undo-box', box }))
-    undoB.disabled = !boxUndoLive(box, state.boxes!, pastOf(box))
+    const undoB = button('↶ Undo', 'Put the box back as it was before its last change', () => boxOp({ op: 'undo-box', box }))
+    undoB.disabled = !boxUndoLive(pastOf(box))
     const rows = boxRowsOf(box)
-    return [el('div', 'row', undoB), rows.length ? el('ol', 'versions', ...rows.map((r) => el('li', r.undone ? 'undone' : '', el('b', '', r.label), el('small', '', r.when)))) : el('p', 'none', 'No changes yet')]
+    return [el('div', 'row', undoB), rows.length ? el('ol', 'versions', ...rows.map((r) => el('li', '', el('b', '', r.label), el('small', '', r.when)))) : el('p', 'none', 'No changes yet')]
   }
   const e = entryOf(t)!
   const back = (at?: string) => { closeCard(); undo(e.key, at) }
@@ -357,14 +308,12 @@ function infoCard(t: Target): Node[] {
 // ---- The buttons under the current box
 
 function renderBoxButtons() {
-  const t = current()
   for (const [name, s] of Object.entries(side.sections) as [Box, HTMLElement][]) {
     const acts = s.querySelector<HTMLElement>('.box-acts')!
     if (state.box !== name) { if (acts.childElementCount) acts.replaceChildren(); delete acts.dataset.sig; continue }
     const pressed = pressedOf(state.flip)
-    const comp = t?.kind === 'component'
-    const list = boxButtons(comp ? 'components' : name)
-    const sig = JSON.stringify([name, comp, pressed, state.tour, state.visiting, !!state.busy])
+    const list = boxButtons(name)
+    const sig = JSON.stringify([name, pressed, state.tour])
     if (acts.dataset.sig === sig) continue
     acts.dataset.sig = sig
     acts.replaceChildren(...list.map(([tool, icon, label, title]) => {
@@ -373,7 +322,7 @@ function renderBoxButtons() {
       b.title = state.tour ? 'Off in the tour.' : title
       b.setAttribute('aria-label', label)
       b.dataset.act = tool
-      const off = state.tour || (tool === 'visit' && state.visiting) || (comp && !!state.busy && tool !== 'info')
+      const off = state.tour
       b.classList.toggle('off', off)
       b.setAttribute('aria-disabled', String(off))
       b.classList.toggle('on', pressed === tool)

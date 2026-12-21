@@ -19,10 +19,8 @@
   --deck-stripe: #3b5fb5; --deck-blue: #2f5bff;
   /* A screen's ivory frame and its fine edges; the gold glow of the current one; a box's margin line and ruled lines. */
   --frame-line: #ddd3bf; --frame-edge: #fff8; --gold-glow: #f5c54299; --margin-ink: #ff6a2b88; --ruling: #7f8cff26;
-  /* Each box's paper, light with dark ink, and its pin, the dark of the same colour: a legal pad's yellow for Rules,
-     a faint red for Fixer, a light blue for Components, a light green for Data. */
-  --pad-yellow: #fff4bd; --pad-red: #fdeceb; --pad-blue: #e4eefc; --pad-green: #e5f4e4;
-  --pin-amber: #8f5a00; --pin-red: #9e1c1c; --pin-blue: #1f3f94; --pin-green: #1d6a3a;
+  /* Rules' paper, a legal pad's yellow with dark ink, and its pin, the dark of the same colour. */
+  --pad-yellow: #fff4bd; --pin-amber: #8f5a00;
   /* A pin's lit face and its shadow; the gold coin of the OR: a lit face, a glow, a shadow under it. */
   --pin-lit: #ffffffa0; --pin-shadow: 0 3px 4px #0006;
   --coin: radial-gradient(#fff3c4, var(--gold)); --coin-shadow: 0 0 18px var(--gold), inset 0 -3px 0 #0003;
@@ -61,10 +59,8 @@
   --rope-twist: var(--rope2);
   /* A screen is white paper, in an ivory frame. */
   --screen: var(--paper); --frame: var(--ivory);
-  /* Each box's paper and pin; its edge glows in its colour; a box's ID sits on a faint chip. */
-  --rules-paper: var(--pad-yellow); --notes-paper: var(--pad-red); --components-paper: var(--pad-blue); --data-paper: var(--pad-green);
-  --rules-pin: var(--pin-amber); --notes-pin: var(--pin-red); --components-pin: var(--pin-blue); --data-pin: var(--pin-green);
-  --rules-glow: var(--blue); --notes-glow: var(--ember); --components-glow: var(--gold); --data-glow: var(--green);
+  /* Rules' paper and pin; its edge glows in its colour; a rule's ID sits on a faint chip. */
+  --rules-paper: var(--pad-yellow); --rules-pin: var(--pin-amber); --rules-glow: var(--blue);
   /* The drawer's open tab: blue, with white text. */
   --tab: var(--blue); --on-tab: var(--tab-ink);
 }

@@ -1,16 +1,14 @@
 // Where the user is: the current mock or box, the ← → steps, the address and Back and Forward, the project from the
-// server after filing, and the tour's last mock coming into view.
+// server applied, and the tour's last mock coming into view.
 
 import { normalizePrompt } from '@uxwoz/core/keys'
-import { isComponent } from '@uxwoz/core/tree'
 import type { CacheEntry } from '@uxwoz/core'
 import type { Box } from './boxes.ts'
 import { addStep as addStepTo, addressOf, addressStep, landing, readAddress, restoreTrail, stepTo, type Trail } from './address.ts'
 import { canvas, openLast, openTour, side, start } from './app.ts'
 import { focusBox, lookAt, seenSoon } from './cards.ts'
-import { hint, mapOf, post, showError } from './net.ts'
+import { hint, post, showError } from './net.ts'
 import { shareToken } from './sharing.ts'
-import { loadMe } from './account-ui.ts'
 import { all, draw } from './screens.ts'
 import { renderToolbar } from './bar.ts'
 import { state, store } from './state.ts'
@@ -62,7 +60,8 @@ export function resetTrail(restore = false) {
   walk.pending = null
 }
 
-const there = (s: string) => (s.startsWith('box:') ? !!state.boxes && !side.el.hidden : !!state.entries.get(s)?.versions.length)
+/** A step still there: a mock drawn, or a box shown (a tab's steps from before may name a box that went). */
+const there = (s: string) => (s.startsWith('box:') ? !!state.boxes && !side.el.hidden && s.slice(4) in side.sections : !!state.entries.get(s)?.versions.length)
 
 /** The index of the nearest step in a direction that is still there (mocks deleted since are skipped). */
 export const trailStep = (dir: 1 | -1) => stepTo(trail, dir, stepNow(), there)
@@ -98,7 +97,7 @@ export function boxShown() {
 /** Bring a box into view and make it current; in the tour nothing is marked seen, since that would change it. A
  *  navigation: the glide ends at 75% of the box's 100% at least. */
 export function showBox(box: Box) {
-  if (side.el.hidden) return
+  if (side.el.hidden || !side.sections[box]) return
   canvas.navigate(() => { if (state.tour) { focusBox(box); canvas.showBox(side.sections[box]) } else lookAt(box) })
   boxShown()
 }
@@ -116,7 +115,7 @@ export function goTo(step: string) {
 /** The tour's last mock (the deepest) came into view: counted once in this browser. */
 function toured() {
   if (!state.tour || !state.current) return
-  const mocks = all().filter((e) => !isComponent(e))
+  const mocks = all()
   const level = (e: CacheEntry) => state.tree.get(e.key)?.level ?? 0
   const last = mocks.reduce<CacheEntry | undefined>((a, e) => (!a || level(e) >= level(a) ? e : a), undefined)
   if (state.current !== last?.key || store.get('uxwoz:toured')) return
@@ -124,44 +123,13 @@ function toured() {
   post('/api/step', { step: 'toured' }).catch(() => {})
 }
 
-export function applyMap(map: { entries: CacheEntry[]; boxes?: typeof state.boxes; past?: typeof state.past; filing?: boolean; visiting?: boolean }) {
-  Object.assign(state, { entries: new Map(map.entries.map((e) => [e.key, e])), boxes: map.boxes ?? state.boxes, past: map.past ?? state.past, filing: !!map.filing, visiting: !!map.visiting })
-  if (!state.visiting) state.boxEdit = null
-  state.edits++
-  // Filing or a visit runs (after a reload, say) and nothing waits for it yet.
-  if ((state.filing || state.visiting) && state.waiting !== state.app && !state.tour) filed()
+/** The project as the server sent it: its mocks, Rules and Rules' Undo. */
+export function applyMap(map: { entries: CacheEntry[]; boxes?: typeof state.boxes; past?: typeof state.past }) {
+  Object.assign(state, { entries: new Map(map.entries.map((e) => [e.key, e])), boxes: map.boxes ?? state.boxes, past: map.past ?? state.past })
   if (state.current && !state.entries.has(state.current)) state.current = null
   draw()
   // New entries in the box being looked at count as seen after a moment, as at a look.
   if (state.box && !side.el.hidden) seenSoon(state.box)
-}
-
-/** After a settle, an Edit or a visit: fetch the project once filing is done; a map that crosses a change made here
- *  is fetched again. The wait is its project's: another one opened meanwhile ends it and is left as it is. */
-export async function filed() {
-  const app = state.app
-  if (state.tour || !app) return
-  state.waiting = app
-  try {
-    for (let tries = 0, wait = true; tries < 40 && app === state.app; tries++, wait = false) {
-      const n = state.edits
-      const res = await mapOf(app, wait).catch(() => null)
-      if (app !== state.app) return
-      const map = res?.ok ? await res.json() : null
-      if (map && n === state.edits && !state.busy) {
-        state.waiting = null
-        return applyMap(map)
-      }
-      await new Promise((r) => setTimeout(r, 1500))
-    }
-  } finally {
-    if (state.waiting === app) {
-      state.waiting = null
-      // Given up (no answer, or changes kept crossing it): the lines say filing and visiting no more.
-      if (app === state.app) { state.filing = state.visiting = false; state.boxEdit = null; draw() }
-    }
-    loadMe() // filing, a box's Edit and a visit are live calls: the free screens left
-  }
 }
 
 // ---- The address: `/m/<project>/<mock>`, `/m/<project>/box-rules`, `/tour/<mock>` (an edit link keeps its own)

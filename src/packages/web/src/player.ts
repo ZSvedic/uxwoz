@@ -4,13 +4,13 @@
 // answer. No dialogs. Each visit sends its trip (the mocks seen, the dead controls clicked) as it changes.
 
 import type { Feedback } from '@uxwoz/core'
-import { FRAME_SANDBOX, framePage, markCurrent, pasteComponents, type Device } from '@uxwoz/core/frame'
+import { FRAME_SANDBOX, framePage, type Device } from '@uxwoz/core/frame'
 import { linkTarget } from '@uxwoz/core/keys'
 import { el } from './boxes.ts'
 import { anchorOf, numbered, partLabel, pinLayer, playerFit, playerThemeFiles, sideOf, scrollToCard, tabTitle, trailOf, visit, type Spot } from './pins.ts'
 
 interface Screen { key: string; name: string; title: string; html: string; device?: Device; parent: string | null }
-interface PlayerMap { role: 'view' | 'comment'; app: string; theme?: string; root: string; components: Record<string, string>; screens: Screen[] }
+interface PlayerMap { role: 'view' | 'comment'; app: string; theme?: string; root: string; screens: Screen[] }
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
 const token = location.pathname.split('/')[2] ?? ''
@@ -81,7 +81,8 @@ function show(key: string, push = true) {
   const s = byKey.get(key)
   if (!s) return
   if (push) history = visit(history, key, map.root)
-  frame.srcdoc = framePage(markCurrent(pasteComponents(s.html, map.components), s.name), css, true)
+  // The stored HTML, as it is.
+  frame.srcdoc = framePage(s.html, css, true)
   $('name').textContent = s.title
   // The partner's tab: the mock's name and Home's, not the sentence the owner typed to start the project.
   document.title = tabTitle(s.title, byKey.get(map.root)?.title ?? '')

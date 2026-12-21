@@ -1,4 +1,4 @@
-/* The card a mock, a box or a component flips to (Edit, History, Info, Describe it differently): parchment of the same
+/* The card a mock or a box flips to (Edit, History, Info, Describe it differently): parchment of the same
    size laid over it, one clean edge. At the canvas's scale from 100% up; zoomed out, its words
    keep their real size and the card scrolls. */
 .flip { position: absolute; inset: 0; z-index: 3; zoom: max(1, calc(1 / var(--z))); display: flex; flex-direction: column;
@@ -37,13 +37,12 @@
 .flip .del { margin-top: auto; display: flex; flex-direction: column; gap: 8px; }
 .flip .link { align-self: flex-start; padding: 4px 0; border: 0; background: none; color: var(--muted); text-decoration: underline; }
 .flip .danger { color: var(--err); }
-/* History: each version a slip, the one showing with a gold edge; an undone visit struck through. */
+/* History: each version a slip, the one showing with a gold edge. */
 .versions { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
 .versions button, .versions li:not(:has(button)) { display: block; width: 100%; padding: 7px 10px; text-align: left;
   border: 1.5px solid var(--border); border-radius: 10px; background: var(--field); }
 .versions .now { border: 2.5px solid var(--current); }
 .versions small { display: block; color: var(--muted); }
-.versions .undone b { text-decoration: line-through; color: var(--muted); }
 .flip .none { color: var(--muted); }
 /* Info: a label in ink over each value, so it stands out from it. */
 .info { margin: 0; }

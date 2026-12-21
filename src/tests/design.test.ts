@@ -14,13 +14,11 @@ const css = Object.fromEntries(cssFiles.map((f) => [f, read(resolve(DESIGN, f))]
 const lineCount = (text: string) => text.split('\n').length - (text.endsWith('\n') ? 1 : 0)
 
 // Set at run time by the code (canvas.ts, nav.ts) or on one element in CSS (a box's glow, paper and pin, a rope's width), so tokens.css does not define them.
-const RUNTIME_VARS = ['--z', '--depth', '--box-w', '--comp-w', '--bar-h', '--glow', '--sheet', '--tack', '--rope-w']
+const RUNTIME_VARS = ['--z', '--depth', '--box-w', '--bar-h', '--glow', '--sheet', '--tack', '--rope-w']
 const COLOUR = /#[0-9a-f]{3,8}\b|\b(rgba?|hsla?)\(/i
 
 describe('design/', () => {
-  test('box text zooms with its box: a component card, which shares a mock card\'s parts, resets --z', () => {
-    // A mock's name divides by --z so it stays readable far out; inside a box that made the words 9 times too big.
-    expect(css['boxes.css']).toMatch(/\.box-components \.card \{[^}]*--z: 1;/)
+  test('a bordered pseudo-element sizes its border inside', () => {
     // A pseudo-element is not matched by *, so a bordered one needs its own box-sizing (the bar's groove was 6 px).
     expect(css['bar.css']).toMatch(/::before \{[^}]*box-sizing: border-box/)
   })
@@ -172,10 +170,8 @@ const PAIRS: [string, string, number][] = [
   ['--text', '--chip', 4.5], ['--mark', '--chip', 4.5], ['--on-tab', '--tab', 4.5],
   // A label over a value on a card.
   ['--label', '--surface', 4.5],
-  // Each box's paper with its ink, its counts and hints, and what is new.
-  ['--text', '--rules-paper', 4.5], ['--text', '--notes-paper', 4.5], ['--text', '--components-paper', 4.5], ['--text', '--data-paper', 4.5],
-  ['--muted', '--rules-paper', 4.5], ['--muted', '--notes-paper', 4.5], ['--muted', '--components-paper', 4.5], ['--muted', '--data-paper', 4.5],
-  ['--mark', '--rules-paper', 4.5], ['--mark', '--notes-paper', 4.5], ['--mark', '--components-paper', 4.5], ['--mark', '--data-paper', 4.5],
+  // Rules' paper with its ink, its count and hint, and what is new.
+  ['--text', '--rules-paper', 4.5], ['--muted', '--rules-paper', 4.5], ['--mark', '--rules-paper', 4.5],
 ]
 
 describe('contrast in tokens.css', () => {

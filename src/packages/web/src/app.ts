@@ -1,4 +1,4 @@
-// The browser side: builds the canvas and the boxes beside it, opens and closes projects and the tour, and starts the
+// The browser side: builds the canvas and the box beside it, opens and closes projects and the tour, and starts the
 // page. screens.ts, nav.ts, cards.ts, bar.ts, menu.ts and net.ts do the rest; state.ts holds what they share.
 // Those modules import each other in a circle, so the code at their top level (listeners, loops) may use only
 // its own module and state.ts; anything else waits inside a function. Bun's dev server fails the page otherwise.
@@ -9,11 +9,11 @@ import type { CacheEntry } from '@uxwoz/core'
 import type { Device } from '@uxwoz/core/frame'
 import { createSide, openField, type Box } from './boxes.ts'
 import { Canvas } from './canvas.ts'
-import { focusBox, focusComponent, onTool, unseen } from './cards.ts'
+import { focusBox, onTool, unseen } from './cards.ts'
 import { hint, mapOf, post, showError, themeCss } from './net.ts'
 import { landing, readAddress } from './address.ts'
 import { address, applyMap, boxShown, currentKey, followAddress, goTo, notHere, resetTrail, setCurrent, showBox, syncAddress, tourNext, trailStep, walkTrail } from './nav.ts'
-import { again, all, cardClosed, components, draw, labelOf, onAction, openScreen, stopMaking, treeParent } from './screens.ts'
+import { again, all, cardClosed, draw, labelOf, onAction, openScreen, stopMaking, treeParent } from './screens.ts'
 import { closeMenus, initBar } from './bar.ts'
 import { closeMenu, initMenu, loadRecent, openMenu, recent } from './menu.ts'
 import { editLinkApp, loadShared, shareToken } from './sharing.ts'
@@ -22,24 +22,21 @@ import { $, generate, state, store } from './state.ts'
 import './design/fx.ts' // the speaker and the whoosh
 
 export const side = createSide()
-// A press in a box makes it current (a step); one on a component's card makes that component current instead. Its
-// buttons and the card it flipped to leave things as they are. Only a press on a box already current edits a field.
+// A press in a box makes it current (a step). Its buttons and the card it flipped to leave things as they are. Only a
+// press on a box already current edits a field.
 for (const [name, s] of Object.entries(side.sections)) s.addEventListener('pointerdown', (e) => {
   const t = e.target as Element
   if (t.closest('.acts, .flip')) return
-  const comp = t.closest<HTMLElement>('.card[data-id]')
-  if (comp) return focusComponent(comp.dataset.id!)
-  if (state.box === name && !state.component) openField(t)
+  if (state.box === name) openField(t)
   focusBox(name as Box)
   boxShown()
 })
 export const canvas = new Canvas($('stage'), {
   action: onAction,
-  // A press in a component's frame makes that component current, in its box.
-  focus: (key) => (state.entries.get(key)?.kind === 'component' ? focusComponent(key) : setCurrent(key)),
+  focus: setCurrent,
   tool: onTool,
   zoomed: (z) => { $('zoomPct').textContent = `${Math.round(z * 100)}%` },
-}, side.el, side.components)
+}, side.el)
 
 // ---- Projects
 
@@ -54,7 +51,7 @@ export async function start(app: string, make = true, at: { sid?: string | null;
 }
 
 /** A project's boxes and their Undo, as none: the map of the project opened brings its own. */
-const noBoxes = () => { state.boxes = null; state.past = { components: [], rules: [], data: [] } }
+const noBoxes = () => { state.boxes = null; state.past = { rules: [] } }
 
 /** `restore`: opened by a reload or the browser's Back and Forward (in place), so the tab's steps come back. */
 async function openProject(app: string, make: boolean, sid: string | null | undefined, box: Box | null, device: Device | undefined, restore: boolean) {
@@ -75,7 +72,7 @@ async function openProject(app: string, make: boolean, sid: string | null | unde
   noBoxes()
   state.app = app
   state.tour = false
-  state.flip = state.box = state.component = state.boxEdit = state.offer = null
+  state.flip = state.box = null
   store.set('uxwoz:app', app)
   generate.classList.remove('open')
   applyMap(map)
@@ -111,7 +108,7 @@ export async function openTour(at: { at?: string | null; box?: Box | null } = {}
     if (!app) throw new Error('the tour is missing')
     stopMaking()
     noBoxes()
-    Object.assign(state, { app, tour: true, flip: null, box: null, component: null, boxEdit: null, offer: null })
+    Object.assign(state, { app, tour: true, flip: null, box: null })
     generate.classList.remove('open')
     applyMap(map)
     const l = landing(app, state.entries, at.at ?? null, true)
@@ -137,7 +134,7 @@ export function closeMockup() {
   state.busy?.abort()
   store.set('uxwoz:app', '')
   noBoxes()
-  Object.assign(state, { app: null, tour: false, entries: new Map(), filing: false, visiting: false, boxEdit: null, offer: null, current: null, box: null, making: null, revising: null, flip: null, component: null })
+  Object.assign(state, { app: null, tour: false, entries: new Map(), current: null, box: null, making: null, revising: null, flip: null })
   resetTrail()
   loadRecent()
   draw()
@@ -150,8 +147,8 @@ $('deleteApp').addEventListener('click', () => { closeMenus(); deleteApp(false).
 async function deleteApp(again: boolean) {
   const app = state.app
   if (!app || state.tour) return
-  const n = state.entries.size - components().length
-  const what = `${n === 1 ? 'the only mock of this project' : `all ${n} mocks of this project`} and its boxes (components, rules, data), with its reviewer links and their feedback`
+  const n = state.entries.size
+  const what = `${n === 1 ? 'the only mock of this project' : `all ${n} mocks of this project`} and its rules, with its reviewer links and their feedback`
   if (!confirm(again ? `Start over? This deletes ${what} and draws Home again.` : `Delete ${what}?`)) return
   state.busy?.abort()
   // Start over draws Home again at the project's size, not the window's.

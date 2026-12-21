@@ -11,7 +11,7 @@ export interface Address { mid: string | null; at: string | null; box: Box | nul
 type Entries = Map<string, CacheEntry>
 
 /** Each box's last part of the address. */
-export const BOX_PATHS: Record<Box, string> = { rules: 'box-rules', components: 'box-components', data: 'box-data', notes: 'box-fixer' }
+export const BOX_PATHS: Record<Box, string> = { rules: 'box-rules' }
 const boxOf = (part: string | undefined): Box | null => (Object.entries(BOX_PATHS).find(([, p]) => p === part)?.[0] as Box | undefined) ?? null
 
 /** What an address names; null for any other path (`/`). */
@@ -44,7 +44,7 @@ export function addressOf(app: string | null, entries: Entries, key: string | nu
 /** The entry an address's `at` names: a mock's ID (the tour's: its name); none is Home. */
 export function entryAt(app: string, entries: Entries, at: string | null, tour = false): CacheEntry | undefined {
   if (!at) return entries.get(normalizePrompt(app))
-  for (const e of entries.values()) if (e.kind !== 'component' && (tour ? e.name === at : e.sid === at)) return e
+  for (const e of entries.values()) if (tour ? e.name === at : e.sid === at) return e
   return undefined
 }
 

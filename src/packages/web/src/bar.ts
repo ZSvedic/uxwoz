@@ -1,5 +1,5 @@
 // The top bar (spec/behavior.md, Top bar): the logo, ← the name →, the boxes while they fit, the zoom; the name's
-// dropdown (the four boxes, the project's sentence, the tree); the zoom menu and its keys. What it shows is worked
+// dropdown (the boxes, the project's sentence, the tree); the zoom menu and its keys. What it shows is worked
 // out in functions with no DOM (bun test runs them); the page hands in what it needs at `initBar`, so nothing here
 // imports the page's other modules, and the DOM is touched only inside functions.
 
@@ -16,8 +16,8 @@ export function sizeFor(width: number): Device {
   return width < 400 ? 'small-phone' : width < WIDE ? 'large-phone' : width < 1600 ? 'laptop' : 'monitor'
 }
 
-/** The four boxes, in the bar's order, with their icon and name. */
-export const BOXES: [Box, string, string][] = [['rules', '📐', 'Rules'], ['components', '🧩', 'Components'], ['data', '🗄️', 'Data'], ['notes', '🕵️', 'Fixer']]
+/** The boxes, in the bar's order, with their icon and name: Rules alone. */
+export const BOXES: [Box, string, string][] = [['rules', '📐', 'Rules']]
 export const boxName = (b: Box) => { const [, icon, name] = BOXES.find(([x]) => x === b)!; return `${icon} ${name}` }
 
 /** The room the name keeps when the boxes join the bar: about ten letters. */
@@ -33,10 +33,10 @@ export interface TreeRow { key: string; depth: number; planned: boolean; current
 
 /**
  * The dropdown's tree: Home first, each mock under the one it hangs from, a step in a level deeper; mocks whose parent
- * is not listed as trees of their own after it. Components are not in it. `list` holds drawn and planned mocks.
+ * is not listed as trees of their own after it. `list` holds drawn and planned mocks.
  */
-export function treeRows(list: (Pick<CacheEntry, 'key'> & { planned?: boolean; component?: boolean })[], parentOf: (key: string) => string | null, current: string | null): TreeRow[] {
-  const mocks = list.filter((e) => !e.component), keys = new Set(mocks.map((e) => e.key))
+export function treeRows(list: (Pick<CacheEntry, 'key'> & { planned?: boolean })[], parentOf: (key: string) => string | null, current: string | null): TreeRow[] {
+  const mocks = list, keys = new Set(mocks.map((e) => e.key))
   const rows: TreeRow[] = [], seen = new Set<string>()
   const walk = (e: (typeof mocks)[number], depth: number) => {
     if (seen.has(e.key)) return
@@ -154,7 +154,7 @@ export function renderToolbar() {
   // A new mock is current while it is drawn: its name at once.
   const name = v.making ?? (v.box ? boxName(v.box) : cur ? d.nameOf(cur) : v.app ? 'Home' : 'UXWoz')
   $('nameText').textContent = name
-  $('nameButton').title = `${name}: the boxes and every mock`
+  $('nameButton').title = `${name}: Rules and every mock`
   $<HTMLButtonElement>('nameButton').disabled = !v.app
   $<HTMLButtonElement>('trailBack').disabled = !d.canStep(-1)
   $<HTMLButtonElement>('trailForward').disabled = !d.canStep(1)
@@ -179,7 +179,7 @@ function renderDrop() {
   const home = v.app ? byKey.get(normalizePrompt(v.app)) : undefined
   $('dropSentence').textContent = v.app ? projectLabel(v.app, home?.versions.length ? d!.nameOf(home) : null) : ''
   $('dropSentence').title = v.app ?? ''
-  const rows = treeRows(v.mocks.map((e) => ({ key: e.key, planned: e.planned, component: e.kind === 'component' })), d!.parentOf, v.box ? null : v.current)
+  const rows = treeRows(v.mocks.map((e) => ({ key: e.key, planned: e.planned })), d!.parentOf, v.box ? null : v.current)
   $('dropTree').replaceChildren(...rows.map((r) => {
     const e = byKey.get(r.key)!
     const b = document.createElement('button')

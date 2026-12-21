@@ -22,7 +22,7 @@ h2, .box h3, .flip h4, .toolbar, button.primary, .pick-hint, .or b, .card .name 
 :focus-visible:not(.stage, [contenteditable]) { outline: 2px solid var(--focus); outline-offset: 2px; box-shadow: 0 0 0 2px var(--focus-in); }
 /* Small uppercase headings of menus, the generate panel and a card. */
 .menu h3, .generate h3, .flip h5 { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
-/* Text cut off with an ellipsis: menu buttons, menu items, Recent, a screen's name and idea. */
+/* Text cut off with an ellipsis: menu buttons, menu items, Recent, a screen's name. */
 .menu-button > span:first-child, .menu .item > span, .recent button span, .card .head > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .menu .item > span, .recent button span { flex: 1; min-width: 0; }
 /* The red hover of the buttons that delete or drop. */

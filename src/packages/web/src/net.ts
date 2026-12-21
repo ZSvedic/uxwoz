@@ -3,7 +3,7 @@
 import { REBUILD_MS, extractFragment, finishedParts, hasVisibleText, inert } from '@uxwoz/core/frame'
 import type { DrawEvent as ScreenEvent } from './server.ts'
 import { canvas } from './app.ts'
-import { draw, page } from './screens.ts'
+import { draw } from './screens.ts'
 import { LIVE_HINT, isPublicMe, liveHint, loadMe, refused, sideAct } from './account-ui.ts'
 import { $, state, store } from './state.ts'
 
@@ -23,8 +23,8 @@ export async function themeCss(theme: string): Promise<string> {
 }
 
 /** A card's frame while it streams: its finished parts, added at most every REBUILD_MS (canvas.show loads the page
- *  once, then grows it in place). `bare`: a component, shown as it streams; a screen gets its components pasted. */
-export function streamInto(id: string, css: string, bare = false) {
+ *  once, then grows it in place). */
+export function streamInto(id: string, css: string) {
   let raw = '', shown = '', last = 0, timer: ReturnType<typeof setTimeout> | undefined
   const build = (force: boolean) => {
     const now = Date.now()
@@ -33,8 +33,8 @@ export function streamInto(id: string, css: string, bare = false) {
     if (fragment === shown || !hasVisibleText(fragment)) return
     last = now
     shown = fragment
-    // No script runs while it streams, a pasted component's included.
-    canvas.show(id, inert(bare ? fragment : page(fragment, undefined)), false, css)
+    // No script runs while it streams.
+    canvas.show(id, inert(fragment), false, css)
   }
   return {
     push: (text: string) => { raw += text; build(false) },
@@ -140,7 +140,7 @@ async function* readEvents(res: Response): AsyncGenerator<ScreenEvent> {
   }
 }
 
-export const mapOf = (app: string, wait = false) => fetch(`/api/map?app=${encodeURIComponent(app)}${wait ? '&wait=1' : ''}`)
+export const mapOf = (app: string) => fetch(`/api/map?app=${encodeURIComponent(app)}`)
 export const post = (url: string, body: object, signal?: AbortSignal) =>
   fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal })
 

@@ -83,18 +83,18 @@ src/packages/web/src/        the server
 src/packages/web/src/        the page
   app.ts         entry: builds the canvas, opens a project or the tour, what `/` opens, Start over, Delete
   state.ts       the shared state, local storage, elements by id
-  canvas.ts      the canvas: tree layout and ropes, its edges, cards, the boxes' place and size, 100% and zoom, the
+  canvas.ts      the canvas: tree layout and ropes, its edges, cards, Rules' place and size, 100% and zoom, the
                  glide, touch
   screens.ts     a mock's life: draw and stream, clicks in a mock, Another, Edit, Undo, delete; `labelOf`
-  nav.ts         the current mock or box, ← → steps, the address followed, the map after filing
-  address.ts     the address read and written (/m/…, box-…, /tour/…), the steps and their reload (no DOM, tested)
+  nav.ts         the current mock or box, ← → steps, the address followed, the project's map applied
+  address.ts     the address read and written (/m/…, box-rules, /tour/…), the steps and their reload (no DOM, tested)
   bar.ts         the top bar, the name's dropdown, the zoom menu and keys; `treeRows`, `sizeFor` (no DOM, tested)
   menu.ts        the menu panel and New project (its row: Hold to talk, Design for, Model); Export project
-  cards.ts       the cards a mock, box or component flips to (Edit, History, Info, Describe it differently); `boxOp`;
-                 Apply to the mocks now
+  cards.ts       the cards a mock or Rules flips to (Edit, History, Info, Describe it differently); `boxOp`; Export
+                 the rules
   flip.ts        what the cards say (no DOM, tested)
-  boxes.ts       the four boxes in the bar's order: their entries, editing in place (a field opens on a press on the
-                 current box), *Making the change…* while the fixer works; scroll corners (`watchEdges`)
+  boxes.ts       Rules, the one box: its rules, editing in place (a field opens on a press on the current box); `el`,
+                 `button`, scroll corners (`watchEdges`)
   voice.ts       hold to talk: `Talk` (no DOM, tested), the speech recognition, the 🎙️ button
   net.ts         fetches and NDJSON streams, theme CSS, the red pill, hints, the note while drawing
   account-ui.ts  the public's account line and card in dollars, the Model select's mocks per $1, a field's words
@@ -227,7 +227,7 @@ same time only in different parts.
 
 Facts that cost builders a search:
 
-- On a canvas card `note` is the status line (*Making the change…*), and "notes" is the fixer's box.
+- On a canvas card `note` is the status line (*Making the change…*).
 - The last of an entry's `versions` is the one showing; versions undone wait in `redo`.
 - The player's map (`playerMap` in `share.ts`) lists drawn screens only, each with its `parent`, in no
   promised order. Share tokens are hex.

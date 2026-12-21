@@ -1,12 +1,12 @@
 # Behavior: what the user sees
 
 This doc owns the product flow: the top bar, the menu, New project, the tour, the canvas of mocks, the
-four buttons under a mock and the cards they flip to, the boxes, filing and the fixer, navigation,
-the cache, sharing and the public. It does not own the mock format, rendering or model settings (see
+four buttons under a mock and the cards they flip to, Rules, navigation, the cache, sharing and the
+public. It does not own the mock format, rendering or model settings (see
 [ui-generation.md](ui-generation.md)) or types and env vars (see [code-contract.md](code-contract.md)).
 
 A **mock** is one screen of the product being designed. A **project** is the whole thing: its mocks
-and its four boxes. The product is **UXWoz**, *Woz* for short. The app is built for a phone first: one
+and its Rules. The product is **UXWoz**, *Woz* for short. The app is built for a phone first: one
 mock at a time fills the view, and a larger window shows more of the same canvas.
 
 ## Example
@@ -22,11 +22,9 @@ mock at a time fills the view, and a larger window shows more of the same canvas
 5. He taps ✏️. The mock flips to a card of the same size. He holds 🎙️, says *show one level
    indicator, not four*, lets go and taps **Make the change**. The card flips back and the mock
    changes in place. ⏪ has **Undo**.
-6. He opens the dropdown under the name. The four boxes are one row at its top, *Rules* with a 2 on
-   its corner: two rules were added since he last looked. Below is the tree: *Home*, and one step in,
-   *Camera* and a grey *Settings · not made yet*.
-7. After the fifth mock he clicked on from, the fixer visits. Its note, in the Fixer box, reads
-   *merged `box-level` into `box-levels`; redrew settings: paste tab-bar*, with an Undo beside each.
+6. He opens the dropdown under the name. *Rules* is at its top with a 4 on its corner: Home picked
+   four rules since he last looked. Below is the tree: *Home*, and one step in, *Camera* and a grey
+   *Settings · not made yet*.
 
 ```
  [W+] [←] [ Camera ▾ ] [→] [100% ▾]      the top bar
@@ -44,16 +42,15 @@ mock at a time fills the view, and a larger window shows more of the same canvas
 
 One bar at the top of the window, 52 px tall, five buttons on a phone: the logo, **←**, the name,
 **→**, the zoom. The name takes the room the others leave. Every button is inside the window and at
-least 36 px high. A thin groove parts the menu, the steps (← the name →), the boxes and the zoom.
+least 36 px high. A thin groove parts the menu, the steps (← the name →), Rules and the zoom.
 
 - **The logo** is ☰ and *W* with a yellow sparkle above its last stroke. A tap opens the menu (below). In a
   window 720 px or wider it is the wordmark *UXWoz* with the same W.
 - **The name** is the current mock's or box's name (*Camera ▾*, *📐 Rules ▾*), cut short with *…*
   when it must be. A tap opens the dropdown, as wide as the window on a phone:
-  - **The four boxes** in one row at the top, always: 📐 **Rules**, 🧩 **Components**, 🗄️ **Data**,
-    🕵️ **Fixer**. A tap moves the view to that box and makes it current. A number on a box's corner
-    counts the entries filing or the fixer added or changed (for Fixer, the fixer's visits) since
-    the user last looked. Three seconds after a look they count as seen and lose their *new* mark.
+  - **📐 Rules** at the top, always. A tap moves the view to the box and makes it current. A number
+    on its corner counts the rules Home added since the user last looked. Three seconds after a look
+    they count as seen and lose their *new* mark.
   - **The project's name** on one line, cut short: the name the model gave Home, else the sentence
     typed. Hovering it shows the sentence.
   - **The tree** of mocks, scrolling under the row. A step in is one click further from Home. The
@@ -69,11 +66,10 @@ least 36 px high. A thin groove parts the menu, the steps (← the name →), th
 - **The zoom** shows the level. Its menu: Zoom in ⌘+, Zoom out ⌘−, 50%, 100% ⌘0, 200%, Fit all ⇧1.
   The keys work anywhere outside a text field (Ctrl in place of ⌘ off a Mac), also while a mock has
   the focus. Where the device cannot hover, menus leave out their keys.
-- **A window 720 px or wider** adds, while they fit: the four boxes as buttons with their counts,
-  right of **→**, and **−**, **+** and **⌖** (100%, the current mock, ⌘0) around the zoom. Fit all
-  stays in the zoom's menu and on ⇧1. When the boxes' words do not fit (half a laptop screen), the
-  buttons show their icons and counts alone; when those do not fit either, the boxes stay in the
-  dropdown only. The bar never scrolls sideways. Hovering the zoom says what 100% is.
+- **A window 720 px or wider** adds, while they fit: Rules as a button with its count, right of
+  **→**, and **−**, **+** and **⌖** (100%, the current mock, ⌘0) around the zoom. Fit all stays in
+  the zoom's menu and on ⇧1. When its word does not fit, the button shows its icon and count alone;
+  when that does not fit either, Rules stays in the dropdown only. The bar never scrolls sideways. Hovering the zoom says what 100% is.
 
 Menus close on Esc, on a press outside them, or on a click into a mock.
 
@@ -90,11 +86,11 @@ the bar has no room for. Esc, ✕ (on the same disc as a card's) or a press outs
 - **This project**, with a project open (not in the tour):
   - **🔗 Share…** and **💬 Feedback** turn the panel to that page, with **←** back to the menu (see
     Sharing).
-  - **⇩ Export project…** (a zip, see Export) and **⇩ Export the boxes** (a markdown file of
-    Components, Rules and Data).
+  - **⇩ Export project…** (a zip, see Export) and **⇩ Export the rules** (a markdown file of
+    Rules).
   - For a person who must sign in first (see The public), Share…, Feedback and Export project…
     end in 🔒; a click opens the account card.
-  - **↺ Start over** deletes every mock and the boxes, and draws Home again. **✕ Delete** deletes
+  - **↺ Start over** deletes every mock and the rules, and draws Home again. **✕ Delete** deletes
     the project, then opens the newest other project, or the tour when there is none. Both ask
     first.
 - **UXWoz**: **🎨 Theme** (see Choices), **🔈 Sound** (on or off), the account (the public's, see
@@ -224,10 +220,10 @@ when the user branches.
   Opening a project, choosing a mock and a tap on a link all show the current mock this way, at
   the zoom the user has. The zoom goes from 10% to 200%. On a phone 100% fits the part of the
   window the browser's own bars leave free, so the buttons under the mock show.
-- **Fit all** shows the whole tree and the boxes.
+- **Fit all** shows the whole tree and Rules.
 - **The glide**: when another mock or box becomes current, the canvas glides to it in a straight
   line, 0.6 s, at the current zoom. With the system's reduced-motion setting it jumps. When the
-  dropdown, **←** **→** (and ⌘[ ⌘], Back and Forward) or the bar's boxes make it current and the
+  dropdown, **←** **→** (and ⌘[ ⌘], Back and Forward) or the bar's Rules make it current and the
   zoom is below 75% of its 100%, the glide ends at 75%; it never zooms out. A tap on a mock or a
   click inside one keeps the zoom.
 - **Pan and zoom** with a mouse or trackpad: scroll or drag the sky to pan. Over a mock the scroll
@@ -319,25 +315,22 @@ mock flips back first.
   another mock also reaches stays, under that mock. Home's card has no Delete: the project's is in
   the menu.
 - **⏪ History**: **↶ Undo** and **↷ Redo** at the top, then every version, newest first, the one
-  showing marked: *Edit: show one level indicator, not four*, *Fixer: paste tab-bar*, *New words:
-  a camera with one big button*, *Another design*, *First design*, each with when. Undo shows the
+  showing marked: *Edit: show one level indicator, not four*, *New words: a camera with one big
+  button*, *Another design*, *First design*, each with when. Undo shows the
   version before the one showing, Redo the one after, and a tap on a version shows that one. The
   card flips back to it. A mock keeps its last 10 versions; a new version goes to the end of the
-  list. Undo of an Edit also takes back what filing added to the boxes from that Edit (a rule, a
-  table, a component), as one change, unless the user changed that entry since; Info then says so
-  in **Added to the boxes**. Redo shows the Edit's design again but does not file it again. Everything else (links, the tree, Export, the player) reads the version showing.
+  list. Everything else (links, the tree, Export, the player) reads the version showing.
 - **ℹ️ Info**: **Asked for** (the words the model was told to draw, from the link that opened the
   mock or from the user), **Drawn as** (the model's own line about what it drew), **Link ID**
   (*@plant-page*), **Reached by** (the links that lead here: *A plant's row in Home*), **Model**
   (*GPT-6.1 Terra in 6.2 s for $0.0031*, or *… in 3.7 s, free* for a design that cost nothing,
-  as a replayed example), **Added to the boxes** (what filing took from this mock, or why it
-  failed), and for a project with share links its thumbs and **Comments** (see
+  as a replayed example), and for a project with share links its thumbs and **Comments** (see
   Sharing), counted on the button (*ℹ️ 2*).
 
 ## Voice
 
 The user can say words instead of typing them. Every field for the model has 🎙️ **Hold to talk**
-beside it: New project's prompt box, Edit (a mock's and a box's) and Describe it differently. On a
+beside it: New project's prompt box, a mock's Edit and Describe it differently. On a
 card the field's own button comes first, on one line, and 🎙️ Hold to talk to its right in the room
 left; where that is too narrow it reads 🎙️ **Hold**, and where even that does not fit, 🎙️ alone (its
 name stays *Hold to talk*).
@@ -360,141 +353,42 @@ browser's word for it>).*
 
 ## Boxes
 
-Right of Home, in its row, four labelled boxes stand side by side, tops level with Home: **Rules**,
-**Components**, **Data**, **Fixer** (the fixer's notes), the order of the bar and the dropdown. A box is as wide as the project's mock, at most 520
-px: 360 or 412 in a phone project, 520 in a laptop or monitor project. A box has room for 10
-ruled lines to start and grows with what it holds up to 20 lines, the same rule for all four;
-past 20 lines the rest scrolls inside it, with the same scroll corners as a mock: its writing
-fades into the paper on a side with more. The cap holds
-even where 20 lines are taller than Home. Their bottoms differ, and each box's buttons sit under
-its own bottom. A child of Home that does not fit below Home goes right, under the boxes; the row
-of Home's children and the ropes into it start below the tallest box and its buttons. In Components a
-component shows at the smallest size that shows it: a menu with *File*, *Edit* and *Help* at the
-far end is a short bar of the three words, not a mock's width of white; one that wraps (a table, a
-paragraph) is as wide as the box's inside; one that cannot be narrower keeps its narrowest. It is as
-tall as its content too, at least 40 px and at most 200 px, past which it scrolls inside; while an
-Edit of it streams it keeps its size. Its
-card's paper is only as wide as the component, with no line inside its frame. Components is as
-wide as the other boxes, empty too, and wider only for a component that cannot be shown narrower
-(never wider than a mock and its edges). In a mock a pasted component is as wide as its place. A box's words, a component's name and line too, zoom with the box. The boxes
-stand close together, 40 px apart. Every model call reads Components, Rules and Data in full, so
-what is in them is what the mocks share.
+Right of Home, in its row, stands one labelled box, its top level with Home's: **Rules**. It is as
+wide as the project's mock, at most 520 px: 360 or 412 in a phone project, 520 in a laptop or
+monitor project. It has room for 10 ruled lines to start and grows with what it holds up to 20
+lines; past 20 lines the rest scrolls inside it, with the same scroll corners as a mock: its writing
+fades into the paper on a side with more. The cap holds even where 20 lines are taller than Home.
+Its buttons sit under its bottom. A child of Home that does not fit below Home goes right, under
+Rules; the row of Home's children and the ropes into it start below Rules and its buttons. Its
+words zoom with it. Every model call reads Rules in full, so what is in it is what the mocks share.
+(Components, Data and the fixer's box are gone, with filing and the fixer.)
 
-A box is a page of ruled paper with dark ink, as a mock is white paper: Rules a light yellow
-legal pad, Fixer a very light red, Components a light blue, Data a light green. Its pin is
-the dark of its own colour: dark amber, dark red, dark blue, dark green. Each entry is a line or
-two of writing on the ruling with no frame round it. A box flipped to Edit, History or Info shows
-a parchment card of the box's size; where it scrolls its words fade into the parchment. A tap in a box, or on its button in the dropdown or the bar, makes
-it current: a gold ring, the top bar's name (*📐 Rules*), and its buttons under it. A tap on an
-entry of a box that is not current only makes the box current; the next tap edits the entry. From
-the keyboard, Tab to an entry of the current box edits it, and Enter edits one already focused. A box's buttons
-are a mock's four with its own action in 🎲's place:
+Rules is a page of ruled paper with dark ink, as a mock is white paper: a light yellow legal pad
+with a dark amber pin. Each rule is a line or two of writing on the ruling with no frame round it.
+Flipped to History or Info it shows a parchment card of its size; where it scrolls its words fade
+into the parchment. A tap in it, or on its button in the dropdown or the bar, makes it current: a
+gold ring, the top bar's name (*📐 Rules*), and its buttons under it. A tap on a rule while the box
+is not current only makes the box current; the next tap edits the rule. From the keyboard, Tab to a
+rule of the current box edits it, and Enter edits one already focused. Its buttons are three:
+➕ **Add rule**, ⏪ **History**, ℹ️ **Info**. It has no Edit in words: that went to the fixer.
 
-| Box | First button | Then |
-|---|---|---|
-| 📐 Rules | ➕ **Add rule** | ✏️ Edit, ⏪ History, ℹ️ Info |
-| 🗄️ Data | ➕ **Add table** | ✏️ Edit, ⏪ History, ℹ️ Info |
-| 🕵️ Fixer | ▶️ **Run fixer** | ✏️ Edit, ⏪ History, ℹ️ Info |
-| 🧩 Components | none | ✏️ Edit, ⏪ History, ℹ️ Info, centred |
-
-- **✏️ Edit** flips the box to *What should change in Rules?* (or the box's name), a field,
-  **Make the change** and 🎙️. The request goes to the fixer as a visit that starts from it: the fixer
-  does what the user asks first, and may then change entries the user wrote in that box; then it
-  tidies up as on any visit. The card flips back at once, and until the visit ends the box's title
-  line says *Making the change…* and Fixer's says *Visiting…* (as on any visit; after a reload
-  during it, Fixer's line alone says so). Each change gets its line and Undo in Fixer, under *You
-  asked: …*. While a visit runs, Make the change and Run fixer wait (Add rule and Add table do
-  not). An Edit asked for before Home is drawn says *Wait for Home.* Sent empty, it says *Say what
-  should change first.*; if the request fails the card keeps its words.
-- **Apply to the mocks now**: after the user adds, changes or deletes a rule or a table, that box
-  says *Old mocks show it once the fixer redraws them.* with ▶️ **Apply to the mocks now**. It asks
-  the fixer, as an Edit of the box, to redraw the mocks that the changes touch and to change no
-  entry. A visit, an Edit of the box or any Undo of a box ends the offer.
 - **⏪ History** flips to **↶ Undo** and the changes it can take back, newest first, each with
-  what it was and when: *Edit: merge the two score rules*, *Visit*, *Filing after home*, *You
-  changed score-direction*. Undo puts the box back as it was before its last change, whoever made
-  it: the user in place, filing, an Edit or a visit (a filing, or a visit with its redraws, is one
-  change). Each box keeps its last 10 states; Undo again goes further back. A box has no Redo. A
-  component the Undo drops leaves its HTML in the mocks that paste it; one it brings back is
-  pasted on no mock until a mock pastes it again. An ID the Undo drops is not used again. On
-  Fixer the list is the visits (*Visit, 4 changes*), an undone one struck through, and
-  Undo undoes every change of the newest visit not undone yet; a change it cannot undo (the user
-  changed the entry since, a full box) is skipped and named in the red pill, and its own Undo
-  stays.
-- **ℹ️ Info** flips to the box's count against its limit, a table's limits, how many entries are
-  the user's, how many are new since the user looked; for Fixer, the visits kept and the
-  mocks left before the next one.
+  what it was and when: *Home picked the rules*, *You changed score-direction*. Undo puts the box
+  back as it was before its last change. It keeps its last 10 states; Undo again goes further back.
+  It has no Redo. An ID the Undo drops is not used again.
+- **ℹ️ Info** flips to the count against the limit, a rule's limit, how many rules are new since the
+  user looked, and how many changes Undo can take back.
 
-What each box holds:
+What it holds: one rule a line, the ID and one sentence. In the current box, tap the sentence to
+change it; Enter or a tap elsewhere saves, Esc puts it back, an empty sentence deletes it. ✕ beside
+a rule deletes it. **Add rule** adds an empty rule at the end with the cursor in it; its sentence's
+first words make its ID, and left empty it goes. Rules come from Home's first reply and from the
+user; after Home only the user changes them, and a change shows in a mock once it is drawn again.
 
-- **Components**: each is its ID, the line that says where it belongs, and the thing itself, drawn
-  as in a mock. A mock pastes a component by ID; a changed component shows at once on every mock
-  that pastes it, and a deleted one leaves nothing in its place. A tap on a component makes it
-  current, with a line round it, and the three buttons are that component's: Edit (with **Delete
-  this component…** at its bottom), History (Undo, Redo and its versions, as a mock's), Info
-  (where it belongs, the mocks that paste it, the mock it was taken from). A tap elsewhere in the
-  box gives the buttons back to the box.
-- **Rules**: one line each, the ID and one sentence; an entry the user wrote is marked *yours*,
-  in Data too. In the current box, tap the sentence to change it; Enter or a tap elsewhere saves, Esc puts it back, an
-  empty sentence deletes it. **Add rule** adds an empty rule at the end with the cursor in it; its
-  sentence's first words make its ID, and left empty it goes.
-- **Data**: small tables, each with an ID, named columns and rows. In the current box, tap a cell to change it; a row
-  left empty or a column without a name goes when the table saves. **+ row**, **+ column**, ✕
-  under each table. **Add table** adds a table with only its name, the cursor in it: the name
-  makes its ID, and it gets the columns *name* and *value* and one empty row. Left empty, it goes.
-- **Limits**, as the manual says: 20 components, 20 rules of at most 120 characters, 10 tables of
-  at most 6 columns and 8 rows. A full box takes nothing new; a refused edit says why in the red
-  pill. An ID is 1 to 4 lowercase words joined by dashes, unique in its box, and never used again.
-- **New** marks an entry filing or the fixer added or changed since the user last looked at its
-  box.
-
-### Filing
-
-Nobody picks a design any more, so a mock is **settled** by use: the first time the user clicks on
-from it to another mock, and each time the user Edits it. Then GPT-6.1 Terra reads the paper and
-the mock and files what it settles: a part the mock shows the same as other mocks will (it moves
-to Components, and the mock pastes it where it was, so it looks the same), a rule, a table. Info
-says what it filed.
-
-- A part saved as a component, by filing or by Home, keeps no mock's current item: an item marked
-  current in it becomes a link to the mock it came from (unless it already opens something), so
-  each mock pasting it shows its own item as current. Components saved before stay as they are.
-- For rules, filing adds only what Rules does not say yet: Home's picked rules are on the paper
-  it reads, and an ID already used is refused.
-- The mock a click opens waits for the filing, at most 5 seconds, so it can paste the shared
-  components. An Edit waits the same way. The first click out of a mock is about a second slower
-  for it.
-- A new design (🎲, Draw again) of a settled mock is filed at the next click on from it.
-- The tour and a replayed example file nothing live (see The public).
-
-### The fixer
-
-On the 5th mock settled since its last visit (of any kind), on **Run fixer** and on an Edit of a box,
-GPT-6.1 Terra visits in the background, after any filing (the two never run at once). It reads the boxes, the titles
-and the mocks added or changed since its last visit (all of them on the first), and:
-
-- merges entries that say one thing twice (the older ID stays),
-- removes what one mock or none needs,
-- adds or changes a rule, a table or a component filing missed,
-- redraws at most 5 mocks or components that break a rule, draw a component by hand, have a
-  control that leads nowhere or show a fact differently from a newer mock.
-
-A redraw is an Edit with the fixer's sentence as the change: a new version, no filing. An entry
-the user wrote is never changed or removed (except in the box the user asked about with Edit), a
-mock being drawn is not redrawn, and a component that goes leaves its HTML in the mocks that paste
-it, so they look the same. A visit whose reply comes after Start over or the project's delete is
-dropped; a line about a mock or entry deleted meanwhile is refused, and a mock the user changed
-during the visit is not redrawn. A mock settled while a visit runs brings no visit: the next one
-reads it. A project from before this count counts from its last 5th mock, as it did then. At most 5 redraws keeps a visit's cost to about a cent.
-
-**Fixer** holds the fixer's notes, one per visit, newest first: when, what the user asked (for an Edit),
-how many mocks it read, each change on its line with the fixer's reason and an **Undo**, the lines
-code refused and why, time and cost (the redraws included), and last *The next visit comes after 3
-more mocks.* Undo of a merge or a remove puts the entry back with its ID and place, of an added
-entry deletes it (unless the user rewrote it since), of a change puts the old entry back (unless
-the entry changed since), of a redraw shows the version before it. An undone change is struck
-through. A redraw says what the fixer asked for, not that it is done: *redrawing booking, asked: …*
-until its version is stored, then *redrew booking, asked: …*.
+- **Limits**, as the manual says: 20 rules of at most 120 characters. A full box takes nothing new;
+  a refused edit says why in the red pill. An ID is 1 to 4 lowercase words joined by dashes, unique
+  in its box, and never used again.
+- **New** marks a rule Home added since the user last looked at Rules.
 
 ## Navigation
 
@@ -514,18 +408,18 @@ click opens a mock.
   a mock that other mocks still link to makes it planned again; the mocks only it led to go with it.
 - **The paper in each request**: every request lists the project's mocks, drawn and planned, as
   titles (`sleep-report: what it is for`, Home first, planned ones marked *no drawing yet*) and
-  lines (`home -> sleep-report` for each link between two of them), then the three boxes in full,
-  each component with the mocks that paste it (see [prompt-screen.md](prompt-screen.md)). The model
+  lines (`home -> sleep-report` for each link between two of them), then Rules in full (see
+  [prompt-screen.md](prompt-screen.md)). The model
   links to a mock on the paper with `@` and its ID alone, back with `back`, and to a new mock with
   an ID and its one line. A link by ID alone with no mock and no plan behind it makes a mock from
   the ID and the button's words.
 - **Back** never makes a mock: a control with the action `back` goes to the mock this one hangs
   under (Home, if it has none). What a control says never decides where it goes.
-- **The current link**: a control that opens the mock it sits on (a tab bar's own tab) is marked
-  current and shows bold and underlined; a click on it stays.
+- **A mock shows as it was stored**: the app adds nothing to it and marks nothing in it. A control
+  that opens the mock it sits on (a tab bar's own tab) leads nowhere new: a click on it stays.
 - **A link to a full web address** (`<a href="https://…">`) opens in a new tab.
 - **A control that leads nowhere** (a link with no address, an action with no `@`): a click says
-  *This control leads nowhere yet*, and the fixer redraws it.
+  *This control leads nowhere yet.*
 - A click that leads to a mock already drawn makes it current and glides to it, at no cost.
 - One mock is drawn at a time: while one is being drawn or changed, a click that would draw
   another does nothing, and a note says so for a moment at the bottom of the canvas.
@@ -533,11 +427,11 @@ click opens a mock.
 ### The address
 
 The address bar shows the open project and mock by short IDs, never the sentence's words:
-`/m/<project>/<mock>` (`/m/k3f9x2/a7`). A project's ID is 6 letters and digits, a mock's (a
-component's too) 2 to 4, unique within its project; both are kept in the cache file. A box's
-address ends in its name: `/m/k3f9x2/box-rules`, `box-components`, `box-data`, `box-fixer`. The
-tour's is `/tour/<mock>` (`/tour/meet-woz`), and `/` opens the last project, or the tour when
-there is none.
+`/m/<project>/<mock>` (`/m/k3f9x2/a7`). A project's ID is 6 letters and digits, a mock's 2 to 4,
+unique within its project; both are kept in the cache file. Rules' address ends in its name:
+`/m/k3f9x2/box-rules`. An old address of a box that went (`box-components`, `box-data`,
+`box-fixer`) opens `/`. The tour's is `/tour/<mock>` (`/tour/meet-woz`), and `/` opens the last
+project, or the tour when there is none.
 
 - **Opening, reloading or pasting** an address opens that project at that mock or box;
   `/m/<project>` alone opens it at Home. A mock deleted since opens the project at Home, whose
@@ -633,9 +527,9 @@ the browser and says what they think. Nothing is real-time and nobody signs in: 
   - **View**: the player (below). A control with no drawn mock behind it says *Not designed yet*.
     Nothing is generated, so a viewer costs nothing.
   - **Comment**: the player plus feedback (below).
-  - **Edit**: the whole app on that project only. Its menu has Export the boxes, Theme, Sound and
+  - **Edit**: the whole app on that project only. Its menu has Export the rules, Theme, Sound and
     Privacy, and it cannot delete Home. It has a budget (20 by default) of model calls (a new
-    mock, Another, Draw again, an Edit, an Edit of a box, Run fixer), since they cost the owner's
+    mock, Another, Draw again, an Edit), since they cost the owner's
     credits; the link shows how much is used. Past it, the red pill says *This link's budget is
     used up*.
 - **The theme a link shows**: the one the owner works in now, not the one they had when the link
@@ -643,7 +537,7 @@ the browser and says what they think. Nothing is real-time and nobody signs in: 
   project in another theme, the links show the new one at their next open. An edit link opens in
   it too, then the visitor may switch. A link made before this was kept shows Mockup until the
   owner opens the project again.
-- **The player** shows one mock at a time in its frame, in the theme the owner works in, components pasted, on
+- **The player** shows one mock at a time in its frame, in the theme the owner works in, its stored HTML as it is, on
   the night sky; on a parchment strip at the top, the logo, **← Back**, its name and the trail of
   names (each one clickable); Home has no **← Back** and no trail. The tab says the mock's name and
   Home's (*Stats · Today*; on Home *Today · UXWoz*), never the sentence the project began with. A

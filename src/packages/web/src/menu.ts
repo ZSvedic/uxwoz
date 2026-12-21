@@ -23,7 +23,7 @@ export function openMenu() {
   renderRecent()
   renderMenu()
   renderAccountLine()
-  // An edit link's menu: Export the boxes, Theme, Sound and Privacy.
+  // An edit link's menu: Export the rules, Theme, Sound and Privacy.
   if (shareToken) for (const id of EDIT_HIDES) $(id).hidden = true
   showPage(null)
   panel.hidden = false
@@ -141,7 +141,7 @@ function sizeHere(fallback = deviceSelect.value) {
   deviceSelect.value = [...deviceSelect.options].some((o) => o.value === want) ? want : fallback
 }
 
-// ---- This project: Export project (Share…, Feedback and Export the boxes are wired in sharing.ts and cards.ts)
+// ---- This project: Export project (Share…, Feedback and Export the rules are wired in sharing.ts and cards.ts)
 
 /** What Export project's zip is and who it is for, said with the file's name once it is saved. */
 export const EXPORT_SAYS = 'the whole project, for your developer or your coding agent to build from'

@@ -69,7 +69,7 @@
     <div class="sheet-hold"><div class="or"><b>OR</b><button class="drop" title="Drop both designs">✕</button></div></div></div>
   <div class="toolbar"><nav class="bar has-boxes" aria-label="A piece of the bar">
     <button class="trail">←</button><span class="pop name-pop"><button class="menu-button"><span>Home</span> <span class="caret"></span></button></span><button class="trail" disabled>→</button>
-    <span class="bar-boxes"><button>📐 Rules <b>2</b></button><button>🗄️ Data <b></b></button></span>
+    <span class="bar-boxes"><button>📐 Rules <b>2</b></button></span>
     <button class="wide-only">−</button><span class="pop"><button class="menu-button">100% <span class="caret"></span></button></span><button class="wide-only">+</button>
   </nav></div>
 </section>
@@ -78,25 +78,19 @@
   <div class="sheet-cards">
     <article class="card"><div class="head"><b class="name">Nights</b></div>
       <div class="screen"><div class="sheet-paper">A screen: white paper in the ivory frame.</div></div></article>
-    <article class="card current fresh"><div class="head"><b class="name">Home</b></div>
-      <div class="screen"><div class="sheet-paper">The current mock, new, with its buttons.</div></div>
+    <article class="card current"><div class="head"><b class="name">Home</b></div>
+      <div class="screen"><div class="sheet-paper">The current mock, with its buttons.</div></div>
       <div class="acts" style="position: static"><button class="act off"><i>🎲</i>Another</button><button class="act on"><i>✏️</i>Edit</button><button class="act"><i>⏪</i>History</button><button class="act"><i>ℹ️</i>Info</button></div></article>
     <div class="sheet-hold"><svg class="lines" width="90" height="140" aria-hidden="true"><path class="line" d="M20 0V40C20 80 70 70 70 140"/><path class="line twist" d="M20 0V40C20 80 70 70 70 140"/></svg></div>
   </div>
   <div class="sheet-boxes">
-    <section class="box box-rules"><h3>Rules<small> 2 rules</small></h3><p class="box-hint">What every screen keeps.</p><div class="box-body">
-      <div class="rule fresh"><b>snore-count:</b> <span class="rule-text">Snores show as a count per night</span><small class="yours"> yours</small><button class="box-btn">✕</button></div>
-      <div class="rule"><b>tab-bar:</b> <span class="rule-text">Every screen pastes the tab bar</span><small class="yours"></small><button class="box-btn">✕</button></div></div></section>
-    <section class="box box-notes current"><h3>Fixer<small> 1 visit</small></h3><div class="box-body"><div class="visit fresh"><b>10/11/26, 21:14</b><span> Read 4 screens, made 2 changes · 3.1 s</span>
-      <ul><li>Merged snores into snore-count<small> one rule was enough</small> <button class="box-btn">Undo</button></li><li class="undone">Redrew Nights</li><li class="refused">Refused a rule over 200 characters</li></ul></div></div></section>
-    <section class="box box-components"><h3>Components<small> 1 component</small></h3><div class="box-body">
-      <article class="card"><div class="head"><b class="name">tab-bar</b></div><div class="screen"><div class="sheet-paper">Home · Nights · Settings</div></div></article></div></section>
-    <section class="box box-data"><h3>Data<small> 1 table</small></h3><div class="box-body"><div class="data-table"><div class="table-head"><b>nights</b><small class="yours"> yours</small><button class="box-btn">+ row</button><button class="box-btn">✕</button></div>
-      <table><tr><th>night</th><th>sleep</th><th>snores</th></tr><tr><td>Mon</td><td>7:12</td><td>14</td></tr><tr><td>Tue</td><td>6:40</td><td>22</td></tr></table></div></div></section>
+    <section class="box box-rules current"><h3>Rules<small> 2 rules</small></h3><p class="box-hint">What every screen keeps.</p><div class="box-body">
+      <div class="rule fresh"><b>snore-count:</b> <span class="rule-text">Snores show as a count per night</span><button class="box-btn">✕</button></div>
+      <div class="rule"><b>one-tap:</b> <span class="rule-text">Every action is one tap from Home</span><button class="box-btn">✕</button></div></div></section>
   </div>
   <div class="sheet-row sheet-top">
     <div class="toolbar"><div class="bar sheet-menu"><span class="pop"><div class="menu drop-menu" role="menu">
-      <div class="drop-boxes"><button>📐 Rules <b>2</b></button><button>🧩 Components <b></b></button><button>🗄️ Data <b></b></button><button>🕵️ Fixer <b>1</b></button></div>
+      <div class="drop-boxes"><button>📐 Rules <b>2</b></button></div>
       <p class="sentence">A sleep tracker that counts snores</p>
       <div class="drop-tree"><button class="item"><span>Home</span></button>
       <button class="item current" style="--depth: 1"><span>Nights</span></button>

@@ -20,34 +20,10 @@ export const NAME_H = 34
 export const BUTTONS_H = 80
 /** How much of the ropes 100% shows above a mock's name and below its buttons, in canvas pixels. */
 export const ROPE_SHOW = 12
-/** A component's card in its box is at most this tall; a taller one scrolls inside. Its size: `componentSize`. */
-const COMPONENT_H = 200
-/** An empty or tiny component's card is at least this tall, not a line. */
-const MIN_COMPONENT_H = 40
-/** A box is as wide as a mock, at most this; its padding and edges take BOX_EDGES of it. */
+/** A box is as wide as a mock, at most this. */
 export const BOX_MAX_W = 520
-const BOX_EDGES = 39
 /** A box's width for mocks this wide. */
 export const boxWidth = (mockW: number) => Math.min(mockW, BOX_MAX_W)
-/** Room inside Components' page around a component's card for its 7 px frame, which the page would clip. */
-const FRAME_ROOM = 8
-/** The width a component's card has inside a box as wide as the others. */
-const insideBox = (mockW: number) => boxWidth(mockW) - BOX_EDGES - 2 * FRAME_ROOM
-/** A natural width the frame measured (frame.ts): the narrowest a component lays out in without spilling, and its
- *  width with nothing wrapped. */
-export type Natural = { min: number; max: number; h?: number }
-/** A tiny or empty component is still shown this wide, not as a sliver. */
-const MIN_COMPONENT_W = 40
-/** A component in its box is laid out at the smallest size that shows it: its width with nothing wrapped, or the
- *  box's inside if that is narrower, but never narrower than it can be or MIN_COMPONENT_W (nor wider than a mock). Not
- *  yet measured: the box's inside; while it streams it keeps its width (the frame measures only a finished page). In a mock it is as wide as its place. */
-export const componentWidth = (n: Natural | null, mockW: number) =>
-  Math.min(mockW, n ? Math.max(MIN_COMPONENT_W, n.min, Math.min(n.max, insideBox(mockW))) : insideBox(mockW))
-/** A component's height in its box: its content's, between MIN_COMPONENT_H and COMPONENT_H; COMPONENT_H until measured. */
-export const componentHeight = (n: Natural | null) => n?.h ? Math.min(COMPONENT_H, Math.max(MIN_COMPONENT_H, n.h)) : COMPONENT_H
-/** Components is as wide as the other boxes, wider only for a component that cannot be shown narrower. */
-export const componentsWidth = (mockW: number, widths: number[]) =>
-  Math.max(boxWidth(mockW), ...widths.map((w) => w + BOX_EDGES + 2 * FRAME_ROOM))
 const SVG_NS = 'http://www.w3.org/2000/svg'
 /** Zoom levels, as the bar shows them: 100% is the current mock fitted (`hundred`). */
 const MIN_ZOOM = 0.1
@@ -248,7 +224,7 @@ export function rope(a: Box, b: Box, z: number): string {
 export interface ScreenView {
   key: string
   parent: string | null
-  /** The short name on its tag (*Camera*); a component's ID. */
+  /** The short name on its tag (*Camera*). */
   name: string
   /** Its project's size; none for a mock from before devices. */
   device?: Device
@@ -258,12 +234,6 @@ export interface ScreenView {
   /** A drawn mock getting a new version (Edit, Another, Draw again): its old design stays, dimmed, until the new one
    *  comes; nothing streams into it. */
   changing?: boolean
-  /** In the Components box, not the tree. */
-  component?: boolean
-  /** Changed since the user last looked at its box. */
-  fresh?: boolean
-  /** A component's line under its ID: where it belongs. */
-  line?: string
   /** The tour: every button grey. */
   tour?: boolean
   /** The button whose card shows (cards.ts): dark. */
@@ -291,7 +261,7 @@ export const pinHook = { rebuilt: (_key: string) => {}, size: (_key: string) => 
 
 /** A card: its name tag and its mock's frame, positioned and never moved in the DOM (that reloads the frame). */
 function newCard(key: string) {
-  const name = el('b', 'name'), idea = el('small', 'idea')
+  const name = el('b', 'name')
   const frame = el('iframe')
   frame.setAttribute('sandbox', FRAME_SANDBOX)
   frame.title = 'Generated mock'
@@ -299,8 +269,8 @@ function newCard(key: string) {
   Object.assign(frame.style, { position: 'absolute', left: '0', top: '0', transformOrigin: '0 0' })
   const pins = el('div', 'pins')
   const screen = el('div', 'screen', frame, pins)
-  const card = { el: el('article', 'card', el('div', 'head', name, idea), screen), name, idea, screen, frame, pins, key, view: null as ScreenView | null,
-    w: 0, h: 0, k: 1, natural: null as Natural | null, shown: null as { html: string; final: boolean; css: string } | null, loaded: false, secret: '' }
+  const card = { el: el('article', 'card', el('div', 'head', name), screen), name, screen, frame, pins, key, view: null as ScreenView | null,
+    w: 0, h: 0, shown: null as { html: string; final: boolean; css: string } | null, loaded: false, secret: '' }
   // A streaming page that loaded gets the parts that came while it loaded.
   frame.addEventListener('load', () => { card.loaded = true; if (card.shown && !card.shown.final) grow(card) })
   return card
@@ -311,11 +281,10 @@ const grow = (c: { frame: HTMLIFrameElement; shown: { html: string } | null }) =
   c.frame.contentWindow?.postMessage({ uxwoz: 'stream', html: c.shown!.html }, '*')
 type Card = ReturnType<typeof newCard>
 
-/** Undo the canvas's zoom inside a frame and scale it instead: the browser lays the mock out once, unzoomed. `k`: a
- *  component's card shows its mock-wide frame smaller, to fit its box. */
-function unzoom(frame: HTMLIFrameElement, z: number, k = 1) {
+/** Undo the canvas's zoom inside a frame and scale it instead: the browser lays the mock out once, unzoomed. */
+function unzoom(frame: HTMLIFrameElement, z: number) {
   frame.style.zoom = String(1 / z)
-  frame.style.transform = z * k === 1 ? '' : `scale(${z * k})`
+  frame.style.transform = z === 1 ? '' : `scale(${z})`
 }
 
 const reduced = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -358,8 +327,8 @@ export class Canvas {
   /** The last view was Fit all, and nothing moved by hand since: a resize fits all again. */
   private whole = false
 
-  /** `stage` scrolls (its content is replaced on first render); `side` holds the boxes; component cards go in `components`. */
-  constructor(private stage: HTMLElement, private on: CanvasHandlers, private side: HTMLElement, private components: HTMLElement) {
+  /** `stage` scrolls (its content is replaced on first render); `side` holds the boxes. */
+  constructor(private stage: HTMLElement, private on: CanvasHandlers, private side: HTMLElement) {
     this.lines.classList.add('lines')
     this.surface.append(this.lines, side, this.acts)
     for (const [name, icon, label, title] of MOCK_BUTTONS) {
@@ -470,16 +439,14 @@ export class Canvas {
 
   /** The current box's element, else the current mock's key. */
   private currentTarget(): Target | undefined {
-    return this.side.querySelector<HTMLElement>('.box.current') ?? this.screens.find((s) => s.current && !s.component)?.key
+    return this.side.querySelector<HTMLElement>('.box.current') ?? this.screens.find((s) => s.current)?.key
   }
 
-  /** What 100% shows of a mock (its name, buttons and ropes), a box with its buttons, or a component's card. */
+  /** What 100% shows of a mock (its name, buttons and ropes), or a box with its buttons. */
   private frame(t: Target): Box | undefined {
     if (t instanceof HTMLElement) { const b = this.elBox(t); return { ...b, h: b.h + BUTTONS_H } } // a box and its buttons
     const card = this.places.get(t)
-    if (card) return frameOf(card, this.z)
-    const comp = this.cards.get(t)
-    return comp && this.components.contains(comp.el) ? this.elBox(comp.el) : undefined
+    return card ? frameOf(card, this.z) : undefined
   }
 
   /** Zoom to a level (1 is 100%), around a point (x, y) on the window, a pinch's; without one (the menu, + and −,
@@ -565,7 +532,7 @@ export class Canvas {
   private applyZoom(z: number) {
     this.z = z
     this.surface.style.zoom = String(z)
-    for (const c of this.cards.values()) unzoom(c.frame, z, c.k)
+    for (const c of this.cards.values()) unzoom(c.frame, z)
     this.surface.style.setProperty('--z', String(z))
     this.surface.classList.toggle('far', z < FAR)
     this.layout(false) // names keep their size on screen zoomed out, so the room they need changes
@@ -701,23 +668,21 @@ export class Canvas {
     const before = this.currentTarget()
     this.screens = screens
     this.busy = busy
-    const first = screens.find((s) => !s.component && !s.parent) ?? screens.find((s) => !s.component)
+    const first = screens.find((s) => !s.parent) ?? screens[0]
     const mock = sizeOf(first?.device)
     const sized = mock.w !== this.mock.w || mock.h !== this.mock.h
     this.mock = mock
     const ids = new Set(screens.map((s) => s.key))
     for (const [id, c] of this.cards) if (!ids.has(id)) { c.el.remove(); this.cards.delete(id) }
     for (const s of screens) {
-      const c = this.card(s.key, s.component ? this.components : this.surface)
+      const c = this.card(s.key, this.surface)
       c.view = s
       c.el.dataset.id = s.key
       this.size(c)
-      for (const [cls, on] of Object.entries({ fresh: s.fresh, streaming: s.streaming && !s.changing, changing: s.changing, current: s.current })) c.el.classList.toggle(cls, !!on)
+      for (const [cls, on] of Object.entries({ streaming: s.streaming && !s.changing, changing: s.changing, current: s.current })) c.el.classList.toggle(cls, !!on)
       c.name.textContent = s.name
       c.name.title = s.name
       c.name.hidden = !s.name
-      c.idea.textContent = c.idea.title = s.line ?? ''
-      c.idea.hidden = !s.line
       c.pins.hidden = s.streaming
     }
     // Something else became current: the sky's tap is forgotten.
@@ -739,22 +704,18 @@ export class Canvas {
     // flick round and flat each time a page is loaded.
     pinHook.rebuilt(c.key)
     c.secret = secret()
-    c.frame.srcdoc = framePage(html, css, final, c.secret, !!c.view?.component)
+    c.frame.srcdoc = framePage(html, css, final, c.secret)
   }
 
-  /** Lay a card's frame out at its size: a mock's, or a component's in its box (`componentWidth`); its name and line
-   *  keep at least the box's inside. Whether it changed. */
+  /** Lay a card's frame out at its size, the project's mock's. Whether it changed. */
   private size(c: Card): boolean {
-    const mock = this.mock, comp = !!c.view?.component, k = 1
-    const size = comp ? { w: componentWidth(c.natural, mock.w), h: componentHeight(c.natural) } : mock
-    if (c.w === size.w && c.h === size.h && c.k === k) return false
+    const size = this.mock
+    if (c.w === size.w && c.h === size.h) return false
     c.w = size.w
     c.h = size.h
-    c.k = k
-    Object.assign(c.frame.style, { width: `${size.w}px`, height: `${size.h / k}px` })
-    Object.assign(c.screen.style, { width: `${size.w * k}px`, height: `${size.h}px` })
-    if (comp) c.el.style.width = `${Math.max(size.w, insideBox(mock.w))}px`
-    unzoom(c.frame, this.z, k)
+    Object.assign(c.frame.style, { width: `${size.w}px`, height: `${size.h}px` })
+    Object.assign(c.screen.style, { width: `${size.w}px`, height: `${size.h}px` })
+    unzoom(c.frame, this.z)
     return true
   }
 
@@ -787,14 +748,10 @@ export class Canvas {
   private layout(keep = true) {
     const t = keep ? this.currentTarget() : undefined, was = keep && !this.gliding && this.seen(t), before = t && this.frame(t)
     const z = this.z, mock = this.mock
-    const screens = this.screens.filter((s) => !s.component)
+    const screens = this.screens
     // A box is as wide as a mock, at most BOX_MAX_W; its height follows its content (boxes.css).
     const side = !this.side.hidden && screens.length > 0
-    if (side) {
-      const widths = this.screens.filter((s) => s.component).map((s) => this.cards.get(s.key)?.w ?? 0)
-      this.side.style.setProperty('--box-w', `${boxWidth(mock.w)}px`)
-      this.side.style.setProperty('--comp-w', `${componentsWidth(mock.w, widths)}px`)
-    }
+    if (side) this.side.style.setProperty('--box-w', `${boxWidth(mock.w)}px`)
     // A keyboard that opens on a phone may shorten the stage while a field has the focus: the edges keep their height.
     const st = this.stage, typing = document.activeElement?.matches('input, textarea, select, [contenteditable]')
     if (!typing || st.clientHeight > this.stageH) this.stageH = st.clientHeight
@@ -825,9 +782,9 @@ export class Canvas {
     } else if (was && t && !this.seen(t)) this.reveal(t, false)
   }
 
-  /** The four buttons under the current mock, centred; none with nothing current, or a box or a component current. */
+  /** The four buttons under the current mock, centred; none with nothing current, or a box current. */
   private placeButtons() {
-    const s = this.screens.find((x) => x.current && !x.component), b = s && this.places.get(s.key)
+    const s = this.screens.find((x) => x.current), b = s && this.places.get(s.key)
     this.acts.hidden = !b || this.loose
     if (!s || !b) return void delete this.acts.dataset.key
     this.acts.dataset.key = s.key
@@ -893,13 +850,6 @@ export class Canvas {
       // An edge with more beyond it: flat corners, and it fades into the sky.
       c.el.classList.toggle('above', !!d.above)
       c.el.classList.toggle('below', !!d.below)
-      // A finished component's card is laid out again at the smallest size that shows it, and its box follows (a
-      // streaming page sends no sizes, so the card keeps its size until the finished page loads).
-      const n = Number(d.min), x = Number(d.max), h = Number(d.h) || undefined
-      if (c.view?.component && n > 0 && x > 0 && (c.natural?.min !== n || c.natural?.max !== x || c.natural?.h !== h)) {
-        c.natural = { min: n, max: x, h }
-        if (this.size(c)) this.queue()
-      }
       if (this.pinTarget(c.key)) pinHook.size(c.key)
     } else if (d.uxwoz === 'located' && this.pinTarget(c.key)) {
       pinHook.located(c.key, d)
@@ -940,10 +890,6 @@ export class Canvas {
       // Not from the frame's own script on a real click (a mock's script posted it): nothing opens, nothing is drawn.
     } else if (d.uxwoz === 'open' && typeof d.url === 'string' && /^https?:\/\/\S+$/i.test(d.url) && d.url.length <= 2000) {
       open(d.url, '_blank', 'noopener,noreferrer')
-    } else if (d.uxwoz === 'action' && c.view?.component) {
-      // A control in a component's card in its box only makes that component current.
-      this.setLoose(false)
-      this.on.focus(c.key)
     } else if (d.uxwoz === 'action' && typeof d.prompt === 'string' && !c.view?.streaming) {
       this.on.action(c.key, d.prompt.slice(0, 500), typeof d.label === 'string' ? d.label.slice(0, 80) : '')
     }

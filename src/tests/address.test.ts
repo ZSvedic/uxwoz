@@ -8,7 +8,6 @@ const v = { html: '', model: DEFAULT_MODEL, servedModel: null, createdAt: '', co
 const entry = (key: string, sid: string, extra: Partial<CacheEntry> = {}): CacheEntry => ({ key, app: 'Sleep', action: null, parent: null, versions: [{ ...v }], sid, ...extra })
 const map = (...es: CacheEntry[]) => new Map(es.map((e) => [e.key, e]))
 const home = entry('sleep', 'h1', { mid: 'k3f9x2', name: 'home' }), nights = entry('sleep » @nights', 'a7', { name: 'nights' })
-const tab = entry('sleep » #tab', 'c1', { name: 'tab', kind: 'component' })
 
 describe('the address', () => {
   test('names a project and a mock by their IDs, a box by its name, a tour mock by its name; any other path is `/`', () => {
@@ -16,18 +15,19 @@ describe('the address', () => {
     expect(readAddress('/m/k3f9x2')).toEqual({ mid: 'k3f9x2', at: null, box: null })
     expect(readAddress('/m/k3f9x2/')).toEqual({ mid: 'k3f9x2', at: null, box: null })
     expect(readAddress('/m/k3f9x2/box-rules')).toEqual({ mid: 'k3f9x2', at: null, box: 'rules' })
-    expect(readAddress('/m/k3f9x2/box-fixer')).toEqual({ mid: 'k3f9x2', at: null, box: 'notes' })
     expect(readAddress('/tour')).toEqual({ mid: null, at: null, box: null })
     expect(readAddress('/tour/meet-woz')).toEqual({ mid: null, at: 'meet-woz', box: null })
-    expect(readAddress('/tour/box-data')).toEqual({ mid: null, at: null, box: 'data' })
-    for (const p of ['/', '/s/abcd', '/m/', '/m/K3F/a7', '/m/k3f9x2/a7/x', '/m/a%20b', '/m/k3f9x2/box-nope', '/tours']) expect(readAddress(p)).toBeNull()
+    expect(readAddress('/tour/box-rules')).toEqual({ mid: null, at: null, box: 'rules' })
+    // The boxes that went (Components, Data, Fixer) are no longer boxes: a project's opens `/`, the tour's lands on Home.
+    expect(readAddress('/tour/box-data')).toEqual({ mid: null, at: 'box-data', box: null })
+    for (const p of ['/', '/s/abcd', '/m/', '/m/K3F/a7', '/m/k3f9x2/a7/x', '/m/a%20b', '/m/k3f9x2/box-nope', '/m/k3f9x2/box-fixer', '/m/k3f9x2/box-components', '/tours']) expect(readAddress(p)).toBeNull()
   })
 
   test('is written from the IDs, never the sentence; a box by its name; none while Home is not stored', () => {
     const es = map(home, nights)
     expect(addressOf('Sleep', es, nights.key)).toBe('/m/k3f9x2/a7')
     expect(addressOf('Sleep', es, null)).toBe('/m/k3f9x2')
-    expect(addressOf('Sleep', es, nights.key, 'components')).toBe('/m/k3f9x2/box-components')
+    expect(addressOf('Sleep', es, nights.key, 'rules')).toBe('/m/k3f9x2/box-rules')
     expect(addressOf(null, es, null)).toBe('/')
     expect(addressOf('Sleep', new Map(), null)).toBeNull()
     // A new mock while its first design is drawn: the address stays as it is.
@@ -43,12 +43,11 @@ describe('the address', () => {
     expect(entryAt('Sleep', es, 'a7', true)).toBeUndefined()
   })
 
-  test('finds the mock an ID names, never a component', () => {
-    const es = map(home, nights, tab)
+  test('finds the mock an ID names', () => {
+    const es = map(home, nights)
     expect(entryAt('Sleep', es, 'a7')).toBe(nights)
     expect(entryAt('Sleep', es, null)).toBe(home)
     expect(entryAt('Sleep', es, 'zz')).toBeUndefined()
-    expect(entryAt('Sleep', es, 'c1')).toBeUndefined()
   })
 
   test('lands on the mock it names; one deleted since lands on Home, with a word why', () => {

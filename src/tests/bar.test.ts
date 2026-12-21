@@ -1,15 +1,15 @@
 // The top bar (spec/behavior.md, Top bar and New project), with no DOM: the dropdown's rows, the size a window is
 // offered, when the boxes fit the bar.
 import { describe, expect, test } from 'bun:test'
-import { NAME_ROOM, boxName, projectLabel, boxesFit, keyOf, sizeFor, treeRows } from '../packages/web/src/bar.ts'
+import { BOXES, NAME_ROOM, boxName, projectLabel, boxesFit, keyOf, sizeFor, treeRows } from '../packages/web/src/bar.ts'
 
 describe('the dropdown\'s tree', () => {
   // Home → Monstera → Care log (planned); Home → Schedule; Home → Add a plant → Scan a label (planned).
-  const parent: Record<string, string | null> = { home: null, monstera: 'home', care: 'monstera', schedule: 'home', add: 'home', scan: 'add', tab: null }
-  const list = [{ key: 'home' }, { key: 'monstera' }, { key: 'schedule' }, { key: 'add' }, { key: 'tab', component: true }, { key: 'care', planned: true }, { key: 'scan', planned: true }]
+  const parent: Record<string, string | null> = { home: null, monstera: 'home', care: 'monstera', schedule: 'home', add: 'home', scan: 'add' }
+  const list = [{ key: 'home' }, { key: 'monstera' }, { key: 'schedule' }, { key: 'add' }, { key: 'care', planned: true }, { key: 'scan', planned: true }]
   const rows = treeRows(list, (k) => parent[k] ?? null, 'monstera')
 
-  test('Home first, a step in a level deeper, each mock under the one it hangs from; no components', () => {
+  test('Home first, a step in a level deeper, each mock under the one it hangs from', () => {
     expect(rows.map((r) => [r.key, r.depth])).toEqual([['home', 0], ['monstera', 1], ['care', 2], ['schedule', 1], ['add', 1], ['scan', 2]])
   })
 
@@ -24,8 +24,8 @@ describe('the dropdown\'s tree', () => {
     expect(r.map((x) => [x.key, x.depth])).toEqual([['home', 0], ['lost', 0], ['kid', 1]])
   })
 
-  test('the boxes by their names with their icons', () => {
-    expect(['rules', 'components', 'data', 'notes'].map((b) => boxName(b as 'rules'))).toEqual(['📐 Rules', '🧩 Components', '🗄️ Data', '🕵️ Fixer'])
+  test('the one box, Rules, by its name with its icon', () => {
+    expect(BOXES.map(([b]) => boxName(b))).toEqual(['📐 Rules'])
   })
 })
 
