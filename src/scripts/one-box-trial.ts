@@ -4,6 +4,8 @@
 //
 //   bun --env-file=../.env scripts/one-box-trial.ts home <variant> [n]   n Terra Homes, one at a time (variant: today, trial, short)
 //   bun --env-file=../.env scripts/one-box-trial.ts run [variant]        the 20-mock project, the Redraws, then the 7 examples x 2 devices x 3 models
+//   bun --env-file=../.env scripts/one-box-trial.ts few [variant]        plants (small phone) and invoices (laptop) only, 3 models
+//   TRIAL_DIR=<folder> and TRIAL_CAP=<dollars> keep a run apart from the first one, in temp/one-box-trial/<folder>
 //   bun scripts/one-box-trial.ts page                                    the gallery and the result from what was drawn
 //
 // Every reply is kept in temp/one-box-trial/calls.json under its own key, so a run that stops is resumed and a key
@@ -15,13 +17,13 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import {
-  DEVICES, HOME_LINE, NAV_CSS, SCREEN_CSS, SEED_RULES, STARTERS, SYSTEM_PROMPT, decode, drawRequest, extractFragment, linksIn, screenIdea, screenRef,
+  DEVICES, HOME_LINE, NAV_CSS, SCREEN_CSS, SEED_RULES, STARTERS, SYSTEM_PROMPT, decode, drawRequest, extractFragment, linksIn, promptFromLabel, screenIdea, screenRef, screenRules,
   streamModel, type Device, type ModelId,
 } from '@uxwoz/core'
 
-const ROOT = resolve(import.meta.dir, '../../temp/one-box-trial')
+const ROOT = resolve(import.meta.dir, '../../temp/one-box-trial', process.env.TRIAL_DIR ?? '')
 const CALLS = join(ROOT, 'calls.json')
-const CAP_USD = 0.5
+const CAP_USD = Number(process.env.TRIAL_CAP ?? 0.5)
 /** What one call may cost at most, held while it runs, so calls in flight cannot carry the sum past the cap. */
 const RESERVE_USD = 0.012
 const DEADLINE_MS = 20_000
@@ -69,6 +71,18 @@ Nothing is shared between screens but what you write. So a part that belongs on 
 
 A wrong screen costs the person one click on Draw again, so when unsure draw the simple thing.`
 
+/** Step 2's texts, tried on a few calls before they go into the app ("final"): Rules come as a list of their own and
+ * leave Home's HTML, the row is named as Part 1 names it, and a screen is asked to link on to new screens (the wider
+ * trial's later mocks seldom did). */
+const SYSTEM_FINAL = SYSTEM
+  .replace(`- The first screen in full, and the screen the click came from in full. The first screen's <meta name="rule"> lines are the project's rules: every screen keeps to them.`,
+    `- The project's rules: every screen keeps to them.\n- The first screen in full, and the screen the click came from in full.`)
+  .replace('such as a bar of the main screens,', 'such as the row of links the first screen has,')
+  .replace('A wrong screen costs', `Each screen also leads on. Where a person would expect to go somewhere the list does not have yet, such as an item's own page, a form or a setting, give that control a link to a new screen. The project grows by these links.
+
+A wrong screen costs`)
+if (SYSTEM_FINAL === SYSTEM || !SYSTEM_FINAL.includes('The project grows') || !SYSTEM_FINAL.includes("The project's rules: every")) throw new Error('SYSTEM changed: the final texts found no place')
+
 /** Today's seed list from "Moving around" on, with the first trial's two added lines. */
 const SEED = SEED_RULES.slice(SEED_RULES.indexOf('Moving around'))
   .replace('- Screens follow one another as steps; each shows Back and which step it is.', '$&\n- Every screen except the first has a way back near its top.')
@@ -83,8 +97,10 @@ const HOME_SHORT = `This is the project's first screen. After the idea, write fo
 /** Shorter still: the screen at most about 1,200 characters. */
 const HOME_TIGHT = HOME_SHORT.replace('1,500', '1,200')
 
-type Variant = 'today' | 'trial' | 'short' | 'tight'
-const homeAsk = (v: Variant) => (v === 'tight' ? HOME_TIGHT : v === 'short' ? HOME_SHORT : HOME_TRIAL)
+type Variant = 'today' | 'trial' | 'short' | 'tight' | 'final'
+const homeAsk = (v: Variant) => (v === 'tight' || v === 'final' ? HOME_TIGHT : v === 'short' ? HOME_SHORT : HOME_TRIAL)
+
+const systemFor = (v?: Variant) => (v === 'final' ? SYSTEM_FINAL : SYSTEM)
 
 const head = (app: string, device: Device) => `App: ${app}\nDevice: ${DEVICES[device].request}.`
 
@@ -93,15 +109,16 @@ function homeRequest(app: string, device: Device, v: Variant): { system: string;
     const paper = { app, device, titles: [`home: ${HOME_LINE}`], lines: [], components: [], rules: [], data: [] }
     return { system: SYSTEM_PROMPT, user: drawRequest(paper, { id: 'home', line: HOME_LINE }, null, false, true) }
   }
-  return { system: SYSTEM, user: `${head(app, device)}\n\nScreens: (none yet)\n\nDraw this screen: home: the first screen\n\n${homeAsk(v)}\n\n${SEED}` }
+  return { system: systemFor(v), user: `${head(app, device)}\n\nScreens: (none yet)\n\nDraw this screen: home: the first screen\n\n${homeAsk(v)}\n\n${SEED}` }
 }
 
 // ---- A project as the trial keeps it --------------------------------------------------------------------------------
 
 interface Mock { id: string; line: string; from: string | null; label: string; depth: number; key: string; html: string }
-interface Project { app: string; device: Device; screens: Map<string, string>; edges: Set<string>; mocks: Map<string, Mock> }
+/** `v` "final": the rules are kept apart from Home's HTML, and a link with no line plans its screen from its label. */
+interface Project { app: string; device: Device; screens: Map<string, string>; edges: Set<string>; mocks: Map<string, Mock>; v?: Variant; rules?: string[] }
 
-const newProject = (app: string, device: Device): Project => ({ app, device, screens: new Map(), edges: new Set(), mocks: new Map() })
+const newProject = (app: string, device: Device, v?: Variant): Project => ({ app, device, screens: new Map(), edges: new Set(), mocks: new Map(), v })
 
 /** The links of a drawn mock: screens new to the list are added with their line, and each link is a line from it. */
 function learn(p: Project, id: string, html: string) {
@@ -109,6 +126,7 @@ function learn(p: Project, id: string, html: string) {
     const ref = screenRef(l.action)
     if (!ref || ref.name === id) continue
     if (!p.screens.has(ref.name) && ref.prompt) p.screens.set(ref.name, ref.prompt)
+    else if (!p.screens.has(ref.name) && p.v === 'final' && l.label) p.screens.set(ref.name, promptFromLabel(ref.name, l.label))
     if (p.screens.has(ref.name)) p.edges.add(`${id} -> ${ref.name}`)
   }
 }
@@ -118,9 +136,11 @@ function paper(p: Project): string {
   return `${head(p.app, p.device)}\n\nScreens, the first screen first (id: what it is for):\n${titles}\n\nLines (a control on the first screen opens the second):\n${[...p.edges].join('\n') || '(none)'}`
 }
 
+const rulesText = (p: Project) => (p.v === 'final' ? `\n\nRules (every screen keeps to them):\n${p.rules?.join('\n') || '(none)'}` : '')
+
 function laterRequest(p: Project, id: string, from: Mock, label: string): string {
   const home = p.mocks.get('home')!
-  let msg = `${paper(p)}\n\nThe first screen, home, in full:\n${home.html}`
+  let msg = `${paper(p)}${rulesText(p)}\n\nThe first screen, home, in full:\n${home.html}`
   if (from.id !== 'home') msg += `\n\nThe screen the click came from, ${from.id}:\n${from.html}`
   return `${msg}\n\nDraw this screen: ${id}: ${p.screens.get(id)}\nThe click came from "${label}" on ${from.id}.`
 }
@@ -129,7 +149,7 @@ function laterRequest(p: Project, id: string, from: Mock, label: string): string
 function editRequest(p: Project, m: Mock, change: string): string {
   const home = p.mocks.get('home')!
   const first = m.id === 'home' ? '' : `\n\nThe first screen, home, in full:\n${home.html}`
-  return `${paper(p)}${first}\n\nThe screen as it is now, ${m.id} (${m.line}):\n${m.html}\n\n`
+  return `${paper(p)}${rulesText(p)}${first}\n\nThe screen as it is now, ${m.id} (${m.line}):\n${m.html}\n\n`
     + `Reply with the HTML of this screen again with one change; keep everything else as it is, including its data-action links. The change: ${change}`
 }
 
@@ -204,11 +224,16 @@ async function drawHome(prefix: string, model: ModelId, p: Project, v: Variant):
   const c = await call(`${prefix}/home`, model, system, user)
   if (c.err) return null
   p.screens.set('home', screenIdea(c.html) || HOME_LINE)
-  return mockOf(p, c, 'home', null, '')
+  const m = mockOf(p, c, 'home', null, '')
+  if (p.v === 'final') {
+    p.rules = screenRules(c.html).map((r) => `${r.id}: ${r.text}`)
+    m.html = c.html.replace(/<meta\s+name="rule"[^>]*>\s*/gi, '')
+  }
+  return m
 }
 
 async function drawFrom(prefix: string, model: ModelId, p: Project, id: string, from: Mock, label: string): Promise<Mock | null> {
-  const c = await call(`${prefix}/${id}`, model, SYSTEM, laterRequest(p, id, from, label))
+  const c = await call(`${prefix}/${id}`, model, systemFor(p.v), laterRequest(p, id, from, label))
   return c.err ? null : mockOf(p, c, id, from, label)
 }
 
@@ -303,11 +328,11 @@ async function redraws(prefix: string, p: Project): Promise<{ homeBefore: string
   const edited: { m: Mock; e: (typeof EDITS)[number]; c: Call }[] = []
   for (const [i, m] of picked.entries()) {
     const e = EDITS[i]!
-    const c = await call(`${prefix}/edit/${m.id}`, BIG.model, SYSTEM, editRequest(p, m, e.change))
+    const c = await call(`${prefix}/edit/${m.id}`, BIG.model, systemFor(p.v), editRequest(p, m, e.change))
     if (!c.err) edited.push({ m: { ...m, html: c.html }, e, c })
   }
   const home = p.mocks.get('home')!
-  const hc = await call(`${prefix}/edit/home`, BIG.model, SYSTEM, editRequest(p, home, HOME_CHANGE))
+  const hc = await call(`${prefix}/edit/home`, BIG.model, systemFor(p.v), editRequest(p, home, HOME_CHANGE))
   if (hc.err) return null
   p.mocks.set('home', { ...home, html: hc.html })
   learn(p, 'home', hc.html)
@@ -315,7 +340,7 @@ async function redraws(prefix: string, p: Project): Promise<{ homeBefore: string
   const newRow = rowOf(hc.html)?.items ?? []
   const rows: Redrawn[] = []
   for (const { m, e } of edited) {
-    const c = await call(`${prefix}/redraw/${m.id}`, BIG.model, SYSTEM, editRequest(p, m, REDRAW))
+    const c = await call(`${prefix}/redraw/${m.id}`, BIG.model, systemFor(p.v), editRequest(p, m, REDRAW))
     const r = c.err ? null : c.html
     rows.push({ id: m.id, mark: e.mark, change: e.change, edited: m.html, redrawn: r, editTook: has(m.html, e.mark), keptEdit: !!r && has(r, e.mark),
       rowNow: !!r && rowsIn(r).some((x) => sameRow(x, newRow)) })
@@ -337,16 +362,20 @@ async function homes(v: Variant, n: number) {
   console.log(`${v}: ${done.length} Homes, median ${(median(ms) / 1000).toFixed(1)} s (today ${TODAY_HOME_S} s), ${ms.map((x) => (x / 1000).toFixed(1)).join(' ')}; chars ${done.map((c) => c.html.length).join(' ')}`)
 }
 
-async function run(v: Variant) {
+/** `only`: the examples and devices to walk, and nothing else (no 20-mock project, no Redraw). */
+async function run(v: Variant, only?: [string, Device][]) {
   const lane = async (model: ModelId, before?: () => Promise<void>) => {
     try {
       if (before) await before()
-      for (const s of STARTERS) for (const d of SIZES) await walk(`${v}/${SHORT[model]}/${s.id}/${d}`, model, newProject(s.prompt, d), v)
+      for (const s of STARTERS) for (const d of SIZES) {
+        if (only && !only.some(([id, dev]) => id === s.id && dev === d)) continue
+        await walk(`${v}/${SHORT[model]}/${s.id}/${d}`, model, newProject(s.prompt, d, v), v)
+      }
     } catch (e) { if (e instanceof Stop) console.log(`${SHORT[model]}: ${e.message}`); else throw e }
   }
   const bigFirst = async () => { const p = await big(`${v}/big`, v, { ...BIG, app: clinic }); await redraws(`${v}/big`, p) }
   const longFirst = async () => { await big(`${v}/long`, v, LONG) }
-  await Promise.all([lane('gpt-6.1-terra-screens', bigFirst), lane('claude-haiku-5.5', longFirst), lane('deepseek-v4.1-flash')])
+  await Promise.all([lane('gpt-6.1-terra-screens', only ? undefined : bigFirst), lane('claude-haiku-5.5', only ? undefined : longFirst), lane('deepseek-v4.1-flash')])
   console.log(`spent $${spent().toFixed(4)}`)
 }
 
@@ -355,6 +384,7 @@ const [cmd, arg, n] = process.argv.slice(2)
 mkdirSync(ROOT, { recursive: true })
 if (cmd === 'home') await homes((arg ?? 'trial') as Variant, Number(n ?? 4))
 else if (cmd === 'run') await run((arg ?? 'short') as Variant)
+else if (cmd === 'few') await run((arg ?? 'final') as Variant, [['plants', 'small-phone'], ['invoices', 'laptop']])
 else if (cmd === 'page') page((arg ?? 'short') as Variant)
 else console.log('home <today|trial|short> [n] | run [variant] | page [variant]')
 
@@ -396,7 +426,7 @@ async function page(v: Variant) {
   const secs = (ms: number) => (ms / 1000).toFixed(1)
   const out: string[] = [], projects: { model: ModelId; sid: string; device: Device; p: Project; checked: Checked[] }[] = []
   for (const s of STARTERS) for (const d of SIZES) for (const model of MODELS) {
-    const p = newProject(s.prompt, d)
+    const p = newProject(s.prompt, d, v)
     try { await walk(`${v}/${SHORT[model]}/${s.id}/${d}`, model, p, v) } catch (e) { if (!(e instanceof Stop)) throw e }
     if (!p.mocks.size) continue
     const checked = [...p.mocks.values()].map((m) => ({ m, c: calls[m.key]!, ...check(p, m) }))

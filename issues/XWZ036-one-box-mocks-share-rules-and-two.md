@@ -20,6 +20,18 @@ Closes XWZ034 (an edited rule lives on in Home) and XWZ035 (a click on a calenda
 
 If the trial fails, nothing is built and Zel gets its numbers.
 
+## Step 2: how it is built (Claude, 2026-12-21)
+
+**The texts** are those of the trial's "final" variant in `src/scripts/one-box-trial.ts` (`SYSTEM_FINAL`, `HOME_TIGHT`, `SEED`, `REDRAW`, the later and Edit requests): the system prompt says what the app does with a reply; a request gives the screen list, its lines, Rules as a list of their own, Home's HTML without its rule tags, the HTML of the mock clicked from, then the job. Home's first request asks for four short rules and a screen of about 1,200 characters. A paragraph asks each screen to link on to new screens. On a few live calls (6 projects, 3 models) later mocks kept Home's row 22 of 23 times and linked to new screens 8 times in 23, against 3 in 17 before. `ALTERNATIVE_REQUEST` stays for Another; `AI_LINE` goes.
+
+**Rules** are taken from Home's first reply, as today, and leave Home's stored HTML. Only the user changes them after that. Rules has Add rule, History and Info; its Edit in words went to the fixer, so it goes.
+
+**Old mocks.** Each version records the Home version and the Rules state it was drawn from. A mock is old when Home's showing version or Rules has moved on since (compared by version, since an Undo shows an older time); Home is old when Rules moved on. Rules says *N mocks were drawn before Home or Rules last changed.* with **Redraw old mocks**, in the place of *Apply to the mocks now*. A press redraws Home first if it is old, then up to five old mocks, each as an Edit with the fixed sentence. An old mock's Info says so.
+
+**Old projects** become format 8 once: each component is pasted into the versions that paste it, its current item marked, by a frozen copy of today's code; components, data and the fixer's notes are dropped. Their mocks are not marked old.
+
+**Order.** 2a: two builders at once, one removing filing, the fixer, settle and the three boxes from core and the server (with the migration), one removing them from the page. 2b: the new texts, old mocks and Redraw. 2c, beside 2b: the tour, the demo project, the scripts, the specs. Then the cassettes and the examples are recorded again, `starters:check`, `touch:check`, `time-model.ts` on Terra.
+
 ## Thread
 - 2026-12-21 Claude: step 1 back on Bun's HTMLRewriter (Zel), reading a reply as a browser does; links written in a mock's script still count. A second critic found nothing blocking; its five gaps are fixed. Branch `worktree-agent-a80e7d08c32342f7b` at 1d5f1ce, 581 tests green, not merged.
 - 2026-12-21 Claude: trial run ($0.49, 220 calls; `src/scripts/one-box-trial.ts`). Row kept 110 of 114 later mocks (96.5%; 3 Terra projects chose a hub with no row and are left out; the 4 misses are Haiku's). Terra's Home with a shorter request: median 6.9 s against 6.7 s before; today's prompt took 10.7 s in the same hour. Redraw kept 5 of 5 Edits. In the 20-mock project 4 facts disagree between sibling mocks (doctors, who waits, rooms). Later mocks seldom add new screens. Gallery and result in `temp/one-box-trial/` on Zel's Mac. Step 1 built on branch `worktree-agent-a80e7d08c32342f7b`, critic's six findings fixed there (576 tests green). To find exactly what today's searches find, the reader runs those searches once instead of HTMLRewriter: Zel to say whether that is right. Not merged, it changes the cache file to format 7.
