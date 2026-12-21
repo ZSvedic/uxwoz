@@ -17,8 +17,8 @@ export interface Caps {
 }
 export const CAPS: Caps = {
   visitor: 0.5, topup: 0.5,
-  addressUsd: 0.6, addressVisitors: 20, addressAccounts: 3,
-  dayUsd: 3, monthUsd: 20, mailPerDay: 100,
+  addressUsd: 2, addressVisitors: 20, addressAccounts: 3,
+  dayUsd: 25, monthUsd: 100, mailPerDay: 100,
 }
 /** What a call whose cost never arrived is charged; what one mock with the default model is taken to cost (the admin's
  *  *about N mocks*, Terra's `mockUsd`). */
@@ -63,6 +63,8 @@ export const screensOf = (dollars: number) => Math.floor(micros(dollars) / micro
  *  by the admin's form with every cap, gets today's defaults, at its first start with this code only. People's
  *  balances stay as they are. */
 const OLD_ALLOWANCES = { visitor: 0.2, topup: 0.32 } as const
+/** The caps before 21 December 2026 (XWZ023): a database that saved exactly these gets the defaults, once. */
+const OLD_CAPS = { addressUsd: 0.6, dayUsd: 3, monthUsd: 20 } as const
 
 /** The network an address stands for: IPv4 as it is, IPv6 by its /64, an IPv4-mapped IPv6 as its IPv4. */
 export function network(raw: string): string {
@@ -195,12 +197,15 @@ export function people(file: string, opts: { now?: () => Date } = {}) {
 
   // Caps saved with the old allowances: those two go back to the defaults, once (`dollars` marks it done), so an
   // owner who sets $0.20 again later keeps it.
-  if (!get('dollars')) db.transaction(() => {
+  const dropOld = (key: string, olds: Record<string, number>) => { if (!get(key)) db.transaction(() => {
     const saved = JSON.parse(get('caps') ?? '{}') as Record<string, unknown>
-    const old = Object.entries(OLD_ALLOWANCES).filter(([k, v]) => saved[k] === v)
+    const old = Object.entries(olds).filter(([k, v]) => saved[k] === v)
     if (old.length) { for (const [k] of old) delete saved[k]; put('caps', JSON.stringify(saved)) }
-    put('dollars', '1')
-  })()
+    put(key, '1')
+  })() }
+  dropOld('dollars', OLD_ALLOWANCES)
+  // The same for the launch's caps (XWZ023): $0.60, $3 and $20 saved go back to the defaults, once (`launchCaps`).
+  dropOld('launchCaps', OLD_CAPS)
   // A database from when the top-up waited 12 hours: a waiting one arrives now, and the column goes.
   if ((db.query('PRAGMA table_info(people)').all() as { name: string }[]).some((c) => c.name === 'topupDue')) db.transaction(() => {
     db.query('UPDATE people SET allowance = allowance + ? WHERE topupDue IS NOT NULL').run(micros(caps().topup))

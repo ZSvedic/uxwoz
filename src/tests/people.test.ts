@@ -122,10 +122,12 @@ describe('the meter', () => {
 
   test('visitors from one address share its daily cap: under, at, over', () => {
     const { s, at } = store()
-    const [a, b, c, d] = [visitor(s), visitor(s), visitor(s), visitor(s)]
-    // Three visitors spend the cap but a cent between them, each within their own allowance.
-    const third = usd((CAPS.addressUsd - 0.01) / 3)
-    spend(s, a, third); spend(s, b, third); spend(s, c, usd(CAPS.addressUsd - 0.01 - 2 * third))
+    const [a, b, c, d, e, f] = [visitor(s), visitor(s), visitor(s), visitor(s), visitor(s), visitor(s)]
+    // Five visitors spend the cap but a cent between them, each within their own allowance.
+    const fifth = usd((CAPS.addressUsd - 0.01) / 5)
+    expect(fifth).toBeLessThan(CAPS.visitor)
+    for (const p of [a, b, c, e]) spend(s, p, fifth)
+    spend(s, f, usd(CAPS.addressUsd - 0.01 - 4 * fifth))
     expect(s.mayCall(d, IP)).toBeNull()
     spend(s, c, 0.01)
     expect(s.mayCall(d, IP)).toBe('address')
@@ -145,12 +147,12 @@ describe('the meter', () => {
     expect(s.mayCall(u, IP)).toBeNull()
   })
 
-  test('the public pauses at $3 a day, then the next UTC day opens again', async () => {
+  test('the public pauses at $25 a day, then the next UTC day opens again', async () => {
     const { s, at } = store('2026-11-11T23:59:00Z')
     const rich = visitor(s, '198.51.100.9')
-    s.give(rich.id, 100)
+    s.give(rich.id, 1000)
     const u = (await signUp(s, 'ana@example.com', null)).person
-    s.charge(rich, 2.99, DEFAULT_MODEL, '198.51.100.9')
+    s.charge(rich, 24.99, DEFAULT_MODEL, '198.51.100.9')
     expect(s.mayCall(u, IP)).toBeNull()
     expect(s.paused()).toBe(false)
     s.charge(rich, 0.01, DEFAULT_MODEL, '198.51.100.9')
@@ -158,16 +160,16 @@ describe('the meter', () => {
     expect(s.paused()).toBe(true)
     at('2026-11-12T00:00:00Z')
     expect(s.mayCall(u, IP)).toBeNull()
-    expect(s.spent()).toEqual({ today: 0, month: 3 })
+    expect(s.spent()).toEqual({ today: 0, month: 25 })
   })
 
   test('guests stop at 70% of the day; registered users go on to the whole, then the next UTC day opens again', async () => {
     const { s, at } = store('2026-11-11T23:00:00Z')
     const rich = visitor(s, '198.51.100.9')
-    s.give(rich.id, 100)
+    s.give(rich.id, 1000)
     const p = visitor(s)
     const u = (await signUp(s, 'ana@example.com', null)).person
-    s.charge(rich, 2.09, DEFAULT_MODEL, '198.51.100.9')
+    s.charge(rich, 17.49, DEFAULT_MODEL, '198.51.100.9')
     expect(s.mayCall(p, IP)).toBeNull()
     s.charge(rich, 0.01, DEFAULT_MODEL, '198.51.100.9')
     expect(s.mayCall(p, IP)).toBe('guests')
@@ -195,15 +197,15 @@ describe('the meter', () => {
     expect(s.mayCall(visitor(s), IP)).toBeNull()
   })
 
-  test('the public pauses at $20 a month, then the next month opens again', () => {
+  test('the public pauses at $100 a month, then the next month opens again', () => {
     const { s, at } = store('2026-11-01T12:00:00Z')
     const rich = visitor(s, '198.51.100.9')
-    s.give(rich.id, 100)
+    s.give(rich.id, 1000)
     const p = visitor(s)
-    for (let d = 1; d <= 7; d++) { at(`2026-11-0${d}T12:00:00Z`); s.charge(rich, 2.85, DEFAULT_MODEL, '198.51.100.9') }
-    at('2026-11-08T12:00:00Z')
-    s.charge(rich, 0.04, DEFAULT_MODEL, '198.51.100.9')
-    expect(s.spent().month).toBe(19.99)
+    for (let d = 1; d <= 4; d++) { at(`2026-11-0${d}T12:00:00Z`); s.charge(rich, 24.9, DEFAULT_MODEL, '198.51.100.9') }
+    at('2026-11-05T12:00:00Z')
+    s.charge(rich, 0.39, DEFAULT_MODEL, '198.51.100.9')
+    expect(s.spent().month).toBe(99.99)
     expect(s.mayCall(p, IP)).toBeNull()
     s.charge(rich, 0.01, DEFAULT_MODEL, '198.51.100.9')
     expect(s.mayCall(p, IP)).toBe('paused')
@@ -242,7 +244,7 @@ describe('the meter', () => {
   test('two calls racing past a cap: both were let in, the overshoot is theirs, the next is refused', async () => {
     const { s } = store()
     const [a, b] = [visitor(s), visitor(s)]
-    s.give(a.id, 1); s.give(b.id, 1)
+    s.give(a.id, CAPS.addressUsd); s.give(b.id, 1)
     spend(s, a, usd(CAPS.addressUsd - 0.01))
     const checks = await Promise.all([a, b].map(async (p) => s.mayCall(p, IP)))
     expect(checks).toEqual([null, null])
@@ -415,6 +417,20 @@ describe('verify: takeover and merge', () => {
     expect([again.settings().caps.visitor, again.settings().caps.topup]).toEqual([0.2, 0.32])
     again.close()
     expect(people(file).settings().caps.visitor).toBe(0.2)
+  })
+
+  test('caps saved at the old launch sizes ($0.60, $3, $20) get the new ones, once; a cap chosen otherwise stays', () => {
+    const file = join(mkdtempSync(join(tmpdir(), 'uxwoz-caps-')), 'old.db')
+    const old = people(file)
+    old.setCaps({ addressUsd: 0.6, dayUsd: 3, monthUsd: 30 })
+    old.db.query("DELETE FROM settings WHERE key = 'launchCaps'").run() // a database from before XWZ023
+    old.close()
+    const s = people(file)
+    expect(s.settings().caps).toEqual({ ...CAPS, monthUsd: 30 })
+    // It runs once: $3 set on purpose afterwards stays across restarts.
+    s.setCaps({ dayUsd: 3 })
+    s.close()
+    expect(people(file).settings().caps.dayUsd).toBe(3)
   })
 
   test('a new database never takes an owner\'s $0.20 away', () => {
