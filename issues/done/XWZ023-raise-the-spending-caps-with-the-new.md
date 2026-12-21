@@ -1,9 +1,10 @@
 ---
 type: decision
-status: todo
+status: done
 priority: high
 created: 2026-12-11
 picked: B
+closed: 2026-12-21
 ---
 # XWZ023 Raise the spending caps with the new free credit
 
@@ -33,5 +34,6 @@ Network $2 a day, public $25 a day, $100 a month. About 500 to 2,000 real visits
 Worst day stays $3. On Hacker News live mocks stop within the first hour or so, and late visitors see only the examples.
 
 ## Thread
+- 2026-12-21 Claude: resolved. Built B: defaults $2 a network a day, $25 a day, $100 a month; saved caps equal to the old defaults go back to the new ones once.
 - 2026-12-21 Zeljko: picked B (Launch size).
 - 2026-12-11 Claude: filed after Zel chose the new amounts in XWZ004.

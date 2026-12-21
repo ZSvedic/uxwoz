@@ -1,9 +1,10 @@
 ---
 type: decision
-status: todo
+status: done
 priority: high
 created: 2026-12-11
 picked: B
+closed: 2026-12-21
 ---
 # XWZ003 The first screen: tour first, or the pitch and the box first
 
@@ -30,5 +31,6 @@ Keep Bill first, rewrite page one so the pitch is in its first line and the stac
 No change. Friends get the story; some HN readers leave before page three.
 
 ## Thread
+- 2026-12-21 Claude: resolved. Built B: the tour's first page opens with the pitch; stack names gone; page two says the AI, not Claude.
 - 2026-12-21 Zeljko: picked B (Tour first, plainer).
 - 2026-12-11 Claude: filed. First-time test round, four Opus 5.5 testers on a local copy of the public app.
