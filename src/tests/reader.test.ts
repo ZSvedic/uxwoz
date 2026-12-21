@@ -1,43 +1,36 @@
-// The reader (core/src/reader.ts): a finished reply read once, on the server. On every recorded reply it finds what
-// the searches it replaced find (screenName, screenIdea, screenRules, linksIn); the cache stores what it reads; a file
-// of format 6 gets its links at load.
+// The reader (core/src/reader.ts): a finished reply read once, on the server, as a browser reads it. Every recorded
+// reply reads with its name and links; the cache stores what it reads; a file of format 6 gets its links at load.
 import { describe, expect, test } from 'bun:test'
 import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import {
-  DEFAULT_MODEL, ScreenCache, generateScreen, linksIn, readReply, recordedHtml, recordedReply, recordings, screenIdea, screenName, screenRules, type Link, type Version,
+  DEFAULT_MODEL, ScreenCache, generateScreen, linksIn, readReply, recordedHtml, recordedReply, recordings, type Link, type Version,
 } from '@uxwoz/core'
 
 const ver = (html: string, at = '2026-12-21T00:00:00Z'): Version => ({
   html, model: DEFAULT_MODEL, servedModel: null, createdAt: at, costUsd: 0.001, costEstimated: false, firstChunkMs: 900, totalMs: 4000, finishReason: 'stop',
 })
 
-describe('the reader against the searches it replaced', () => {
-  test('all 312 recorded replies give the same name, summary, rules and links', () => {
-    let n = 0
-    const differ: string[] = []
-    for (const rec of recordings().values()) for (const [screen, s] of Object.entries(rec.screens)) s.designs.forEach((d, i) => {
-      const html = recordedReply(d), r = readReply(html)
-      const today = { name: screenName(html), idea: screenIdea(html), rules: screenRules(html), links: linksIn(html) }
-      n++
-      // Only which field differs is said: the replies themselves stay unprinted.
-      for (const k of ['name', 'idea', 'rules', 'links'] as const) if (!Bun.deepEquals(r[k], today[k])) differ.push(`${rec.starter}.${rec.device} ${screen} ${i}: ${k}`)
-    })
-    expect(n).toBe(312)
-    expect(differ).toEqual([])
+test('every recorded reply reads with its name, and with the links the recordings check uses (linksIn)', () => {
+  let n = 0
+  const differ: string[] = [], all: ReturnType<typeof readReply>[] = []
+  for (const rec of recordings().values()) for (const [screen, s] of Object.entries(rec.screens)) s.designs.forEach((d, i) => {
+    const html = recordedReply(d), r = readReply(html)
+    all.push(r)
+    n++
+    // Only which field differs is said: the replies themselves stay unprinted.
+    if (!r.name) differ.push(`${rec.starter}.${rec.device} ${screen} ${i}: no name`)
+    if (!Bun.deepEquals(r.links, linksIn(html))) differ.push(`${rec.starter}.${rec.device} ${screen} ${i}: links`)
   })
-
-  test('the replies hold links, names and rules, so the comparison compares something', () => {
-    const all = [...recordings().values()].flatMap((rec) => Object.values(rec.screens).flatMap((s) => s.designs.map((d) => readReply(recordedReply(d)))))
-    expect(all.filter((r) => r.name).length).toBe(all.length)
-    expect(all.filter((r) => r.links.length).length).toBeGreaterThan(200)
-    expect(all.filter((r) => r.rules.length).length).toBeGreaterThan(0)
-  })
+  expect(n).toBe(312)
+  expect(differ).toEqual([])
+  expect(all.filter((r) => r.links.length).length).toBeGreaterThan(200)
+  expect(all.filter((r) => r.rules.length).length).toBeGreaterThan(0)
 })
 
 describe('readReply', () => {
-  test('reads a control\'s words as linksIn does: aria-label, value, then text up to its end tag; entities read', () => {
+  test('reads the name, the idea, the rules (an ID each, else left out) and every control\'s words as linksIn does: aria-label, value, then text up to its end tag; entities read; links inside links in their order', () => {
     const html = '<title>Cafe &amp; Bar</title><meta name="idea" content="One  list &amp; a map"><meta name="rule" content="Tab-Bar: Buttons along the bottom.">'
       + '<button data-action="@menu: The menu" class="x">See <b>the</b>\n menu</button><a data-action=\'Help &amp; FAQ\' aria-label="Help">?</a>'
       + '<input type="submit" data-action="@pay" value="Pay now"><button aria-label="Back" data-action="back">←</button><button data-action="@x"/>'
@@ -48,42 +41,41 @@ describe('readReply', () => {
     })
     expect(r.links).toEqual(linksIn(html))
     expect(readReply('<h1>No title</h1>')).toEqual({ name: '', idea: '', rules: [], links: [] })
-  })
-
-  test('data-component is an attribute like any other now: the links inside such a part are read in their order', () => {
-    const html = '<button data-action="@a">A</button><nav data-component="Tab-Bar" data-action="@n">'
-      + '<button data-action="@b">B</button><div data-component="inner"><a data-action="@c">C</a></div></nav><a data-action="@d">D</a>'
-    expect(readReply(html).links).toEqual([
+    // Rules with no ID, or no text, are left out (XWZ032).
+    const rules = `<meta name='rule' content='words: &quot;Book&quot;, not &lt;Submit&gt;'><meta name="rule" content="no id"><meta name="rule" content=": no id">`
+      + '<meta name="rule" content="empty: "><meta name="rule"><p>rule c: not one</p>'
+    expect(readReply(rules).rules).toEqual([{ id: 'words', text: '"Book", not <Submit>' }])
+    expect(readReply("<meta name='idea' content='Cards first'>").idea).toBe('Cards first')
+    // A part with links inside: each read in its order.
+    const nested = '<button data-action="@a">A</button><nav data-action="@n">'
+      + '<button data-action="@b">B</button><div><a data-action="@c">C</a></div></nav><a data-action="@d">D</a>'
+    expect(readReply(nested).links).toEqual([
       { action: '@a', label: 'A' }, { action: '@n', label: 'B C' }, { action: '@b', label: 'B' }, { action: '@c', label: 'C' }, { action: '@d', label: 'D' },
     ])
-    expect(readReply(html).links).toEqual(linksIn(html))
+    expect(readReply(nested).links).toEqual(linksIn(nested))
   })
 })
 
-// The critic's cases, none of them in the recordings. The reader reads as a browser does (Zel, 2026-12-21), so
-// some differ from the old search; each test says what the old search found.
+// The reader reads as a browser does (Zel, 2026-12-21).
 describe('the reader reads as a browser does', () => {
-  test('1. a link in a script\'s text counts, as the old search: markup a script writes is clickable once it runs', () => {
+  test('a link in a script\'s text counts: markup a script writes is clickable once it runs', () => {
     const html = '<ul id="l"></ul><script>l.innerHTML = `<li><button data-action="@detail: a walker">Ana</button></li>`</script><a data-action="@b">B</a>'
     expect(readReply(html).links).toEqual([{ action: '@detail: a walker', label: 'Ana' }, { action: '@b', label: 'B' }])
     expect(readReply(html).links).toEqual(linksIn(html))
   })
 
-  test('2. links and rules in a comment, a <textarea> or a <noscript> are text, no longer found (the old search found @c, @t, @n and the rule)', () => {
+  test('links and rules in a comment, a <textarea> or a <noscript> are text, not found', () => {
     const html = '<!-- <meta name="rule" content="tabs: Tabs at the bottom."> <a data-action="@c">C</a> -->'
       + '<textarea><button data-action="@t">T</button></textarea><noscript><a data-action="@n">N</a></noscript><a data-action="@real">R</a>'
     const r = readReply(html)
     expect(r.rules).toEqual([])
     expect(r.links).toEqual([{ action: '@real', label: 'R' }])
-    expect(linksIn(html).map((l) => l.action)).toEqual(['@c', '@t', '@n', '@real'])
-    expect(screenRules(html)).toHaveLength(1)
   })
 
-  test('6. a <meta> gives its attributes in any order (the old search needed name before content)', () => {
+  test('a <meta> gives its attributes in any order', () => {
     const html = '<meta content="Cards first" name="idea"><meta content="a: A." name="rule"><meta name="rule" content="b: B.">'
     const r = readReply(html)
     expect([r.idea, r.rules]).toEqual(['Cards first', [{ id: 'a', text: 'A.' }, { id: 'b', text: 'B.' }]])
-    expect([screenIdea(html), screenRules(html)]).toEqual(['', [{ id: 'b', text: 'B.' }]])
   })
 })
 

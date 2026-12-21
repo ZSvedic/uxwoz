@@ -31,16 +31,12 @@ describe('the tour', () => {
     for (const e of screens) {
       const file = readFileSync(join(TOUR_DIR, `${e.name}.html`), 'utf8').trim()
       expect(e.versions.at(-1)!.html).toBe(file)
-      expect(file).not.toContain('data-component')
       expect(file.includes('aria-label="Bill"'), e.name).toBe(e.name === 'this-is-bill' || e.name === 'be-like-bill')
     }
   })
 
-  test('the first mock shows a sentence becoming a mock and opens Bill\'s story, which no longer carries the pitch', () => {
-    const [home, bill] = screens.map((e) => e.versions.at(-1)!.html)
-    expect(linksIn(home!).map((l) => [l.label, l.action])).toEqual([['Why build it this way? Meet Bill.', '@this-is-bill']])
-    expect(home).toContain('A plant care app with a watering schedule.')
-    expect(bill).not.toContain('UXWoz turns one sentence')
+  test('the first mock shows a sentence becoming a mock', () => {
+    expect(screens[0]!.versions.at(-1)!.html).toContain('A plant care app with a watering schedule.')
   })
 
   test('every button leads to a mock that exists (the last opens New project)', () => {

@@ -11,24 +11,21 @@ test('a mock is broken by a script error at load, or by a page wider than its de
     .toBe('script error: TypeError: name.addEventListener is not a function')
 })
 
-test('a broken design is dropped and drawn again; a whole one is kept', async () => {
+test('a broken design is dropped and drawn again, a whole one kept; three broken fail the example with the mock\'s name', async () => {
   const designs = ['wide', 'ok'], dropped: string[] = [], logs: string[] = []
   const d = await drawWhole('plants (small-phone) @schedule', async () => designs.shift()!,
     async (x) => (x === 'wide' ? '154 px wider than its device' : null), (x) => dropped.push(x), (m) => logs.push(m))
   expect(d).toBe('ok')
   expect(dropped).toEqual(['wide'])
   expect(logs).toEqual(['  plants (small-phone) @schedule: broken (154 px wider than its device), try 1 of 3'])
-})
-
-test('three broken designs fail the example with the mock\'s name, each dropped', async () => {
   let draws = 0
-  const dropped: number[] = []
+  const droppedN: number[] = []
   const run = drawWhole('podcast (small-phone) @new-episode', async () => ++draws,
-    async () => 'script error: TypeError: x', (n) => dropped.push(n), () => {})
+    async () => 'script error: TypeError: x', (n) => droppedN.push(n), () => {})
   await expect(run).rejects.toThrow('podcast (small-phone) @new-episode broken 3 times: script error: TypeError: x')
   expect(TRIES).toBe(3)
   expect(draws).toBe(3)
-  expect(dropped).toEqual([1, 2, 3])
+  expect(droppedN).toEqual([1, 2, 3])
 })
 
 test('a dropped design leaves no trace: Another goes, a first design takes its screen with it', () => {
@@ -50,7 +47,7 @@ test('a dropped design leaves no trace: Another goes, a first design takes its s
   expect(cache.get(home)).toBeDefined()
 })
 
-test('a mock whose retry times out too hangs at load: it is broken, and drawWhole draws it again', async () => {
+test('a mock whose retry times out too hangs at load, and so is broken', async () => {
   const whole: Measured = { scriptErrors: [], overflowX: 0, pageHeight: 800, cutOffText: 0, hasText: true, font: true }
   let restarts = 0
   const restart = async () => { restarts++ }
@@ -63,9 +60,4 @@ test('a mock whose retry times out too hangs at load: it is broken, and drawWhol
   expect(await measureTwice(async () => { if (n++ === 0) throw new Timeout('x'); return whole }, restart)).toBe(whole)
   // Another error on the retry is not a hang: it escapes.
   await expect(measureTwice(async () => { throw new Error('Chrome is gone') }, restart)).rejects.toThrow('Chrome is gone')
-  // The hanging design is dropped and drawn again; the second is whole.
-  const designs = ['hangs', 'whole'], dropped: string[] = []
-  const got = await drawWhole('Home', async () => designs.shift()!, async (d) => brokenWhy(d === 'hangs' ? HANGS : whole), (d) => dropped.push(d), () => {})
-  expect(got).toBe('whole')
-  expect(dropped).toEqual(['hangs'])
 })

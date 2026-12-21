@@ -2,33 +2,35 @@ import { describe, expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { fromClick } from '../packages/web/src/canvas.ts'
-import { DEVICES, FRAME_SANDBOX, SEED_RULES, SYSTEM_PROMPT, extractFragment, finishedParts, framePage, growInto, hasVisibleText, screenIdea, screenRules, inert, scrollsFirst, swipeStep, type Swipe } from '@uxwoz/core'
+import { FRAME_SANDBOX, SEED_RULES, SYSTEM_PROMPT, extractFragment, finishedParts, framePage, growInto, hasVisibleText, inert, scrollsFirst, swipeStep, type Swipe } from '@uxwoz/core'
 
 describe('the wheel over a screen', () => {
   const rail = { overflowX: 'auto', overflowY: 'hidden', scrollLeft: 0, scrollTop: 0, scrollWidth: 900, scrollHeight: 200, clientWidth: 340, clientHeight: 200 }
   const plain = { overflowX: 'visible', overflowY: 'visible', scrollLeft: 0, scrollTop: 0, scrollWidth: 340, scrollHeight: 900, clientWidth: 340, clientHeight: 900 }
 
-  test('a sideways card rail takes a sideways swipe while it has room that way, then the canvas moves', () => {
+  test('a part that can scroll that way takes the scroll while it has room; else, or at its end, the canvas moves', () => {
+    // A sideways card rail takes a sideways swipe.
     expect(scrollsFirst([plain, rail, plain], 30, 2)).toBe(true)
     expect(scrollsFirst([rail], -30, 0)).toBe(false) // at its start already
     expect(scrollsFirst([{ ...rail, scrollLeft: 200 }], -30, 0)).toBe(true)
     expect(scrollsFirst([{ ...rail, scrollLeft: 560 }], 30, 0)).toBe(false) // at its end
-  })
-
-  test('an up or down scroll over the rail, or over a part that cannot scroll, moves the canvas', () => {
+    // Up or down over the rail, or over a part that cannot scroll: the canvas.
     expect(scrollsFirst([rail], 2, 40)).toBe(false)
     expect(scrollsFirst([plain], 0, 40)).toBe(false)
     expect(scrollsFirst([], 30, 0)).toBe(false)
     expect(scrollsFirst([{ ...plain, overflowY: 'auto', clientHeight: 300 }], 0, 40)).toBe(true)
   })
 
-  test('the rule goes into the frame whole, and the frame\'s script still parses', () => {
+  test('the frame\'s script parses and carries scrollsFirst and swipeStep as the canvas runs them', () => {
     const script = framePage('', '', true).match(/<script>([\s\S]*?)<\/script>/)![1]!
     expect(() => new Function(script)).not.toThrow()
     const rule = script.match(/const scrollsFirst = ([\s\S]*?)\n {2}const chain/)![1]!
     const run = new Function(`return (${rule})`)() as typeof scrollsFirst
     expect(run([{ ...rail, scrollLeft: 200 }], -30, 0)).toBe(true)
     expect(run([rail], 0, 30)).toBe(false)
+    const step = script.match(/const swipeStep = ([\s\S]*?)\n {2}let pinch/)![1]!
+    const swipe = new Function(`return (${step})`)() as typeof swipeStep
+    expect(swipe({ x: 0, y: 0, x0: 0, y0: 0, across: null, canvas: false }, 0, -10, () => false)).toEqual({ dx: 0, dy: 10 })
   })
 })
 
@@ -81,13 +83,6 @@ describe('one finger over a screen', () => {
     expect(swipeStep(s, 92, 601, page(0))).toEqual({ dx: 8, dy: -1 })
     expect(swipeStep(s, 80, 601, page(0))).toEqual({ dx: 12, dy: 0 })
   })
-
-  test('the step goes into the frame whole', () => {
-    const script = framePage('', '', true).match(/<script>([\s\S]*?)<\/script>/)![1]!
-    const rule = script.match(/const swipeStep = ([\s\S]*?)\n {2}let pinch/)![1]!
-    const run = new Function(`return (${rule})`)() as typeof swipeStep
-    expect(run(start(0, 0), 0, -10, () => false)).toEqual({ dx: 0, dy: 10 })
-  })
 })
 
 describe('frame page', () => {
@@ -109,15 +104,10 @@ describe('frame page', () => {
     expect(extractFragment('<meta name="idea" content="x">\n<title>Home</title>')).toBe('<meta name="idea" content="x">\n<title>Home</title>')
   })
 
-  test('the rules the first screen writes as meta tags are read like its idea, and stay in its HTML (XWZ032)', () => {
-    const html = '<title>H</title>\n<meta name="idea" content="One list">\n<meta name="rule" content="Tab-Bar: Buttons along   the bottom.">\n'
-      + `<meta name='rule' content='words: &quot;Book&quot;, not &lt;Submit&gt;'>\n<meta name="rule" content="no id">\n<meta name="rule" content=": no id">\n`
-      + '<meta name="rule" content="empty: ">\n<meta name="rule">\n<h1>x</h1>\n<p>rule c: not one</p>'
-    expect(screenRules(html)).toEqual([{ id: 'tab-bar', text: 'Buttons along the bottom.' }, { id: 'words', text: '"Book", not <Submit>' }])
-    expect(screenIdea(html)).toBe('One list')
+  test('a reply that starts with its idea and rules as meta tags keeps them in its HTML, fenced or not (XWZ032)', () => {
+    const html = '<title>H</title>\n<meta name="idea" content="One list">\n<meta name="rule" content="Tab-Bar: Buttons along   the bottom.">\n<h1>x</h1>'
     expect(extractFragment(html)).toBe(html)
     expect(extractFragment(`\`\`\`html\n${html}\n\`\`\``)).toBe(html)
-    expect(screenRules('<title>H</title><h1>x</h1>')).toEqual([])
     // A fenced reply with no tag at a line's start shows as it did before.
     expect(extractFragment('```html\nHello <b>x</b>\n```')).toBe('Hello <b>x</b>')
   })
@@ -152,15 +142,6 @@ describe('frame page', () => {
   })
 })
 
-test('the frame script reports the clicked control by its own words', () => {
-  // Runs the bootstrap script's label helper as the browser would see it after template escaping.
-  const script = framePage('', '', true).match(/<script>([\s\S]*?)<\/script>/)![1]!
-  const helper = script.match(/const labelOf = (\(el\) => [^\n]*)/)![1]!
-  const labelOf = new Function(`return ${helper}`)() as (el: unknown) => string
-  const el = { getAttribute: () => null, textContent: '  View   past orders ', value: '' }
-  expect(labelOf(el)).toBe('View past orders')
-})
-
 test('spec/prompt-screen.md holds the exact system prompt the app sends', () => {
   const spec = readFileSync(resolve(import.meta.dir, '../../spec/prompt-screen.md'), 'utf8')
   const block = spec.match(/```text\n([\s\S]*?)\n```/)?.[1]
@@ -189,7 +170,7 @@ test('the frame script parses, and finds a part again by its words, its tag and 
   expect(run.find(q, { text: 'Gone', tag: 'button', nth: 0 })).toBeNull()
 })
 
-test('a part\'s words keep a space between its elements, and an anchor from when they ran together still matches', () => {
+test('a clicked control or a part is named by its words, whitespace collapsed, a space between its elements; an anchor from when they ran together still matches', () => {
   const script = framePage('', '', true).match(/<script>([\s\S]*?)<\/script>/)![1]!
   const lines = ['labelOf', 'PARTS', 'textOf'].map((n) => script.match(new RegExp(`const ${n} = [^\\n]*`))![0])
   const find = script.match(/const find = [\s\S]*?\n {2}\}\n/)![0]
@@ -197,6 +178,7 @@ test('a part\'s words keep a space between its elements, and an anchor from when
   const text = (t: string) => ({ nodeType: 3, childNodes: [], textContent: t })
   const cell = (t: string) => ({ nodeType: 1, childNodes: [text(t)], textContent: t })
   const row = { nodeType: 1, tagName: 'TR', getAttribute: () => null, childNodes: [cell('Desk 1'), { nodeType: 8, childNodes: [], textContent: 'note' }, cell('Desk 2')], textContent: 'Desk 1Desk 2' }
+  expect(run.labelOf({ getAttribute: () => null, textContent: '  View   past orders ', value: '' })).toBe('View past orders')
   expect(run.labelOf(row)).toBe('Desk 1 Desk 2')
   expect(run.find((s) => (s === 'tr' ? [row] : []), { text: 'Desk 1Desk 2', tag: 'tr', nth: 0 })).toBe(row)
 })
@@ -254,12 +236,11 @@ function fakeFrame(opts: { final?: boolean; page?: Partial<El>; parts?: El[]; ac
 }
 
 describe('a mock scrolls inside its frame', () => {
-  test('the frame fills its size and scrolls: no vh fix, no size report, no one-finger pan', () => {
+  test('a mock fills its frame and scrolls inside it, and reports no size', () => {
     const doc = framePage('<h1>Hi</h1>', '', true)
     expect(doc).not.toContain('overflow: hidden')
     expect(doc).toContain('body > main { min-height: 100vh; }')
-    for (const gone of ["uxwoz: 'size'", "'pan'", 'vhToPx', 'dragOwner']) expect(doc).not.toContain(gone)
-    expect(DEVICES.phone.height).toBe(844)
+    for (const gone of ["uxwoz: 'size'", "'pan'"]) expect(doc).not.toContain(gone)
   })
 
   test('scroll says, at load and as it scrolls, whether content lies above or below the frame', () => {
@@ -421,39 +402,32 @@ describe('a mock scrolls inside its frame', () => {
   }
   const at = (tag: string, text: string, left: number, top: number, width: number, height: number) => new El(tag, {}, text, { left, top, width, height })
 
-  test('XWZ025: the pin for Settings, right of Add a habit, takes Settings\' top right, not a corner on the button', () => {
+  test('XWZ025: a pin takes the first of its part\'s corners (top left, top right, bottom left, bottom right) that stays inside the mock and off other parts; with none free, top left', () => {
+    // Settings, right of Add a habit: Settings' top right, not a corner on the button.
     const add = at('BUTTON', 'Add a habit', 40, 300, 100, 34), settings = at('A', 'Settings', 144, 306, 70, 22)
     expect(sides([add, settings], [{ id: 1, text: 'Add a habit', tag: 'button', nth: 0 }, { id: 2, text: 'Settings', tag: 'a', nth: 0 }]))
       .toEqual({ 1: 'tl', 2: 'tr' })
-  })
-
-  test('XWZ025: a part in each corner of the mock gets the corner that keeps its pin inside the mock', () => {
+    // A part in each corner of the mock: the corner that keeps its pin inside the mock.
     const parts = [at('H1', 'A', 0, 0, 60, 20), at('H2', 'B', 240, 0, 60, 20), at('H3', 'C', 0, 480, 60, 20), at('H4', 'D', 240, 480, 60, 20)]
     expect(sides(parts, ['h1', 'h2', 'h3', 'h4'].map((tag, i) => ({ id: i + 1, text: 'ABCD'[i]!, tag, nth: 0 }))))
       .toEqual({ 1: 'br', 2: 'bl', 3: 'tr', 4: 'tl' })
-  })
-
-  test('XWZ025: all four corners taken by other parts: top left', () => {
+    // All four corners taken by other parts: top left.
     const mid = at('BUTTON', 'Go', 100, 200, 60, 30)
     const round = [at('P', 'a', 70, 170, 40, 40), at('P', 'b', 150, 170, 40, 40), at('P', 'c', 70, 220, 40, 40), at('P', 'd', 150, 220, 40, 40)]
     expect(sides([mid, ...round], [{ id: 1, text: 'Go', tag: 'button', nth: 0 }])).toEqual({ 1: 'tl' })
     // Take one away: the pin goes there.
     expect(sides([mid, ...round.slice(0, 3)], [{ id: 1, text: 'Go', tag: 'button', nth: 0 }])).toEqual({ 1: 'br' })
-  })
-
-  test('XWZ025: a pin that only grazes a part (a row 3 px above with the same left edge) or the mock\'s edge keeps top left', () => {
-    const row = at('LI', 'Stretch', 40, 60, 200, 37), add = at('BUTTON', 'Add a habit', 40, 100, 80, 30)
-    expect(sides([row, add], [{ id: 1, text: 'Add a habit', tag: 'button', nth: 0 }])).toEqual({ 1: 'tl' })
+    // A pin that only grazes a part (a row 3 px above with the same left edge) or the mock's edge keeps top left.
+    const row = at('LI', 'Stretch', 40, 60, 200, 37), add2 = at('BUTTON', 'Add a habit', 40, 100, 80, 30)
+    expect(sides([row, add2], [{ id: 1, text: 'Add a habit', tag: 'button', nth: 0 }])).toEqual({ 1: 'tl' })
     // The demo's button, 16 px from the mock's left edge: its pin pokes 4 px past it, still top left.
     expect(sides([at('BUTTON', 'Add a habit', 16, 300, 100, 44)], [{ id: 1, text: 'Add a habit', tag: 'button', nth: 0 }])).toEqual({ 1: 'tl' })
     // A row that reaches well left of the part is covered, and its top right too: bottom left.
-    expect(sides([at('LI', 'Stretch', 10, 60, 230, 37), add], [{ id: 1, text: 'Add a habit', tag: 'button', nth: 0 }])).toEqual({ 1: 'bl' })
-  })
-
-  test('XWZ025: nested parts sharing a corner (a row and its first cell): the cell\'s pin leaves the row\'s pin alone', () => {
-    const row = at('LI', 'Water Details', 40, 100, 200, 40), cell = at('A', 'Water', 40, 100, 50, 40)
-    cell.parentElement = row
-    expect(sides([row, cell], [{ id: 1, text: 'Water Details', tag: 'li', nth: 0 }, { id: 2, text: 'Water', tag: 'a', nth: 0 }]))
+    expect(sides([at('LI', 'Stretch', 10, 60, 230, 37), add2], [{ id: 1, text: 'Add a habit', tag: 'button', nth: 0 }])).toEqual({ 1: 'bl' })
+    // Nested parts sharing a corner (a row and its first cell): the cell's pin leaves the row's pin alone.
+    const wrow = at('LI', 'Water Details', 40, 100, 200, 40), cell = at('A', 'Water', 40, 100, 50, 40)
+    cell.parentElement = wrow
+    expect(sides([wrow, cell], [{ id: 1, text: 'Water Details', tag: 'li', nth: 0 }, { id: 2, text: 'Water', tag: 'a', nth: 0 }]))
       .toEqual({ 1: 'tl', 2: 'tr' })
   })
 

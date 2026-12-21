@@ -37,7 +37,7 @@ describe('generate a screen', () => {
     }, 30_000)
   }
 
-  test('a later screen is asked for with the product and the action prompt', async () => {
+  test('a later mock is drawn from its link\'s line', async () => {
     const { version } = await run(DEFAULT_MODEL, { id: 'checkout', line: 'Checkout screen with 2 lattes in the cart' })
     expect(version.html.toLowerCase()).toContain('checkout')
   }, 30_000)
