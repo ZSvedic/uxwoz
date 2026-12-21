@@ -124,8 +124,9 @@ help. The 21st new visitor from an address in a day gets 402 `address` at their 
 - Defaults, each changeable on the admin's page: visitor allowance $0.50, top-up $0.50 at sign-up (so a
   registered person starts with $1.00), $2 a day per address for visitors, 20 new visitors and 3 new accounts a day per address, $25 a day
   and $100 a month for the public as a whole, 100 emails a day (Resend's free plan). Until 21 December 2026
-  those three were $0.60, $3 and $20; caps saved from the admin's page still win over these, so a
-  database that saved the old ones keeps them until the owner types the new ones there. Until 11 December 2026
+  those three were $0.60, $3 and $20: a database whose saved caps hold exactly those gets the new
+  defaults at its first start with this code, once (`settings` key `launchCaps`); another amount the owner
+  chose stays. Until 11 December 2026
   the allowances were $0.20 and $0.32: a database whose saved caps hold exactly those (the admin's form
   saves every cap) gets the new defaults at its first start with this code, once (`settings` key
   `dollars` marks it done), so $0.20 set on purpose later stays; another amount the owner chose stays.

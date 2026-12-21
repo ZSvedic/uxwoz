@@ -122,10 +122,12 @@ describe('the meter', () => {
 
   test('visitors from one address share its daily cap: under, at, over', () => {
     const { s, at } = store()
-    const [a, b, c, d] = [visitor(s), visitor(s), visitor(s), visitor(s)]
-    // Three visitors spend the cap but a cent between them, each within their own allowance.
-    const third = usd((CAPS.addressUsd - 0.01) / 3)
-    spend(s, a, third); spend(s, b, third); spend(s, c, usd(CAPS.addressUsd - 0.01 - 2 * third))
+    const [a, b, c, d, e, f] = [visitor(s), visitor(s), visitor(s), visitor(s), visitor(s), visitor(s)]
+    // Five visitors spend the cap but a cent between them, each within their own allowance.
+    const fifth = usd((CAPS.addressUsd - 0.01) / 5)
+    expect(fifth).toBeLessThan(CAPS.visitor)
+    for (const p of [a, b, c, e]) spend(s, p, fifth)
+    spend(s, f, usd(CAPS.addressUsd - 0.01 - 4 * fifth))
     expect(s.mayCall(d, IP)).toBeNull()
     spend(s, c, 0.01)
     expect(s.mayCall(d, IP)).toBe('address')
@@ -415,6 +417,20 @@ describe('verify: takeover and merge', () => {
     expect([again.settings().caps.visitor, again.settings().caps.topup]).toEqual([0.2, 0.32])
     again.close()
     expect(people(file).settings().caps.visitor).toBe(0.2)
+  })
+
+  test('caps saved at the old launch sizes ($0.60, $3, $20) get the new ones, once; a cap chosen otherwise stays', () => {
+    const file = join(mkdtempSync(join(tmpdir(), 'uxwoz-caps-')), 'old.db')
+    const old = people(file)
+    old.setCaps({ addressUsd: 0.6, dayUsd: 3, monthUsd: 30 })
+    old.db.query("DELETE FROM settings WHERE key = 'launchCaps'").run() // a database from before XWZ023
+    old.close()
+    const s = people(file)
+    expect(s.settings().caps).toEqual({ ...CAPS, monthUsd: 30 })
+    // It runs once: $3 set on purpose afterwards stays across restarts.
+    s.setCaps({ dayUsd: 3 })
+    s.close()
+    expect(people(file).settings().caps.dayUsd).toBe(3)
   })
 
   test('a new database never takes an owner\'s $0.20 away', () => {
