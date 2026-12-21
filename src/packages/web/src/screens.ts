@@ -240,9 +240,10 @@ export function another(key: string) {
 }
 
 /** One new version of a mock, streamed into its own frame: an Edit with `change`, Draw again with
- *  `prompt` (new words), a Redraw of an old mock with `redraw`, else Another. The stored entry once done. Home's new words are the project's new name: every
+ *  `prompt` (new words), a Redraw of an old mock with `redraw`, else Another. The stored entry once done. `again`:
+ *  what a sign-up sends again when the meter refused it (Redraw old mocks starts its run again). Home's new words are the project's new name: every
  *  key changed, so the project opens again under it (also when the request is sent again after a sign-up). */
-export async function revise(key: string, change: string | null, prompt?: string, redraw = false): Promise<CacheEntry | null> {
+export async function revise(key: string, change: string | null, prompt?: string, redraw = false, again?: () => unknown): Promise<CacheEntry | null> {
   const e = state.entries.get(key)
   if (!e?.versions.length || state.tour) return null
   if (state.busy) { hint(); return null }
@@ -260,7 +261,7 @@ export async function revise(key: string, change: string | null, prompt?: string
     }
   }, (failed, answered) => {
     note(null)
-    if (failed && answered) refused = { app: state.app, run: () => revise(key, change, prompt, redraw) }
+    if (failed && answered) refused = { app: state.app, run: again ?? (() => revise(key, change, prompt, redraw)) }
     if (state.revising?.key === key) state.revising = null
   })
   const d = done as CacheEntry | null

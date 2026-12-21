@@ -97,9 +97,10 @@ export const REDRAW_BUTTON = 'Redraw old mocks'
 export const REDRAW_AT_ONCE = 5
 
 /** What one press redraws next: Home when it is old, else up to five old mocks, nearest Home first. Home goes alone,
- *  as the mocks after it are drawn from its new version. */
-export function redrawNext(entries: CacheEntry[], rules: number): string[] {
-  const old = oldMocks(entries, rules)
+ *  as the mocks after it are drawn from its new version; `afterHome`, once it went, Home is not taken again (Rules
+ *  may have changed while it was drawn). */
+export function redrawNext(entries: CacheEntry[], rules: number, afterHome = false): string[] {
+  const old = oldMocks(entries, rules).filter((e) => !afterHome || e.action != null)
   if (old[0] && old[0].action == null) return [old[0].key]
   return old.slice(0, REDRAW_AT_ONCE).map((e) => e.key)
 }

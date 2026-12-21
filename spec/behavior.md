@@ -284,7 +284,7 @@ A mock is a frame of fixed size, like a real device, drawn as a white card with 
 - **What it is drawn from**: every draw of a mock gets Rules, the list of mocks, Home as it shows
   and the mock clicked from. A mock is **old** when Home shows another version or Rules changed
   since the version showing was drawn; Home is old when Rules changed. An Undo back to what a mock
-  was drawn from makes it current again. Mocks drawn before this (XWZ036) are never old. Its Info
+  was drawn from makes it current again. A project from before this (XWZ036) is taken as current when it is first opened, and its mocks turn old at the next change. Its Info
   says so (see the buttons under a mock), and Rules counts them (see Boxes).
 - **A design that fails** (see Streaming and timing) shows its reason in the red pill, in one plain
   sentence (*Could not draw this mock: the model is busy, try again in a minute.*), never the

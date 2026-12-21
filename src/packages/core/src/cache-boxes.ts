@@ -6,6 +6,7 @@ import type { Device } from './frame.ts'
 import { nameFrom, screenList, uniqueName } from './tree.ts'
 import type { Paper } from './prompt.ts'
 import { ScreenCacheBase, type CacheEntry } from './cache.ts'
+import { withoutRules } from './reader.ts'
 
 /** Who last wrote a rule and when, and whether the user has looked at it since; 'filing' is Home's picked rules
  *  (and filing's, in a project from before format 8), 'fixer' the fixer's then. */
@@ -87,10 +88,11 @@ export class ScreenCache extends ScreenCacheBase {
     return null
   }
 
-  /** The paper every model call reads: the screens' titles and lines, Rules, and Home's showing HTML. */
+  /** The paper every model call reads: the screens' titles and lines, Rules, and Home's showing HTML with no rule tags
+   *  (one from before kept them), so a rule is said in Rules alone. */
   paper(app: string, device?: Device): Paper {
     const home = this.get(normalizePrompt(app))?.versions.at(-1)?.html
-    return { app, device, ...screenList(this.mockup(app)), rules: this.boxesOf(app).rules, ...(home != null && { home }) }
+    return { app, device, ...screenList(this.mockup(app)), rules: this.boxesOf(app).rules, ...(home != null && { home: withoutRules(home) }) }
   }
 
   map(app: string): { root: string; entries: CacheEntry[]; boxes: Boxes } {

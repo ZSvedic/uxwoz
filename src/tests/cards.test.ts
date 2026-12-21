@@ -151,6 +151,8 @@ describe('old mocks (XWZ036)', () => {
     expect(redrawNext(all, 1)).toEqual(['a', 'b', 'c', 'd', 'e'].map((n) => `plants » @${n}`))
     expect(redrawNext(all, 2)).toEqual(['plants'])
     expect(redrawNext([home(), child('a')], 1)).toEqual([])
+    // Rules changed while Home was redrawn: Home is old again, but the run goes on with the mocks.
+    expect(redrawNext(all, 2, true)).toEqual(['a', 'b', 'c', 'd', 'e'].map((n) => `plants » @${n}`))
   })
 
   test('an old mock\'s Info says so; Home\'s names Rules only; History names a Redraw', () => {

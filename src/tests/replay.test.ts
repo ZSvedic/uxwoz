@@ -47,6 +47,8 @@ describe('a starter replays its recording', () => {
       expect(d.cache.boxesOf(APP).rules.map((r) => r.id)).toEqual(picked)
       if (n) {
         expect(d.replayed('/api/revise', { key: entry.key })).toBe(true)
+        // A Redraw is a live Edit, never the recorded Another: it goes through the gate and the budget.
+        expect(d.replayed('/api/revise', { key: entry.key, redraw: true })).toBe(false)
         expect((await another(d, entry.key)).map((v) => [v.html, v.costUsd])).toEqual([[design(HOME_NAME, 1), 0]])
         // Another picks no rules: Rules is Home's first reply's.
         expect(d.cache.boxesOf(APP).rules.map((r) => r.id)).toEqual(picked)

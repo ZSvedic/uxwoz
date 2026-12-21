@@ -67,7 +67,7 @@ scheme from `X-Forwarded-Proto` (its first value) when present, else the request
   stream of one design: `meta`, `chunk`*, `version`, `done` with the screen, or `error`. A project's
   first screen (no `action`) is asked with the app, the device and `SEED_RULES` only (`drawRequest`'s
   `seed`); no other call is. Every other request (`drawRequest`, `editRequest` in `prompt.ts`) gives
-  the screens and lines, Rules as a list, Home's showing HTML (`Paper.home`; left out when the
+  the screens and lines, Rules as a list, Home's showing HTML (`Paper.home`, its rule tags left out; left out when the
   screen asked for is Home) and the HTML of the screen clicked from (left out when that is Home),
   then the job: see [prompt-screen.md](prompt-screen.md). `generateScreen`'s `done` carries the rules
   read from the HTML's `<meta name="rule" content="<id>: <text>">` tags (`readReply` in `reader.ts`:
@@ -301,7 +301,7 @@ Version    { html; model: ModelId | a retired id; servedModel; createdAt; costUs
              // prompt is the new words of a Draw again; redraw marks a Redraw of an old mock;
              // drawnFrom: Home's showing createdAt (none on Home's own) and Boxes.rev when it was asked for.
              // isOld (tree.ts): a mock is old when drawnFrom.rules is not Boxes.rev, or drawnFrom.home is not
-             // Home's showing createdAt; Home only by rules. None (made before): never old. oldMocks lists them,
+             // Home's showing createdAt; Home only by rules. None: never old (a migrated file stamps each showing version, see UXWOZ_CACHE_FILE). oldMocks lists them,
              // Home first, then by level
 Link       { action; label }
            // a control with data-action, its action ("@name: …", "back", words) and its words (aria-label, value or
@@ -341,7 +341,7 @@ Read from the repo-root `.env` by `bun --env-file=../.env`; the browser never se
 | `OPENAI_API_KEY` | not needed: only the archived direct OpenAI client reads it, and no model uses that client |
 | `PORT` | server port, default 3000 |
 | `UXWOZ_HOST` | listen address, default `127.0.0.1` |
-| `UXWOZ_CACHE_FILE` | screen cache `{version: 8, entries, boxes, states, shared}`, default `temp/screen-cache.json`; an older file is made one box once at load (`migrateToOneBox`: each component pasted into the versions that paste it, the mock's own item marked current, links read again; components, Data, the fixer's notes, settle and filing's fields dropped; Rules kept) and saved as 8 |
+| `UXWOZ_CACHE_FILE` | screen cache `{version: 8, entries, boxes, states, shared}`, default `temp/screen-cache.json`; an older file is made one box once at load (`migrateToOneBox`: each component pasted into the versions that paste it, the mock's own item marked current, every `<meta name="rule">` tag left out, links read again, each showing version's `drawnFrom` set to Home's showing version and Rules' state 0; components, Data, the fixer's notes, settle and filing's fields dropped; Rules kept) and saved as 8 |
 | `UXWOZ_USERS_DIR` | people's caches, `<id>.json` each (see Desks), default `users/` beside the cache file |
 | `UXWOZ_OWNER` | the owner's secret: when set, only a browser with its cookie uses the app (see Sharing) |
 | `UXWOZ_PUBLIC`, `UXWOZ_URL`, … | the public app: see [public.md](public.md#mail) |

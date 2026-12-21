@@ -5,7 +5,7 @@ import { describe, expect, test } from 'bun:test'
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { DEFAULT_MODEL, ScreenCache, migrateToOneBox, pasteOld, screenTree } from '@uxwoz/core'
+import { DEFAULT_MODEL, ScreenCache, migrateToOneBox, oldMocks, pasteOld, screenTree } from '@uxwoz/core'
 import { versionRows } from '../packages/web/src/flip.ts'
 
 const ver = (html: string, at: string, more: object = {}) => ({
@@ -162,5 +162,29 @@ describe('the critic\'s three cases', () => {
     const home = cache.get('fix app')!
     expect(home.versions.map((v) => v.by)).toEqual([undefined, 'fixer', undefined])
     expect(versionRows(home, Date.parse(T(4))).map((r) => r.label)).toEqual(['Edit: Bigger title', 'Fixer: Make it calmer', 'First design'])
+  })
+})
+
+describe('a migrated project and old mocks (XWZ036 step 2b)', () => {
+  test('Home\'s old rule tags go; each showing version is taken as drawn from Home and Rules as they are, and turns old at the next change', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'uxwoz-mig-old-'))
+    const file = join(dir, 'cache.json'), data = format7()
+    data.entries[0]!.versions[1]!.html = `<title>Home</title>\n<meta name="rule" content="calm: Calm words.">\n<h1>Today</h1>${PLACE}`
+    writeFileSync(file, JSON.stringify(data))
+    const c = new ScreenCache(file)
+    expect(c.get('habits')!.versions.at(-1)!.html).not.toContain('name="rule"')
+    expect(c.paper('Habits').home).not.toContain('name="rule"')
+    expect(c.get('habits')!.versions.at(-1)!.drawnFrom).toEqual({ rules: 0 })
+    expect(c.get('habits » @log')!.versions.at(-1)!.drawnFrom).toEqual({ home: T(2), rules: 0 })
+    const old = () => oldMocks(c.map('Habits').entries, c.rulesRev('Habits')).map((e) => e.name)
+    expect(old()).toEqual([])
+    c.setBox('Habits', 'set', 'rules', { id: 'calm', text: 'Very calm words.' }, 'user')
+    expect(old()).toEqual(['home', 'log', 'stats'])
+  })
+
+  test('the paper leaves out rule tags a Home still holds', () => {
+    const c = new ScreenCache()
+    c.addScreen('Cafe', null, ver('<title>Menu</title><meta name="rule" content="calm: Calm."><h1>Menu</h1>', T(1)))
+    expect(c.paper('Cafe').home).toBe('<title>Menu</title><h1>Menu</h1>')
   })
 })

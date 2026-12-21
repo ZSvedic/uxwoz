@@ -80,8 +80,9 @@ export async function redrawOld() {
   redrawing = true
   try {
     for (const round of [0, 1]) {
-      const keys = redrawNext(all(), state.boxes?.rev ?? 0)
-      for (const key of keys) if (state.app !== app || !(await revise(key, null, undefined, true))) return
+      const keys = redrawNext(all(), state.boxes?.rev ?? 0, round > 0)
+      // Refused by the meter: after a sign-up the whole run starts again, not this one mock.
+      for (const key of keys) if (state.app !== app || !(await revise(key, null, undefined, true, redrawOld))) return
       // Home went alone: the mocks follow, drawn from its new version.
       if (round || !keys.length || keys[0] !== screenKey(app, null)) return
     }

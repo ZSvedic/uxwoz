@@ -219,7 +219,8 @@ export function drawing(cache: ScreenCache, io: Omit<Io, 'log'>, log: (m: string
     }
     const entry = cache.get(String(b?.key ?? ''))
     if (!entry?.versions.length) return false
-    return path === '/api/revise' && b?.change == null && b?.prompt == null && !!recordedAnother(entry)
+    // A Redraw is an Edit, never Another: it is always a live call.
+    return path === '/api/revise' && b?.change == null && b?.prompt == null && b?.redraw == null && !!recordedAnother(entry)
   }
 
   return {
