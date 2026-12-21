@@ -1,9 +1,10 @@
 ---
 type: bug
-status: todo
+status: done
 priority: mid
 created: 2026-12-21
 picked: C
+closed: 2026-12-21
 ---
 # XWZ034 An edited rule lives on in Home's code
 
@@ -25,6 +26,7 @@ Every change in the Rules box also finds and changes the tag in Home's HTML. Two
 The prompt at the end of the ten-defects plan asks for one rule against "a thing stored twice". Leave this open until that review is written, then fix it by its rule.
 
 ## Thread
+- 2026-12-21 Claude: resolved. Fixed by XWZ036: rule tags leave Home's stored HTML (new drawings, recordings and the format 8 migration); Rules is the only copy.
 - 2026-12-21 Zeljko: picked C (Wait for the architecture review).
 - 2026-12-21 Claude: added three options; A recommended, it removes the second copy instead of syncing it.
 - 2026-12-21 Claude: filed from limit 1 of the ten-defects plan; checked in the code, nothing removes the tags.
