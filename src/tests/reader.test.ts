@@ -14,7 +14,7 @@ const ver = (html: string, at = '2026-12-21T00:00:00Z'): Version => ({
 })
 
 describe('the reader against the searches it replaced', () => {
-  test('all 228 recorded replies give the same name, summary, rules and links', () => {
+  test('all 312 recorded replies give the same name, summary, rules and links', () => {
     let n = 0
     const differ: string[] = []
     for (const rec of recordings().values()) for (const [screen, s] of Object.entries(rec.screens)) s.designs.forEach((d, i) => {
@@ -24,7 +24,7 @@ describe('the reader against the searches it replaced', () => {
       // Only which field differs is said: the replies themselves stay unprinted.
       for (const k of ['name', 'idea', 'rules', 'links'] as const) if (!Bun.deepEquals(r[k], today[k])) differ.push(`${rec.starter}.${rec.device} ${screen} ${i}: ${k}`)
     })
-    expect(n).toBe(228)
+    expect(n).toBe(312)
     expect(differ).toEqual([])
   })
 
@@ -60,7 +60,7 @@ describe('readReply', () => {
   })
 })
 
-// The critic's cases, none of them in the 228 recordings. The reader reads as a browser does (Zel, 2026-12-21), so
+// The critic's cases, none of them in the recordings. The reader reads as a browser does (Zel, 2026-12-21), so
 // some differ from the old search; each test says what the old search found.
 describe('the reader reads as a browser does', () => {
   test('1. a link in a script\'s text counts, as the old search: markup a script writes is clickable once it runs', () => {
