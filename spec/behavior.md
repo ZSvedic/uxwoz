@@ -103,16 +103,16 @@ Once a project is final, **Export project…** downloads it as one zip
 agent or a design agent to build the real front end from. Once it is saved, a hint names the file
 and says in one line what it is, for 8 s (*Saved nicesnore-….zip: the whole project, for your
 developer or your coding agent to build from.*), and a failure shows in the red pill. It holds the product, not the process: no
-fixer's notes and no older versions.
+older versions.
 
-- `HANDOFF.md`: one page for the agent: what the folder is, that the rules bind, that the data is
-  sample data to seed with, that the mocks' structure and navigation are the spec and the sketch
-  look is not, the build order (components, then mocks from Home outward), and a prompt to paste.
+- `HANDOFF.md`: one page for the agent: what the folder is, that the rules bind, that the mocks'
+  structure and navigation are the spec and the sketch look is not, the build order (the parts
+  several mocks share, built once, then mocks from Home outward), and a prompt to paste.
 - `README.md`: the sentence as typed, the size, the model, and the tree: each mock with its one
   line and the controls that lead to it. Planned mocks are listed as *Not drawn yet*.
-- `rules.md`, `data.md` (the tables), `components.md` (each with where it belongs and its HTML).
-- `screens/<name>.html`: each drawn mock as a page of its own, the version showing, components
-  pasted, the Mockup theme inside it, as wide as its size (from disk its font cannot load, so it
+- `rules.md`.
+- `screens/<name>.html`: each drawn mock as a page of its own, the version showing, the Mockup
+  theme inside it, as wide as its size (from disk its font cannot load, so it
   shows in a handwriting font the system has, else sans-serif). It opens from disk: a control that names
   a drawn mock opens that page, `back` goes back, any other control does nothing. Home is
   `home.html`.
@@ -141,12 +141,9 @@ shows what was open before.
   says *Type what your product does first, or pick an example.*
 - **The project's rules come first.** Home's call, and no other, carries a seed list of common
   choices (how a person moves around, a screen, lists, forms, words). The model picks four or five,
-  or writes its own, before it draws Home, and Home keeps them. They land in Rules as filing's do
-  (marked new; History says *Home picked the rules*; one Undo takes them all back), and every later
-  mock reads them. A part that first Home marks as shared by every screen (a navigation bar) is a
-  component at once (*every screen that pastes it*), taken as filing takes a part: Home keeps an
-  empty paste in its place, so the next mock pastes it. Later mocks, Another, Edits and the fixer's
-  redraws leave shared parts to filing. A rule Rules refuses (a bad ID, over 120 characters, a full box)
+  or writes its own, before it draws Home, and Home keeps them. They land in Rules (marked new;
+  History says *Home picked the rules*; one Undo takes them all back), and every later mock reads
+  them. Later mocks, Another and Edits add no rules. A rule Rules refuses (a bad ID, over 120 characters, a full box)
   is left out; Home is drawn all the same. Projects made before have no picked rules.
 
 A newcomer (no projects) sees the heading *Turn one sentence into a clickable mock*, the line *Pick
@@ -162,8 +159,8 @@ Four mocks that explain UXWoz in the app itself: *This is Bill.*, *Meet Woz.*, *
 the last project, and the tour is in the menu.
 
 - **It is a project like any other**, read from saved files: the four mocks hang under each other
-  on ropes, the button at the foot of each leads to the next, and its boxes hold three rules, one
-  component, one table and one fixer's note. No model is called, so it costs nothing.
+  on ropes, the button at the foot of each leads to the next, and Rules holds three rules. No model
+  is called, so it costs nothing.
 - **It is read-only.** All four buttons under a mock are grey, and a tap says *Off in the tour.*
   The boxes cannot be changed. The dropdown, ← →, the zoom and moving the canvas work, so *Try it
   now: pick Rules in the dropdown, then press ←* can be tried. The app does not check that it was.
@@ -176,7 +173,7 @@ the last project, and the tour is in the menu.
   **3 sec.***; **40h** against **4h**), a punchline is in italics with more room above it (*He still
   doesn't like the app.*, *Bill is smart. Be like Bill.*), an aside is grey italics (*(Bill was me,
   by the way.)*), and *How Woz works* opens its lists with short bold lead-ins (**Under the mock:**,
-  **Right of Home:**, **Get around:**). The tour calls the fixer's box **Fixer**.
+  **Right of Home:**, **Get around:**).
 - **The pitch comes first.** The first mock's first line, in bold, is *UXWoz turns one sentence into a
   clickable mock of your app.*; Bill's story follows. That mock names no tools or services (no
   token counts, test counts or hosts), so a person who has never coded follows it.
@@ -370,7 +367,7 @@ into the parchment. A tap in it, or on its button in the dropdown or the bar, ma
 gold ring, the top bar's name (*📐 Rules*), and its buttons under it. A tap on a rule while the box
 is not current only makes the box current; the next tap edits the rule. From the keyboard, Tab to a
 rule of the current box edits it, and Enter edits one already focused. Its buttons are three:
-➕ **Add rule**, ⏪ **History**, ℹ️ **Info**. It has no Edit in words: that went to the fixer.
+➕ **Add rule**, ⏪ **History**, ℹ️ **Info**. It has no Edit in words: that went with the fixer.
 
 - **⏪ History** flips to **↶ Undo** and the changes it can take back, newest first, each with
   what it was and when: *Home picked the rules*, *You changed score-direction*. Undo puts the box
@@ -461,11 +458,10 @@ the container's end follows: a taller one joining the line would drop the earlie
 the model may leave out (a `p`, a list item, a row) ends where the browser ends it. A part whose later
 children would move the earlier ones shows once complete too: a row of columns (Pico's grid, a group,
 a flex row, a grid whose columns fit their count), content centred or spread, a bar pinned to an
-edge, a pasted component. While nothing new is finished, nothing new shows and the note still says
+edge. While nothing new is finished, nothing new shows and the note still says
 *Drawing …*. The page loads once, at the first parts, so the theme and its font stay loaded, its
 scroll stays where it is, and a part opened or typed into stays so; the finished mock loads once
-more. No script runs while it streams (no script element, no `on…` handler, a pasted component's
-included), so controls do nothing until then. Info shows the showing version's
+more. No script runs while it streams (no script element, no `on…` handler), so controls do nothing until then. Info shows the showing version's
 time and cost. Cost is the billed cost, reported by OpenRouter; a cost
 estimated from tokens is marked *~* (no model is estimated now).
 
@@ -501,12 +497,11 @@ newer app is left as it is: the app says so in the red pill and saves nothing.
   GPT-6.2 Sol, Gemini 4 Hydrogen, Claude Sonnet 5.5, Claude Haiku 5.5, DeepSeek V4.1 Flash, by
   name. It applies to the next design made, and later mocks, Edit and Another keep using it; stored
   mocks stay as they are, with their maker in Info, also a model no longer offered (its next Edit
-  or Another uses the model chosen here; the fixer's redraw uses the default). The public chooses
+  or Another uses the model chosen here). The public chooses
   from three, under the heading *Stronger models cost more a mock*: *GPT-6.1 Terra · 125 mocks
   per $1* (the default), *GPT-6.2 Sol · best · 86 mocks per $1*, *Claude Haiku 5.5 · fastest · 185
   mocks per $1*. The number is how many mocks one dollar of credit pays for with that model, rounded
-  down; it does not change as the balance goes down (see The public). The fixer's redraws on the
-  public's projects use the default.
+  down; it does not change as the balance goes down (see The public).
 
 The choices are remembered in this browser.
 
@@ -623,7 +618,7 @@ page before it, so the app teaches itself. Shapes and limits: [public.md](public
   Home and every mock Home links to are recorded at all four sizes, two designs each, so clicks
   and the first 🎲 are free there.
 - **Live designs.** They draw with the model chosen in New project, one of three (see Choices,
-  Model); a stronger model's design costs more, so it uses more of the free credit. A visitor's own sentence, Draw again, an Edit, a box's Edit, Run fixer, and a
+  Model); a stronger model's design costs more, so it uses more of the free credit. A visitor's own sentence, Draw again, an Edit, and a
   click or 🎲 with no recording behind it call the models, and are paid from the visitor's free
   credit. A design that fails costs nothing when the provider refused it (see the red pill, A mock).
   The first time a mock's design is made by a model (it cost more than 0), a hint at the
@@ -635,8 +630,7 @@ page before it, so the app teaches itself. Shapes and limits: [public.md](public
   (*$0.00 free credit* at none). No count of mocks left anywhere; Info on a mock keeps its exact cost.
   A registered user's shows the email, cut short at the panel's edge, *$1.00 free credit*, **Ask for
   more** (when the credit no longer pays for a mock with the model chosen), **Sign out**
-  and **Delete my account…**. The count is read again after every live call ends (for a filing or
-  a visit, when it ends), after a refusal, and when the tab gets focus, so a gift from the owner
+  and **Delete my account…**. The count is read again after every live call ends, after a refusal, and when the tab gets focus, so a gift from the owner
   shows without a reload. **Delete my account…** opens the account card: *Delete your account? Its
   projects and its links go at once, for good. Type your email once more.*, the email field,
   **Delete** and **Cancel**; Delete removes the projects, the links and the account at once, and

@@ -1,12 +1,12 @@
 // Feature: generate one screen with each of the screen models (cassette: generate-screen).
 import { afterAll, describe, expect, test } from 'bun:test'
-import { DEFAULT_MODEL, MODELS, drawRequest, fileRequest, generateScreen, type ModelId } from '@uxwoz/core'
+import { DEFAULT_MODEL, MODELS, drawRequest, generateScreen, type ModelId } from '@uxwoz/core'
 import { cassette } from './cassette.ts'
 
 const tape = cassette('generate-screen')
 afterAll(tape.save)
 
-const paper = { app: 'A coffee shop ordering app', device: 'small-phone' as const, titles: [], lines: [], components: [], rules: [], data: [] }
+const paper = { app: 'A coffee shop ordering app', device: 'small-phone' as const, titles: [], lines: [], rules: [] }
 
 async function run(model: ModelId, target: { id: string; line: string }) {
   const chunks: string[] = []
@@ -18,7 +18,7 @@ async function run(model: ModelId, target: { id: string; line: string }) {
 }
 
 describe('generate a screen', () => {
-  for (const model of (Object.keys(MODELS) as ModelId[]).filter((m) => !MODELS[m].background)) {
+  for (const model of Object.keys(MODELS) as ModelId[]) {
     test(`${model} streams an HTML fragment with action prompts and a cost`, async () => {
       const { chunks, version: c } = await run(model, { id: 'home', line: 'the first screen' })
       expect(chunks.length).toBeGreaterThan(5)
@@ -41,13 +41,4 @@ describe('generate a screen', () => {
     const { version } = await run(DEFAULT_MODEL, { id: 'checkout', line: 'Checkout screen with 2 lattes in the cart' })
     expect(version.html.toLowerCase()).toContain('checkout')
   }, 30_000)
-})
-
-test('File names the one design kept, and the other only when there was one', () => {
-  const screen = { id: 'home', line: 'the first screen', html: '<h1 data-part="1">Hi</h1>' }
-  const one = fileRequest(paper, screen, {})
-  expect(one).toContain('Device: a phone screen, 360 × 500 px; the screen scrolls inside it.')
-  expect(one).toEndWith('The user picked this variant:\n<h1 data-part="1">Hi</h1>\n\nFile what this decision settles.')
-  expect(fileRequest(paper, screen, { other: '<h1>Hello</h1>' })).toContain('<h1 data-part="1">Hi</h1>\n\nThe other variant, which the user did not pick:\n<h1>Hello</h1>\n\nFile')
-  expect(fileRequest(paper, screen, { change: 'Bigger' })).toContain('The screen after the change:\n<h1 data-part="1">Hi</h1>\n\nThe user typed this change on it: "Bigger"\n\nFile')
 })

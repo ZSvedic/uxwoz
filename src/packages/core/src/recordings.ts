@@ -1,5 +1,5 @@
 // The starters' recordings (spec/public.md, Recordings): what the models said for each starter at each size,
-// read from recordings/<id>.<device>.json, and which recorded call answers a design or Home's filing. Server
+// read from recordings/<id>.<device>.json, and which recorded call answers a design. Server
 // only: it reads files, so it is not in the browser's imports.
 
 import { createHash } from 'node:crypto'
@@ -26,8 +26,8 @@ export interface Recording {
   recordedAt: string
   /** Home (as `home`) and every @name either Home design links to, by name. `action` is the screen's stored action, null for Home. */
   screens: Record<string, { action: string | null; designs: Recorded[] }>
-  /** Home's filing with its first design showing, with its second. */
-  filings: Recorded[]
+  /** Home's filings, in recordings made while filing was (before XWZ036): read by nothing. */
+  filings?: Recorded[]
 }
 
 /** A recording's file name. */
@@ -79,9 +79,6 @@ export const recordingFor = (prompt: string, device: Device | undefined, all = r
 export const recordedDesign = (rec: Recording, name: string | null, nth: number): Recorded | null =>
   rec.screens[(name ?? HOME_NAME).toLowerCase()]?.designs[nth] ?? null
 
-/** Home's first filing with its design `n` (0 or 1) showing. */
-export const recordedFiling = (rec: Recording, n: number): Recorded | null => rec.filings[n] ?? null
-
 /** False when a recording was made with another system prompt than today's. */
 export const startersCurrent = (all = recordings()) => [...all.values()].every((r) => r.promptHash === promptHash())
 
@@ -106,7 +103,5 @@ export function recordingProblems(rec: Recording, starter: Starter | undefined =
     if (name !== HOME_NAME && !screenRef(s.action ?? '')) out.push(`${name}: action is not an @name`)
   }
   for (const n of new Set(home?.designs.flatMap((d) => (d?.events ? linkedNames(recordedHtml(d)) : [])) ?? [])) if (!rec.screens[n]) out.push(`home links to @${n}, which has no recording`)
-  if (rec.filings?.length !== 2) out.push(`${rec.filings?.length ?? 0} filings, not 2`)
-  rec.filings?.forEach((f, i) => complete(f, `filing ${i}`))
   return out
 }

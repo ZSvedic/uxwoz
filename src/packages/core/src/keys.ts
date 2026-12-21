@@ -38,33 +38,12 @@ export function linkTarget(action: string): { back: true } | { name: string } | 
   return ref ? { name: ref.name } : null
 }
 
-/** The manual's limits on the boxes: a full box refuses a new entry. A line is a rule, or where a component belongs. */
-export const LIMITS = { components: 20, rules: 20, data: 10, columns: 6, rows: 8, line: 120 }
+/** The limits on Rules: a full box refuses a new rule; a rule is one line. */
+export const LIMITS = { rules: 20, line: 120 }
 
-/**
- * Undo of a box goes back this many changes; a screen keeps VERSIONS versions (`versions` and `redo` together); the
- * fixer visits after every VISIT_EVERY screens settled for the first time, and its notes keep VISITS_KEPT visits.
- */
+/** Undo of a box goes back this many changes; a screen keeps VERSIONS versions (`versions` and `redo` together). */
 export const BOX_STATES = 10
 export const VERSIONS = 10
-export const VISIT_EVERY = 5
-export const VISITS_KEPT = 20
-
-/**
- * Mocks left before the fixer's next visit: it comes VISIT_EVERY mocks settled for the first time after the last visit
- * of any kind (`visitedAt`, the `settled` count when it began; a file from before it gets one when it loads). Zero or
- * less: due, the next settle brings it.
- */
-export const mocksToVisit = (b: { settled?: number; visitedAt?: number }): number => VISIT_EVERY - ((b.settled ?? 0) - (b.visitedAt ?? 0))
-
-/** The boxes by the titles the models read; `notes` is the fixer's notes. The page shows them in bar.ts's order, it as Fixer. */
-export const BOX_TITLES = { rules: 'Rules', notes: 'Fixer\'s notes', components: 'Components', data: 'Data' }
 
 /** A box entry's ID: 1 to 4 lowercase words joined by dashes. */
 export const isId = (s: unknown): s is string => typeof s === 'string' && /^[a-z0-9]+(?:-[a-z0-9]+){0,3}$/.test(s)
-
-/** A Data table as markdown lines: the columns, the rule under them, the rows; a | in a cell is escaped. */
-export function tableMarkdown(t: { columns: string[]; rows: string[][] }): string[] {
-  const row = (r: string[]) => `| ${r.map((c) => c.replace(/\|/g, '\\|')).join(' | ')} |`
-  return [row(t.columns), row(t.columns.map(() => '---')), ...t.rows.map(row)]
-}

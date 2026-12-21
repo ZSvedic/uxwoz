@@ -108,8 +108,8 @@ test('draw: frozen Homes, then each setting\'s Home and two follow-ups, a record
   expect(six.reply).toContain('<h1>Six</h1>')
   // A follow-up is drawn on the frozen Home: its brief line, clicked from its label on Home.
   expect(p.bodies.some((b) => b.messages[1].content.endsWith(`Draw this screen: ${b1.name}: ${b1.line}\nThe click came from "${b1.label}" on home.`))).toBe(true)
-  // What the frame shows: the frozen Home with its components pasted, from filing 0.
-  expect(frozen.html).not.toMatch(/data-component=/)
+  // What the frame shows: the frozen Home as drawn, its shared parts in place (there is no filing to cut them out).
+  expect(frozen.html).toBe(frozen.reply)
   // A refused setting writes failed records.
   expect(read('flash', 'home')).toMatchObject({ ok: false, error: expect.stringContaining('HTTP 400') })
   expect(p.bodies.filter((b) => b.model === 'anthropic/claude-sonnet-5.5').length).toBe(4)

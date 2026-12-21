@@ -1,14 +1,15 @@
 // The screen cache: each screen, its versions (the last shows) and those Undo set aside, and the click that
-// made it. Each mockup has its boxes (components are entries), their last states and the fixer's notes:
-// those are in cache-boxes.ts, whose ScreenCache extends the class here.
+// made it. Each mockup has its Rules and their last states: those are in cache-boxes.ts, whose ScreenCache
+// extends the class here. A file from before format 8 is made one box at load (migration.ts).
 
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
-import { VERSIONS, VISIT_EVERY, canonicalAction, nameWords, normalizePrompt, screenKey, screenRef } from './keys.ts'
+import { VERSIONS, canonicalAction, nameWords, normalizePrompt, screenKey, screenRef } from './keys.ts'
 import type { Device } from './frame.ts'
 import { readReply } from './reader.ts'
-import { HOME_NAME, isComponent, screenTree } from './tree.ts'
-import type { BoxName, BoxState, Boxes, Filing, Mark } from './cache-boxes.ts'
+import { migrateToOneBox } from './migration.ts'
+import { HOME_NAME, screenTree } from './tree.ts'
+import type { BoxName, BoxState, Boxes } from './cache-boxes.ts'
 
 export interface Version {
   html: string
@@ -29,19 +30,14 @@ export interface Version {
   idea?: string
   /** The controls with data-action, in order, as the server read them once (reader.ts); filled at load and save. */
   links?: Link[]
-  /** The Edit request that made this version; `by` is 'fixer' when a visit asked for it. */
+  /** The Edit request that made this version. */
   feedback?: string
-  by?: 'fixer'
   /** The new words of a Draw again that made this version. */
   prompt?: string
 }
 
-/**
- * A control with data-action: its action (`@name: …`, `back`, words) and its words. Or a place that pastes a
- * component (`data-component`) with the links it holds itself, its own data-action first: the tree takes the
- * component's links in its place, as pasteComponents takes its HTML.
- */
-export type Link = { action: string; label: string } | { component: string; links: Link[] }
+/** A control with data-action: its action (`@name: …`, `back`, words) and its words. */
+export interface Link { action: string; label: string }
 
 /** The screen and click that first made a screen. */
 export interface Parent { key: string; label: string }
@@ -60,16 +56,8 @@ export interface CacheEntry {
   redo?: Version[]
   /** The designs drawn from the current prompt (an Edit is not one). */
   draws?: number
-  /** The createdAt of the version filing read when the screen was last settled. */
-  settled?: string
   /** The open A OR B of a version 5 file, by side: read at load only (as versions). */
   proposals?: (Version | null)[]
-  /** A component: its ID is `name`, where it belongs is `action`, parent is the screen it came from. */
-  kind?: 'component'
-  filed?: Filing
-  by?: Mark['by']
-  at?: string
-  seen?: boolean
   /** The first screen only: the mockup's ID in its address (`/m/<mid>/<sid>`), 6 letters and digits, unique in the cache. */
   mid?: string
   /** The entry's ID in its address, 2 to 4 letters and digits, unique within its mockup. */
@@ -97,7 +85,7 @@ export interface Trip { id: string; visitor: string; name: string; at: string; s
  */
 export interface Shared { shares: Share[]; feedback: Feedback[]; trips: Trip[]; theme?: string }
 
-const emptyBoxes = (): Boxes => ({ rules: [], data: [], gone: { components: [], rules: [], data: [] }, visitedAt: 0 })
+const emptyBoxes = (): Boxes => ({ rules: [], gone: { rules: [] } })
 
 /** A short ID from a seed's hash: the shortest of `lengths` not `taken`, else from the seed again with a count. */
 function shortId(seed: string, lengths: number[], taken: Set<string>): string {
@@ -108,9 +96,10 @@ function shortId(seed: string, lengths: number[], taken: Set<string>): string {
 }
 
 // Format 5 adds the boxes (and later their states); files of format 3 and 4 load with empty boxes. Format 6 has
-// no A OR B: a format 5 one loads as versions [B, A] so A shows, and the boxes count `settled` where they had `picks`.
-// Format 7 stores each version's links: an older file's are read at load.
-const FORMAT = 7
+// no A OR B: a format 5 one loads as versions [B, A] so A shows.
+// Format 7 stores each version's links: an older file's are read at load. Format 8 is one box: an older file's
+// components are pasted into its mocks, and Data, the fixer's notes and filing's marks go (migration.ts).
+const FORMAT = 8
 
 /** Read a version's links again, after its HTML changed or when it has none (reader.ts). */
 export const readLinks = (v: Version) => {
@@ -118,12 +107,9 @@ export const readLinks = (v: Version) => {
   if (typeof v.html === 'string') v.links = readReply(v.html).links
 }
 
-/** An entry from a file before format 6: its open A OR B becomes its versions (B, then A, which shows), and a picked screen counts as filed. Null when no side finished. */
+/** An entry from a file before format 6: its open A OR B becomes its versions (B, then A, which shows). Null when no side finished. */
 function fromFormat5(e: CacheEntry): CacheEntry | null {
-  if (!e.proposals) {
-    if (e.versions.length && !e.kind && !e.settled) e.settled = e.versions[0]!.createdAt
-    return e
-  }
+  if (!e.proposals) return e
   const sides = e.proposals.filter((v): v is Version => !!v).reverse()
   delete e.proposals
   return sides.length ? { ...e, versions: sides, draws: sides.length } : null
@@ -153,16 +139,13 @@ export abstract class ScreenCacheBase {
       }
       if (!(data?.version >= 3)) throw new Error('it is from before names')
       // A screen from before names with no name yet (an old A OR B) goes; the first screen is home.
-      for (const e of data.entries as CacheEntry[]) {
+      data.entries = (data.entries as CacheEntry[]).flatMap((e) => {
         const kept = !(e.name || e.key === normalizePrompt(e.app)) ? null : data.version < 6 ? fromFormat5(e) : e
-        if (kept) this.entries.set(kept.key, { name: HOME_NAME, ...kept })
-      }
-      for (const [root, b] of Object.entries(data.boxes ?? {}) as [string, Boxes & { picks?: number }][]) {
-        if (b.picks !== undefined) { b.settled ??= b.picks; delete b.picks }
-        // From before `visitedAt`: the last visit counted is the last automatic one, at a multiple of VISIT_EVERY.
-        b.visitedAt ??= (b.settled ?? 0) - (b.settled ?? 0) % VISIT_EVERY
-        this.boxes.set(root, b)
-      }
+        return kept ? [kept] : []
+      })
+      if (data.version < 8) migrateToOneBox(data)
+      for (const e of data.entries as CacheEntry[]) this.entries.set(e.key, { name: HOME_NAME, ...e })
+      for (const [root, b] of Object.entries(data.boxes ?? {}) as [string, Boxes][]) this.boxes.set(root, b)
       for (const [root, s] of Object.entries(data.states ?? {})) this.states.set(root, s as Record<BoxName, BoxState[]>)
       for (const [root, s] of Object.entries(data.shared ?? {}) as [string, Shared][]) {
         // Feedback from before ids gets one; a second entry with the same words gets its place in the list too.
@@ -210,9 +193,6 @@ export abstract class ScreenCacheBase {
     for (const e of this.entries.values()) for (const v of [...e.versions, ...e.redo ?? []]) if (!v.links) readLinks(v)
   }
 
-  /** Keep a box's state before it changes (in cache-boxes.ts). */
-  protected abstract keep(app: string, box: BoxName, what?: string): void
-
   get(key: string): CacheEntry | undefined {
     return this.entries.get(key)
   }
@@ -220,7 +200,7 @@ export abstract class ScreenCacheBase {
   /** The screen an action opens, if the mockup has it: the first screen, or the one named by `@name`. */
   find(app: string, action: string | null): CacheEntry | undefined {
     const ref = canonicalAction(action) && screenRef(action!)
-    return ref ? this.mockup(app).find((e) => e.name === ref.name && !isComponent(e)) : this.entries.get(normalizePrompt(app))
+    return ref ? this.mockup(app).find((e) => e.name === ref.name) : this.entries.get(normalizePrompt(app))
   }
 
   now(): number {
@@ -263,49 +243,12 @@ export abstract class ScreenCacheBase {
   addVersion(key: string, version: Version): CacheEntry | undefined {
     const entry = this.entries.get(key)
     if (!entry?.versions.length) return undefined
-    if (isComponent(entry)) this.keep(entry.app, 'components', version.feedback ? `Edit of ${entry.name}: ${version.feedback}` : `A new design of ${entry.name}`)
     entry.versions.push(...entry.redo ?? [], version)
     delete entry.redo
     entry.versions.splice(0, Math.max(0, entry.versions.length - VERSIONS))
     if (!version.feedback) entry.draws = version.prompt ? 1 : (entry.draws ?? 1) + 1
     this.save()
     return entry
-  }
-
-  /**
-   * What settling a screen would do, changing nothing: 'first' the first time, 'again' when the version showing is
-   * newer than the one filed and no Edit (which files itself), else null (an Undo or Redo to an older one files nothing).
-   */
-  wouldSettle(key: string): 'first' | 'again' | null {
-    const entry = this.entries.get(key), v = entry?.versions.at(-1)
-    if (!entry || !v || isComponent(entry)) return null
-    if (!entry.settled) return 'first'
-    return v.createdAt > entry.settled && !v.feedback ? 'again' : null
-  }
-
-  /**
-   * Settle a screen the user clicks on from: the version showing is the one filing reads (see wouldSettle). 'first'
-   * the first time (counted in the boxes' `settled`), 'again' after a newer design, null when there is nothing to file.
-   */
-  settle(key: string): 'first' | 'again' | null {
-    const how = this.wouldSettle(key), entry = this.entries.get(key)
-    if (!how || !entry) return null
-    const first = how === 'first'
-    entry.settled = entry.versions.at(-1)!.createdAt
-    if (first) { const b = this.own(entry.app); b.settled = (b.settled ?? 0) + 1 }
-    this.save()
-    return first ? 'first' : 'again'
-  }
-
-  /** Filing put a paste placeholder where a part was: no new version, as the screen looks the same. */
-  setNewestHtml(key: string, html: string) {
-    const v = this.entries.get(key)?.versions.at(-1)
-    if (v) { v.html = html; readLinks(v); this.save() }
-  }
-
-  noteFiling(key: string, run: Filing) {
-    const e = this.entries.get(key)
-    if (e) { e.filed = run; this.save() }
   }
 
   /**
@@ -319,7 +262,6 @@ export abstract class ScreenCacheBase {
     const i = at === undefined ? showing - 1 : all.findIndex((v) => v.createdAt === at)
     if (i < 0) return undefined
     if (i === showing) return entry
-    if (isComponent(entry)) this.keep(entry.app, 'components', i < showing ? `You undid a version of ${entry.name}` : `You redid a version of ${entry.name}`)
     entry.versions = all.slice(0, i + 1)
     entry.redo = all.slice(i + 1)
     if (!entry.redo.length) delete entry.redo
@@ -368,7 +310,7 @@ export abstract class ScreenCacheBase {
       const a = byRoot.get(root) ?? { app: e.app, screens: 0, updatedAt: '' }
       if (e.key === root && e.mid) a.id = e.mid
       if (e.key === root && e.versions.at(-1)?.name) a.name = e.versions.at(-1)!.name!
-      if (!isComponent(e)) a.screens++
+      a.screens++
       for (const v of [...e.versions, ...e.redo ?? []]) if (v.createdAt > a.updatedAt) a.updatedAt = v.createdAt
       byRoot.set(root, a)
     }
@@ -382,14 +324,6 @@ export abstract class ScreenCacheBase {
     this.tomb(key)
     if (!entry) return undefined
     const root = normalizePrompt(entry.app)
-    if (isComponent(entry)) {
-      // Screens that paste it show nothing in its place; no screen goes with it.
-      this.keep(entry.app, 'components', `You deleted ${entry.name}`)
-      this.entries.delete(key)
-      this.own(entry.app).gone.components.push(entry.name!)
-      this.save()
-      return [key]
-    }
     if (key === root) {
       const gone = this.mockup(root).map((e) => e.key)
       this.deleteApp(entry.app)
@@ -419,12 +353,12 @@ export abstract class ScreenCacheBase {
     this.states.delete(root)
     const shared = this.shared.delete(root)
     if (gone.length || boxes || shared) this.save()
-    return gone.filter((e) => !isComponent(e)).length
+    return gone.length
   }
 
   /**
-   * Give a mockup a new name: every key of it (its entries and their parents, its boxes, states, share links and
-   * feedback, the fixer's Undo) moves to the new one. Its address IDs (`mid`, `sid`) stay. Throws when another
+   * Give a mockup a new name: every key of it (its entries and their parents, its Rules, states, share links and
+   * feedback) moves to the new one. Its address IDs (`mid`, `sid`) stay. Throws when another
    * mockup has that name already.
    */
   rename(app: string, newApp: string) {
@@ -439,19 +373,13 @@ export abstract class ScreenCacheBase {
     mine.forEach(move)
     this.entries = new Map([...this.entries.values()].map((e) => [e.key, e]))
     const b = this.boxes.get(from), s = this.states.get(from), sh = this.shared.get(from)
-    for (const st of Object.values(s ?? {})) for (const x of st) for (const e of x.list) if ('key' in e) move(e)
-    for (const v of b?.visits ?? []) for (const c of v.changes) {
-      const u = c.undo
-      if (u && 'key' in u) u.key = rekey(u.key)
-      if (u && 'put' in u && 'key' in u.entry) move(u.entry)
-    }
     for (const f of sh?.feedback ?? []) f.screen = rekey(f.screen)
     for (const [m, x] of [[this.boxes, b], [this.states, s], [this.shared, sh]] as [Map<string, unknown>, unknown][]) if (x) { m.delete(from); m.set(to, x) }
     this.save()
   }
 
   /**
-   * Take in another cache's mockups (screens, components, boxes, states, share links, feedback), each mockup
+   * Take in another cache's mockups (screens, Rules, states, share links, feedback), each mockup
    * whole, skipping every mockup whose prompt this cache already has. The prompts taken, as first typed.
    */
   takeIn(other: ScreenCacheBase): string[] {

@@ -1,4 +1,4 @@
-// Feature: the web server streams one design a mock, settles a mock at a click and files it, and makes new versions:
+// Feature: the web server streams one design a mock, takes Home's picked rules into Rules, and makes new versions:
 // Edit, Another, Draw again, Undo and Redo (cassette: server).
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { ALTERNATIVE_REQUEST, ScreenCache, linksIn, plannedScreens, screenRef, type CacheEntry } from '@uxwoz/core'
@@ -13,7 +13,6 @@ const RENAMED = 'A tiny bakery website with online orders'
 const post = (path: string, body: object, headers: Record<string, string> = {}) =>
   fetch(new URL(path, server.url), { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify(body) })
 
-// Every click waits for filing to end, so each request holds the same paper when recorded and when replayed.
 /** The user message of every model call, as the server sent it. */
 const sent: string[] = []
 const fetchAndKeep: typeof tape.fetch = (url, init) => {
@@ -21,9 +20,8 @@ const fetchAndKeep: typeof tape.fetch = (url, init) => {
   sent.push(b.input ?? b.messages?.[1]?.content ?? '')
   return tape.fetch(url, init)
 }
-beforeAll(() => { server = createServer({ port: 0, cache, fetch: fetchAndKeep, env: tape.env, log: () => {}, fileWaitMs: 60_000 }) })
+beforeAll(() => { server = createServer({ port: 0, cache, fetch: fetchAndKeep, env: tape.env, log: () => {} }) })
 afterAll(async () => {
-  await fetch(new URL(`/api/map?app=${encodeURIComponent(RENAMED)}&wait=1`, server.url))
   server.stop(true)
   tape.save()
 })
@@ -34,7 +32,7 @@ async function stream(path: string, body: object): Promise<DrawEvent[]> {
   return (await res.text()).trim().split('\n').map((l) => JSON.parse(l))
 }
 const screen = (body: object) => stream('/api/screen', body)
-const map = async (app = APP, wait = false) => (await fetch(new URL(`/api/map?app=${encodeURIComponent(app)}${wait ? '&wait=1' : ''}`, server.url))).json() as Promise<{ entries: CacheEntry[]; filing: boolean } & Record<string, any>>
+const map = async (app = APP) => (await fetch(new URL(`/api/map?app=${encodeURIComponent(app)}`, server.url))).json() as Promise<{ entries: CacheEntry[] } & Record<string, any>>
 /** The links to new screens in a screen (`@name: prompt`), in page order. */
 const actions = (html: string) => linksIn(html).map((l) => l.action).filter((a) => screenRef(a)?.prompt && screenRef(a)!.name !== 'home')
 const nameOf = (action: string) => screenRef(action)!.name
@@ -42,7 +40,7 @@ const done = (evs: DrawEvent[]) => evs.find((e) => e.type === 'done') as Extract
 const shown = (e: CacheEntry) => e.versions.at(-1)!.html
 
 describe('web server', () => {
-  test('a new prompt streams one design, stored as it finishes and shown at once, with its idea', async () => {
+  test('a new prompt streams one design, stored as it finishes and shown at once, with its idea; its rules go to Rules', async () => {
     const evs = await screen({ app: APP })
     expect(evs[0]).toEqual({ type: 'meta', key: 'a tiny bakery website', cached: false })
     expect(evs.filter((e) => e.type === 'chunk').length).toBeGreaterThan(5)
@@ -52,7 +50,10 @@ describe('web server', () => {
     expect(entry.versions).toHaveLength(1)
     expect(entry.versions[0]!.device).toBe('small-phone')
     expect(entry.versions[0]!.idea!.length).toBeGreaterThan(8)
-    expect(entry.settled).toBeUndefined()
+    const { boxes, past } = await map()
+    expect(boxes.rules.length).toBeGreaterThan(0)
+    expect(done(evs).rules).toBe(true)
+    expect(past.rules.map((p: { what: string }) => p.what)).toEqual(['Home picked the rules'])
   }, 30_000)
 
   test('the same prompt, written differently, shows it again at no cost', async () => {
@@ -61,30 +62,15 @@ describe('web server', () => {
     expect(evs[0]).toMatchObject({ cached: true })
   })
 
-  test('a click opens a new screen under its name, with its link\'s prompt and the click as its parent; it settles Home, which files on Terra', async () => {
+  test('a click opens a new screen under its name, with its link\'s prompt and the click as its parent; it takes no rules', async () => {
     const first = done(await screen({ app: APP })).entry
     const action = actions(shown(first))[0]!
     const { entry } = done(await screen({ app: APP, action, from: first.key, label: 'Our breads' }))
     expect(entry.key).toBe(`a tiny bakery website » @${nameOf(action)}`)
     expect(entry).toMatchObject({ name: nameOf(action), action: screenRef(action)!.prompt, parent: { key: first.key, label: 'Our breads' } })
-    const m = await map(APP, true)
-    expect(m.filing).toBe(false)
-    const home = m.entries.find((e) => e.name === 'home')!
-    expect(home.settled).toBe(home.versions[0]!.createdAt)
-    expect(home.filed).toMatchObject({ screen: 'home' })
-    expect(home.filed!.error).toBeUndefined()
-    expect(home.filed!.costUsd).toBeGreaterThan(0)
-    expect(m.boxes.settled).toBe(1)
-  }, 60_000)
-
-  test('a click to a drawn screen settles the screen it came from at /api/settle; once settled, nothing more is filed', async () => {
-    const second = (await map()).entries.find((e) => e.name !== 'home' && !e.kind)!
-    const res = await (await post('/api/settle', { key: second.key })).json()
-    expect(res).toMatchObject({ filing: true, visiting: false, entry: { key: second.key } })
-    await map(APP, true)
-    expect(await (await post('/api/settle', { key: second.key })).json()).toMatchObject({ filing: false })
-    expect((await post('/api/settle', { key: 'no such screen' })).status).toBe(404)
-  }, 60_000)
+    expect((await map()).past.rules).toHaveLength(1)
+    expect((await post('/api/settle', { key: first.key })).status).toBe(404)
+  }, 30_000)
 
   test('another link with the same name, worded differently, opens the same screen with no model call', async () => {
     const first = done(await screen({ app: APP })).entry
@@ -105,11 +91,9 @@ describe('web server', () => {
   test('a planned screen opened by its name alone is made from the prompt of the link that planned it', async () => {
     const { entries } = await map()
     const planned = plannedScreens(entries).at(-1)!
-    // The link that planned it sits in a screen, or in a component once filing moved it there.
     const holder = entries.find((e) => actions(shown(e)).some((a) => nameOf(a) === planned.name))!
     expect(planned.action).toBe(screenRef(actions(shown(holder)).find((a) => nameOf(a) === planned.name)!)!.prompt)
-    const from = holder.kind ? entries.find((e) => e.name === 'home' && !e.kind)! : holder
-    const second = done(await screen({ app: APP, action: `@${planned.name}`, from: from.key, label: 'More' })).entry
+    const second = done(await screen({ app: APP, action: `@${planned.name}`, from: holder.key, label: 'More' })).entry
     expect(second).toMatchObject({ key: `a tiny bakery website » @${planned.name}`, name: planned.name, action: planned.action })
   }, 30_000)
 
@@ -122,6 +106,9 @@ describe('web server', () => {
     expect(asked).toHaveLength(1)
     expect(asked[0]).toStartWith(`App: ${APP}\nDevice: a phone screen, 360 × 500 px; the screen scrolls inside it.\n\nScreens, the first screen first (id: what it is for):\nhome: the first screen\n`)
     expect(asked[0]).toContain(`The screen the click came from, home (the first screen):\n${shown(first)}`)
+    // The paper holds Rules, and no Components or Data any more.
+    expect(asked[0]).toContain(`\n\nRules (${m.boxes.rules.length} of 20):\n`)
+    expect(asked[0]).not.toMatch(/\nComponents \(|\nData \(/)
     expect(asked[0]).not.toContain(ALTERNATIVE_REQUEST)
     // A link by ID alone names a screen on the paper (made or planned); a new name never comes with two prompts.
     const prompts = new Map<string, Set<string>>()
@@ -148,12 +135,10 @@ describe('web server', () => {
     expect(edited[0]).toEqual({ type: 'meta', key: first.key, cached: false })
     expect(edited.filter((e) => e.type === 'chunk').length).toBeGreaterThan(5)
     const e1 = done(edited).entry
-    expect(done(edited).filing).toBe(true)
     expect(e1.versions).toHaveLength(2)
     expect(e1.versions[1]).toMatchObject({ feedback: change, device: 'small-phone' })
     expect(e1.draws).toBe(1)
     expect(shown(e1)).toContain('Fresh bread daily')
-    await map(APP, true)
     const e2 = done(await stream('/api/revise', { key: first.key })).entry
     expect(sent.at(-1)).toEndWith(ALTERNATIVE_REQUEST)
     expect(e2.versions).toHaveLength(3)
@@ -251,7 +236,7 @@ describe('web server', () => {
 
   test('a screen, then the whole mockup, can be deleted', async () => {
     const m = await map(RENAMED)
-    const second = m.entries.find((e) => e.key.includes('» @') && !e.kind)!
+    const second = m.entries.find((e) => e.key.includes('» @'))!
     const del = await (await post('/api/delete', { key: second.key })).json()
     expect(del.removed).toContain(second.key)
     expect(del.entries.map((e: { key: string }) => e.key)).toContain('a tiny bakery website with online orders') // the whole mockup, as /api/map sends it

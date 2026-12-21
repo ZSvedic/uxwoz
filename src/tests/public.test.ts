@@ -5,21 +5,20 @@ import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { DEFAULT_MODEL, MODELS, ProviderError, ScreenCache, isModelId, type Fetch } from '@uxwoz/core'
-import { CAPS, UNKNOWN_USD, people, type People } from '../packages/web/src/people.ts'
+import { CAPS, people, type People } from '../packages/web/src/people.ts'
 import { createServer } from '@uxwoz/web/src/server.ts'
 import { PUBLIC_MODELS } from '../packages/web/src/public.ts'
 import { Refusal, plainOf } from '../packages/web/src/drawing.ts'
-import { isTerra } from './terra.ts'
 
 const env = { OPENROUTER_API_KEY: 'fake' }
 const COST = 0.01
 /** A screen model the public may not pick. */
-const OTHER = Object.values(MODELS).find((m) => !m.background && !PUBLIC_MODELS.some((p) => p.id === m.id))!.id
+const OTHER = Object.values(MODELS).find((m) => !PUBLIC_MODELS.some((p) => p.id === m.id))!.id
 const reply = (html: string) => `data: ${JSON.stringify({ model: MODELS[DEFAULT_MODEL].model, choices: [{ delta: { content: html }, finish_reason: 'stop' }], usage: { cost: COST } })}\n\n`
 const OWNER = { cookie: 'uxwoz_owner=sesame' }
 
-/** Every call counted by provider; a screen waits for `gate` when one is set. Terra (filing) fails at once: its cost never arrives. */
-let calls = { draws: 0, terra: 0 }
+/** Every call counted; a screen waits for `gate` when one is set. */
+let calls = { draws: 0 }
 let gate: Promise<void> | null = null
 /** When set, every screen call gets OpenRouter's 429 with this JSON body. */
 let busy: string | null = null
@@ -28,7 +27,6 @@ let garbage = false
 /** The model each screen call asked the provider for. */
 let asked: string[] = []
 const fakeFetch: Fetch = async (url, init) => {
-  if (isTerra(init)) { calls.terra++; return new Response('data: {"error":{"message":"down"}}\n\n') }
   calls.draws++
   if (busy) return new Response(busy, { status: 429 })
   if (garbage) return new Response('data: oops not json\n\n')
@@ -39,10 +37,10 @@ const fakeFetch: Fetch = async (url, init) => {
 
 let server: ReturnType<typeof createServer> | null = null
 let store: People
-afterEach(() => { server?.stop(true); server = null; gate = null; busy = null; garbage = false; calls = { draws: 0, terra: 0 }; asked = [] })
+afterEach(() => { server?.stop(true); server = null; gate = null; busy = null; garbage = false; calls = { draws: 0 }; asked = [] })
 const start = (o: { usersDir?: string; idleMs?: number; public?: boolean } = {}) => {
   store = people(':memory:')
-  server = createServer({ port: 0, cache: new ScreenCache(), fetch: fakeFetch, env, log: () => {}, fileWaitMs: 0, public: true, owner: 'sesame', people: store, ...o })
+  server = createServer({ port: 0, cache: new ScreenCache(), fetch: fakeFetch, env, log: () => {}, public: true, owner: 'sesame', people: store, ...o })
   return server
 }
 const url = (p: string) => new URL(p, server!.url)
@@ -131,9 +129,9 @@ describe('public mode', () => {
     expect(store.steps(1)[0]).toMatchObject({ toured: 1 })
     expect((await screen(ana, 'Dog walks')).status).toBe(200)
     expect((await ana.post('/api/step', { step: 'toured' })).status).toBe(204)
-    // A click into a new screen settles the one it came from: picked, once.
+    // A click into a new screen: picked, once.
     expect((await screen(ana, 'Dog walks', { action: '@walks: the walks', from: 'dog walks', label: 'Walks' })).status).toBe(200)
-    expect((await ana.post('/api/settle', { key: 'dog walks » @walks' })).status).toBe(200)
+    expect((await screen(ana, 'Dog walks', { action: '@map: the map', from: 'dog walks', label: 'Map' })).status).toBe(200)
     expect(personOf(ana).steps).toEqual(['own', 'toured', 'picked'])
     expect(store.steps(1)[0]).toMatchObject({ toured: 2, picked: 1 })
   })
@@ -182,7 +180,7 @@ describe('public mode', () => {
     expect((await screen(browser(), 'Two')).body).toMatchObject({ reason: 'address' })
   })
 
-  test('one paid request at a time (409); background work stops at zero', async () => {
+  test('one paid request at a time (409); a click from a mock is picked', async () => {
     start()
     const ana = browser()
     expect((await screen(ana, 'First')).status).toBe(200)
@@ -199,24 +197,19 @@ describe('public mode', () => {
     release()
     await (await slow).text()
     expect((await screen(ana, 'Third')).status).toBe(200)
-    // A settle files in the background while the balance is above zero...
-    const first = await ana.post('/api/settle', { key: 'first' })
-    expect(first.status).toBe(200)
-    await ana.get('/api/map?app=First&wait=1')
-    expect(calls.terra).toBe(1)
+    expect(personOf(ana).steps).not.toContain('picked')
+    expect((await screen(ana, 'First', { action: '@more', from: 'first', label: 'More' })).status).toBe(200)
     expect(personOf(ana).steps).toContain('picked')
-    // The failed filing's cost never arrived: it is charged UNKNOWN_USD. With none left, the settle itself still works
-    // (drawing's `may` keeps its filing from starting: tested with drawing).
-    expect(personOf(ana).spent).toBeCloseTo(3 * COST + UNKNOWN_USD, 6)
-    store.give(personOf(ana).id, -1)
-    expect((await ana.post('/api/settle', { key: 'second' })).status).toBe(200)
+    // Only the designs cost: there is no background call any more.
+    expect(personOf(ana).spent).toBeCloseTo(4 * COST, 6)
+    expect(calls.draws).toBe(5)
+    expect((await ana.post('/api/settle', { key: 'second' })).status).toBe(404)
   })
 
   test('two visitors never see each other\'s mockups', async () => {
     start()
     const ana = browser('10.0.1.1'), bo = browser('10.0.1.2')
     await screen(ana, 'A sleep tracker')
-    await ana.post('/api/settle', { key: 'a sleep tracker' })
     expect((await (await bo.get('/api/apps')).json()).apps).toEqual([])
     await screen(bo, 'Bo alone')
     expect((await (await bo.get('/api/apps')).json()).apps.map((a: any) => a.app)).toEqual(['Bo alone'])
@@ -235,7 +228,6 @@ describe('public mode', () => {
     start()
     const ana = browser()
     await screen(ana, 'Mine')
-    await ana.post('/api/settle', { key: 'mine' })
     const register = { status: 403, reason: 'register' }
     const status = async (p: Promise<Response>) => { const r = await p; return { status: r.status, reason: (await r.json().catch(() => ({}))).reason } }
     expect(await status(ana.post('/api/share', { app: 'Mine', role: 'view' }))).toEqual(register)
@@ -309,7 +301,6 @@ describe('public mode', () => {
     start()
     const o = (p: string, body: object) => fetch(url(p), { method: 'POST', headers: { 'Content-Type': 'application/json', ...OWNER }, body: JSON.stringify(body) })
     const home = (await lines(await o('/api/screen', { app: 'The owner\'s' })))[0].key
-    expect((await o('/api/settle', { key: home })).status).toBe(200)
     const link = await (await o('/api/share', { app: 'The owner\'s', role: 'edit' })).json()
     const ana = browser(), h = { 'x-uxwoz-share': link.token }
     asked = []
@@ -352,8 +343,6 @@ describe('public mode', () => {
     start({ usersDir: dir, idleMs: 10 })
     const ana = browser()
     await screen(ana, 'Shared')
-    await ana.post('/api/settle', { key: 'shared' })
-    await ana.get('/api/map?app=Shared&wait=1')
     const { code } = store.makeCode('ana@example.com', personOf(ana).id, '10.0.0.1') as { code: string }
     store.verify('ana@example.com', code, personOf(ana).id, '10.0.0.1')
     const view = await (await ana.post('/api/share', { app: 'Shared', role: 'view' })).json()
@@ -374,8 +363,7 @@ describe('public mode', () => {
     expect(store.shareOwner(other.token)).toBeNull()
     // The owner's links still work, and are not in the index.
     const o = (p: string, body: object) => fetch(url(p), { method: 'POST', headers: { 'Content-Type': 'application/json', ...OWNER }, body: JSON.stringify(body) })
-    const ev = await lines(await o('/api/screen', { app: 'The owner\'s' }))
-    expect((await o('/api/settle', { key: ev[0].key })).status).toBe(200)
+    await lines(await o('/api/screen', { app: 'The owner\'s' }))
     const link = await (await o('/api/share', { app: 'The owner\'s', role: 'edit' })).json()
     expect(store.shareOwner(link.token)).toBeNull()
     // The owner may draw with any offered model; a retired one draws with the default.
@@ -391,8 +379,7 @@ describe('public mode', () => {
   test('a mockup\'s address is the page for everyone; only the person whose mockup it is finds its ID', async () => {
     start()
     const ana = browser('10.0.0.1'), bo = browser('10.0.0.2')
-    const made = await screen(ana, 'A dog walking app')
-    expect((await ana.post('/api/settle', { key: made.key })).status).toBe(200)
+    await screen(ana, 'A dog walking app')
     const [mine] = (await (await ana.get('/api/apps')).json()).apps
     expect(mine.id).toMatch(/^[a-z0-9]{6}$/)
     const map = await (await ana.get(`/api/map?app=${encodeURIComponent(mine.app)}`)).json()
@@ -428,7 +415,7 @@ describe('a failure in plain words (XWZ002)', () => {
 
 describe('private mode', () => {
   test('nothing of the public: /api/me is the owner, no cookie, every model', async () => {
-    server = createServer({ port: 0, cache: new ScreenCache(), fetch: fakeFetch, env, log: () => {}, fileWaitMs: 0, public: false, owner: '' })
+    server = createServer({ port: 0, cache: new ScreenCache(), fetch: fakeFetch, env, log: () => {}, public: false, owner: '' })
     expect(await (await fetch(url('/api/me'))).json()).toEqual({ role: 'owner' })
     // With no owner's secret a mockup's address is the app's page, as `/` is.
     expect((await fetch(url('/m/k3f9x2/a7'))).status).toBe(200)

@@ -19,8 +19,8 @@ import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameS
 import { tmpdir } from 'node:os'
 import { basename, join, resolve } from 'node:path'
 import {
-  DEFAULT_MODEL, HOME_NAME, OFFERED_DEVICES, STARTERS, ScreenCache, asAdopted, componentsOf, isDevice, linkedNames, linksIn, loadRecordings, markCurrent,
-  pasteComponents, plannedScreens, promptFromLabel, recordedHtml, recordingFor, recordings, screenKey, screenRef, setRecordings, streamModel,
+  DEFAULT_MODEL, HOME_NAME, OFFERED_DEVICES, STARTERS, ScreenCache, isDevice, linkedNames, linksIn, loadRecordings,
+  plannedScreens, promptFromLabel, recordedHtml, recordingFor, recordings, screenKey, screenRef, setRecordings, streamModel,
   type Bench, type CacheEntry, type Device, type Fetch, type ModelId, type Recording, type Version,
 } from '@uxwoz/core'
 import { createServer, type DrawEvent } from '@uxwoz/web/src/server.ts'
@@ -85,9 +85,8 @@ async function metered<T>(money: Ledger, what: What, who: string, worst: number,
   }
 }
 
-/** A stored mock as the app puts it in the frame: its components pasted, links to itself marked current. */
-const framed = (cache: ScreenCache, entry: CacheEntry) =>
-  markCurrent(pasteComponents(entry.versions.at(-1)?.html ?? '', componentsOf(cache.map(entry.app).entries)), entry.name)
+/** A stored mock as the app puts it in the frame: as it is stored (XWZ036: no components to paste). */
+const framed = (_cache: ScreenCache, entry: CacheEntry) => entry.versions.at(-1)?.html ?? ''
 
 /** The follow-ups' briefs: the first two names design 0 links to, in page order, each with its recorded action and its link's label. */
 export function briefsOf(rec: Recording, frozen: ScreenCache): Brief[] {
@@ -130,17 +129,14 @@ async function freeze(o: RunOptions, project: string, device: Device, recs: Map<
   const lines: string[] = []
   const cache = new ScreenCache()
   const nowhere: Fetch = async (u) => { throw new Error(`the frozen Home called ${u}`) }
-  const server = createServer({ port: 0, cache, public: false, fetch: nowhere, env: {}, sleep: async () => {}, fileWaitMs: 60_000, log: (m) => lines.push(m) })
+  const server = createServer({ port: 0, cache, public: false, fetch: nowhere, env: {}, sleep: async () => {}, log: (m) => lines.push(m) })
   try {
     setRecordings(recs)
     const d = await post(server.url, '/api/screen', { app: s.prompt, model: DEFAULT_MODEL, device })
     const design0 = rec.screens[HOME_NAME]!.designs[0]!
-    if (d.error || d.version?.html !== asAdopted(recordedHtml(design0)) || d.version?.costUsd !== 0) throw new Error(`Home was not the recording's design 0: ${d.error ?? 'another design'}`)
+    if (d.error || d.version?.html !== recordedHtml(design0) || d.version?.costUsd !== 0) throw new Error(`Home was not the recording's design 0: ${d.error ?? 'another design'}`)
     const home = screenKey(s.prompt, null)
-    const settled = await fetch(new URL('/api/settle', server.url), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ key: home }) })
-    if (!settled.ok) throw new Error(`settle: HTTP ${settled.status}`)
-    await fetch(new URL(`/api/map?wait=1&app=${encodeURIComponent(s.prompt)}`, server.url))
-    if (!lines.some((l) => l.startsWith('filed ')) || lines.some((l) => /fail/.test(l))) throw new Error(`filing 0 was not applied: ${lines.join(' | ')}`)
+    if (lines.some((l) => /fail/.test(l))) throw new Error(`Home failed: ${lines.join(' | ')}`)
     const entry = cache.get(home)!, r = design0.final, ms = design0.events.map(([t]) => t)
     const record: MockRecord = {
       setting: 'frozen', project, device, slot: 'home', brief: null, ok: true, reply: recordedHtml(design0), html: framed(cache, entry),
@@ -175,7 +171,7 @@ async function drawOne(o: RunOptions, job: Job, money: Ledger, scratch: string, 
   // One call at a time on this server: each attempt's own `spent`.
   let spent: (usd: number | null) => void = () => {}
   const server = createServer({
-    port: 0, cache, public: false, bench, fetch: o.fetch, env: { OPENROUTER_API_KEY: env.OPENROUTER_API_KEY }, fileWaitMs: 0, log: (m) => lines.push(m),
+    port: 0, cache, public: false, bench, fetch: o.fetch, env: { OPENROUTER_API_KEY: env.OPENROUTER_API_KEY }, log: (m) => lines.push(m),
     spent: (usd) => spent(usd),
   })
   const fail = (error: string): MockRecord => ({

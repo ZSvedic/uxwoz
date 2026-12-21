@@ -6,7 +6,7 @@ import { mkdtempSync, readdirSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { DEFAULT_MODEL, MODELS, SEED_RULES, SYSTEM_PROMPT, promptHash,
-  RECORDINGS_DIR, STARTERS, askBackground, generateScreen, loadRecordings, normalizePrompt, recordedDesign, recordedFiling, recordingFile, recordingFor, recordingProblems,
+  RECORDINGS_DIR, STARTERS, generateScreen, loadRecordings, normalizePrompt, recordedDesign, recordingFile, recordingFor, recordingProblems,
   streamModel, type Fetch, type FinalEvent, type Recorded, type Recording,
 } from '@uxwoz/core'
 
@@ -44,12 +44,6 @@ test('a replayed design is the same screen generateScreen makes, with no call', 
   expect(evs.filter((e) => e.type === 'chunk').map((e) => e.type === 'chunk' && e.text).join('')).toBe('<h1>Plants</h1><p>Water today</p>')
   expect(evs.at(-1)).toMatchObject({ type: 'done', version: { html: '<h1>Plants</h1><p>Water today</p>', costUsd: 0.001 } })
   expect(spent).toEqual([])
-})
-
-test('a replayed filing is the reply askBackground returns', async () => {
-  const filing: Recorded = { events: [[300, 'rule tone: '], [600, 'friendly']], final }
-  const out = await askBackground('file', { fetch: noFetch, env, sleep: fastClock().sleep, recorded: filing })
-  expect(out.reply).toBe('rule tone: friendly')
 })
 
 test('a replay stops when its signal does', async () => {
@@ -110,15 +104,13 @@ test('a live call that is aborted, or left early, reports null once', async () =
 const rec: Recording = {
   starter: 'plants', device: 'small-phone', prompt: STARTERS.find((s) => s.id === 'plants')!.prompt, promptHash: '0123456789abcdef', recordedAt: '2026-11-11T00:00:00Z',
   screens: { home: { action: null, designs: ['A', 'B'].map((x) => ({ events: [[0, `<h1>${x}</h1>`]], final })) } },
-  filings: ['after A', 'after B'].map((x) => ({ events: [[0, x]], final })),
 }
 
-test('a screen\'s first design is 0 and Another 1, no more; the filing follows the design showing; a recording is per size', () => {
+test('a screen\'s first design is 0 and Another 1, no more; a recording is per size', () => {
   const html = (n: number) => recordedDesign(rec, 'home', n)?.events[0]![1] ?? null
   expect([0, 1, 2].map(html)).toEqual(['<h1>A</h1>', '<h1>B</h1>', null])
   expect(recordedDesign(rec, null, 1)).toBe(rec.screens.home!.designs[1]!)
   expect(recordedDesign(rec, 'nowhere', 0)).toBeNull()
-  expect(recordedFiling(rec, 1)!.events[0]![1]).toBe('after B')
   const all = new Map([[`${normalizePrompt(rec.prompt)}\nsmall-phone`, rec]])
   expect(recordingFor(`  ${rec.prompt.toUpperCase()}  `, 'small-phone', all)).toBe(rec)
   expect(recordingFor(rec.prompt, 'laptop', all)).toBeNull()
@@ -126,10 +118,10 @@ test('a screen\'s first design is 0 and Another 1, no more; the filing follows t
   expect(recordingFor('a dog walking app', 'small-phone', all)).toBeNull()
 })
 
-test('a recording missing a linked screen, a design, a filing or its size is incomplete', () => {
+test('a recording missing a linked screen, a design or its size is incomplete; its old filings are read by nothing', () => {
   const linking: Recording = { ...rec, screens: { home: { action: null, designs: rec.screens.home!.designs.map(() => ({ events: [[0, '<button data-action="@plant-page: one plant">Fern</button>']], final })) } } }
   expect(recordingProblems(linking)).toEqual(['home links to @plant-page, which has no recording'])
-  expect(recordingProblems({ ...rec, filings: rec.filings.slice(0, 1) })).toEqual(['1 filings, not 2'])
+  expect(recordingProblems({ ...rec, filings: [] })).toEqual([])
   expect(recordingProblems({ ...rec, screens: { home: { action: null, designs: rec.screens.home!.designs.slice(0, 1) } } })).toEqual(['home: 1 designs, not 2'])
   expect(recordingProblems({ ...rec, device: 'watch' as never })).toEqual(['no device watch'])
   expect(recordingProblems(rec)).toEqual([])

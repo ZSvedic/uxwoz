@@ -1,7 +1,7 @@
 // Sharing: a link per role (view, comment, edit), the player's map, feedback and trips, the edit link's
 // cap, and the owner's gate (UXWOZ_OWNER). server.ts registers it with `sharing(...)` and `guard(...)`.
 
-import { HOME_NAME, canonicalAction, componentsOf, isComponent, normalizePrompt, screenTree, type CacheEntry, type Feedback, type ScreenCache, type Share, type Trip } from '@uxwoz/core'
+import { HOME_NAME, canonicalAction, normalizePrompt, screenTree, type CacheEntry, type Feedback, type ScreenCache, type Share, type Trip } from '@uxwoz/core'
 import type { Desks } from './desks.ts'
 import type { Gate } from './public.ts'
 import { isTour } from './tour.ts'
@@ -20,7 +20,7 @@ const themeOf = (v: unknown) => (SHARE_THEMES.includes(String(v)) ? String(v) : 
 const ROLES = ['view', 'comment', 'edit'] as const
 /** The routes an edit link may not use: the share links themselves, resolving feedback, deleting the whole mockup, the backup, the admin's. */
 const OWNER_ONLY = new Set(['/api/share', '/api/shares', '/api/share-theme', '/api/unshare', '/api/feedback', '/api/delete-app', '/api/backup', '/api/admin'])
-/** The routes that call a model when an edit link uses them (a new screen only when it is not in the cache, a settle only when it files). */
+/** The routes that call a model when an edit link uses them (a new screen only when it is not in the cache). */
 const PAID = new Set(['/api/screen', '/api/revise'])
 
 type Api = (run: (b: any, req: Request) => Response | Promise<Response>) => (req: Request) => Promise<Response>
@@ -51,14 +51,13 @@ export function publicOrigin(req: Request) {
   return `${proto}://${hostOf(req)}`
 }
 
-/** The player's mockup: the drawn screens' versions showing, their tree parents and the components; nothing else. */
+/** The player's mockup: the drawn screens' versions showing and their tree parents; nothing else. */
 export function playerMap(cache: ScreenCache, root: string) {
   const all = cache.map(root).entries.filter((e) => e.versions.length)
   const tree = screenTree(all)
   return {
     root,
-    components: componentsOf(all),
-    screens: all.filter((e) => !isComponent(e)).map((e) => {
+    screens: all.map((e) => {
       const v = e.versions.at(-1)!
       return { key: e.key, name: e.name ?? HOME_NAME, title: titleOf(e), html: v.html, device: v.device, parent: tree.get(e.key)?.parent ?? null }
     }),
@@ -130,7 +129,7 @@ export function sharing(desks: Desks, api: Api, pages: { app: Route; player: Rou
       if (text.length > FEEDBACK_CHARS) return fail(`a text must be at most ${FEEDBACK_CHARS} characters`)
       if (kind !== 'thumb' && !text) return fail('write something first')
       const screen = cache.get(String(b?.screen ?? ''))
-      const at = screen && normalizePrompt(screen.app) === root && !isComponent(screen) ? screen : undefined
+      const at = screen && normalizePrompt(screen.app) === root ? screen : undefined
       if (kind !== 'done' && !at) return fail('no such screen', 404)
       const about = str(b?.about, 120), tag = str(b?.tag, 20), label = str(b?.label, 80)
       const nth = Number.isInteger(b?.nth) && b.nth >= 0 && b.nth <= 999 ? b.nth as number : undefined
@@ -233,13 +232,9 @@ export function sharing(desks: Desks, api: Api, pages: { app: Route; player: Rou
     return { root, b }
   }
 
-  /** Whether a request makes a model work: a new screen (not a cache hit), a revise, a settle that starts a filing, an Edit of a box or a visit. */
+  /** Whether a request makes a model work: a new screen (not a cache hit) or a revise. */
   function costs(path: string, b: any, cache: ScreenCache): boolean {
-    if (path === '/api/box') return b?.op === 'edit' || b?.op === 'visit'
-    // A new screen calls a model; a cache hit is free unless the click's `from` files when it is settled.
     if (path === '/api/screen') return !cache.find(String(b?.app ?? ''), canonicalAction(typeof b?.action === 'string' ? b.action : null))
-      || (typeof b?.from === 'string' && !!cache.wouldSettle(b.from))
-    if (path === '/api/settle') return !!cache.wouldSettle(String(b?.key ?? ''))
     return PAID.has(path)
   }
 

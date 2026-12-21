@@ -1,4 +1,4 @@
-// Desks: one person's screen cache and the work behind it (filing chains, visits). A request reaches
+// Desks: one person's screen cache and the work behind it (the designs it draws). A request reaches
 // its own person's desk and has no way to name another's. `owner` is the cache createServer gets; any
 // other person's opens from `<dir>/<id>.json` when their request comes and closes after 10 idle minutes.
 
@@ -74,11 +74,11 @@ export function desks(owner: ScreenCache, opts: DeskOptions) {
   /** Fix a request to the desk its edit link was checked on, so a link revoked meanwhile cannot leave it with none. */
   const bind = (req: Request, d: Desk) => void byReq.set(req, d)
 
-  /** Close the desks idle for `idleMs`, each saved first; never one whose filing or visit runs. */
+  /** Close the desks idle for `idleMs`, each saved first. */
   function sweep(now = Date.now()) {
     if (!opts.dir) return
     for (const [id, d] of open) {
-      if (now - d.used < idleMs || d.draw.busy()) continue
+      if (now - d.used < idleMs) continue
       d.cache.save()
       open.delete(id)
     }
@@ -91,7 +91,7 @@ export function desks(owner: ScreenCache, opts: DeskOptions) {
     if (!PERSON_ID.test(id)) return
     const d = open.get(id)
     open.delete(id)
-    // A filing or a visit that ends later writes nowhere.
+    // A design that ends later writes nowhere.
     d?.cache.detach()
     const f = fileOf(id)
     if (f) rmSync(f, { force: true })

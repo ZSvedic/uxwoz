@@ -19,16 +19,8 @@ history: every night with its snore score, newest first (no drawing yet)
 Lines (a control on the first screen opens the second):
 home -> history
 
-Components (0 of 20), each with its ID, where it belongs, and its HTML:
-(none)
-
 Rules (1 of 20):
 score-scale: Snore scores use a scale from 0 to 10.
-
-Data (1 of 10 tables):
-nights
-night | score
-Last night | 4.2
 
 The screen the click came from, home (the first screen):
 <title>Home</title> ...
@@ -48,7 +40,7 @@ The jobs, each after the paper:
   fixed that: 10 of 16 app designs showed AI, never two on one screen, and plain lists stayed plain.
   On 2026-12-11 *where it helps the user* became *where the idea asks for AI*: first-time testers
   found AI summaries and suggestions on an uptime monitor and a todo app that never asked for them.
-  Edit and File do not carry it. Another adds: *Design this as a clearly different alternative to
+  Edit does not carry it. Another adds: *Design this as a clearly different alternative to
   the obvious layout: arrange this screen's content another way, not just the wording.* (one side
   of an A OR B in a mockup made before adds it too). Draw again sends the screen's request with
   the new words, without that line. The project's first Draw, and no other call, adds the seed of
@@ -62,16 +54,11 @@ The jobs, each after the paper:
 - **Edit**: *The screen as it is now, history (...):* and its HTML, then *Reply with the HTML of this
   screen again with one change; keep everything else as it is, including its data-action links and
   pasted components. The change: ...*
-  A component's Edit says *component* in place of *screen*.
-- **File**: *The decision, on the screen history (...).* Then the design the user kept, with its
-  block elements numbered (`data-part="N"`), and after an Edit the typed change. It ends with
-  *File what this decision settles.* An open A OR B in a mockup made before also sends the other
-  variant, the one the user did not pick.
-- **Visit**: *The screens added or changed since your last visit, N of them:* and each one as
-  `--- id (its line)` with its parts numbered (every screen on the first visit). It ends with
-  *Visit the paper as the overnight fixer.*
 
-An entry the user wrote carries *(by the user)* in the paper, so the fixer leaves it alone.
+Filing (*File what this decision settles.*), the fixer's visit (*Visit the paper as the overnight
+fixer.*) and the paper's Components and Data sections went on 2026-12-21 (XWZ036 step 2a): the paper
+holds the screens, the lines and Rules. A rule the user wrote carries *(by the user)* in it. The
+system prompt below still describes them until step 2b replaces it.
 
 The paper and the job live in the user message, so the system prompt stays the same for every call
 and the providers' prompt cache keeps working.

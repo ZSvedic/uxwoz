@@ -41,8 +41,8 @@ One line a file: what it owns. Keep it that short; details belong in the file's 
 
 ```
 src/packages/core/src/       engine; frame.ts, keys.ts, models.ts and tree.ts also run in the browser
-  models.ts      the 6 screen models and Terra (filing, the fixer), all through OpenRouter, call settings; retired models' labels
-  prompt.ts      the system prompt and the user messages (the paper, then Draw, Edit, File, Visit); the first
+  models.ts      the 6 screen models, all through OpenRouter, call settings; retired models' labels
+  prompt.ts      the system prompt and the user messages (the paper with Rules, then Draw, Edit); the first
                  Draw's seed of rules; a copy of spec/prompt-screen.md, kept equal by a test
   providers.ts   streaming clients: OpenRouter for every model, OpenAI kept unused as an archive; `allow` before a live call, `spent` after, record and replay;
                  `bench`, the benchmark's option (extra models, deadline, max tokens), never set by the app
@@ -50,25 +50,23 @@ src/packages/core/src/       engine; frame.ts, keys.ts, models.ts and tree.ts al
   reader.ts      a finished reply read once with Bun's HTMLRewriter as a browser reads it, scripts' text read
                  too (server only): name, idea, rules, links
   starters.ts    the seven examples: id, label, prompt (data only)
-  recordings.ts  recordings/<id>.<device>.json: a recorded mock's two designs, Home's filing, promptHash
-  filing.ts      filing: number a screen's parts, ask Terra, parse its lines, apply them to the boxes
-  fixer.ts       the fixer's visit: its paper, parse its lines, apply them with an Undo per change
-  keys.ts        cache keys, @names, normalize, `back`; box limits and IDs; how many states, versions, visits are kept
-  tree.ts        the tree worked out from the stored links (components' in their places), planned screens,
-                 shortest-path levels, the paper's titles and lines; `linksIn`, the old search, for scripts
-  cache.ts       the screens: entries and versions, Undo and Redo, draws, settle, rename, delete, the JSON file (v7, links read at load and save), IDs
-  cache-boxes.ts the boxes: components as entries (a part drawn under a new ID adopted), rules, tables, a box's
-                 states and Undo, the fixer's notes, the paper
+  recordings.ts  recordings/<id>.<device>.json: a recorded mock's two designs, promptHash
+  keys.ts        cache keys, @names, normalize, `back`; Rules' limits and IDs; how many states and versions are kept
+  tree.ts        the tree worked out from the stored links, planned screens, shortest-path levels, the paper's
+                 titles and lines; `linksIn`, the old search, for scripts
+  cache.ts       the screens: entries and versions, Undo and Redo, draws, rename, delete, the JSON file (v8, links
+                 read at load and save), IDs
+  cache-boxes.ts Rules, the one box: its rules, its states and Undo, the paper
+  migration.ts   a file before v8 made one box once at load: components pasted, frozen (`pasteOld`, also the tour's)
   frame.ts       the page inside a mock's frame and its script (real clicks with the page's key, scroll, swipe, mouse
                  drag, pinch, rows that wrap, parts for comments and their
-                 pins' corners, a component's natural widths); the sizes;
+                 pins' corners, a page's natural widths); the sizes;
                  while it streams, its finished parts and growing them in place
   zip.ts         a zip of stored entries, for Export project
 src/packages/web/src/        the server
   server.ts      Bun.serve and every route's entry; request checks; each route works on the request's desk
-  drawing.ts     the work behind the routes: one design a stream, Home's picked rules, settle, filing and visits in
-                 one chain, replays;
-                 a failure in plain words (`plainOf`)
+  drawing.ts     the work behind the routes: one design a stream, Home's picked rules, replays; a failure in
+                 plain words (`plainOf`)
   desks.ts       a desk per person: their cache and drawing, opened on demand, closed when idle
   public.ts      public mode: who a request is, the gate (roles, the meter, one at a time), /api/me, steps; the
                  public's three models and what a mock is taken to cost with each
@@ -79,7 +77,8 @@ src/packages/web/src/        the server
   share.ts       share links per role, the player's map and theme, feedback and trips, an edit link's scope and budget,
                  the owner's gate; `guard` wraps every route
   export.ts      /api/export: a project as a zip for a coding agent
-  tour.ts        the tour read from tour/ at each request; `isTour`, refused by every changing route
+  tour.ts        the tour read from tour/ at each request (its components pasted); `isTour`, refused by every
+                 changing route
 src/packages/web/src/        the page
   app.ts         entry: builds the canvas, opens a project or the tour, what `/` opens, Start over, Delete
   state.ts       the shared state, local storage, elements by id
@@ -177,9 +176,9 @@ edit links. Start it in the background and stop it with `kill $(lsof -ti tcp:313
 the pane. Close your tab when you are done: the pane holds about nine.
 
 - It reads no `.env` and clears the model keys, so a model call is impossible: a new mock, Edit,
-  Another, Draw again, filing and a fixer visit fail by design.
-- You can exercise the tree, the boxes (add, change, delete, Undo), the cards (Edit, History with
-  Undo and Redo on Habit detail, Info), the fixer's Undo, the tour at `/tour`, Delete, Share,
+  Another and Draw again fail by design.
+- You can exercise the tree, Rules (add, change, delete, Undo), the cards (Edit, History with
+  Undo and Redo on Habit detail, Info), the tour at `/tour`, Delete, Share,
   Feedback, Export, and the player (walking, thumbs, a new comment, Done).
 - For live calls use the launch entry `uxwoz-rework` (port 3210, its own cache in `temp/`).
 - **A server started before your edit serves the old page.** Restart it, then look.
@@ -233,8 +232,8 @@ Facts that cost builders a search:
   promised order. Share tokens are hex.
 - `guard` in `share.ts` wraps every `/api` route: a route that takes `key`, `app` or `from` is already
   limited to an edit link's own project, view and comment links get 403, and the tour is refused.
-- Components are cache entries. The player's map and the paper the models get copy named fields, so a
-  new field on an entry stays private until you add it there.
+- The player's map and the paper the models get copy named fields, so a new field on an entry stays
+  private until you add it there.
 - A click inside a mock's frame never reaches the page around it. The frame posts messages (see
   Frame messages in the contract); of the keys, only Escape and the zoom keys are passed on.
 - In the tour (`state.tour`) the page sends no request that changes anything.

@@ -39,7 +39,7 @@ after adding a frontend file: live reload cannot add one.
 spec/        what the app does
 src/         the app, a bun workspace: packages/core (engine), packages/web (server and page), tests/, scripts/
 cassettes/   recorded model replies the tests replay
-recordings/  the starters' recorded designs and filings, replayed in place of the model
+recordings/  the starters' recorded designs, replayed in place of the model
 process/     product brief, writing style, journal
 temp/        local scratch, ignored by git
 ```

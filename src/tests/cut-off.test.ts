@@ -1,7 +1,7 @@
 // A stream that stops early must fail and never reach the cache, and a reply that holds the screen
 // twice, or prose before it, is cleaned before it is stored (no cassette: a fake provider).
 import { expect, test } from 'bun:test'
-import { DEFAULT_MODEL, FILING_MODEL, MODELS, ScreenCache, generateScreen, screenKey, type Bench, type Fetch, type ModelConfig } from '@uxwoz/core'
+import { DEFAULT_MODEL, MODELS, ScreenCache, generateScreen, screenKey, type Bench, type Fetch, type ModelConfig } from '@uxwoz/core'
 import { createServer, type DrawEvent } from '@uxwoz/web/src/server.ts'
 
 const sse = (...events: object[]) => events.map((e) => `data: ${JSON.stringify(e)}\n\n`).join('')
@@ -9,7 +9,7 @@ const fakeFetch = (body: string): Fetch => async () => new Response(body, { head
 const env = { OPENROUTER_API_KEY: 'fake', OPENAI_API_KEY: 'fake' }
 
 const halfScreen = sse({ model: MODELS[DEFAULT_MODEL].model, choices: [{ delta: { content: '<h1>Half a screen</h1><button data-action="x' } }] })
-const tooLong = sse({ model: MODELS[FILING_MODEL].model, choices: [{ delta: { content: '<h1>Long</h1>' }, finish_reason: 'length' }], usage: { cost: 0.001 } })
+const tooLong = sse({ model: MODELS[DEFAULT_MODEL].model, choices: [{ delta: { content: '<h1>Long</h1>' }, finish_reason: 'length' }], usage: { cost: 0.001 } })
 
 // The archived direct OpenAI client (providers.ts): no model uses it, so its tests reach it through a script's extra model.
 const ARCHIVE: ModelConfig = { id: 'openai-archive' as ModelConfig['id'], label: 'OpenAI archive', provider: 'openai', model: 'gpt-6.1-terra', serviceTier: 'default',
@@ -23,7 +23,7 @@ test('a stream with no end event is an error', async () => {
 })
 
 test('a reply cut off at the token limit is an error', async () => {
-  const run = async () => { for await (const _ of generateScreen({ user: 'Shop', model: FILING_MODEL, fetch: fakeFetch(tooLong), env })) {} }
+  const run = async () => { for await (const _ of generateScreen({ user: 'Shop', model: DEFAULT_MODEL, fetch: fakeFetch(tooLong), env })) {} }
   await expect(run()).rejects.toThrow('cut off (length)')
 })
 
@@ -51,7 +51,7 @@ test('the archived OpenAI client still streams, prices its tokens and reports a 
 test('a screen call asks for its model\'s max tokens; a model with none gets 8,000', async () => {
   const sent: any[] = []
   const keep: Fetch = async (_url, init) => { sent.push(JSON.parse(String(init!.body))); return fakeFetch(halfScreen)(_url, init) }
-  for (const model of [DEFAULT_MODEL, FILING_MODEL]) await generateScreen({ user: 'Shop', model, fetch: keep, env }).next().catch(() => {})
+  for (const model of [DEFAULT_MODEL, 'claude-haiku-5.5' as const]) await generateScreen({ user: 'Shop', model, fetch: keep, env }).next().catch(() => {})
   expect(sent[0].max_tokens).toBe(MODELS[DEFAULT_MODEL].maxTokens!)
   expect(sent[1].max_tokens).toBe(8000)
 })

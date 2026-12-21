@@ -3,8 +3,8 @@
 
 import { dirname, join, resolve } from 'node:path'
 import {
-  BOX_TITLES, DEFAULT_DEVICE, DEFAULT_MODEL, DEVICES, MODELS, OFFERED_DEVICES, ScreenCache, canonicalAction, isComponent, isDevice, isModelId, isRetired, normalizePrompt,
-  screenKey, screenRef, STARTERS, startersCurrent, zip, type BoxName, type Io, type ModelId,
+  DEFAULT_DEVICE, DEFAULT_MODEL, DEVICES, MODELS, OFFERED_DEVICES, ScreenCache, canonicalAction, isDevice, isModelId, isRetired, normalizePrompt,
+  screenKey, screenRef, STARTERS, startersCurrent, zip, type Io, type ModelId,
 } from '@uxwoz/core'
 import { accountRoutes, startAsks } from './account.ts'
 import { adminRoutes } from './admin.ts'
@@ -32,8 +32,6 @@ export type { ScreenEvent as DrawEvent, Revise } from './drawing.ts'
 interface ServerOptions extends Io {
   port?: number
   cache?: ScreenCache
-  /** How long a new screen or a change waits for a running filing before it goes on without it. */
-  fileWaitMs?: number
   /** Who sent a request: 'owner' (the default, always) or a person's id, whose own cache it reaches. */
   who?: (req: Request) => string
   /** Where people's cache files live, `<id>.json`; else UXWOZ_USERS_DIR, else in memory. */
@@ -75,7 +73,6 @@ const badApp = (app: string) => (!app || app.length > 2000 ? fail('app must be 1
 
 export function createServer(opts: ServerOptions = {}) {
   const log = opts.log ?? ((m: string) => console.warn(m))
-  const fileWaitMs = opts.fileWaitMs ?? 5000
   const io = { fetch: opts.fetch, env: opts.env, record: opts.record, spent: opts.spent, allow: opts.allow, sleep: opts.sleep, bench: opts.bench }
   // The benchmark's extra models (a script's option, never the app's): OpenRouter only, under ids no app model has.
   const extra = opts.bench?.models ?? {}
@@ -89,13 +86,13 @@ export function createServer(opts: ServerOptions = {}) {
     store, owner: owner!, desks: () => all, addressHeader: opts.addressHeader, refuse: refuseForeign, env,
     socket: (req) => server?.requestIP(req)?.address ?? null,
   }) : undefined
-  /** A desk's Io and whether its background work may start: the owner's as given, a person's metered. */
+  /** A desk's Io: the owner's as given, a person's metered. */
   const ioOf = (id: string) => (pub && id !== 'owner' ? pub.io(id, io) : io)
   // Every route takes the cache and its work from the request's desk, never from here.
   const all = desks(opts.cache ?? new ScreenCache(), {
     dir: opts.usersDir ?? process.env.UXWOZ_USERS_DIR ?? null,
     who: pub ? pub.deskOf : (opts.who ?? (() => 'owner')),
-    draw: (cache, id) => drawing(cache, ioOf(id), log, fileWaitMs, pub && id !== 'owner' ? pub.may(id) : () => true, pub && id !== 'owner' ? PUBLIC_MODEL : null),
+    draw: (cache, id) => drawing(cache, ioOf(id), log),
     idleMs: opts.idleMs,
     ...(store && { shareOwner: (t: string) => store.shareOwner(t) }),
   })
@@ -212,7 +209,7 @@ export function createServer(opts: ServerOptions = {}) {
         return json({
           defaultModel: three ? PUBLIC_MODEL : DEFAULT_MODEL,
           models: three ? PUBLIC_MODELS.map((p) => ({ ...listed(MODELS[p.id]), mockUsd: p.mockUsd, ...(p.note && { note: p.note }) }))
-            : Object.values(MODELS).filter((m) => !m.background).map(listed),
+            : Object.values(MODELS).map(listed),
           themes: Object.entries(THEMES).map(([id, label]) => ({ id, label })),
           defaultTheme: 'mockup',
           devices: OFFERED_DEVICES.map((id) => ({ id, label: DEVICES[id].label, width: DEVICES[id].width })),
@@ -240,14 +237,6 @@ export function createServer(opts: ServerOptions = {}) {
           return ndjson(at(req).screenEvents(app, action, p.model, p.device, click, req.signal))
         }),
       },
-      // A click that leads to a screen already drawn settles the screen it came from: its filing starts in the
-      // background, and every 5th screen settled the fixer visits after it; the page learns of both from /api/map?wait=1.
-      '/api/settle': {
-        POST: api(async (b, req) => {
-          const settled = at(req).settle(String(b?.key ?? ''))
-          return settled ? json(settled) : fail('no such screen', 404)
-        }),
-      },
       // One new version: an Edit (`change`), Draw again (`prompt`), or Another (neither).
       '/api/revise': {
         POST: api(async (b, req) => {
@@ -261,7 +250,6 @@ export function createServer(opts: ServerOptions = {}) {
           if (p instanceof Response) return p
           const entry = cache.get(String(b?.key ?? ''))
           if (!entry || !entry.versions.length) return fail('no such screen', 404)
-          if (isComponent(entry) && !change) return fail('a component changes by Edit')
           if (drawingNow(entry.key)) return fail('This mock is being drawn: wait for it.', 409)
           // Home's new words are the mockup's new name: refused when another mockup has it.
           const home = !!prompt && entry.key === normalizePrompt(entry.app)
@@ -276,38 +264,30 @@ export function createServer(opts: ServerOptions = {}) {
           const at_ = typeof b?.at === 'string' ? b.at : undefined
           const { cache, mapOf } = at(req)
           const entry = cache.undo(String(b?.key ?? ''), at_)
-          // With the whole mockup: undoing an Edit may take back what its filing put in the boxes.
+          // With the whole mockup, as every change sends it.
           return entry ? json({ entry, ...mapOf(entry.app) }) : fail('no such screen, or no such version', 404)
         }),
       },
       '/api/map': async (req) => {
-        const { idle, mapOf } = at(req)
-        const url = new URL(req.url), app = url.searchParams.get('app')?.trim() ?? ''
+        const { mapOf } = at(req)
+        const app = new URL(req.url).searchParams.get('app')?.trim() ?? ''
         if (badApp(app)) return badApp(app)!
-        if (url.searchParams.get('wait') === '1') await Promise.race([idle(app), Bun.sleep(60_000)])
         return json(mapOf(app))
       },
       '/api/box': {
         POST: api(async (b, req) => {
-          const { cache, visit, mapOf } = at(req)
+          const { cache, mapOf } = at(req)
           const app = appOf(b)
           if (!cache.get(screenKey(app, null))) return fail('no such mockup', 404)
-          const box = b?.box as BoxName | 'notes', op = b?.op, any = Object.hasOwn(BOX_TITLES, String(box))
+          const op = b?.op
           let why: string | null = null
-          if (op === 'seen' && any) cache.markSeen(app, box, Array.isArray(b?.ids) ? b.ids.map(String) : undefined)
-          else if (op === 'undo') why = cache.undoChange(app, String(b?.at ?? ''), Number(b?.i))
-          // Undo of the fixer's notes undoes their newest visit, and sends the map with what it skipped.
-          else if (op === 'undo-box' && box === 'notes') return json({ ...mapOf(app), error: cache.undoVisit(app) ?? undefined })
-          else if (op === 'undo-box' && any) why = cache.undoBox(app, box as BoxName)
-          else if (op === 'visit' || (op === 'edit' && any)) {
-            const text = typeof b?.text === 'string' ? b.text.trim() : ''
-            if (op === 'edit' && (!text || text.length > 1000)) return fail('text must be 1-1000 characters')
-            const busy = visit(app, op === 'edit' ? { box, text } : undefined)
-            if (busy) return fail(busy, 409)
-          } else if ((box === 'rules' || box === 'data') && ['add', 'set', 'delete'].includes(op)) {
-            // A new entry's ID comes from its words: the rule's sentence, or the table's name.
-            const id = op === 'add' ? cache.freeId(app, box, String(b?.text ?? b?.id ?? '')) : String(b?.id ?? '')
-            why = cache.setBox(app, op, box, { id, text: b?.text, columns: b?.columns, rows: b?.rows }, 'user')
+          if (b?.box !== 'rules') return fail('unknown box or op')
+          if (op === 'seen') cache.markSeen(app, 'rules', Array.isArray(b?.ids) ? b.ids.map(String) : undefined)
+          else if (op === 'undo-box') why = cache.undoBox(app, 'rules')
+          else if (['add', 'set', 'delete'].includes(op)) {
+            // A new rule's ID comes from its words.
+            const id = op === 'add' ? cache.freeId(app, 'rules', String(b?.text ?? b?.id ?? '')) : String(b?.id ?? '')
+            why = cache.setBox(app, op, 'rules', { id, text: b?.text }, 'user')
           } else return fail('unknown box or op')
           return why ? fail(why) : json(mapOf(app))
         }),
@@ -319,21 +299,19 @@ export function createServer(opts: ServerOptions = {}) {
       // Returns the whole mockup: a delete can give other screens new parents.
       '/api/delete': {
         POST: api(async (b, req) => {
-          const { cache, forget, mapOf } = at(req)
+          const { cache, mapOf } = at(req)
           const key = String(b?.key ?? ''), app = cache.get(key)?.app
           const gone = app && key === normalizePrompt(app) ? tokensOf(cache, app) : []
           const removed = cache.delete(key)
-          if (app && key === normalizePrompt(app)) forget(app)
           if (removed) pub?.unshared(gone)
           return removed && app ? json({ removed, ...mapOf(app) }) : fail('no such screen', 404)
         }),
       },
       '/api/delete-app': {
         POST: api(async (b, req) => {
-          const { cache, forget } = at(req)
+          const { cache } = at(req)
           const app = appOf(b)
           if (badApp(app)) return badApp(app)!
-          forget(app)
           const gone = tokensOf(cache, app)
           const removed = cache.deleteApp(app)
           pub?.unshared(gone)

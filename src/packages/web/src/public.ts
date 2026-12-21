@@ -10,7 +10,7 @@ import { closedOf, meOf, moreOf } from './account.ts'
 import type { Desk, Desks } from './desks.ts'
 import { Refusal } from './drawing.ts'
 
-/** The public's default model, and the fixer's on a person's desk. */
+/** The public's default model. */
 export const PUBLIC_MODEL: ModelId = DEFAULT_MODEL
 /**
  * The models the public may choose, in the select's order, the default first. `mockUsd`, what one mock is taken to
@@ -156,9 +156,6 @@ export function gate(o: GateOptions) {
       },
     }
   }
-  /** Whether a person's background work (filing, a visit) may start: a paid request would pass. */
-  const may = (id: string) => () => { const p = store.person(id); return !!p && store.mayCall(p, lastAddress.get(id) ?? 'unknown') === null }
-
   const step = (id: string | null, s: Step, req: Request) => store.step(id, s, address(req))
 
   /** What /api/me answers. */
@@ -216,8 +213,7 @@ export function gate(o: GateOptions) {
     // The public draws with one of its three models (server.ts's pickers), any other with the default; an id nobody knows is refused.
     if (b?.model != null && !isModelId(b.model) && !isRetired(b.model)) return answer(fail('That model is not open to the public.', 403))
 
-    // A settle is never refused (the click may lead to a stored screen): its filing and visit start only while `may` says so.
-    const paid = path !== '/api/settle' && paidOf(b, desk.cache) && !desk.draw.replayed(path, b)
+    const paid = paidOf(b, desk.cache) && !desk.draw.replayed(path, b)
     if (paid && (path === '/api/screen' || path === '/api/revise') && Buffer.byteLength(desk.cache.serialize()) > FILE_CAP)
       return answer(fail('This account is full: delete a mockup first.', 413))
     let release: (() => void) | null = null
@@ -227,7 +223,7 @@ export function gate(o: GateOptions) {
         if (reason === 'allowance') step(id, 'limit', req)
         return answer(fail(words(reason), 402, { reason }))
       }
-      // A stream holds until it ends; a box's Edit or visit return at once and run in the background.
+      // A stream holds until it ends.
       if (path === '/api/screen' || path === '/api/revise') {
         release = store.hold(id)
         if (!release) return answer(fail('One at a time: wait for this one.', 409))
@@ -237,8 +233,8 @@ export function gate(o: GateOptions) {
       step(id, STARTERS.some((s) => normalizePrompt(s.prompt) === normalizePrompt(b.app)) ? 'starter' : 'own', req)
     let res: Response
     try { res = await run(req) } catch (err) { release?.(); throw err }
-    // `picked` (the admin's *clicked on from a mock*) at the person's first settled screen: a settle, or a click into a new screen.
-    if (res.ok && (path === '/api/settle' || (path === '/api/screen' && typeof b?.from === 'string' && b.from))) step(id, 'picked', req)
+    // `picked` (the admin's *clicked on from a mock*) at the person's first click into a new screen.
+    if (res.ok && path === '/api/screen' && typeof b?.from === 'string' && b.from) step(id, 'picked', req)
     return answer(res, release)
   }
 
@@ -254,5 +250,5 @@ export function gate(o: GateOptions) {
   const shared = (token: string, desk: string) => { if (desk !== 'owner') store.addShare(token, desk) }
   const unshared = (tokens: string[]) => { for (const t of tokens) store.removeShare(t) }
 
-  return { who, deskOf, isPublic, isOwner, address, io, may, me, arrived, route, shared, unshared }
+  return { who, deskOf, isPublic, isOwner, address, io, me, arrived, route, shared, unshared }
 }

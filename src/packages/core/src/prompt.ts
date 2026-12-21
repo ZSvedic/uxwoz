@@ -164,7 +164,7 @@ The parts of each screen carry numbers, like data-part="7": name a part by its s
 /** Asked of one side of every A OR B (a random one), so the two designs are not near copies. */
 export const ALTERNATIVE_REQUEST = "Design this as a clearly different alternative to the obvious layout: arrange this screen's content another way, not just the wording."
 
-/** What every model call reads: the screens as titles and lines, and the three boxes in full. */
+/** What every model call reads: the screens as titles and lines, and Rules. */
 export interface Paper {
   app: string
   device?: Device
@@ -172,16 +172,13 @@ export interface Paper {
   titles: string[]
   /** `id -> id`: a control on the first screen opens the second. */
   lines: string[]
-  /** `on`: the screens that paste it. */
-  components: { id: string; where: string; html: string; by?: string; on?: string[] }[]
   rules: { id: string; text: string; by?: string }[]
-  data: { id: string; columns: string[]; rows: string[][]; by?: string }[]
 }
 
-/** A screen or component as a request shows it: its ID, its one line, its stored HTML. */
+/** A screen as a request shows it: its ID, its one line, its stored HTML. */
 interface Shown { id: string; line: string; html: string }
 
-const list = (xs: string[], sep = '\n') => (xs.length ? xs.join(sep) : '(none)')
+const list = (xs: string[]) => (xs.length ? xs.join('\n') : '(none)')
 const byUser = (x: { by?: string }) => (x.by === 'user' ? ' (by the user)' : '')
 
 export function paperText(p: Paper): string {
@@ -190,11 +187,7 @@ export function paperText(p: Paper): string {
     ...(p.device ? [`Device: ${DEVICES[p.device].request}.`] : []),
     '', 'Screens, the first screen first (id: what it is for):', list(p.titles),
     '', 'Lines (a control on the first screen opens the second):', list(p.lines),
-    '', `Components (${p.components.length} of ${LIMITS.components}), each with its ID, where it belongs, and its HTML:`,
-    list(p.components.map((c) => `${c.id}: ${c.where}${byUser(c)}${c.on ? ` (pasted on: ${c.on.join(', ') || 'none'})` : ''}\n${c.html}`)),
     '', `Rules (${p.rules.length} of ${LIMITS.rules}):`, list(p.rules.map((r) => `${r.id}: ${r.text}${byUser(r)}`)),
-    '', `Data (${p.data.length} of ${LIMITS.data} tables):`,
-    list(p.data.map((t) => [t.id + byUser(t), ...[t.columns, ...t.rows].map((r) => r.join(' | '))].join('\n')), '\n\n'),
   ].join('\n')
 }
 
@@ -244,21 +237,8 @@ export function drawRequest(p: Paper, target: { id: string; line: string }, from
   return alternative ? `${msg}\n\n${ALTERNATIVE_REQUEST}` : msg
 }
 
-/** An Edit: the screen or component as it is now, and the change the user typed. */
-export function editRequest(p: Paper, what: Shown, change: string, component = false): string {
-  const kind = component ? 'component' : 'screen'
-  return `${paperText(p)}\n\nThe ${kind} as it is now, ${what.id} (${what.line}):\n${what.html}\n\n`
-    + `Reply with the HTML of this ${kind} again with one change; keep everything else as it is, including its data-action links and pasted components. The change: ${change}`
+/** An Edit: the screen as it is now, and the change the user typed. */
+export function editRequest(p: Paper, what: Shown, change: string): string {
+  return `${paperText(p)}\n\nThe screen as it is now, ${what.id} (${what.line}):\n${what.html}\n\n`
+    + `Reply with the HTML of this screen again with one change; keep everything else as it is, including its data-action links and pasted components. The change: ${change}`
 }
-
-/** Filing a decision: the design kept (with the other one, when there was one) or an Edit (with the change); the screen's parts are numbered. */
-export function fileRequest(p: Paper, screen: Shown, decision: { other?: string } | { change: string }): string {
-  const second = 'change' in decision ? `\n\nThe user typed this change on it: "${decision.change}"`
-    : decision.other ? `\n\nThe other variant, which the user did not pick:\n${decision.other}` : ''
-  return `${paperText(p)}\n\nThe decision, on the screen ${screen.id} (${screen.line}).\n`
-    + `${'change' in decision ? 'The screen after the change' : 'The user picked this variant'}:\n${screen.html}${second}\n\nFile what this decision settles.`
-}
-
-/** A fixer's visit: the screens added or changed since the last one (all on the first), parts numbered; for an Edit of a box, the user's request. */
-export const visitRequest = (p: Paper, screens: Shown[], ask?: { box: string; text: string }) => `${paperText(p)}\n\nThe screens added or changed since your last visit, oldest first, ${screens.length} of them:\n\n`
-  + `${screens.map((s) => `--- ${s.id} (${s.line})\n${s.html}`).join('\n\n') || '(none)'}\n\n${ask ? `The user asks for this change in ${ask.box}: "${ask.text}"\n\n` : ''}Visit the paper as the overnight fixer.`

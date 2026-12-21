@@ -1,5 +1,5 @@
 {
- "version": 7,
+ "version": 8,
  "entries": [
   {
    "name": "home",
@@ -9,9 +9,9 @@
    "parent": null,
    "versions": [
     {
-     "html": "<title>Today</title><meta name=\"idea\" content=\"Today's habits as one checklist\">\n<h1>Today</h1>\n<article><label><input type=\"checkbox\" checked> Drink water</label> <a data-action=\"@habit-detail: one habit, its streak and history\">Details</a></article>\n<article><label><input type=\"checkbox\"> Read 10 pages</label></article>\n<article><label><input type=\"checkbox\"> Stretch</label></article>\n<button data-action=\"@add-habit: a form to add a habit\">Add a habit</button>\n<a data-action=\"@settings: reminders off, week starts Monday\">Settings</a>\n<div data-component=\"tab-bar\"></div>",
-     "model": "gpt-6.2-sol",
-     "servedModel": "openai/gpt-6.2-sol",
+     "html": "<title>Today</title><meta name=\"idea\" content=\"Today's habits as one checklist\">\n<h1>Today</h1>\n<article><label><input type=\"checkbox\" checked> Drink water</label> <a data-action=\"@habit-detail: one habit, its streak and history\">Details</a></article>\n<article><label><input type=\"checkbox\"> Read 10 pages</label></article>\n<article><label><input type=\"checkbox\"> Stretch</label></article>\n<button data-action=\"@add-habit: a form to add a habit\">Add a habit</button>\n<a data-action=\"@settings: reminders off, week starts Monday\">Settings</a>\n<nav><ul><li><a data-action=\"@home\">Today</a></li><li><a data-action=\"@stats: this week, per habit\">Stats</a></li></ul></nav>",
+     "model": "gpt-6.1-terra-screens",
+     "servedModel": "openai/gpt-6.1-terra",
      "createdAt": "2026-11-01T09:01:00.000Z",
      "costUsd": 0.011,
      "costEstimated": false,
@@ -35,16 +35,19 @@
        "label": "Settings"
       },
       {
-       "component": "tab-bar",
-       "links": []
+       "action": "@home",
+       "label": "Today"
+      },
+      {
+       "action": "@stats: this week, per habit",
+       "label": "Stats"
       }
      ]
     }
    ],
    "draws": 1,
    "mid": "t78b4c",
-   "sid": "t9",
-   "settled": "2026-11-01T09:01:00.000Z"
+   "sid": "t9"
   },
   {
    "name": "habit-detail",
@@ -57,9 +60,9 @@
    },
    "versions": [
     {
-     "html": "<title>Habit detail</title><meta name=\"idea\" content=\"One habit with its streak\">\n<a data-action=\"back\">Back</a>\n<h1>Drink water</h1>\n<p>Streak: 12 days</p>\n<button>Check off today</button>\n<a data-action=\"@reminders: when to remind me of this habit\">Reminders</a>\n<div data-component=\"tab-bar\"></div>",
-     "model": "gpt-6.2-sol",
-     "servedModel": "openai/gpt-6.2-sol",
+     "html": "<title>Habit detail</title><meta name=\"idea\" content=\"One habit with its streak\">\n<a data-action=\"back\">Back</a>\n<h1>Drink water</h1>\n<p>Streak: 12 days</p>\n<button>Check off today</button>\n<a data-action=\"@reminders: when to remind me of this habit\">Reminders</a>\n<nav><ul><li><a data-action=\"@home\">Today</a></li><li><a data-action=\"@stats: this week, per habit\">Stats</a></li></ul></nav>",
+     "model": "gpt-6.1-terra-screens",
+     "servedModel": "openai/gpt-6.1-terra",
      "createdAt": "2026-11-01T09:02:00.000Z",
      "costUsd": 0.011,
      "costEstimated": false,
@@ -79,15 +82,19 @@
        "label": "Reminders"
       },
       {
-       "component": "tab-bar",
-       "links": []
+       "action": "@home",
+       "label": "Today"
+      },
+      {
+       "action": "@stats: this week, per habit",
+       "label": "Stats"
       }
      ]
     },
     {
-     "html": "<title>Habit detail</title><meta name=\"idea\" content=\"One habit with its streak\">\n<a data-action=\"back\">Back</a>\n<h1>Drink water</h1>\n<h2>12 days</h2><p>Current streak</p>\n<button>Check off today</button>\n<a data-action=\"@reminders: when to remind me of this habit\">Reminders</a>\n<div data-component=\"tab-bar\"></div>",
-     "model": "gpt-6.2-sol",
-     "servedModel": "openai/gpt-6.2-sol",
+     "html": "<title>Habit detail</title><meta name=\"idea\" content=\"One habit with its streak\">\n<a data-action=\"back\">Back</a>\n<h1>Drink water</h1>\n<h2>12 days</h2><p>Current streak</p>\n<button>Check off today</button>\n<a data-action=\"@reminders: when to remind me of this habit\">Reminders</a>\n<nav><ul><li><a data-action=\"@home\">Today</a></li><li><a data-action=\"@stats: this week, per habit\">Stats</a></li></ul></nav>",
+     "model": "gpt-6.1-terra-screens",
+     "servedModel": "openai/gpt-6.1-terra",
      "createdAt": "2026-11-01T09:06:00.000Z",
      "costUsd": 0.011,
      "costEstimated": false,
@@ -108,15 +115,18 @@
        "label": "Reminders"
       },
       {
-       "component": "tab-bar",
-       "links": []
+       "action": "@home",
+       "label": "Today"
+      },
+      {
+       "action": "@stats: this week, per habit",
+       "label": "Stats"
       }
      ]
     }
    ],
    "draws": 1,
-   "sid": "wm",
-   "settled": "2026-11-01T09:02:00.000Z"
+   "sid": "wm"
   },
   {
    "name": "add-habit",
@@ -130,8 +140,8 @@
    "versions": [
     {
      "html": "<title>Add a habit</title><meta name=\"idea\" content=\"A short form, one field per line\">\n<a data-action=\"back\">Back</a>\n<h1>Add a habit</h1>\n<form><label>Name <input value=\"Walk\"></label><label>Goal <select><option>Every day</option><option>Weekdays</option></select></label>\n<button type=\"button\" data-action=\"@home\">Save</button></form>",
-     "model": "gpt-6.2-sol",
-     "servedModel": "openai/gpt-6.2-sol",
+     "model": "gpt-6.1-terra-screens",
+     "servedModel": "openai/gpt-6.1-terra",
      "createdAt": "2026-11-01T09:03:00.000Z",
      "costUsd": 0.011,
      "costEstimated": false,
@@ -154,8 +164,7 @@
     }
    ],
    "draws": 1,
-   "sid": "q8",
-   "settled": "2026-11-01T09:03:00.000Z"
+   "sid": "q8"
   },
   {
    "name": "stats",
@@ -168,9 +177,9 @@
    },
    "versions": [
     {
-     "html": "<title>Stats</title><meta name=\"idea\" content=\"This week as bars, one per habit\">\n<h1>This week</h1>\n<p>Drink water <progress value=\"6\" max=\"7\"></progress></p>\n<p>Read 10 pages <progress value=\"3\" max=\"7\"></progress></p>\n<a data-action=\"@habit-detail\">Drink water</a>\n<a data-action=\"@history: every past week, newest first\">History</a>\n<div data-component=\"tab-bar\"></div>",
-     "model": "gpt-6.2-sol",
-     "servedModel": "openai/gpt-6.2-sol",
+     "html": "<title>Stats</title><meta name=\"idea\" content=\"This week as bars, one per habit\">\n<h1>This week</h1>\n<p>Drink water <progress value=\"6\" max=\"7\"></progress></p>\n<p>Read 10 pages <progress value=\"3\" max=\"7\"></progress></p>\n<a data-action=\"@habit-detail\">Drink water</a>\n<a data-action=\"@history: every past week, newest first\">History</a>\n<nav><ul><li><a data-action=\"@home\">Today</a></li><li><a data-action=\"@stats: this week, per habit\">Stats</a></li></ul></nav>",
+     "model": "gpt-6.1-terra-screens",
+     "servedModel": "openai/gpt-6.1-terra",
      "createdAt": "2026-11-01T09:04:00.000Z",
      "costUsd": 0.011,
      "costEstimated": false,
@@ -190,15 +199,18 @@
        "label": "History"
       },
       {
-       "component": "tab-bar",
-       "links": []
+       "action": "@home",
+       "label": "Today"
+      },
+      {
+       "action": "@stats: this week, per habit",
+       "label": "Stats"
       }
      ]
     }
    ],
    "draws": 1,
-   "sid": "te",
-   "settled": "2026-11-01T09:04:00.000Z"
+   "sid": "te"
   },
   {
    "name": "reminders",
@@ -232,8 +244,7 @@
     }
    ],
    "draws": 1,
-   "sid": "hn",
-   "settled": "2026-11-01T09:05:00.000Z"
+   "sid": "hn"
   },
   {
    "name": "history",
@@ -247,8 +258,8 @@
    "versions": [
     {
      "html": "<title>History</title><meta name=\"idea\" content=\"Weeks as a table\">\n<a data-action=\"back\">Back</a><h1>History</h1>\n<table><tr><th>Week</th><th>Done</th></tr><tr><td>Oct 27</td><td>15 of 21</td></tr><tr><td>Oct 20</td><td>18 of 21</td></tr></table>",
-     "model": "gpt-6.2-sol",
-     "servedModel": "openai/gpt-6.2-sol",
+     "model": "gpt-6.1-terra-screens",
+     "servedModel": "openai/gpt-6.1-terra",
      "createdAt": "2026-11-01T09:07:00.000Z",
      "costUsd": 0.011,
      "costEstimated": false,
@@ -267,8 +278,8 @@
     },
     {
      "html": "<title>History</title><meta name=\"idea\" content=\"Weeks as cards with a bar each\">\n<a data-action=\"back\">Back</a><h1>History</h1>\n<article>Oct 27 <progress value=\"15\" max=\"21\"></progress></article><article>Oct 20 <progress value=\"18\" max=\"21\"></progress></article>",
-     "model": "gpt-6.2-sol",
-     "servedModel": "openai/gpt-6.2-sol",
+     "model": "gpt-6.1-terra-screens",
+     "servedModel": "openai/gpt-6.1-terra",
      "createdAt": "2026-11-01T09:08:00.000Z",
      "costUsd": 0.011,
      "costEstimated": false,
@@ -287,47 +298,7 @@
     }
    ],
    "draws": 2,
-   "sid": "bz",
-   "settled": "2026-11-01T09:07:00.000Z"
-  },
-  {
-   "name": "tab-bar",
-   "key": "a habit tracker for small daily habits » #tab-bar",
-   "app": "A habit tracker for small daily habits",
-   "action": "bottom of every main screen",
-   "parent": {
-    "key": "a habit tracker for small daily habits",
-    "label": "Today"
-   },
-   "versions": [
-    {
-     "html": "<nav><ul><li><a data-action=\"@home\">Today</a></li><li><a data-action=\"@stats: this week, per habit\">Stats</a></li></ul></nav>",
-     "model": "gpt-6.2-sol",
-     "servedModel": "openai/gpt-6.2-sol",
-     "createdAt": "2026-11-01T09:09:00.000Z",
-     "costUsd": 0.011,
-     "costEstimated": false,
-     "firstChunkMs": 900,
-     "totalMs": 4000,
-     "finishReason": "stop",
-     "device": "phone",
-     "links": [
-      {
-       "action": "@home",
-       "label": "Today"
-      },
-      {
-       "action": "@stats: this week, per habit",
-       "label": "Stats"
-      }
-     ]
-    }
-   ],
-   "kind": "component",
-   "by": "filing",
-   "at": "2026-11-01T09:11:00.000Z",
-   "seen": false,
-   "sid": "dy"
+   "sid": "bz"
   }
  ],
  "boxes": {
@@ -337,92 +308,30 @@
      "id": "one-tap-check",
      "text": "Checking off a habit takes one tap from Today.",
      "by": "filing",
-     "at": "2026-11-01T09:13:00.000Z",
+     "at": "2026-11-01T09:10:00.000Z",
      "seen": false
     },
     {
      "id": "streak-reset",
      "text": "A streak ends after a whole missed day.",
-     "by": "fixer",
-     "at": "2026-11-01T09:18:00.000Z",
-     "seen": false
-    }
-   ],
-   "data": [
-    {
-     "id": "habits",
-     "columns": [
-      "habit",
-      "goal",
-      "streak"
-     ],
-     "rows": [
-      [
-       "Drink water",
-       "Every day",
-       "12"
-      ],
-      [
-       "Read 10 pages",
-       "Weekdays",
-       "3"
-      ],
-      [
-       "Stretch",
-       "Every day",
-       "0"
-      ]
-     ],
-     "by": "filing",
-     "at": "2026-11-01T09:15:00.000Z",
-     "seen": false
+     "by": "user",
+     "at": "2026-11-01T09:12:00.000Z",
+     "seen": true
     }
    ],
    "gone": {
-    "components": [],
-    "rules": [],
-    "data": []
-   },
-   "visitedAt": 6,
-   "settled": 6,
-   "visits": [
-    {
-     "at": "2026-11-01T09:16:00.000Z",
-     "ms": 6200,
-     "costUsd": 0.004,
-     "screens": 5,
-     "refused": [],
-     "seen": false,
-     "changes": [
-      {
-       "text": "added rule streak-reset: A streak ends after a whole missed day.",
-       "note": "Today and Habit detail counted a streak differently.",
-       "undo": {
-        "drop": "rules",
-        "id": "streak-reset"
-       }
-      }
-     ]
-    }
-   ]
+    "rules": []
+   }
   }
  },
  "states": {
   "a habit tracker for small daily habits": {
-   "components": [
-    {
-     "list": [],
-     "gone": [],
-     "what": "Added tab-bar",
-     "at": "2026-11-01T09:10:00.000Z"
-    }
-   ],
    "rules": [
     {
      "list": [],
      "gone": [],
-     "what": "Filing added one-tap-check",
-     "at": "2026-11-01T09:12:00.000Z"
+     "what": "Home added one-tap-check",
+     "at": "2026-11-01T09:09:00.000Z"
     },
     {
      "list": [
@@ -430,21 +339,13 @@
        "id": "one-tap-check",
        "text": "Checking off a habit takes one tap from Today.",
        "by": "filing",
-       "at": "2026-11-01T09:13:00.000Z",
+       "at": "2026-11-01T09:10:00.000Z",
        "seen": false
       }
      ],
      "gone": [],
-     "what": "The fixer added streak-reset",
-     "at": "2026-11-01T09:17:00.000Z"
-    }
-   ],
-   "data": [
-    {
-     "list": [],
-     "gone": [],
-     "what": "Filing added habits",
-     "at": "2026-11-01T09:14:00.000Z"
+     "what": "You added streak-reset",
+     "at": "2026-11-01T09:11:00.000Z"
     }
    ]
   }
@@ -455,21 +356,21 @@
     {
      "token": "00000000000000000000000000000001",
      "role": "view",
-     "createdAt": "2026-11-01T09:19:00.000Z",
+     "createdAt": "2026-11-01T09:13:00.000Z",
      "used": 0,
      "opens": 0
     },
     {
      "token": "00000000000000000000000000000002",
      "role": "comment",
-     "createdAt": "2026-11-01T09:20:00.000Z",
+     "createdAt": "2026-11-01T09:14:00.000Z",
      "used": 0,
      "opens": 0
     },
     {
      "token": "00000000000000000000000000000003",
      "role": "edit",
-     "createdAt": "2026-11-01T09:21:00.000Z",
+     "createdAt": "2026-11-01T09:15:00.000Z",
      "cap": 20,
      "used": 0,
      "opens": 0
@@ -478,7 +379,7 @@
    "feedback": [
     {
      "id": "demo000000000001",
-     "at": "2026-11-01T09:22:00.000Z",
+     "at": "2026-11-01T09:16:00.000Z",
      "visitor": "dec0de0000000001",
      "name": "Demo Visitor",
      "screen": "a habit tracker for small daily habits » @habit-detail",
@@ -491,14 +392,14 @@
     },
     {
      "id": "demo000000000002",
-     "at": "2026-11-01T09:23:00.000Z",
+     "at": "2026-11-01T09:17:00.000Z",
      "visitor": "dec0de0000000002",
      "name": "Second Visitor",
      "screen": "a habit tracker for small daily habits",
      "title": "Today",
      "kind": "comment",
      "text": "Nice and short.",
-     "resolved": "2026-11-01T09:24:00.000Z"
+     "resolved": "2026-11-01T09:18:00.000Z"
     }
    ],
    "trips": [
@@ -506,7 +407,7 @@
      "id": "dec0de00000000a1",
      "visitor": "dec0de0000000001",
      "name": "Demo Visitor",
-     "at": "2026-11-01T09:25:00.000Z",
+     "at": "2026-11-01T09:19:00.000Z",
      "screens": [
       "Today",
       "Habit detail",

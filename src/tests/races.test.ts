@@ -1,10 +1,8 @@
-// A design that finishes after its mockup was deleted is not kept, a screen is drawn once at a time, and a filing a
-// rename dropped leaves its screen to file again (no cassette: a fake provider).
+// A design that finishes after its mockup was deleted is not kept, and a screen is drawn once at a time (no cassette:
+// a fake provider).
 import { expect, test } from 'bun:test'
 import { DEFAULT_MODEL, MODELS, ScreenCache, screenKey, type Fetch } from '@uxwoz/core'
 import { createServer, type DrawEvent } from '@uxwoz/web/src/server.ts'
-import { drawing } from '../packages/web/src/drawing.ts'
-import { terraReply } from './terra.ts'
 
 const env = { OPENROUTER_API_KEY: 'fake' }
 const reply = (html: string) => `data: ${JSON.stringify({ model: MODELS[DEFAULT_MODEL].model, choices: [{ delta: { content: html }, finish_reason: 'stop' }], usage: { cost: 0.001 } })}\n\n`
@@ -79,22 +77,4 @@ test('a second request for a new screen while it is drawn gets 409, and one desi
   } finally {
     server.stop(true)
   }
-})
-
-test('a filing dropped by a rename leaves its screen unsettled, so the next click files it', async () => {
-  const cache = new ScreenCache()
-  let open = () => {}
-  const gate = new Promise<void>((r) => { open = r })
-  let asked = 0
-  const fetch: Fetch = async () => { asked++; await gate; return terraReply('rule calm: Screens speak calmly.') }
-  const d = drawing(cache, { fetch, env }, () => {}, 0)
-  const home = cache.addScreen('Shop', null, { html: '<h1>Shop</h1>', model: DEFAULT_MODEL, servedModel: null, createdAt: '2026-11-24T00:00:00Z', costUsd: 0.001, costEstimated: false, firstChunkMs: 1, totalMs: 2, finishReason: 'stop' })!
-  expect(d.settle(home.key)).toMatchObject({ filing: true })
-  while (!asked) await Bun.sleep(1)
-  cache.rename('Shop', 'Shop two')
-  open()
-  await d.idle('Shop')
-  expect(cache.get('shop two')!.settled).toBeUndefined()
-  expect(cache.wouldSettle('shop two')).toBe('first')
-  expect(cache.boxesOf('Shop two').rules).toEqual([])
 })

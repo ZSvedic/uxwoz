@@ -307,7 +307,7 @@ const bootstrap = (final: boolean, key: string, natural: boolean) => `(() => {
   window.addEventListener('submit', (e) => e.preventDefault())
   // The page scrolls inside the frame: the app learns, at load and as it scrolls or grows, whether content lies
   // beyond the top or bottom edge (at most once a frame).
-  // With them, for a component's card in its box (\`natural\`), its natural widths: the narrowest it lays out in without
+  // With them, when asked (\`natural\`; no card asks since the Components box went), its natural widths: the narrowest it lays out in without
   // spilling (\`min\`) and as wide as it gets with nothing wrapped (\`max\`), and its height (\`h\`) at its width now, a bar
   // pinned to an edge taken into the flow.
   // Measured under a style taken out again at once, so the page never shows it, and with the room a scrollbar takes,
@@ -497,7 +497,7 @@ ${OWN_LOOK} { flex-grow: 1; }\nfieldset { min-inline-size: 0; }\n${SCREEN_CSS}`
 
 /**
  * The iframe's srcdoc: theme CSS inlined, our script, the fragment in <main>. The frame has its device's size (the
- * caller sets it) and the page scrolls inside. `natural`: a component's card, told its natural widths (the scroll message).
+ * caller sets it) and the page scrolls inside. `natural`: the page is told its natural widths (the scroll message).
  */
 export function framePage(fragment: string, css: string, final: boolean, key = '', natural = false): string {
   const style = css.replace(/<\/style/gi, '<\\/style')
@@ -523,7 +523,7 @@ const RAW = new Set(['script', 'style', 'title', 'textarea'])
 /**
  * Whether a container's attributes make it one part, shown once finished: a later child would move the earlier ones.
  * That is a row of columns (Pico's grid, a group, a flex row, a grid whose columns fit their count), content centred
- * or spread along its axis, a bar pinned to an edge, or a component pasted in.
+ * or spread along its axis, a bar pinned to an edge, or a part marked shared (`data-component`).
  */
 export function wholePart(attrs: string): boolean {
   const attr = (n: string) => {
@@ -723,7 +723,7 @@ export function growInto(live: GrowNode, was: GrowNode, now: GrowNode): void {
   for (const y of n.slice(i)) live.append(y.cloneNode(true))
 }
 
-// Paste by ID and the current link: the two things code adds to a stored screen when it shows it.
+// Tags read with quotes in mind: tree.ts's linksIn and the benchmark's planted mocks (scripts/bench/plant.ts).
 
 /** An opening tag, its attributes read with quotes in mind (a `>` inside a quoted value is no end). */
 export const OPEN_TAG = /<([a-z][\w-]*)((?:\s+[^\s=>"'/]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>"']+))?)*)\s*(\/?)>/gi
@@ -747,70 +747,4 @@ export function elementEnd(html: string, start: number): number {
     if (!depth) return m.index + m[0].length
   }
   return -1
-}
-
-/** Where a part became a component: its place in a screen's HTML and its ID. */
-export interface Cut { start: number; end: number; id: string }
-
-/** The screen with each cut part replaced by an empty paste of its component, as filing leaves it (`cuts` do not overlap). */
-export function cutParts(html: string, cuts: Cut[]): string {
-  let out = html
-  for (const c of [...cuts].sort((a, b) => b.start - a.start)) out = `${out.slice(0, c.start)}<div data-component="${c.id}"></div>${out.slice(c.end)}`
-  return out
-}
-
-/**
- * The parts a screen drew in place under a component ID (`data-component="ID"` with visible text inside), outermost
- * first, none inside another: each with its HTML, the attribute taken out (else it would paste itself).
- */
-export function drawnParts(html: string): (Cut & { html: string })[] {
-  const out: (Cut & { html: string })[] = []
-  for (const m of html.matchAll(OPEN_TAG)) {
-    const id = m[2]!.match(/(?:^|\s)data-component\s*=\s*["']?([\w-]+)/i)?.[1]?.toLowerCase(), start = m.index!
-    if (!id || out.some((c) => start < c.end)) continue
-    const end = elementEnd(html, start)
-    const part = end < 0 ? '' : html.slice(start, end).replace(/\s+data-component\s*=\s*(["']?)[\w-]+\1/i, '')
-    if (hasVisibleText(part)) out.push({ start, end, id, html: part })
-  }
-  return out
-}
-
-/** A first Home as stored once its drawn shared parts became components (adoptDrawn): an empty paste in each place. */
-export const asAdopted = (html: string) => cutParts(html, drawnParts(html))
-
-/** Each element with `data-component="ID"` becomes that component's HTML, three levels deep; an unknown ID stays as it is. */
-export function pasteComponents(html: string, components: Record<string, string>, depth = 3): string {
-  let out = '', at = 0
-  for (const m of html.matchAll(OPEN_TAG)) {
-    const id = m.index! >= at && m[2]!.match(/(?:^|\s)data-component\s*=\s*["']?([\w-]+)/i)?.[1]?.toLowerCase()
-    if (!id || components[id] == null) continue
-    const end = elementEnd(html, m.index!)
-    out += html.slice(at, m.index) + (depth > 1 ? pasteComponents(components[id], components, depth - 1) : components[id])
-    at = end < 0 ? m.index! + m[0].length : end
-  }
-  return out + html.slice(at)
-}
-
-/**
- * A part as saved for a component, taken from the screen `name` (filing and adoptDrawn): each element marked
- * aria-current loses the mark and, without a data-action of its own, opens that screen (`data-action="@name"`), so
- * markCurrent marks the right item on each screen that pastes it. `aria-current="false"` only loses the attribute.
- */
-export function currentAsLink(html: string, name: string): string {
-  return html.replace(OPEN_TAG, (tag, el: string, attrs: string, end: string) => {
-    const list = [...attrs.matchAll(/\s+([^\s=>"'/]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>"']+)))?/g)]
-    const mark = list.find((a) => a[1]!.toLowerCase() === 'aria-current')
-    if (!mark) return tag
-    const kept = list.filter((a) => a !== mark)
-    const link = (mark[2] ?? mark[3] ?? mark[4] ?? '').trim().toLowerCase() !== 'false' && /^[\w-]+$/.test(name)
-      && !kept.some((a) => a[1]!.toLowerCase() === 'data-action')
-    return `<${el}${link ? ` data-action="@${name}"` : ''}${kept.map((a) => a[0]).join('')}${end ? ' /' : ''}>`
-  })
-}
-
-/** Every control whose data-action opens the screen it sits on (`@name`) gets aria-current="page". */
-export function markCurrent(html: string, name: string | undefined): string {
-  if (!name || !/^[\w-]+$/.test(name)) return html
-  const re = new RegExp(`(<[a-z][\\w-]*\\b[^>]*?\\sdata-action\\s*=\\s*(["'])\\s*@${name}\\s*(?::(?:(?!\\2)[\\s\\S])*)?\\2)`, 'gi')
-  return html.replace(re, '$1 aria-current="page"')
 }

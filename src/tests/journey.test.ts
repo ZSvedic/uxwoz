@@ -1,7 +1,7 @@
 // A person's journey over HTTP in public mode (spec/public.md): a starter for free, an own prompt down to zero,
 // sign-up and the waiting top-up, a quota request; and around it the code limits, a second browser, delete-account,
 // the owner's pages, the backup zip and the idle sweep. No cassette: a fake provider whose designs cost a fifth of a visitor's allowance,
-// Terra failing at once (its cost never arrives), Resend caught, the store's clock injected, replays that do not wait.
+// Resend caught, the store's clock injected, replays that do not wait.
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
 import { existsSync, mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -10,7 +10,6 @@ import { Database } from 'bun:sqlite'
 import { DEFAULT_MODEL, MODELS, STARTERS, ScreenCache, type Fetch } from '@uxwoz/core'
 import { ASK_USD, CAPS, people, type People } from '../packages/web/src/people.ts'
 import { createServer } from '@uxwoz/web/src/server.ts'
-import { isTerra } from './terra.ts'
 
 /** Five own prompts spend a visitor's allowance to zero. */
 const COST = Math.round(CAPS.visitor / 5 * 1e6) / 1e6
@@ -20,12 +19,11 @@ const OWNER = { cookie: 'uxwoz_owner=sesame' }
 const PLANTS = STARTERS.find((s) => s.id === 'plants')!.prompt
 const reply = (html: string) => `data: ${JSON.stringify({ model: MODELS[DEFAULT_MODEL].model, choices: [{ delta: { content: html }, finish_reason: 'stop' }], usage: { cost: COST } })}\n\n`
 
-let calls = { draws: 0, terra: 0 }
+let calls = { draws: 0 }
 let mails: { to: string[]; subject: string; text: string }[] = []
 const fakeFetch: Fetch = async (url, init) => {
   const u = String(url)
   if (u.includes('resend.com')) { mails.push(JSON.parse(String(init!.body))); return new Response('{"id":"m"}') }
-  if (isTerra(init)) { calls.terra++; return new Response('down', { status: 503 }) }
   calls.draws++
   return new Response(reply(`<title>Home</title><h1>Home ${Math.random()}</h1>`))
 }
@@ -34,12 +32,12 @@ let server: ReturnType<typeof createServer> | null = null
 let store: People
 let clock: { t: number }
 let dir: string
-beforeEach(() => { calls = { draws: 0, terra: 0 }; mails = []; clock = { t: Date.parse('2026-11-11T10:00:00Z') } })
+beforeEach(() => { calls = { draws: 0 }; mails = []; clock = { t: Date.parse('2026-11-11T10:00:00Z') } })
 afterEach(() => { server?.stop(true); server = null })
 function start() {
   store = people(':memory:', { now: () => new Date(clock.t) })
   dir = mkdtempSync(join(tmpdir(), 'uxwoz-journey-'))
-  server = createServer({ port: 0, cache: new ScreenCache(), fetch: fakeFetch, env, log: () => {}, fileWaitMs: 0, sleep: async () => {}, public: true, owner: 'sesame', people: store, usersDir: dir })
+  server = createServer({ port: 0, cache: new ScreenCache(), fetch: fakeFetch, env, log: () => {}, sleep: async () => {}, public: true, owner: 'sesame', people: store, usersDir: dir })
   return server
 }
 const url = (p: string) => new URL(p, server!.url)
@@ -87,19 +85,16 @@ describe('a person\'s journey', () => {
     const home = await screen(ana, PLANTS)
     expect(home.status).toBe(200)
     expect(ana.cookie).toMatch(/^uxwoz_who=[a-f0-9]{32}$/)
-    const settled = await ana.post('/api/settle', { key: home.key })
-    expect(settled.status).toBe(200)
-    await ana.get(`/api/map?app=${encodeURIComponent(PLANTS)}&wait=1`)
-    expect(calls).toEqual({ draws: 0, terra: 0 })
+    expect(calls).toEqual({ draws: 0 })
     expect(callRows()).toBe(0)
-    expect(personOf(ana)).toMatchObject({ spent: 0, steps: ['starter', 'picked'] })
+    expect(personOf(ana)).toMatchObject({ spent: 0, steps: ['starter'] })
 
     // An own prompt is live and paid, down to zero; then 402.
     for (const app of ['Dog walks', 'Cat sits', 'Bird feeds', 'Horse rides', 'Goat milks']) expect((await screen(ana, app)).status).toBe(200)
     expect(personOf(ana).spent).toBeCloseTo(CAPS.visitor, 6)
     expect(await ana.me()).toMatchObject({ role: 'visitor', left: 0 })
     expect(await screen(ana, 'Fish tanks')).toMatchObject({ status: 402, body: { reason: 'allowance' } })
-    expect(personOf(ana).steps).toEqual(['starter', 'picked', 'own', 'limit'])
+    expect(personOf(ana).steps).toEqual(['starter', 'own', 'limit'])
 
     // Sign up: the top-up arrives with the code, and the next screen draws at once.
     const me = await signUp(ana, 'ana@example.com')
@@ -129,29 +124,16 @@ describe('a person\'s journey', () => {
     const q = `/api/map?app=${encodeURIComponent(PLANTS)}`
     const empty = await ana.get(q)
     expect(empty.status).toBe(200)
-    expect(await empty.json()).toMatchObject({ entries: [], filing: false, visiting: false })
+    expect(await empty.json()).toMatchObject({ entries: [] })
     expect(ana.cookie).toBe('')
     expect((await ana.get(`/api/shares?app=${encodeURIComponent(PLANTS)}`)).status).toBe(200)
     expect(store.summary().people).toHaveLength(0)
     expect((await screen(ana, PLANTS)).status).toBe(200)
     expect(ana.cookie).toMatch(/^uxwoz_who=/)
     const map = await (await ana.get(q)).json() as any
-    expect(map.entries.filter((e: any) => e.kind !== 'component').length).toBe(1) // Home, and its shared parts as components
+    expect(map.entries.length).toBe(1)
     // A visitor's /api/shares is 403 register, which the page passes over.
     expect((await ana.get(`/api/shares?app=${encodeURIComponent(PLANTS)}`)).status).toBe(403)
-  })
-
-  test('at zero a settle starts no filing, and Visit now is refused', async () => {
-    start()
-    store.setCaps({ visitor: COST })
-    const ana = browser()
-    const s = await screen(ana, 'Dog walks')
-    expect(s.status).toBe(200)
-    expect(personOf(ana).spent).toBeCloseTo(COST, 6)
-    const settled = await ana.post('/api/settle', { key: s.key })
-    expect(await settled.json()).toMatchObject({ filing: false, visiting: false })
-    expect((await ana.post('/api/box', { app: 'Dog walks', box: 'rules', op: 'visit' })).status).toBe(402)
-    expect(calls.terra).toBe(0)
   })
 
   test('a second browser signs in and gets the first one\'s mockups; a visitor\'s own move in', async () => {

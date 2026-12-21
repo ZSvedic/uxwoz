@@ -29,7 +29,8 @@ const ver = (html: string, extra: Partial<Version> = {}): Version => ({
   name: html.match(/<title>([^<]*)/)?.[1], idea: html.match(/content="([^"]*)"/)?.[1], ...extra,
 })
 
-const TABS = '<div data-component="tab-bar"></div>'
+// The tab bar each main mock draws in place.
+const TABS = '<nav><ul><li><a data-action="@home">Today</a></li><li><a data-action="@stats: this week, per habit">Stats</a></li></ul></nav>'
 const HOME = `<title>Today</title><meta name="idea" content="Today's habits as one checklist">
 <h1>Today</h1>
 <article><label><input type="checkbox" checked> Drink water</label> <a data-action="@habit-detail: one habit, its streak and history">Details</a></article>
@@ -69,16 +70,13 @@ const HISTORY_A = `<title>History</title><meta name="idea" content="Weeks as a t
 const HISTORY_B = `<title>History</title><meta name="idea" content="Weeks as cards with a bar each">
 <a data-action="back">Back</a><h1>History</h1>
 <article>Oct 27 <progress value="15" max="21"></progress></article><article>Oct 20 <progress value="18" max="21"></progress></article>`
-const TAB_BAR = '<nav><ul><li><a data-action="@home">Today</a></li><li><a data-action="@stats: this week, per habit">Stats</a></li></ul></nav>'
 
 export function makeDemoCache(file: string): ScreenCache {
   rmSync(file, { force: true })
   const cache = new ScreenCache(file)
   const app = DEMO_APP
   const draw = (action: string | null, html: string, parent: { key: string; label: string } | null, extra: Partial<Version> = {}) => {
-    const e = cache.addScreen(app, action, ver(html, extra), parent)!
-    cache.settle(e.key)
-    return e
+    return cache.addScreen(app, action, ver(html, extra), parent)!
   }
 
   const home = draw(null, HOME, null)
@@ -93,16 +91,9 @@ export function makeDemoCache(file: string): ScreenCache {
   const history = draw('@history: every past week, newest first', HISTORY_A, { key: stats.key, label: 'History' })
   cache.addVersion(history.key, ver(HISTORY_B))
 
-  cache.addComponent(app, 'tab-bar', 'bottom of every main screen', ver(TAB_BAR, { name: undefined, idea: undefined }), 'filing', { key: home.key, label: 'Today' })
+  // Home's picked rule, then one the user added: Undo on Rules takes the user's back.
   cache.setBox(app, 'add', 'rules', { id: 'one-tap-check', text: 'Checking off a habit takes one tap from Today.' }, 'filing')
-  cache.setBox(app, 'add', 'data', { id: 'habits', columns: ['habit', 'goal', 'streak'], rows: [['Drink water', 'Every day', '12'], ['Read 10 pages', 'Weekdays', '3'], ['Stretch', 'Every day', '0']] }, 'filing')
-  // One visit of the fixer, which added a rule; its Undo drops it.
-  const visitAt = at()
-  cache.setBox(app, 'add', 'rules', { id: 'streak-reset', text: 'A streak ends after a whole missed day.' }, 'fixer')
-  cache.visitBegins(app)
-  cache.noteVisit(app, { at: visitAt, ms: 6200, costUsd: 0.004, screens: 5, refused: [], seen: false, changes: [
-    { text: 'added rule streak-reset: A streak ends after a whole missed day.', note: 'Today and Habit detail counted a streak differently.', undo: { drop: 'rules', id: 'streak-reset' } },
-  ] })
+  cache.setBox(app, 'add', 'rules', { id: 'streak-reset', text: 'A streak ends after a whole missed day.' }, 'user')
 
   const shared = cache.ownShared(app)
   shared.shares.push(

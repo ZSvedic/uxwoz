@@ -275,21 +275,21 @@ async function main() {
   process.exit(broken ? 1 : 0)
 }
 
-/** `--caches <folder>`: every screen's newest design in the folder's cache files, components pasted, at its own device. */
+/** `--caches <folder>`: every screen's newest design in the folder's cache files, at its own device. */
 async function caches(dir: string) {
-  const { ScreenCache, componentsOf, isComponent, markCurrent, pasteComponents } = await import('@uxwoz/core')
+  const { ScreenCache } = await import('@uxwoz/core')
   const c = await checker()
   const n = { mocks: 0, broken: 0, script: 0, wide: 0, cutText: 0 }
   try {
     for (const f of readdirSync(dir).filter((f) => f.endsWith('.json')).sort()) {
       const cache = new ScreenCache(join(dir, f))
       for (const { app } of cache.apps()) {
-        const entries = cache.map(app).entries, parts = componentsOf(entries)
+        const entries = cache.map(app).entries
         for (const e of entries) {
           const v = e.versions.at(-1)
-          if (!v || isComponent(e)) continue
+          if (!v) continue
           n.mocks++
-          const m = await c.measure(markCurrent(pasteComponents(v.html, parts), e.name), v.device ?? 'laptop')
+          const m = await c.measure(v.html, v.device ?? 'laptop')
           const why = brokenWhy(m)
           if (why) { n.broken++; if (m.scriptErrors.length) n.script++; else if (m.overflowX > WIDE_PX) n.wide++ }
           if (m.cutOffText) n.cutText++

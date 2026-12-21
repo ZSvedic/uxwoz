@@ -2,9 +2,8 @@
 // temporary caches and writes recordings/<id>.<device>.json (spec/public.md, Recordings). No ids: every starter;
 // no --device: every size offered.
 //
-// Home's first design, then (on a copy of the cache as it is now) Another on it, and each copy settles Home and
-// keeps its filing: the first with design 0 showing, the copy with design 1. Then each @name a Home design links
-// to, clicked from that design: its first design and Another on it.
+// Home's first design, then (on a copy of the cache as it is now) Another on it: the first with design 0 showing, the
+// copy with design 1. Then each @name a Home design links to, clicked from that design: its first design and Another on it.
 //
 // Each design is checked in headless Chrome right after it is drawn (scripts/mock-check.ts): a broken one is taken out
 // of the server's cache and drawn again, three tries, then the example fails with the mock's name and nothing is written.
@@ -13,7 +12,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import {
-  DEFAULT_MODEL, FILING_MODEL, OFFERED_DEVICES, asAdopted, RECORDINGS_DIR, STARTERS, ScreenCache, isDevice, linkedNames, linksIn, promptHash, recordedHtml,
+  DEFAULT_MODEL, OFFERED_DEVICES, RECORDINGS_DIR, STARTERS, ScreenCache, isDevice, linkedNames, linksIn, promptHash, recordedHtml,
   recordingFile, recordingProblems, screenKey, setRecordings, screenRef, type Device, type Recorded, type Recording, type Starter, type Version,
 } from '@uxwoz/core'
 import { createServer, type DrawEvent as ScreenEvent } from '@uxwoz/web/src/server.ts'
@@ -38,7 +37,7 @@ interface Call { r: Recorded; model: string; user: string }
 function serve(file: string, size: Device) {
   const calls: Call[] = []
   const cache = new ScreenCache(file)
-  const server = createServer({ port: 0, cache, fileWaitMs: 60_000, log: (m) => console.log(`  server: ${m}`), record: (r, c) => calls.push({ r, ...c }) })
+  const server = createServer({ port: 0, cache, log: (m) => console.log(`  server: ${m}`), record: (r, c) => calls.push({ r, ...c }) })
   const post = (path: string, body: unknown) => fetch(new URL(path, server.url), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
   /** One design over HTTP: the live call that made it. */
   const drawOnce = async (path: string, body: unknown): Promise<Recorded> => {
@@ -55,22 +54,11 @@ function serve(file: string, size: Device) {
   const design = (name: string, key: string, path: string, body: unknown) =>
     drawWhole(name, () => drawOnce(path, body), async (r) => (await chrome).check(recordedHtml(r), size), () => dropNewest(cache, key))
   const callFor = (v: Version): Recorded => {
-    // A first Home's drawn shared parts became components: it shows empty pastes there (adoptDrawn).
-    const c = calls.find((c) => { const h = recordedHtml(c.r); return c.model !== FILING_MODEL && (h === v.html || asAdopted(h) === v.html) })
+    const c = calls.find((c) => recordedHtml(c.r) === v.html)
     if (!c) throw new Error('no recorded call made a design the server returned')
     return c.r
   }
-  /** Settle Home over HTTP and wait for its filing: the filing call. */
-  const settleHome = async (key: string): Promise<Recorded> => {
-    const before = calls.length
-    const res = await post('/api/settle', { key })
-    if (!res.ok) throw new Error(`/api/settle HTTP ${res.status}: ${await res.text()}`)
-    await fetch(new URL(`/api/map?wait=1&app=${encodeURIComponent(cache.get(key)!.app)}`, server.url))
-    const filing = calls.slice(before).find((c) => c.model === FILING_MODEL)
-    if (!filing) throw new Error('settling Home made no complete filing call (see the server lines above)')
-    return filing.r
-  }
-  return { cache, server, design, settleHome }
+  return { cache, server, design }
 }
 
 async function recordStarter(s: Starter, size: Device, dir: string): Promise<Recording> {
@@ -87,7 +75,6 @@ async function recordStarter(s: Starter, size: Device, dir: string): Promise<Rec
     b = serve(bFile, size)
     console.log(`${s.id} (${size}): Another on Home`)
     const second = await b.design(`${s.id} (${size}) Home, Another`, home, '/api/revise', { key: home, model: DEFAULT_MODEL })
-    const filings = [await a.settleHome(home), await b.settleHome(home)]
     const screens: Recording['screens'] = { home: { action: null, designs: [first, second] } }
 
     // Each name a Home design links to, clicked from that design: on the server whose Home shows it.
@@ -101,7 +88,7 @@ async function recordStarter(s: Starter, size: Device, dir: string): Promise<Rec
       const d1 = await side.desk.design(`${s.id} (${size}) @${name}, Another`, key, '/api/revise', { key, model: DEFAULT_MODEL })
       screens[name] = { action: link.action, designs: [d0, d1] }
     }
-    return { starter: s.id, device: size, prompt: s.prompt, promptHash: promptHash(), recordedAt: new Date().toISOString(), screens, filings }
+    return { starter: s.id, device: size, prompt: s.prompt, promptHash: promptHash(), recordedAt: new Date().toISOString(), screens }
   } finally {
     a.server.stop(true)
     b?.server.stop(true)
@@ -122,7 +109,7 @@ for (const s of chosen) for (const size of devices) {
     const file = join(RECORDINGS_DIR, recordingFile(s.id, size))
     writeFileSync(file, JSON.stringify(rec) + '\n')
     const designs = Object.values(rec.screens).reduce((n, x) => n + x.designs.length, 0)
-    const cost = [...Object.values(rec.screens).flatMap((x) => x.designs), ...rec.filings].reduce((n, r) => n + (r.final.costUsd ?? 0), 0)
+    const cost = [...Object.values(rec.screens).flatMap((x) => x.designs), ...rec.filings ?? []].reduce((n, r) => n + (r.final.costUsd ?? 0), 0)
     console.log(`${s.id} (${size}): ${Object.keys(rec.screens).length} screens, ${designs} designs, $${cost.toFixed(4)} recorded → ${file}`)
   } catch (err) {
     failed++

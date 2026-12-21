@@ -8,7 +8,7 @@ import { createServer } from '@uxwoz/web/src/server.ts'
 
 const env = { OPENROUTER_API_KEY: 'fake' }
 const reply = (html: string) => `data: ${JSON.stringify({ model: MODELS[DEFAULT_MODEL].model, choices: [{ delta: { content: html }, finish_reason: 'stop' }], usage: { cost: 0.001 } })}\n\n`
-/** Every model call gets the same small screen; filing cannot read it and fails quietly. */
+/** Every model call gets the same small screen. */
 const fakeFetch: Fetch = async () => new Response(reply('<title>Changed</title><h1>Changed</h1>'))
 const ver = (html: string, name: string): Version => ({
   html, name, model: DEFAULT_MODEL, servedModel: null, createdAt: '2026-11-09T00:00:00Z', device: 'phone',
@@ -16,19 +16,18 @@ const ver = (html: string, name: string): Version => ({
 })
 const APP = 'A sleep tracker'
 
-/** A mockup with Home (a link to Nights and one to a planned Settings), Nights, and a component. */
+/** A mockup with Home (a link to Nights and one to a planned Settings) and Nights. */
 function mockup(file: string | null = null) {
   const cache = new ScreenCache(file)
-  const home = cache.addScreen(APP, null, ver('<h1>Home</h1><div data-component="tab-bar"></div><button data-action="@nights: Last nights">Nights</button><button data-action="@settings: Settings">Settings</button>', 'Home'))!
+  const home = cache.addScreen(APP, null, ver('<h1>Home</h1><nav>Tabs</nav><button data-action="@nights: Last nights">Nights</button><button data-action="@settings: Settings">Settings</button>', 'Home'))!
   const nights = cache.addScreen(APP, '@nights: Last nights', ver('<h1>Nights</h1><button data-action="back">Back</button>', 'Nights'), { key: home.key, label: 'Nights' })!
-  cache.addComponent(APP, 'tab-bar', 'every screen', ver('<nav>Tabs</nav>', 'tab-bar'), 'filing')
   return { cache, home: home.key, nights: nights.key }
 }
 
 let server: ReturnType<typeof createServer> | null = null
 afterEach(() => { server?.stop(true); server = null; delete process.env.UXWOZ_OWNER })
 // A recording answers at once here: at its recorded pace a replay takes as long as the model took.
-const start = (cache: ScreenCache) => (server = createServer({ port: 0, cache, fetch: fakeFetch, env, log: () => {}, fileWaitMs: 0, sleep: async () => {} }))
+const start = (cache: ScreenCache) => (server = createServer({ port: 0, cache, fetch: fakeFetch, env, log: () => {}, sleep: async () => {} }))
 const url = (path: string) => new URL(path, server!.url)
 const post = (path: string, body: object, headers: Record<string, string> = {}) =>
   fetch(url(path), { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify(body) })
@@ -53,7 +52,7 @@ describe('sharing', () => {
     expect((await post('/api/unshare', { token: view.token })).status).toBe(404)
   })
 
-  test('the player gets the drawn screens\' versions showing, their parents and the components, nothing else', async () => {
+  test('the player gets the drawn screens\' versions showing, and their parents, nothing else', async () => {
     const { cache, home, nights } = mockup()
     // Another design of Nights, then Undo: the first shows again, and the player reads that one.
     cache.addVersion(nights, ver('<h1>Nights, again</h1>', 'Nights'))
@@ -66,9 +65,9 @@ describe('sharing', () => {
     expect(html).toContain('<html')
     expect(html).toContain(`<meta property="og:image" content="${server!.url.origin}/og.png">`)
     const map = await (await fetch(url(`/api/s/${token}/map`))).json()
-    expect(map).toMatchObject({ role: 'view', app: APP, root: home, components: { 'tab-bar': '<nav>Tabs</nav>' } })
+    expect(map).toMatchObject({ role: 'view', app: APP, root: home })
     expect(map.screens.map((s: any) => [s.key, s.name, s.title, s.parent])).toEqual([[home, 'home', 'Home', null], [nights, 'nights', 'Nights', home]])
-    expect(Object.keys(map)).toEqual(['role', 'app', 'theme', 'root', 'components', 'screens'])
+    expect(Object.keys(map)).toEqual(['role', 'app', 'theme', 'root', 'screens'])
     expect(Object.keys(map.screens[0])).toEqual(['key', 'name', 'title', 'html', 'device', 'parent'])
     expect(map.screens[1].html).toBe('<h1>Nights</h1><button data-action="back">Back</button>')
   })
@@ -248,35 +247,13 @@ describe('sharing', () => {
     expect((await post('/api/delete', { key: nights }, h)).status).toBe(200)
   })
 
-  test('a settle that files counts against the budget; one that files nothing, or is refused, costs nothing', async () => {
-    const { cache, nights } = mockup()
+  test('a click into a drawn screen is free for an edit link: nothing is filed any more', async () => {
+    const { cache, home } = mockup()
     start(cache)
     const edit = await share('edit', 1), h = { 'x-uxwoz-share': edit.token }
-    expect((await post('/api/settle', { key: `${nights}x` }, h)).status).toBe(404)
+    for (let i = 0; i < 2; i++) await (await post('/api/screen', { app: APP, action: '@nights', from: home, label: 'Nights' }, h)).text()
     expect(cache.share(edit.token)!.share.used).toBe(0)
-    expect((await post('/api/settle', { key: nights }, h)).status).toBe(200)
-    expect(cache.share(edit.token)!.share.used).toBe(1)
-    // Settled already: nothing to file, so free even past the cap.
-    expect((await post('/api/settle', { key: nights }, h)).status).toBe(200)
-    expect((await post('/api/box', { app: APP, op: 'visit' }, h)).status).toBe(429)
-  })
-
-  test('a click into a drawn screen pays when its `from` files, once: an Undo between brings no new filing', async () => {
-    const { cache, home, nights } = mockup()
-    cache.addVersion(home, { ...ver('<h1>Home 2</h1><button data-action="@nights: Last nights">Nights</button>', 'Home'), createdAt: '2026-11-10T00:00:00Z' })
-    start(cache)
-    const edit = await share('edit', 2), h = { 'x-uxwoz-share': edit.token }
-    const click = () => post('/api/screen', { app: APP, action: '@nights', from: home, label: 'Nights' }, h).then((r) => r.text())
-    await click()
-    expect(cache.share(edit.token)!.share.used).toBe(1)
-    expect(cache.get(home)!.settled).toBeDefined()
-    // Undo, then Redo: the version showing was filed already or is older, so the clicks are free.
-    for (const at of [undefined, cache.get(home)!.versions[1]!.createdAt]) {
-      expect((await post('/api/undo', { key: home, ...(at && { at }) }, h)).status).toBe(200)
-      await click()
-    }
-    expect(cache.share(edit.token)!.share.used).toBe(1)
-    expect(cache.get(nights)!.versions).toHaveLength(1)
+    expect((await post('/api/settle', { key: home }, h)).status).toBe(404)
   })
 
   test('a click\'s `from` must be a screen of the same mockup: an edit link gets 403, the owner\'s click counts as none', async () => {
@@ -287,9 +264,8 @@ describe('sharing', () => {
     expect((await post('/api/screen', { app: APP, action: '@nights', from: other.key, label: 'x' }, h)).status).toBe(403)
     expect((await post('/api/screen', { app: APP, action: '@nights', from: 7, label: 'x' }, h)).status).toBe(403)
     await (await post('/api/screen', { app: APP, action: '@settings: Settings', from: other.key, label: 'x' })).text()
-    expect(cache.get(other.key)!.settled).toBeUndefined()
     expect(cache.find(APP, '@settings')!.parent).toBeNull()
-    expect(cache.get(home)!.settled).toBeUndefined()
+    expect(cache.get(home)).toBeDefined()
   })
 
   test('a request a recording answers takes no unit of an edit link\'s budget', async () => {

@@ -38,7 +38,7 @@ const usdOf = (rs: Row[]) => (rs.reduce((n, r) => n + (r.usd ?? 0), 0) / Math.ma
 
 for (const [i, app] of APPS.entries()) for (const size of SIZES) {
   const cache = new ScreenCache(join(dir, `${i}-${size}.json`))
-  const server = createServer({ port: 0, cache, fileWaitMs: 60_000, log: () => {}, ...(bench && { bench }) })
+  const server = createServer({ port: 0, cache, log: () => {}, ...(bench && { bench }) })
   const draw = async (name: string, body: object) => {
     const t = Date.now()
     const res = await fetch(new URL('/api/screen', server.url), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ app, model, device: size, ...body }) })

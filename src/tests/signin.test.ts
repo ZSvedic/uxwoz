@@ -33,7 +33,7 @@ beforeEach(() => { mails = []; asked = []; resend = 200; clock = { t: Date.parse
 afterEach(() => { server?.stop(true); server = null })
 function start() {
   store = people(':memory:', { now: () => new Date(clock.t) })
-  server = createServer({ port: 0, cache: new ScreenCache(), fetch: fakeFetch, env, log: () => {}, fileWaitMs: 0, public: true, owner: 'sesame', people: store })
+  server = createServer({ port: 0, cache: new ScreenCache(), fetch: fakeFetch, env, log: () => {}, public: true, owner: 'sesame', people: store })
 }
 const url = (p: string) => new URL(p, server!.url)
 function browser(ip = '10.0.0.1') {

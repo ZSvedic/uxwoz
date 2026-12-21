@@ -11,7 +11,7 @@ import { canvas, closeMockup, side, start } from './app.ts'
 import { boxOp, renderCards } from './cards.ts'
 import { pressedOf } from './flip.ts'
 import { commentCount } from './comments.ts'
-import { endHint, liveDesign, showLasting, post, showError, hint, note, stream, streamInto, themeCss } from './net.ts'
+import { endHint, liveDesign, mapOf, showLasting, post, showError, hint, note, stream, streamInto, themeCss } from './net.ts'
 import { applyMap, saveCurrent, setCurrent, syncAddress } from './nav.ts'
 import { renderToolbar } from './bar.ts'
 import { loadRecent, openGenerate } from './menu.ts'
@@ -130,6 +130,11 @@ export async function openScreen(action: string | null, from: string | null, lab
       saveCurrent()
       await draw()
       if (!m) canvas.reveal(ev.entry.key)
+      // A first Home picked the project's rules: Rules shows them.
+      if (ev.rules && app && app === state.app) {
+        const res = await mapOf(app).catch(() => null)
+        if (res?.ok && app === state.app) applyMap(await res.json())
+      }
     }
   }, (failed, answered) => {
     note(null)

@@ -56,36 +56,32 @@ describe('export project', () => {
   let server: ReturnType<typeof createServer>
   beforeAll(() => {
     const cache = new ScreenCache()
-    const home = cache.addScreen(APP, null, ver('<title>Tonight</title><div data-component="tab-bar"></div><h1>Tonight</h1><section style="height:50vh">Sleep well</section><button data-action="@report: The sleep report">Report</button><a data-action="@alarm: Set an alarm">Alarm</a>'))!
-    cache.addScreen(APP, '@report: The sleep report', ver('<title>Sleep report</title><div data-component="tab-bar"></div><h1>Report</h1>'), { key: home.key, label: 'Report' })
-    cache.addComponent(APP, 'tab-bar', 'bottom of every screen', ver('<nav class="tabs"><a data-action="@home">Home</a></nav>'), 'filing')
+    const home = cache.addScreen(APP, null, ver('<title>Tonight</title><nav class="tabs"><a data-action="@home" aria-current="page">Home</a></nav><h1>Tonight</h1><section style="height:50vh">Sleep well</section><button data-action="@report: The sleep report">Report</button><a data-action="@alarm: Set an alarm">Alarm</a>'))!
+    cache.addScreen(APP, '@report: The sleep report', ver('<title>Sleep report</title><nav class="tabs"><a data-action="@home">Home</a></nav><h1>Report</h1>'), { key: home.key, label: 'Report' })
     cache.setBox(APP, 'add', 'rules', { id: 'calm', text: 'Use calm colors.' }, 'user')
-    cache.setBox(APP, 'add', 'data', { id: 'nights', columns: ['date', 'hours'], rows: [['Mon', '7.5']] }, 'user')
-    cache.noteVisit(APP, { at: '2026-11-09T01:00:00Z', ms: 10, costUsd: 0, screens: 2, changes: [{ text: 'merged secret-note into calm' }], refused: [], seen: false })
     server = createServer({ port: 0, cache, log: () => {} })
   })
   afterAll(() => server.stop(true))
 
-  test('the zip holds the handoff, the boxes and one page per drawn screen, and no fixer notes', async () => {
+  test('the zip holds the handoff, Rules and one page per drawn screen', async () => {
     const res = await fetch(new URL(`/api/export?app=${encodeURIComponent(APP)}`, server.url))
     expect(res.status).toBe(200)
     expect(res.headers.get('content-type')).toBe('application/zip')
     expect(res.headers.get('content-disposition')).toBe('attachment; filename="a-tiny-sleep-tracker.zip"')
     const raw = unzip(new Uint8Array(await res.arrayBuffer()))
-    expect(Object.keys(raw).sort()).toEqual(['HANDOFF.md', 'README.md', 'components.md', 'data.md', 'rules.md', 'screens/home.html', 'screens/report.html'].map((n) => `a-tiny-sleep-tracker/${n}`))
+    expect(Object.keys(raw).sort()).toEqual(['HANDOFF.md', 'README.md', 'rules.md', 'screens/home.html', 'screens/report.html'].map((n) => `a-tiny-sleep-tracker/${n}`))
     const files = Object.fromEntries(Object.entries(raw).map(([n, t]) => [n.replace('a-tiny-sleep-tracker/', ''), t]))
     const home = files['screens/home.html']!
     // As in the app's frame: vh is pixels of the phone's 844 px height, and the page is at least that tall.
     expect(home).toContain('<section style="height:422px">')
     expect(home).toContain('min-height: 844px')
-    // As in the app: the control with the action wins over a link inside it, the current tab is marked, back opens the tree parent.
+    // As in the app: the control with the action wins over a link inside it, the page is as stored, back opens the tree parent.
     expect(home).toContain(`const el = e.target.closest('[data-action]')`)
     expect(home).toContain('<a data-action="@home" aria-current="page">')
     expect(files['screens/report.html']).not.toContain('aria-current="page">')
     expect(home).toContain('back = null')
     expect(files['screens/report.html']).toContain('back = "home.html"')
     expect(home).toContain('<nav class="tabs">')
-    expect(home).not.toContain('data-component="tab-bar"></div>')
     expect(home).toContain('--pico-') // the theme inlined
     expect(home).toContain('location.href = file')
     expect(home).toContain('"report":"report.html"')
@@ -93,14 +89,11 @@ describe('export project', () => {
     expect(files['README.md']).toContain('**Tonight**')
     expect(files['README.md']).toContain('**Sleep report**')
     expect(files['README.md']).toContain('"Report" on Tonight')
-    // A control in a pasted component leads there too, from the stored links as the tree takes them.
     expect(files['README.md']).toContain('"Home" on Sleep report')
     expect(files['README.md']).toMatch(/## Not drawn yet[\s\S]*`@alarm`: Set an alarm/)
     expect(files['rules.md']).toContain('- calm: Use calm colors.')
-    expect(files['data.md']).toContain('| Mon | 7.5 |')
-    expect(files['components.md']).toContain('## tab-bar')
     expect(files['HANDOFF.md']).toContain('## Prompt to paste')
-    expect(Object.values(files).join('\n')).not.toContain('secret-note')
+    expect(files['HANDOFF.md']).not.toMatch(/data\.md|components\.md/)
   })
 
   test('the file name keeps accented letters without their accents', () => {

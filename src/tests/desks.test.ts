@@ -5,36 +5,31 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { DEFAULT_MODEL, MODELS, ScreenCache, type Fetch } from '@uxwoz/core'
 import { createServer } from '@uxwoz/web/src/server.ts'
-import { isTerra } from './terra.ts'
 
 const env = { OPENROUTER_API_KEY: 'fake' }
 const reply = (html: string) => `data: ${JSON.stringify({ model: MODELS[DEFAULT_MODEL].model, choices: [{ delta: { content: html }, finish_reason: 'stop' }], usage: { cost: 0.001 } })}\n\n`
 const APP = 'A sleep tracker'
 const ANA = 'a'.repeat(16), BO = 'b'.repeat(32)
 
-/** Screens come back at once; filing (Terra) waits for `release` when a gate is set, then fails quietly. */
-let gate: Promise<void> | null = null
-const fakeFetch: Fetch = async (_url, init) => {
-  if (isTerra(init) && gate) await gate
+/** Screens come back at once. */
+const fakeFetch: Fetch = async () => {
   return new Response(reply(`<title>Home</title><h1>Home of ${Math.random()}</h1>`))
 }
 
 let server: ReturnType<typeof createServer> | null = null
-afterEach(() => { server?.stop(true); server = null; gate = null })
+afterEach(() => { server?.stop(true); server = null })
 /** A server where the `x-person` header says who sends a request (none: the owner). */
 const start = (opts: { usersDir?: string; idleMs?: number } = {}) =>
-  (server = createServer({ port: 0, cache: new ScreenCache(), fetch: fakeFetch, env, log: () => {}, fileWaitMs: 0, who: (req) => req.headers.get('x-person') ?? 'owner', ...opts }))
+  (server = createServer({ port: 0, cache: new ScreenCache(), fetch: fakeFetch, env, log: () => {}, who: (req) => req.headers.get('x-person') ?? 'owner', ...opts }))
 const as = (person: string | null, headers: Record<string, string> = {}) => ({ ...(person && { 'x-person': person }), ...headers })
 const get = (person: string | null, path: string, headers: Record<string, string> = {}) => fetch(new URL(path, server!.url), { headers: as(person, headers) })
 const post = (person: string | null, path: string, body: object, headers: Record<string, string> = {}) =>
   fetch(new URL(path, server!.url), { method: 'POST', headers: { 'Content-Type': 'application/json', ...as(person, headers) }, body: JSON.stringify(body) })
 const lines = async (res: Response) => (await res.text()).trim().split('\n').map((l) => JSON.parse(l))
-/** Draw the mockup's Home and pick its first design; returns whether it came from the cache. */
+/** Draw the mockup's Home; returns whether it came from the cache. */
 async function home(person: string | null) {
   const evs = await lines(await post(person, '/api/screen', { app: APP, model: DEFAULT_MODEL }))
-  const cached = evs[0].cached as boolean
-  if (!cached) expect((await post(person, '/api/settle', { key: evs[0].key })).status).toBe(200)
-  return cached
+  return evs[0].cached as boolean
 }
 const apps = async (person: string | null) => (await (await get(person, '/api/apps')).json()).apps.map((a: any) => a.app)
 const q = `app=${encodeURIComponent(APP)}`
@@ -75,23 +70,18 @@ describe('desks', () => {
     expect((await get(ANA, '/api/apps')).status).toBe(200)
   })
 
-  test('a desk closes when idle, saved first, never while its filing runs, and reopens with its data', async () => {
+  test('a desk closes when idle, saved first, and reopens with its data', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'uxwoz-desks-'))
     start({ usersDir: dir, idleMs: 20 })
-    let release!: () => void
-    gate = new Promise((r) => (release = r))
     await home(ANA)
     expect(server!.desks.open()).toEqual([ANA])
-    // Its filing waits at the gate: the desk stays open however long it has been idle.
-    server!.desks.sweep(Date.now() + 3_600_000)
+    server!.desks.sweep(Date.now() + 10)
     expect(server!.desks.open()).toEqual([ANA])
-    release()
-    await get(ANA, `/api/map?${q}&wait=1`)
     server!.desks.sweep(Date.now() + 3_600_000)
     expect(server!.desks.open()).toEqual([])
     const file = join(dir, `${ANA}.json`)
     expect(existsSync(file)).toBe(true)
-    expect(JSON.parse(readFileSync(file, 'utf8')).version).toBe(7)
+    expect(JSON.parse(readFileSync(file, 'utf8')).version).toBe(8)
     // Her next request opens it again, with her mockup.
     expect(await apps(ANA)).toEqual([APP])
     expect(await home(ANA)).toBe(true)

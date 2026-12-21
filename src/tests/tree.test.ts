@@ -67,20 +67,6 @@ test('the paper lists the screens as titles in tree order, and a line for each l
   })
 })
 
-test('a component is no screen: its links count on each screen that pastes it', () => {
-  const { cache, home, settings, levels } = sleepApp()
-  const bar = cache.addComponent('Sleep app', 'tab-bar', 'every main screen', ver('<nav><a data-action="@sleep-report">Report</a></nav>'), 'user')
-  expect(typeof bar).toBe('object')
-  cache.addVersion(settings.key, ver('<title>Settings</title><div data-component="tab-bar"></div>'))
-  expect(levels()).toEqual([1, 2, 3, 2])
-  cache.addVersion(home.key, ver('<button data-action="@recording">R</button><div data-component="tab-bar"></div>'))
-  expect(levels()).toEqual([1, 2, 2, 2])
-  const all = cache.map('Sleep app').entries
-  expect(screenTree(all).has((bar as { key: string }).key)).toBe(false)
-  expect(screenList(all).lines).toEqual(['home -> recording', 'home -> sleep-report', 'settings -> sleep-report'])
-  expect(cache.find('Sleep app', '@tab-bar')).toBeUndefined()
-})
-
 test('links are found in nested controls, with > in a quoted attribute, and in self-closing and void tags', () => {
   const html = '<div data-action="Details"><b>Latte</b><button data-action="Cart">Add</button></div>'
     + '<button onclick="if(n>0)go()" data-action="Pay">Pay</button><span data-action="@home"/><a data-action="Help">Help</a>'

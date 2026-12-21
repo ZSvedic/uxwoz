@@ -1,11 +1,11 @@
 // Export project: a mockup as a zip a coding or design agent can build the real front end from.
-// The prompt, the boxes, every drawn screen as a page that opens from disk; no fixer's notes, no history.
+// The prompt, Rules, every drawn screen as a page that opens from disk; no history.
 
 import { readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import {
-  DEVICES, HOME_NAME, LEGACY_WIDTH, VIEWPORT_H, NAV_CSS, SCREEN_CSS, componentsOf, controlsOf, isComponent, markCurrent, modelLabel, normalizePrompt, pasteComponents,
-  plannedScreens, screenKey, screenName, screenTree, tableMarkdown, zip, type Boxes, type CacheEntry, type ScreenCache, type ZipFile,
+  DEVICES, HOME_NAME, LEGACY_WIDTH, VIEWPORT_H, NAV_CSS, SCREEN_CSS, modelLabel, normalizePrompt, plannedScreens, screenKey, screenName,
+  screenTree, zip, type Boxes, type CacheEntry, type ScreenCache, type ZipFile,
 } from '@uxwoz/core'
 
 const THEMES_DIR = resolve(import.meta.dir, '../themes')
@@ -54,8 +54,8 @@ const linkScript = (files: Record<string, string>, back: string | null) => `(() 
   }, true)
 })()`
 
-/** One drawn screen as a standalone page: the theme inlined, components pasted, as wide as its device and at least as tall. */
-export function screenPage(e: CacheEntry, components: Record<string, string>, css: string, files: Record<string, string>, back: string | null): string {
+/** One drawn screen as a standalone page: the theme inlined, as wide as its device and at least as tall. */
+export function screenPage(e: CacheEntry, css: string, files: Record<string, string>, back: string | null): string {
   const v = e.versions.at(-1)!
   const d = v.device && DEVICES[v.device]
   // The screen sits centred on a grey page, as wide as its device and at least as tall. A transform
@@ -63,7 +63,7 @@ export function screenPage(e: CacheEntry, components: Record<string, string>, cs
   const size = `html, body { background: #e4e4e4; } body { margin: 0; padding: 24px 0; }
 body > main { max-width: ${d ? d.width : LEGACY_WIDTH}px; margin: 0 auto; transform: translateZ(0); background: var(--pico-background-color, #fff);
   box-shadow: 0 2px 12px rgba(0, 0, 0, .15); min-height: ${d ? d.height : VIEWPORT_H}px; }`
-  const html = vhToPx(markCurrent(pasteComponents(v.html, components), e.name ?? HOME_NAME), d ? d.height : VIEWPORT_H)
+  const html = vhToPx(v.html, d ? d.height : VIEWPORT_H)
   return `<!doctype html><html data-theme="light"><head><meta charset="utf-8">`
     + `<meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(titleOf(e))}</title>`
     + `<style>${css.replace(/<\/style/gi, '<\\/style')}</style><style>${SCREEN_CSS}\n${NAV_CSS}\n${size}</style>`
@@ -85,7 +85,7 @@ function readme(app: string, all: CacheEntry[], screens: CacheEntry[]): string {
   const models = [...new Set(versions.map((v) => modelLabel(v.model)))]
   // Who leads to each screen: "label" on the screen the control sits on.
   const into = new Map<string, string[]>()
-  for (const from of screens) for (const l of controlsOf(from, all)) {
+  for (const from of screens) for (const l of from.versions.at(-1)!.links ?? []) {
     const to = l.action.match(/^@([a-z0-9][a-z0-9_-]*)/i)?.[1]?.toLowerCase() ?? (normalizePrompt(l.action) === 'home' ? HOME_NAME : '')
     const by = `"${l.label || '(no label)'}" on ${titleOf(from)}`
     if (to && to !== nameOf(from) && !into.get(to)?.includes(by)) into.set(to, [...into.get(to) ?? [], by])
@@ -121,8 +121,6 @@ This folder is a clickable mockup of one app, made with UXWoz. Build the real fr
 - \`README.md\`: the prompt the app came from, the device, and the screen tree: every screen, what it is for, and which controls lead to it.
 - \`screens/\`: one HTML page per screen. Open \`screens/home.html\` in a browser and click through: the blue controls open other screens.
 - \`rules.md\`: the rules every screen follows. They are binding: the real app must follow them too.
-- \`data.md\`: sample data the screens show. Seed the app with it, so the first build looks like the mockup.
-- \`components.md\`: the parts shared across screens (a tab bar, a header). Build each one once and reuse it.
 
 ## What is the spec and what is not
 
@@ -133,7 +131,7 @@ Controls that lead to a screen under "Not drawn yet" in \`README.md\` do nothing
 
 ## Build order
 
-1. The components in \`components.md\`.
+1. The parts several screens share (a tab bar, a header): build each one once and reuse it.
 2. The screens, from Home outward, in \`README.md\`'s order.
 3. The screens under "Not drawn yet", if any, in the style of the rest.
 
@@ -141,9 +139,8 @@ Controls that lead to a screen under "Not drawn yet" in \`README.md\` do nothing
 
 \`\`\`text
 In this folder is a clickable mockup of "${short(app, 120)}". Read HANDOFF.md and README.md,
-then build the real front end: follow rules.md, seed with data.md, build the components in
-components.md first, then every screen in screens/ from Home outward, with the same structure,
-labels and navigation. Use a real theme instead of the sketch look.
+then build the real front end: follow rules.md, build the parts the screens share once, then
+every screen in screens/ from Home outward, with the same structure, labels and navigation. Use a real theme instead of the sketch look.
 \`\`\`
 `
 
@@ -151,19 +148,14 @@ labels and navigation. Use a real theme instead of the sketch look.
 export function exportFiles(app: string, entries: CacheEntry[], boxes: Boxes, css: string): ZipFile[] | null {
   const root = entries.find((e) => e.key === screenKey(app, null))
   if (!root?.versions.length) return null
-  const components = componentsOf(entries)
-  const screens = entries.filter((e) => !isComponent(e) && e.versions.length)
-  const parts = entries.filter((e) => isComponent(e) && e.versions.length)
+  const screens = entries.filter((e) => e.versions.length)
   const files = Object.fromEntries(screens.map((e) => [nameOf(e), `${nameOf(e)}.html`]))
   const tree = screenTree(entries)
   return [
     { name: 'HANDOFF.md', data: HANDOFF(app) },
     { name: 'README.md', data: readme(app, entries, screens) },
     { name: 'rules.md', data: ['# Rules', '', 'Every screen follows these.', '', ...boxes.rules.map((r) => `- ${r.id}: ${r.text}`), ''].join('\n') },
-    { name: 'data.md', data: ['# Data', '', 'Sample data the screens show.', '', ...boxes.data.flatMap((t) => [`## ${t.id}`, '', ...tableMarkdown(t), '']), ''].join('\n') },
-    { name: 'components.md', data: ['# Components', '', 'Parts shared across screens. A screen holds one where it has `data-component="ID"`.', '',
-      ...parts.flatMap((c) => [`## ${c.name}`, '', `Where it belongs: ${c.action ?? ''}`, '', '```html', c.versions.at(-1)!.html, '```', ''])].join('\n') },
-    ...screens.map((e) => ({ name: `screens/${nameOf(e)}.html`, data: screenPage(e, components, css, files, backOf(e)) })),
+    ...screens.map((e) => ({ name: `screens/${nameOf(e)}.html`, data: screenPage(e, css, files, backOf(e)) })),
   ]
   /** Where `back` leads, as in the app: the screen it hangs under in the tree, else the one whose click made it, else Home; none on Home. */
   function backOf(e: CacheEntry): string | null {

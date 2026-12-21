@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import { copyFileSync, mkdtempSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { ScreenCache, isComponent, plannedScreens } from '@uxwoz/core'
+import { ScreenCache, plannedScreens } from '@uxwoz/core'
 import { DEMO_APP, DEMO_FILE, DEMO_TOKENS, DEMO_VISITOR } from '../scripts/make-demo-cache.ts'
 
 describe('the demo cache', () => {
@@ -18,16 +18,14 @@ describe('the demo cache', () => {
 
   test('has the screens, two designs of History, a planned screen and versions to undo', () => {
     const { entries, boxes } = cache.map(DEMO_APP)
-    const screens = entries.filter((e) => !isComponent(e))
+    const screens = entries
     expect(screens.filter((e) => e.versions.length).map((e) => e.name)).toEqual(['home', 'habit-detail', 'add-habit', 'stats', 'reminders', 'history'])
     expect(screens.some((e) => e.proposals)).toBe(false)
     expect(screens.find((e) => e.name === 'history')!).toMatchObject({ draws: 2, versions: [{ idea: 'Weeks as a table' }, { idea: 'Weeks as cards with a bar each' }] })
     expect(plannedScreens(entries).map((e) => e.name)).toEqual(['settings'])
     expect(cache.find(DEMO_APP, '@habit-detail')!.versions).toHaveLength(2)
-    expect(entries.filter(isComponent).map((e) => e.name)).toEqual(['tab-bar'])
-    expect(boxes.rules).toHaveLength(2)
-    expect(boxes.data).toHaveLength(1)
-    expect(boxes.visits![0]!.changes[0]!.undo).toEqual({ drop: 'rules', id: 'streak-reset' })
+    expect(boxes.rules.map((r) => [r.id, r.by])).toEqual([['one-tap-check', 'filing'], ['streak-reset', 'user']])
+    expect(cache.past(DEMO_APP).rules).toHaveLength(2)
   })
 
   test('has the three share links, a pinned comment, a resolved one and a trip', () => {

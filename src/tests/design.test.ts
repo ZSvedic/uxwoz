@@ -104,7 +104,7 @@ describe('design/', () => {
 describe('/design and /og.png', () => {
   let server: ReturnType<typeof createServer> | null = null
   afterEach(() => { server?.stop(true); server = null; delete process.env.UXWOZ_OWNER })
-  const start = () => (server = createServer({ port: 0, cache: new ScreenCache(), log: () => {}, fileWaitMs: 0 }))
+  const start = () => (server = createServer({ port: 0, cache: new ScreenCache(), log: () => {} }))
   const get = (path: string, headers: Record<string, string> = {}) => fetch(new URL(path, server!.url), { headers })
 
   test('the design sheet is an HTML page and the share preview a PNG', async () => {

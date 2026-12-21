@@ -25,14 +25,12 @@ and the paper with the screen to draw. The model streams back one HTML fragment,
 The app wraps it as `<main>` in a page with the theme CSS inlined and loads it into a sandboxed
 iframe. Pico styles the bare elements, so the model writes no CSS.
 
-Before it shows a stored screen, the app makes two changes to its HTML, and stores neither:
-
-- **Paste by ID**: each element with `data-component="tab-bar"`, its contents included, becomes the
-  newest HTML of that component; one whose component is gone becomes nothing.
-- **The current link**: each control whose `data-action` is `@` and the screen's own ID (with or
-  without a line) gets `aria-current="page"`, which the frame CSS shows bold and underlined in
-  every theme. A component is saved without a current mark: its marked item becomes a link
-  to the screen it came from (`currentAsLink`), so this marks the right item on each screen.
+The app shows a stored screen as the model drew it: it pastes nothing into it and marks nothing. A
+`data-component` attribute is an attribute like any other, and the model marks the item for the
+screen it is on with `aria-current="page"` itself, which the frame CSS shows bold and underlined in
+every theme. Until 2026-12-21 (XWZ036 step 2a) shared parts were components pasted by ID and the app
+marked the current item; a cache file from before is made so once at load, each component pasted
+into the versions that pasted it and the current item marked (`migration.ts`).
 
 ## Format: semantic HTML + vanilla JS + classless Pico.css
 
@@ -124,8 +122,9 @@ with max tokens 16,000 (Haiku 8,000); OpenRouter reports the billed cost.
   host is an error and a second try.
 - The judges put Sol's designs first and Terra's second, both well ahead of Sonnet's and Haiku's.
   Terra is the default: Sol drew twice as slowly on the morning of 2026-12-09, and Terra costs half.
-- As a screen model Terra has an id of its own, `gpt-6.1-terra-screens`: the call the benchmark
-  measured, through OpenRouter. The background model below keeps `gpt-6.1-terra` and its own call.
+- As a screen model Terra has the id `gpt-6.1-terra-screens`: the call the benchmark measured,
+  through OpenRouter. `gpt-6.1-terra` was the background model of filing and the fixer, gone on
+  2026-12-21 (XWZ036): it is a retired id now.
 - The public chooses from three: Terra (the default), Sol and Haiku ([public.md](public.md),
   The meter). Each line of its Model select says how many mocks the balance still pays for with that
   model, at `SCREEN_USD` plus the model's median a mock less Terra's.
@@ -135,16 +134,10 @@ with max tokens 16,000 (Haiku 8,000); OpenRouter reports the billed cost.
   nothing without the mark (5 minutes, renewed by each read).
 - A mock drawn by a model no longer offered (GPT-6 Luna fast, GPT-6.1 Sol Ultrafast) keeps its
   model's id: Info shows the old name (`RETIRED_LABELS` in `models.ts`); its next Edit or Another
-  uses the model chosen in New project, and the fixer's redraw uses the default. For the public the
-  fixer's redraw always uses the default, whichever model drew the mock.
-- **GPT-6.1 Terra** files each decision and is the fixer, in the background: through OpenRouter,
-  `openai/gpt-6.1-terra`, upstream `openai` only, `reasoning: {effort: "low"}`, billed cost as
-  OpenRouter reports it, a 60 s deadline. Until 2026-12-15 (XWZ033) it went straight to OpenAI's
-  Responses API with a cost estimated from tokens; that client stays in `providers.ts`, unused, kept
-  for an ultrafast model to come. It was the only model to pass the
-  paper test's filing and fixing parts ([report](../process/journal/2026-11-07-paper-test.md)); a
-  filing took 1 to 5 s and $0.001 to $0.004 on NiceSnore, a visit 5 to 9 s and $0.003 to $0.009.
-  Under this id and call it is never offered as a screen model.
+  uses the model chosen in New project.
+- There is no background model: filing and the fixer went on 2026-12-21 (XWZ036 step 2a). OpenAI's
+  direct Responses client, which filing used until 2026-12-15 (XWZ033), stays in `providers.ts`,
+  unused, kept for an ultrafast model to come.
 
 ## Calling the models
 

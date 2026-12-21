@@ -72,20 +72,15 @@ store's methods take and give USD. Times are milliseconds since 1970, days and m
   charges $0.005 for it (`UNKNOWN_USD`). `0` when the provider refused the call with an HTTP error
   before it ran (a 429, a 503: nothing was billed), so a draw that failed so costs nothing. A replay, a
   call `allow` refused and a call that failed before it was sent (no key) never call it.
-- **Every live call is checked when it starts**, whatever route, race or background work started it:
-  streams, filing, visits and their redraws alike. A person's `Io` has an `allow` that
+- **Every live call is checked when it starts**, whatever route or race started it. A person's `Io` has an `allow` that
   reserves $0.009 for the call (`RESERVE_USD`, `reserve` in `people.ts`, held in memory) or throws the reason's words
   below; its `spent` frees the reservation, adds a `calls` row, adds to the person's `spent`, and to the
-  day's address row when the person is a visitor. A call in the background is charged to the address of
-  the person's last request.
+  day's address row when the person is a visitor.
 - A reservation holds against the person's allowance, a visitor's address and the public's day and
   month. A check counts what is spent plus what the running calls hold: a call may start while
   something is left and the reservations do not pass the cap. So spend passes a cap by at most one
   reservation beyond the calls' real costs.
-- **Paid** requests are the ones an edit link's cap counts (`costs` in `share.ts`),
-  except `/api/settle`: it is never refused (the click it belongs to may lead to a stored screen), and
-  the filing and visit of a settled screen start only while the person may make a paid request (`may`
-  in `drawing.ts`). A request a
+- **Paid** requests are the ones an edit link's cap counts (`costs` in `share.ts`). A request a
   recording answers is free (`replayed` in `drawing.ts`). A paid request is refused before any model
   call with 402 `{error, reason}`:
 
@@ -103,17 +98,14 @@ comes before one that registering fixes, so a refused person is never sent to a 
 help. The 21st new visitor from an address in a day gets 402 `address` at their first `POST /api/screen`.
 
 - A person runs one paid request at a time (409 *One at a time: wait for this one.*): a new screen or
-  a revise holds until its stream ends or the browser leaves. A box's Edit and Run fixer
-  answer at once and are not held. Background work (filing, a visit) starts only while a paid request
-  of the person would pass (no 402 reason), and each of its calls is checked again as it starts. Two
+  a revise holds until its stream ends or the browser leaves. There is no background work. Two
   people share a cap (the address's, the day's) through the reservations, as one person's calls do.
 - The public chooses from three models (`PUBLIC_MODELS` in `public.ts`, in this order): GPT-6.1 Terra
   (`PUBLIC_MODEL`, the default, `DEFAULT_MODEL`), GPT-6.2 Sol and Claude Haiku 5.5. A request of the public
   draws with the model it names when that is one of the three; any other model, offered to the owner or
   retired, draws with the default: a tab left open across a release still sends the model it knew. A `model`
   nobody knows is 403 *That model is not open to the public.* on any route. Through an edit link (the
-  owner's mockup, no meter) a request draws with the default whatever it names. The fixer's redraws on a
-  person's desk use the default. The meter is the same for all three: each call's real cost, so Sol takes
+  owner's mockup, no meter) a request draws with the default whatever it names. The meter is the same for all three: each call's real cost, so Sol takes
   more. Each model's `mockUsd` is what one mock is taken to cost with it, for the words *N mocks per $1*:
   Terra `SCREEN_USD` $0.008 (125), Sol $0.0115 (86), Haiku $0.0054 (185) (`SCREEN_USD` plus the model's
   median a mock less Terra's, [ui-generation.md](ui-generation.md), Models). The page counts
@@ -167,7 +159,7 @@ the index.
   is 400. The other steps (`starter`, `picked`, `own`, `limit`, `asked`, `verified`) the server counts itself,
   each once per person: `starter` and `own` at a `POST /api/screen` for a Home not in the person's cache, with
   a starter's prompt or another; `picked` (the admin's page calls it *clicked on from a mock*; the stored name
-  stays) at the person's first settled screen; `limit` at a 402 `allowance`. `arrived` is counted at most 50 times
+  stays) at the person's first click into a new screen (a `POST /api/screen` with `from`); `limit` at a 402 `allowance`. `arrived` is counted at most 50 times
   a day per address, and an `arrived` before the person exists counts for the day only.
 - `POST /api/signin {email}` → 204, and a code is sent: six digits, good for 15 minutes, dead after 5
   wrong tries; a new one replaces the old. 400 for a bad email, 429 *Sign-ups are full for today.*
@@ -255,7 +247,7 @@ where the model would be called. `recordings/<id>.<device>.json`, four per start
 ```
 {starter, device, prompt, promptHash, recordedAt,
  screens: {<name>: {action, designs: Recorded[2]}},   // home, and every @name either Home design links to
- filings: Recorded[2]}                                 // Home's filing with its first design showing, with its second
+ filings?: Recorded[2]}                                // Home's filings, in files recorded before filing went: read by nothing
 Recorded = {events: [ms, text][], final: FinalEvent}   // ms since the call began
 ```
 
@@ -264,24 +256,18 @@ Recorded = {events: [ms, text][], final: FinalEvent}   // ms since the call bega
   delay, `REPLAY_SPEED`), no network, no `spent`.
 - In a mockup whose normalized prompt is a starter's and whose device has a recording: a recorded
   screen's first design is `designs[0]`, and Another on it, while its prompt is the recorded one and
-  one design shows in its History, is `designs[1]`. Home's first filing is `filings[n]` for the design
-  showing. A recorded screen other than Home files nothing when settled. Anything else (a screen with
-  no recording, Draw again, a third design, an Edit, a box's Edit, Run fixer) is a live, paid call.
-- This holds for everyone, the owner too. A settle answered by a recording (Home's replayed filing,
-  or nothing) never brings the fixer's visit. Once the mockup has had a live call (a design that cost
-  something, an Edit, a visit), its screens file live and visits run as usual; recorded screens still
-  draw from the recording. A replayed design or filing costs 0. `drawing(…, may)` starts a live filing
-  or visit only when `may()` says so; a replay always runs. `replayed(path, body)` says whether a
-  request to `/api/screen`, `/api/revise` or `/api/settle` would be answered by a recording, with no
-  model call.
+  one design shows in its History, is `designs[1]`. Anything else (a screen with no recording, Draw
+  again, a third design, an Edit) is a live, paid call.
+- This holds for everyone, the owner too. A replayed design costs 0, and Home's replayed rules go to
+  Rules as a live Home's do. `replayed(path, body)` says whether a request to `/api/screen` or
+  `/api/revise` would be answered by a recording, with no model call.
 - `bun run starters:record [id…] [--device <id>]` (live calls, about $5 for all 28) drives the real
   server on a temporary cache, once per size: Home, Another on it, then each linked name from a Home
   design that links to it, with its Another. `promptHash` is a hash of the system prompt and Home's seed of rules;
   `startersCurrent` is false when a recording's differs from today's.
 - No broken mock is recorded. A design is broken when, shown as the app shows it (its device's size, the
   themes, the frame's sandbox) in headless Chrome, it hangs at load, its script throws at load, or its page
-  is more than 8 px wider than its device. The check measures a design as recorded, with no component
-  pasted in. `starters:record` checks each design as soon as it is drawn; a broken
+  is more than 8 px wider than its device. The check measures a design as recorded. `starters:record` checks each design as soon as it is drawn; a broken
   one is taken out of the server's cache, so no later design is drawn from it, and drawn again. After
   three broken tries the example fails with the mock's name and its file is not written. The same
   check for every example. `bun run starters:check` runs it on every design in `recordings/`: one
