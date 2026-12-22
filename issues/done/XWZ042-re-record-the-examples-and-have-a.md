@@ -1,8 +1,9 @@
 ---
 type: feature
-status: needs-human
+status: done
 priority: mid
 created: 2026-12-22
+closed: 2026-12-22
 ---
 # XWZ042 Re-record the examples, and have a junior designer check every mock
 
@@ -74,20 +75,21 @@ The brief:
 | 5 | Broken or confusing mock: *Friends*, *Shopping list* (2), *Invoices* (2) | Drawn again, better |
 | 1 | Names glued to amounts: *Shopping list*, small phone. Two more like it were found by eye | Our style: [XWZ059](XWZ059-our-style-glues-checkbox-lines-and.md) |
 | 7 | Numbers that disagree between two mocks | [XWZ060](XWZ060-mocks-opened-from-one-screen-make-up.md) |
-| 11 | Small or wrong | Zel to accept |
+| 11 | Small, or the reviewer was wrong | Zel accepted them |
 
 *Schedule* of Plant care on a small phone was failed as a copy of *My plants*. Drawn again; passed.
 
 ![Before and after: Friends, Shopping list, Invoices](pics/XWZ042-c.png)
 
 ## Thread
+- 2026-12-22 Claude: resolved. Zel accepted the table. Live and checked: Split a bill (large phone) and Recipe box (small phone), each to a second mock. Cost $1.35.
 - 2026-12-22 Claude: Zel said yes. Progress:
   - [x] Plant care, small phone: the two weak mocks drawn again
   - [x] The other 27 files recorded
   - [x] Every mock pictured
   - [x] Every file reviewed by a junior designer
   - [x] Real FAILs drawn again
-  - [ ] Zel sees the table
+  - [x] Zel sees the table, and accepts it
 - 2026-12-22 Claude: XWZ058 was fixed first, as Zel chose, and Plant care on a small phone recorded again: the days agree everywhere and there are no twins. Two mocks to draw again: *Add a plant*, design 2 (the label is under its field) and *Schedule*, design 1 (each day is written twice). Waits for Zel's yes. ![Plant care, second recording](pics/XWZ042-b.png)
 - 2026-12-22 Claude: Plant care on a small phone is recorded ($0.03) and reviewed; it waits for Zel's yes. No twins. One real FAIL, the days on the second first screen: XWZ058. ![Plant care](pics/XWZ042-a.png)
 - 2026-12-22 Claude: Zel said go. Plant care on a small phone first, then Zel looks.

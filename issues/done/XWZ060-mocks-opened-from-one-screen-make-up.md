@@ -1,8 +1,9 @@
 ---
 type: bug
-status: needs-human
+status: done
 priority: mid
 created: 2026-12-22
+closed: 2026-12-22
 ---
 # XWZ060 Mocks opened from one screen make up their own numbers
 
@@ -27,4 +28,5 @@ These are sketches. A visitor must open both mocks and do the sum to notice. **R
 Every draw gets the text of the mocks already drawn. It costs more on each draw, and more as a project grows; it needs a prompt change and live tries.
 
 ## Thread
+- 2026-12-22 Claude: resolved. Picked A: Zel accepted it as it is, with XWZ042's table.
 - 2026-12-22 Claude: found in XWZ042's review, in 5 of the 28 files.
