@@ -434,7 +434,8 @@ main [aria-current="page"] { font-weight: 700 !important; text-decoration-line: 
 // screens in scale with the app around them. Pico paints its background on the page only, so a part with its own
 // data-theme gets it painted too (Mockup keeps it paper). A wrapper that is a screen's own look (a themed main, div or
 // section, or a main with a background) reaches the screen's sides, and its top or bottom when nothing shows above or
-// below it. A card in a bulleted list gets no bullet; on a wide screen a field is no wider than a field needs. Every
+// below it. A card in a bulleted list gets no bullet, nor does an item
+// of a list the model gave none; a checkbox's label is as wide as its place, so what it puts at the right edge gets there; on a wide screen a field is no wider than a field needs. Every
 // rule that uses :has() stands alone: a browser without it drops that rule only. The export uses them too.
 const OWN_LOOK = 'body > main > :is(:is(main, div, section)[data-theme], main[style*="background"])'
 const SHOWN = ':not(title, meta, script, style)'
@@ -446,6 +447,8 @@ ${OWN_LOOK}:not(${SHOWN} ~ *) { margin-top: calc(-1 * var(--pad-y)); padding-top
 ${OWN_LOOK}:not(:has(~ ${SHOWN})) { margin-bottom: calc(-1 * var(--pad-y)); padding-bottom: var(--pad-y); }
 main ul > li:has(> :is(article, details, fieldset)) { list-style: none; }
 :where([type=checkbox], [type=radio]) + small { display: inline; width: auto; margin: 0; }
+label:has([type=checkbox], [type=radio]) { width: auto; }
+[style*="list-style"] > li { list-style: inherit; }
 @media (min-width: 900px) { main :is(input:not([type="checkbox"], [type="radio"], [type="range"]), select, textarea, button[type="submit"]):not([role="group"] > *, [role="search"] > *) { max-width: 36rem; } }
 :root { --pico-font-size: 100%; --pico-spacing: .75rem; --pico-typography-spacing-vertical: .75rem;
   --pico-block-spacing-vertical: .75rem; --pico-block-spacing-horizontal: 1rem;

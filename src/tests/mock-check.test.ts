@@ -78,6 +78,22 @@ describe.skipIf(!existsSync(CHROME))('text over a control, in headless Chrome', 
   // Where Pico puts a <small> after an input: on its own line, pulled up.
   const PULLED = '<small style="display:block;width:100%;margin-top:-.75rem">· 2</small>'
 
+  test('what a checkbox\'s label puts at its right edge gets there, and a list with no bullets has none (XWZ059)', async () => {
+    const host = hostServer(), chrome = await Chrome.start()
+    try {
+      const tab = await chrome.tab(host.url)
+      const { inFrame } = await showMock(tab, `<title>Shopping</title><main>
+        <label id="flex" style="display:flex;justify-content:space-between"><span><input type="checkbox"> Lemons</span><small>2</small></label>
+        <label id="float">Maya <input type="radio" style="float:right"></label>
+        <ul style="list-style:none;padding:0"><li id="bare">Acme</li></ul><ul><li id="plain">Acme</li></ul></main>`, 'small-phone', themeCss())
+      const gap = (id: string, last: string) => inFrame(`document.querySelector('main').getBoundingClientRect().right - document.querySelector('#${id} ${last}').getBoundingClientRect().right`)
+      expect(await gap('flex', 'small')).toBeLessThan(30)
+      expect(await gap('float', 'input')).toBeLessThan(30)
+      const bullet = (id: string) => inFrame(`getComputedStyle(document.getElementById('${id}')).listStyleType`)
+      expect([await bullet('bare'), await bullet('plain')]).toEqual(['none', 'square'])
+    } finally { chrome.kill(); host.stop() }
+  }, 30_000)
+
   test('a small text after a checkbox or a radio stays beside its words (XWZ045)', async () => {
     expect(await c.check(list('<small>· 2</small>'), 'large-phone')).toBeNull()
     expect(await c.check(list('<small>· 2</small>').replace('checkbox', 'radio'), 'large-phone')).toBeNull()

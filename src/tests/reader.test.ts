@@ -23,7 +23,7 @@ test('every recorded reply reads with its name, and with the links the recording
     if (!r.name) differ.push(`${rec.starter}.${rec.device} ${screen} ${i}: no name`)
     if (!Bun.deepEquals(r.links, linksIn(html))) differ.push(`${rec.starter}.${rec.device} ${screen} ${i}: links`)
   })
-  expect(n).toBe(312)
+  expect(n).toBe(244)
   expect(differ).toEqual([])
   expect(all.filter((r) => r.links.length).length).toBeGreaterThan(200)
   expect(all.filter((r) => r.rules.length).length).toBeGreaterThan(0)

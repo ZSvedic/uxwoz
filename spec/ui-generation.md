@@ -78,6 +78,10 @@ every theme.
   - A card in a bulleted list gets no bullet; a numbered list keeps its numbers.
   - A `<small>` after a checkbox or a radio stays in its line. Pico takes it for help text under a field
     and pulls it up, over the box. Under a text field it is still help text.
+  - A checkbox's or a radio's label is as wide as its place. Pico makes it as wide as its words, so an
+    amount or a box put at its right edge touched them (*Lemons2*, XWZ059).
+  - A list's own `list-style` reaches its items. Pico gives each item a square, which a list with no
+    padding shows half cut off.
   - In a frame 900 px or wider a field or a submit button is at most 36 rem wide, so a Laptop screen
     that stacks its fields is not a row of 1,200 px bars.
   - Each rule that uses `:has()` stands alone, so a browser without it loses that rule only.
