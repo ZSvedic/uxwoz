@@ -91,6 +91,7 @@ one machine holds the disk.
 UXWOZ_BACKUP_URL=https://<your domain>
 UXWOZ_BACKUP_OWNER=<that password>
 UXWOZ_BACKUP_DELETE_OLD=1
+UXWOZ_BACKUP_UMAMI=<the service instance ID of Umami's database>
 ```
 
 The privacy page promises that backup copies are deleted after 60 days. Each run of the script deletes its
@@ -99,7 +100,11 @@ failed backup does not stop this, as long as a newer copy remains; the last copi
 are missed, or no backup succeeds for weeks, copies stay longer. It deletes only with the third line; without
 that line it lists what it would delete.
 
-To restore one, upload it as above, or run locally on it: `UXWOZ_CACHE_FILE=../backups/<file> bun run dev`.
+With the fourth line it also saves our visit counts, Umami's database, as `umami-<date>.dump`, over SSH with the key
+`~/.ssh/uxwoz_railway_backup`, and keeps the copy only if PostgreSQL can read it back. Restore it into an empty database
+with `pg_restore -d <address> <file>`.
+
+To restore a copy of the app, upload it as above, or run locally on it: `UXWOZ_CACHE_FILE=../backups/<file> bun run dev`.
 In public mode the backup is a `.zip`: `screen-cache.json`, `uxwoz.db` and `users/<id>.json`. Unzip it
 and upload each file to the same path under `/data` (`/uxwoz.db`, `/users/<id>.json`).
 

@@ -10,6 +10,9 @@
 #   UXWOZ_BACKUP_URL=https://<the host's address>
 #   UXWOZ_BACKUP_OWNER=<the UXWOZ_OWNER password set on the host>
 #   UXWOZ_BACKUP_DELETE_OLD=1
+#   UXWOZ_BACKUP_UMAMI=<the service instance ID of Umami's database at Railway>
+# With the last one it also saves the database of our visit counts, umami-<date>.dump, over SSH: the database has no
+# public address. The key is ~/.ssh/uxwoz_railway_backup, registered at Railway.
 set -euo pipefail
 export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin"
 root="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -47,6 +50,7 @@ mkdir -p "$root/backups"
 base="$root/backups/screen-cache-$(date +%Y-%m-%d-%H%M)"
 part="$base.part"
 trap 'rm -f "$part"' EXIT
+failed=0  # one kind of backup failing does not stop the other
 # The password goes in a header read from stdin, so it never shows in the process list or the address.
 # curl's config file treats \ and " as special inside quotes: escape them.
 esc=${owner//\\/\\\\}; esc=${esc//\"/\\\"}
@@ -59,9 +63,27 @@ fi
 if [ -z "$out" ]; then
   rm -f "$part"
   echo "$(date '+%Y-%m-%d %H:%M') backup FAILED: HTTP $code from ${url%/}/api/backup" >&2
-  delete_old screen-cache 'json|zip'
-  exit 1
+  failed=1
+else
+  mv "$part" "$out"
+  echo "$(date '+%Y-%m-%d %H:%M') backup saved: $out ($(wc -c < "$out" | tr -d ' ') bytes)"
 fi
-mv "$part" "$out"
-echo "$(date '+%Y-%m-%d %H:%M') backup saved: $out ($(wc -c < "$out" | tr -d ' ') bytes)"
 delete_old screen-cache 'json|zip'
+
+# Umami's database, in PostgreSQL's own format. Whole: pg_restore, on the server, reads the copy back to its end.
+umami="$(line UXWOZ_BACKUP_UMAMI)"
+if [ -n "$umami" ]; then
+  out="$root/backups/umami-$(date +%Y-%m-%d-%H%M).dump"
+  part="$out.part"
+  on_db() { "${UXWOZ_BACKUP_SSH:-ssh}" -i "$HOME/.ssh/uxwoz_railway_backup" -o IdentitiesOnly=yes -o IdentityAgent=none -o BatchMode=yes -o ConnectTimeout=30 -o ServerAliveInterval=15 "$umami@ssh.railway.com" "$1"; }
+  if on_db 'pg_dump -Fc' < /dev/null > "$part" && [ "$(head -c 5 "$part")" = PGDMP ] && on_db 'pg_restore -f /dev/null' < "$part"; then
+    mv "$part" "$out"
+    echo "$(date '+%Y-%m-%d %H:%M') backup saved: $out ($(wc -c < "$out" | tr -d ' ') bytes)"
+  else
+    rm -f "$part"
+    echo "$(date '+%Y-%m-%d %H:%M') backup FAILED: Umami's database" >&2
+    failed=1
+  fi
+  delete_old umami dump
+fi
+exit "$failed"

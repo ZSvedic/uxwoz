@@ -1,7 +1,7 @@
 // src/scripts/backup.sh on a folder of its own with a fake host: it saves a copy, and copies older than 53 days go only
 // when .env.local says so.
 import { afterAll, beforeEach, expect, test } from 'bun:test'
-import { copyFileSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { chmodSync, copyFileSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 
@@ -24,7 +24,7 @@ beforeEach(() => {
 /** Runs the script with these further lines in .env.local; its own environment says nothing. */
 async function run(more = '') {
   writeFileSync(join(root, '.env.local'), `UXWOZ_BACKUP_URL=${host.url}\nUXWOZ_BACKUP_OWNER=sesame\n${more}`)
-  const p = Bun.spawn(['bash', join(root, 'src/scripts/backup.sh')], { env: { HOME: root }, stdout: 'pipe', stderr: 'pipe' })
+  const p = Bun.spawn(['bash', join(root, 'src/scripts/backup.sh')], { env: { HOME: root, UXWOZ_BACKUP_SSH: join(root, 'ssh') }, stdout: 'pipe', stderr: 'pipe' })
   const [out, code] = await Promise.all([new Response(p.stdout).text(), p.exited])
   return { out, code, files: readdirSync(join(root, 'backups')) }
 }
@@ -60,4 +60,38 @@ test('a failed backup with no newer copy deletes nothing: the old ones are all t
   const r = await run('UXWOZ_BACKUP_DELETE_OLD=1\n')
   expect(r.code).toBe(1)
   expect(r.files.sort()).toEqual([...OLD, ...KEPT.slice(1)].sort())
+})
+
+/** A stand-in for ssh: the database's server, whose pg_dump prints `dump` and whose pg_restore reads it back or not. */
+function fakeDb(dump: string, readsBack = true) {
+  writeFileSync(join(root, 'ssh'), `#!/bin/bash\ncase "\${@: -1}" in pg_dump*) printf '%s' '${dump}';; pg_restore*) cat > /dev/null; exit ${readsBack ? 0 : 1};; esac\n`)
+  chmodSync(join(root, 'ssh'), 0o755)
+}
+const DB = 'UXWOZ_BACKUP_UMAMI=db-1\n'
+
+test("Umami's database is saved beside the app's copy, and its own old copies go", async () => {
+  fakeDb('PGDMP-counts')
+  writeFileSync(join(root, 'backups', `umami-${dayAgo(54)}-1000.dump`), 'x')
+  const r = await run(`${DB}UXWOZ_BACKUP_DELETE_OLD=1\n`)
+  expect(r.code).toBe(0)
+  expect(r.files.filter(f => f.startsWith('umami-'))).toEqual([expect.stringContaining(`umami-${dayAgo(0)}-`)])
+  expect(r.files.filter(f => f.startsWith(`screen-cache-${dayAgo(0)}-`))).toHaveLength(1)
+})
+
+test("a copy of Umami's database that is cut or cannot be read back is not kept, and the app's copy still is", async () => {
+  for (const [dump, readsBack] of [['down', true], ['PGDMP-cut', false]] as const) {
+    fakeDb(dump, readsBack)
+    const r = await run(DB)
+    expect(r.code).toBe(1)
+    expect(r.out).toContain('backup saved')
+    expect(r.files.filter(f => f.startsWith('umami-'))).toEqual([])
+  }
+})
+
+test("the app's backup failing does not stop Umami's", async () => {
+  body = 'down'
+  fakeDb('PGDMP-counts')
+  const r = await run(DB)
+  expect(r.code).toBe(1)
+  expect(r.files.filter(f => f.startsWith('umami-'))).toHaveLength(1)
 })
