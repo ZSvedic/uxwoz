@@ -235,9 +235,10 @@ when the user branches.
   finger does: a press on a row, a link or a button too, then a move of a few px, scrolls it, and
   that press clicks nothing. Never from a field, a chooser, a slider, a scrollbar or selected text. Pinch or Ctrl/Cmd + scroll zooms
   around the pointer, also over a mock. The zoom menu, **+**, **−** and the keys zoom around the
-  current mock or box. The stars zoom with the canvas: they and the mocks are printed on one
-  sheet, so a mock keeps its place on the stars at every zoom. Only below about 25% do the rows
-  move apart, to make room for the names, which keep their size on screen.
+  current mock or box, and keep its name in view. The stars zoom with the canvas: they and the
+  mocks are printed on one sheet, so a mock keeps its place on the stars at every zoom. Only far
+  out (mocks under about a quarter of their real size) do the rows move apart, to make room for the
+  names, which keep their size on screen.
 - **Touch**: one finger on a mock belongs to the mock: it scrolls its content, and a tap clicks.
   When the content reaches its end, the rest of that swipe moves the canvas, so the buttons below
   come into view. One finger on the sky, or two fingers anywhere, move the canvas. Two fingers
@@ -248,9 +249,10 @@ when the user branches.
   middle. Zoomed out, that sky shrinks with everything else: the same flick, or **←** to Home, ends
   with Home near the corner, its name in view. A zoom out near the corner stops the sheet at the
   window's edge, so there the point under the fingers or the pointer may move. Above 100% Home still
-  comes to the middle, and a zoom near the corner keeps that point: the canvas grows there as much
-  as it needs, and gives the room back as a pan leaves it, or at 100% or less. Right of and below
-  the tree there is room for any mock to come to the middle. The canvas always fills the window.
+  comes to the middle, and a zoom in near the corner keeps that point: the canvas grows there as
+  much as it needs, and gives the room back as a pan leaves it, or little by little as the zoom
+  comes down to 100%, with no jump. Right of and below the tree there is room for any mock to come
+  to the middle, and more while a zoom over a mock needs it. The canvas always fills the window.
 - **The window**: when its size really changes (or it moves to another display), the canvas shows
   the current mock or box at 100% again, unless the user zoomed or panned by hand since. When the
   current mock or box moves in the tree (a new mock finds its place, a box grows), the view moves

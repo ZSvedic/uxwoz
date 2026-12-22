@@ -1,6 +1,6 @@
 // The canvas worked out with no page: rows of equal height, the 100% scale, where a glide ends, and the ropes.
 import { describe, expect, test } from 'bun:test'
-import { BOX_MAX_W, BUTTONS_H, buttonsAt, fitted, NAME_H, READABLE, ROPE_SHOW, boxHundred, boxWidth, curve, edges, fingersAt, frameOf, glideAt, glideZoom, headH, hundred, landing, pinchPoint, placeTree, rope, sizeOf, touchStep } from '../packages/web/src/canvas.ts'
+import { BOX_MAX_W, BUTTONS_H, buttonsAt, fitted, NAME_H, READABLE, ROPE_SHOW, boxHundred, boxWidth, curve, edges, fingersAt, frameOf, glideAt, glideZoom, headH, holdPoint, hundred, keepShown, landing, pinchPoint, placeTree, rope, sizeOf, slackCap, touchStep } from '../packages/web/src/canvas.ts'
 
 describe('two fingers over a mock (pinchPoint)', () => {
   test('the first step is put on the window by the frame; later steps by the screen, whatever the frame did since', () => {
@@ -70,6 +70,9 @@ describe('boxes', () => {
     expect(tall.extent.h - flat.extent.h).toBe(60)
     // A shorter one changes nothing.
     expect(placeTree(nodes, small, 1, 1800, 600, small.h - 100).cards).toEqual(flat.cards)
+    // Far out too, where the bend starts higher: still not behind the taller box.
+    const far = placeTree(nodes, small, 0.15, 1800, 600, small.h + 400).cards, g = (k: string) => far.get(k)!
+    for (const q of sample(rope(g('h'), g('h3'), 0.15))) if (q.x !== g('h').x + small.w / 2) expect(q.y).toBeGreaterThanOrEqual(g('h').y + small.h + 400 - 1e-6)
     const c = (k: string) => tall.cards.get(k)!, under = c('h').y + small.h + 60 + BUTTONS_H
     for (const q of sample(rope(c('h'), c('h3'), 1))) if (q.x !== c('h').x + small.w / 2) expect(q.y).toBeGreaterThanOrEqual(under - 6)
   })
@@ -210,6 +213,72 @@ describe('the glide', () => {
       expect(home.y * z).toBeLessThanOrEqual(Math.max(full.y * base * k, 34 + 24) + 0.01)
       expect((home.y - headH(z)) * z).toBeGreaterThanOrEqual((w < 720 ? 8 : 24) - 0.01)
     }
+  })
+
+  // Zoom as the canvas does (`zoomAround`), step by step, with the pointer at (ax, ay) on a mock; where the point it
+  // started on and Home's corner are on the screen after each step.
+  const zoomRun = (levels: number[], scroll: { x: number; y: number }, on: string, ax: number, ay: number) => {
+    const w = 1455, h = 1201, base = hundred(w, h, small), slack = { x: 0, y: 0 }
+    const nodes = [{ key: 'h', parent: null }, { key: 'a', parent: 'h' }, { key: 'b', parent: 'h' }, { key: 'c', parent: 'h' }]
+    let far = { x: 0, y: 0 }, end = 0
+    const at = (z: number) => {
+      slack.x = Math.min(slack.x, slackCap(w, z, base))
+      slack.y = Math.min(slack.y, slackCap(h, z, base))
+      const e = edges(w, h, z, small, base)
+      const t = placeTree(nodes, small, z, 0, { left: e.left + slack.x, top: e.top + slack.y })
+      far = { x: t.extent.x + t.extent.w, y: t.extent.y + t.extent.h }
+      end = e.end
+      return t.cards
+    }
+    let z = base * levels[0]!, cards = at(z), s = scroll
+    const mark = { x: (s.x + ax) / z - cards.get(on)!.x, y: (s.y + ay) / z - cards.get(on)!.y }
+    return levels.slice(1).map((l) => {
+      const was = cards.get(on)!, p = { x: (s.x + ax) / z, y: (s.y + ay) / z }
+      z = base * l
+      const now = at(z).get(on)!
+      const x = holdPoint(p.x + now.x - was.x, z, ax, w, slackCap(w, z, base) - slack.x, far.x + end, far.x)
+      const y = holdPoint(p.y + now.y - was.y, z, ay, h, slackCap(h, z, base) - slack.y, far.y + end, far.y)
+      slack.x += x.more
+      slack.y += y.more
+      cards = at(z)
+      s = { x: x.scroll, y: y.scroll }
+      const c = cards.get(on)!, home = cards.get('h')!
+      return { l, slack: { ...slack }, off: Math.hypot((c.x + mark.x) * z - s.x - ax, (c.y + mark.y) * z - s.y - ay), home: { x: home.x * z - s.x, y: home.y * z - s.y } }
+    })
+  }
+  const levels = (from: number, to: number) => { const n = 80; return Array.from({ length: n + 1 }, (_, i) => from * (to / from) ** (i / n)) }
+
+  test('XWZ048: zooming in from far out in small steps, the point under the pointer stays, past the tree\'s right end too', () => {
+    const w = 1455, h = 1201, base = hundred(w, h, small)
+    for (const from of [0.31, 0.6]) {
+      const z = base * from, c = placeTree([{ key: 'h', parent: null }, { key: 'a', parent: 'h' }, { key: 'b', parent: 'h' }, { key: 'c', parent: 'h' }], small, z, 0, edges(w, h, z, small, base)).cards.get('c')!
+      for (const s of zoomRun(levels(from, 2), { x: 0, y: 0 }, 'c', (c.x + c.w / 2) * z, (c.y + c.h * 0.6) * z)) expect(s.off).toBeLessThan(1)
+    }
+  })
+
+  test('XWZ048: at the corner, zooming out over 100% and in again never jumps, and no room is left at 100% or less', () => {
+    for (const [ax, ay] of [[1395, 1041], [20, 20], [700, 600]] as const) for (const run of [levels(2, 0.5), levels(0.5, 2), levels(1, 2)]) {
+      const steps = zoomRun(run, { x: 0, y: 0 }, 'h', ax, ay)
+      steps.forEach((s, i) => {
+        if (s.l <= 1) expect(s.slack).toEqual({ x: 0, y: 0 })
+        // A step of the zoom under 2% moves Home by under 2% of its way to the pointer, or by a few px.
+        const p = steps[i - 1]
+        if (p) expect(Math.hypot(s.home.x - p.home.x, s.home.y - p.home.y)).toBeLessThan(30 + 0.02 * Math.hypot(p.home.x - ax, p.home.y - ay))
+      })
+    }
+    // Over the empty sky after the tree the canvas does not grow: the tree's end stays at the pointer, at the furthest.
+    expect(holdPoint(5000, 1, 700, 1455, 0, 2000, 1400)).toEqual({ more: 0, scroll: 700 })
+    expect(holdPoint(1390, 1, 100, 1455, 0, 2000, 1400)).toEqual({ more: 0, scroll: 1290 })
+    // Zooming in from 100% at the corner, the room is enough to keep the point still.
+    for (const s of zoomRun(levels(1, 2), { x: 0, y: 0 }, 'h', 60, 60)) expect(s.off).toBeLessThan(1)
+  })
+
+  test('XWZ048: a zoom with the keys keeps the current mock whole in view, or its start when it is too tall', () => {
+    expect(keepShown(500, 100, 300, 1, 800, 24)).toBe(76) // it was above the view
+    expect(keepShown(0, 1000, 300, 1, 800, 24)).toBe(524) // below it
+    expect(keepShown(300, 400, 300, 1, 800, 24)).toBe(300) // in it: nothing moves
+    expect(keepShown(600, 400, 900, 1, 800, 24)).toBe(376) // too tall: its start
+    expect(keepShown(0, 10, 300, 1, 800, 24)).toBe(0) // never before the canvas
   })
 
   test('XWZ048: the rows keep their places down to about 25%', () => {

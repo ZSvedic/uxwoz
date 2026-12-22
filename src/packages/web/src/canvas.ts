@@ -70,6 +70,26 @@ export function edges(stageW: number, stageH: number, z: number, mock: { w: numb
   }
 }
 
+/** The most room a zoom may add before Home (`slack`), in canvas pixels: enough above 100% to keep any point still from
+ *  there, less and less towards 100%, none at it and below, so nothing jumps as the zoom crosses it. */
+export const slackCap = (stage: number, z: number, base: number) => (Math.max(0, z / base - 1) * (stage / 2 + NAME_H)) / z
+
+/** After a zoom to z, along one axis: how to keep the canvas's point p at a on a stage `room` long. `more`: room to add
+ *  before the tree, at most `spare`; `scroll`: where the view goes, the canvas's start at the least. The canvas is `size`
+ *  long, the tree in it ends at `end`: a point on the tree may take the view past the canvas's end (the canvas grows), a
+ *  point in the empty sky after the tree may not, so the view never leaves the tree far behind. */
+export function holdPoint(p: number, z: number, a: number, room: number, spare: number, size: number, end: number) {
+  const more = Math.min(Math.max(0, a - p * z) / z, Math.max(0, spare)), last = Math.max(size * z - room, end * z - a)
+  return { more, scroll: Math.max(0, more ? (p + more) * z - a : Math.min(p * z - a, last)) }
+}
+
+/** The scroll nearest to `scroll` that shows a target (from `lo`, `size` long, canvas pixels) whole, or its start when it
+ *  is too long for a stage `room` long, `m` from the edge. */
+export function keepShown(scroll: number, lo: number, size: number, z: number, room: number, m: number) {
+  const start = lo * z - m, end = (lo + size) * z + m - room
+  return Math.max(0, end > start ? Math.min(scroll, start) : Math.min(start, Math.max(end, scroll)))
+}
+
 /**
  * The scale of 100% on a stage w × h for mocks of a size: the mock with its name above, its buttons under it and some
  * of its ropes, as large as the stage allows, at most MAX_REAL. A name keeps its size on screen below scale 1.
@@ -227,10 +247,10 @@ export function curve(x1: number, y1: number, x2: number, yRow: number, y2: numb
 /** The rope from parent card a to child card b: from a's bottom middle down past its buttons, one S-curve in the gap
  *  above b's name, then down to b's top middle. Every row is as tall as the others, so the ropes into a row bend alike;
  *  under boxes taller than Home they bend only in the gap below the boxes' buttons. Far out the names fill the gap: the
- *  bend then starts beside the buttons. */
+ *  bend then starts beside the buttons, never above the end of the row's tallest box. */
 export function rope(a: Box, b: Box, z: number): string {
-  const yEnd = b.y - headH(z) - ROPE_END / z, bend = Math.min(ROPE_BEND / z, yEnd - a.y - a.h)
-  return curve(a.x + a.w / 2, a.y + a.h, b.x + b.w / 2, Math.min(Math.max(a.y + a.h + BUTTONS_H, yEnd - GAP_Y), yEnd - bend), b.y, yEnd)
+  const yEnd = b.y - headH(z) - ROPE_END / z, rowEnd = b.y - rowGap(z) - BUTTONS_H, bend = Math.min(ROPE_BEND / z, yEnd - rowEnd)
+  return curve(a.x + a.w / 2, a.y + a.h, b.x + b.w / 2, Math.min(Math.max(a.y + a.h + BUTTONS_H, yEnd - GAP_Y, rowEnd), yEnd - bend), b.y, yEnd)
 }
 
 export interface ScreenView {
@@ -321,6 +341,10 @@ export class Canvas {
   private stageH = 0
   /** Above 100%: room a zoom near the top left corner added left of and above the tree, in canvas pixels (`zoomAround`). */
   private slack = { x: 0, y: 0 }
+  /** The canvas's size from the tree (`layout`), and how far right and down the view needs it beyond that after a zoom
+   *  (`zoomAround`), until a pan leaves that room; canvas pixels. */
+  private size0 = { w: 0, h: 0 }
+  private reach = { x: 0, y: 0 }
   /** The size of the project's mocks. */
   private mock = sizeOf('small-phone')
   private queued = false
@@ -356,7 +380,7 @@ export class Canvas {
     this.surface.style.setProperty('--z', '1')
     addEventListener('message', (e) => this.onFrameMessage(e))
     new ResizeObserver(() => this.queue()).observe(stage)
-    stage.addEventListener('scroll', () => { this.trimSlack(); if (this.holding) this.placeButtons() }, { passive: true })
+    stage.addEventListener('scroll', () => { this.trimSlack(); this.trimReach(); if (this.holding) this.placeButtons() }, { passive: true })
     // The window really changed size (or moved to another display): 100% again, unless the user zoomed or panned by
     // hand since. A keyboard that opens on a phone changes only the height while a field has the focus: no reason to move.
     let w0 = innerWidth, h0 = innerHeight, timer: ReturnType<typeof setTimeout> | undefined
@@ -472,14 +496,47 @@ export class Canvas {
     // 100% from the menu or ⌘0 is the starting view: the current mock or box with its name, buttons and ropes.
     const t = x == null && level === 1 ? this.currentTarget() : undefined
     if (t && this.frame(t)) return this.fit(t)
+    let keep: Target | undefined
     if (x == null || y == null) {
       const st = this.stage, r = st.getBoundingClientRect(), t = this.currentTarget(), f = t && this.frame(t)
+      // Its name (a box's top) in view now stays in view.
+      if (f && f.y * this.z >= st.scrollTop - 1 && f.y * this.z < st.scrollTop + st.clientHeight && this.seen(t)) keep = t
       const cx = f ? (f.x + f.w / 2) * this.z - st.scrollLeft : NaN, cy = f ? (f.y + f.h / 2) * this.z - st.scrollTop : NaN
       const seen = cx >= 0 && cx <= st.clientWidth && cy >= 0 && cy <= st.clientHeight
       x = r.left + (seen ? cx : st.clientWidth / 2)
       y = r.top + (seen ? cy : st.clientHeight / 2)
     }
     this.setScale(level * b, x, y)
+    const f = keep && this.frame(keep), st = this.stage, w = st.clientWidth, m = margin(w)
+    if (f) this.scrollFar(keepShown(st.scrollLeft, f.x, f.w, this.z, w, m), keepShown(st.scrollTop, f.y, f.h, this.z, this.roomH(), m))
+  }
+
+  /** Scroll there, the canvas growing right and down when that is past its end. */
+  private scrollFar(left: number, top: number) {
+    // To a whole screen pixel: the browser cuts the rest off, which would add up over a pinch's steps.
+    const st = this.stage, dpr = devicePixelRatio || 1
+    left = Math.round(left * dpr) / dpr
+    top = Math.round(top * dpr) / dpr
+    this.reach = { x: (left + st.clientWidth) / this.z, y: (top + st.clientHeight) / this.z }
+    this.resize()
+    st.scrollLeft = left
+    st.scrollTop = top
+  }
+
+  /** The canvas's size: the tree's, or as far as the view needs it (`reach`). */
+  private resize() {
+    const w = `${Math.max(this.size0.w, Math.ceil(this.reach.x))}px`, h = `${Math.max(this.size0.h, Math.ceil(this.reach.y))}px`
+    Object.assign(this.surface.style, { width: w, height: h })
+    this.lines.setAttribute('width', w)
+    this.lines.setAttribute('height', h)
+  }
+
+  /** The room a zoom added at the right and the bottom (`reach`) goes as the view leaves it. */
+  private trimReach() {
+    const st = this.stage, x = (st.scrollLeft + st.clientWidth) / this.z, y = (st.scrollTop + st.clientHeight) / this.z
+    if ((this.reach.x <= this.size0.w || x > this.reach.x - 1) && (this.reach.y <= this.size0.h || y > this.reach.y - 1)) return
+    this.reach = { x: Math.min(this.reach.x, x), y: Math.min(this.reach.y, y) }
+    this.resize()
   }
 
   /** Zoom to a real scale, around a point on the window: that point stays in place. */
@@ -497,23 +554,24 @@ export class Canvas {
   /** Zoom to scale z keeping the point (ax, ay) of the stage still. Where the room before the tree changes (`edges`, above
    *  100% and far out) the tree shifts: follow the nearest mock. Near the top left corner the point would need the view
    *  left of or above the canvas. Up to 100% the canvas stops at the window's edge instead, as a map does; above, it
-   *  gets that much more room there (`slack`), until a pan takes the view away from it (`trimSlack`). */
+   *  gets that much more room there (`slack`, at most `slackCap`), until a pan takes the view away from it (`trimSlack`).
+   *  Right of and below the tree it grows as a point on the tree needs (`reach`). */
   private zoomAround(z: number, ax: number, ay: number) {
     const st = this.stage
     let px = (st.scrollLeft + ax) / this.z, py = (st.scrollTop + ay) / this.z
     const near = this.nearest(px, py), place = () => (near ? { ...this.places.get(near)! } : null)
-    let was = place()
-    const follow = () => { const now = place(); if (was && now) { px += now.x - was.x; py += now.y - was.y } was = now }
+    const was = place()
     this.applyZoom(z)
-    follow()
-    const more = { x: Math.max(0, ax - px * z) / z, y: Math.max(0, ay - py * z) / z }
-    if ((more.x || more.y) && z > this.paper() + 0.001) {
-      this.slack = { x: this.slack.x + more.x, y: this.slack.y + more.y }
+    const now = place()
+    if (was && now) { px += now.x - was.x; py += now.y - was.y }
+    const base = this.paper()
+    const x = holdPoint(px, z, ax, st.clientWidth, slackCap(st.clientWidth, z, base) - this.slack.x, this.size0.w, this.extent.x + this.extent.w)
+    const y = holdPoint(py, z, ay, st.clientHeight, slackCap(this.stageH, z, base) - this.slack.y, this.size0.h, this.extent.y + this.extent.h)
+    if (x.more || y.more) {
+      this.slack = { x: this.slack.x + x.more, y: this.slack.y + y.more }
       this.layout(false)
-      follow()
     }
-    st.scrollLeft = px * z - ax
-    st.scrollTop = py * z - ay
+    this.scrollFar(x.scroll, y.scroll)
   }
 
   /** The room a zoom added at the top left (`slack`) goes as the view leaves it, the view staying where it is. */
@@ -771,7 +829,7 @@ export class Canvas {
     const st = this.stage, typing = document.activeElement?.matches('input, textarea, select, [contenteditable]')
     if (!typing || st.clientHeight > this.stageH) this.stageH = st.clientHeight
     const base = this.paper()
-    if (z <= base + 0.001) this.slack = { x: 0, y: 0 }
+    this.slack = { x: Math.min(this.slack.x, slackCap(st.clientWidth, z, base)), y: Math.min(this.slack.y, slackCap(this.stageH, z, base)) }
     const e = edges(st.clientWidth, this.stageH, z, mock, base), pad = { ...e, left: e.left + this.slack.x, top: e.top + this.slack.y }
     const p = placeTree(screens, mock, z, side ? this.side.offsetWidth : 0, pad, side ? this.side.offsetHeight : 0)
     this.places = p.cards
@@ -786,10 +844,9 @@ export class Canvas {
     }
     this.placeButtons()
     // The canvas reaches past the tree, and at least fills the stage, so any mock can be centred.
-    const w = Math.max(this.extent.x + this.extent.w + pad.end, Math.floor(st.clientWidth / z))
-    const h = Math.max(this.extent.y + this.extent.h + pad.end, Math.floor(st.clientHeight / z))
-    this.surface.style.width = `${w}px`
-    this.surface.style.height = `${h}px`
+    this.size0.w = Math.max(this.extent.x + this.extent.w + pad.end, Math.floor(st.clientWidth / z))
+    this.size0.h = Math.max(this.extent.y + this.extent.h + pad.end, Math.floor(st.clientHeight / z))
+    this.resize()
     // The stars are printed from Home, so they stay with the mocks where the room before it changes.
     this.surface.style.setProperty('--sky-x', `${pad.left}px`)
     this.surface.style.setProperty('--sky-y', `${pad.top + headH(z)}px`)
@@ -828,8 +885,6 @@ export class Canvas {
   /** A rope from each mock to its parent, drawn twice: the strand and its twist. */
   private drawLines(kids: Map<string, string[]>) {
     const svg = this.lines
-    svg.setAttribute('width', this.surface.style.width)
-    svg.setAttribute('height', this.surface.style.height)
     const parts: SVGElement[] = []
     for (const [p, list] of kids) {
       const a = this.places.get(p)
