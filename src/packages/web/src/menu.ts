@@ -3,7 +3,6 @@
 // examples, the prompt box, a row of Hold to talk, Design for and Model, Draw it), which also opens on `uxwoz:new-project`.
 
 import { normalizePrompt } from '@uxwoz/core/keys'
-import { plannedScreens } from '@uxwoz/core/tree'
 import { STARTERS } from '../../core/src/starters.ts'
 import { el } from './boxes.ts'
 import { openLast, openTour, start } from './app.ts'
@@ -12,7 +11,7 @@ import { closeCard } from './cards.ts'
 import { talkButton } from './voice.ts'
 import { shareToken, showPage } from './sharing.ts'
 import { beginHint, hint, showError, themeCss } from './net.ts'
-import { all, draw } from './screens.ts'
+import { draw } from './screens.ts'
 import { exportHint } from './export-hint.ts'
 import { MODELS_HEAD, fieldWords, needsAccount, renderAccountLine, type ModelOption } from './account-ui.ts'
 import { $, deviceSelect, enterSubmits, generate, modelSelect, promptInput, state, store } from './state.ts'
@@ -162,8 +161,9 @@ function exportProject(thanks = '') {
     a.href = URL.createObjectURL(await res.blob())
     a.click()
     setTimeout(() => URL.revokeObjectURL(a.href), 1000)
-    const missing = plannedScreens(all()).length
-    hint(`${thanks ? `${thanks} ` : ''}${exportHint(a.download, all().filter((e) => e.versions.length).length, missing)}`, { ms: missing ? 14000 : 8000, wrap: true })
+    // The zip's own counts: another project may be open by now, or this one changed in another tab.
+    const drawn = Number(res.headers.get('X-UXWoz-Drawn')), missing = Number(res.headers.get('X-UXWoz-Missing'))
+    hint(`${thanks ? `${thanks} ` : ''}${exportHint(a.download, drawn, missing)}`, { ms: missing ? 14000 : 8000, wrap: true })
   }).catch((e) => showError(`Could not export: ${e.message}`))
 }
 

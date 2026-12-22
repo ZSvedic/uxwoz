@@ -65,6 +65,8 @@ describe('export project', () => {
     const res = await fetch(new URL(`/api/export?app=${encodeURIComponent(APP)}`, server.url))
     expect(res.status).toBe(200)
     expect(res.headers.get('content-type')).toBe('application/zip')
+    // The counts the page's hint says: home and report drawn, alarm not.
+    expect([res.headers.get('x-uxwoz-drawn'), res.headers.get('x-uxwoz-missing')]).toEqual(['2', '1'])
     expect(res.headers.get('content-disposition')).toBe('attachment; filename="a-tiny-sleep-tracker.zip"')
     const raw = unzip(new Uint8Array(await res.arrayBuffer()))
     expect(Object.keys(raw).sort()).toEqual(['HANDOFF.md', 'README.md', 'rules.md', 'screens/home.html', 'screens/report.html'].map((n) => `a-tiny-sleep-tracker/${n}`))
@@ -109,12 +111,16 @@ describe('export project', () => {
     new Function('document', 'location', 'history', 'Element', 'setTimeout', 'clearTimeout', script)(document, location, {}, Element, () => 0, () => {})
     const click = (action: string) => on.click!({ target: new Element(action), preventDefault() {} })
     click('Something else')
+    click('@meal planner') // no name in the app either (screenRef)
     expect(shown).toHaveLength(0)
     click('@meal-planner: Plan the week')
     expect(shown.map((e) => e.textContent)).toEqual(['Meal planner is not drawn yet'])
     expect(location.href).toBe('')
     on.submit!({ target: new Element('@shopping_list'), preventDefault() {} })
     expect(shown.map((e) => e.textContent)).toEqual(['Shopping list is not drawn yet'])
+    click('@constructor') // Object's own, not a file
+    expect(shown.map((e) => e.textContent)).toEqual(['Constructor is not drawn yet'])
+    expect(location.href).toBe('')
     click('@home')
     expect(location.href).toBe('home.html')
     // A mock's name cannot end the title or the script.

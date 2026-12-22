@@ -143,6 +143,8 @@ scheme from `X-Forwarded-Proto` (its first value) when present, else the request
   (the showing version as stored, Pico and `mockup.css` inlined, vh as pixels of the device's
   height, centred on a grey page, our link script in place of the frame's); see
   [behavior.md](behavior.md#export). 404 for a mockup with no drawn first screen.
+  Two headers count for the page's hint: `X-UXWoz-Drawn`, the screens in the zip, and `X-UXWoz-Missing`, those
+  they link to that are not drawn.
 - `GET /api/backup`: the whole screen cache, the same bytes `save()` would write to the cache file
   now (every mockup, the boxes, the shares, feedback and trips), as `application/json` with
   `Content-Disposition: attachment; filename="screen-cache.json"` and `Cache-Control: no-store`; it

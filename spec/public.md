@@ -213,7 +213,7 @@ the index.
   mockUsd, note?}`; `note` is `best` (Sol) or `fastest` (Haiku).
 - `GET /api/backup` in public mode is a zip, `uxwoz-backup.zip`: `screen-cache.json` (the owner's), `uxwoz.db`
   (a snapshot of the database) and `users/<id>.json` for every person with a cache, open or on disk.
-  `src/scripts/backup.sh` keeps either kind, for 60 days at most (a weekly run deletes those older than 53) when its `.env.local` says so (README.md, *Backups*).
+  `src/scripts/backup.sh` keeps either kind, and deletes copies older than 53 days while a newer one remains, when its `.env.local` says so (README.md, *Backups*).
 
 The owner hears of quota requests in one email an hour at most, listing every open request: a request
 sends it at once when none went in the last hour, and a check once a minute (`startAsks`) sends it when

@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import {
   DEVICES, HOME_NAME, LEGACY_WIDTH, VIEWPORT_H, NAV_CSS, SCREEN_CSS, modelLabel, normalizePrompt, plannedScreens, screenKey, screenName,
-  screenTree, zip, type Boxes, type CacheEntry, type ScreenCache, type ZipFile,
+  screenRef, screenTree, zip, type Boxes, type CacheEntry, type ScreenCache, type ZipFile,
 } from '@uxwoz/core'
 
 const THEMES_DIR = resolve(import.meta.dir, '../themes')
@@ -54,11 +54,13 @@ const linkScript = (files: Record<string, string>, back: string | null) => `(() 
   const go = (action) => {
     const a = String(action || '').trim()
     if (/^back$/i.test(a)) return back ? (location.href = back) : history.back()
-    const m = a.match(/^@([a-z0-9][a-z0-9_-]*)/i)
-    const file = files[m ? m[1].toLowerCase() : /^home$/i.test(a) ? 'home' : '']
+    // The app's own pattern (screenRef): the name alone, or the name, a colon and what the screen shows.
+    const m = a.match(/^@([a-z0-9][a-z0-9_-]*)\\s*(?::[\\s\\S]*)?$/i)
+    const name = m ? m[1].toLowerCase() : /^home$/i.test(a) ? 'home' : ''
+    const file = Object.hasOwn(files, name) && files[name]
     if (file) return void (location.href = file)
     // The name in words, as the app shows a mock not drawn yet.
-    if (m) say(m[1].toLowerCase().replace(/[-_]+/g, ' ').replace(/^./, (c) => c.toUpperCase()) + ' is not drawn yet')
+    if (m) say(name.replace(/[-_]+/g, ' ').replace(/^./, (c) => c.toUpperCase()) + ' is not drawn yet')
   }
   document.addEventListener('click', (e) => {
     if (!(e.target instanceof Element)) return
@@ -105,7 +107,7 @@ function readme(app: string, all: CacheEntry[], screens: CacheEntry[]): string {
   // Who leads to each screen: "label" on the screen the control sits on.
   const into = new Map<string, string[]>()
   for (const from of screens) for (const l of from.versions.at(-1)!.links ?? []) {
-    const to = l.action.match(/^@([a-z0-9][a-z0-9_-]*)/i)?.[1]?.toLowerCase() ?? (normalizePrompt(l.action) === 'home' ? HOME_NAME : '')
+    const to = screenRef(l.action)?.name ?? (normalizePrompt(l.action) === 'home' ? HOME_NAME : '')
     const by = `"${l.label || '(no label)'}" on ${titleOf(from)}`
     if (to && to !== nameOf(from) && !into.get(to)?.includes(by)) into.set(to, [...into.get(to) ?? [], by])
   }
@@ -200,5 +202,7 @@ export const exportRoute = (cacheOf: (req: Request) => ScreenCache) => (req: Req
   const slug = slugOf(first.app)
   return new Response(zip(files.map((f) => ({ ...f, name: `${slug}/${f.name}` }))), { headers: {
     'Content-Type': 'application/zip', 'Content-Disposition': `attachment; filename="${slug}.zip"`, 'Cache-Control': 'no-store',
+    // For the page's hint: the screens in this zip, and those they link to that are not drawn.
+    'X-UXWoz-Drawn': String(entries.filter((e) => e.versions.length).length), 'X-UXWoz-Missing': String(plannedScreens(entries).length),
   } })
 }

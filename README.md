@@ -93,10 +93,11 @@ UXWOZ_BACKUP_OWNER=<that password>
 UXWOZ_BACKUP_DELETE_OLD=1
 ```
 
-The privacy page promises that backup copies are deleted after 60 days. After each good backup the script
-deletes its own copies older than 53 days, by the date in their names, so with a weekly run none outlives the
-60. It does so only with the third line. Without that line it
-lists what it would delete.
+The privacy page promises that backup copies are deleted after 60 days. Each run of the script deletes its
+own copies older than 53 days, by the date in their names, so with a weekly run a copy is gone by day 60. A
+failed backup does not stop this, as long as a newer copy remains; the last copies are never deleted. If runs
+are missed, or no backup succeeds for weeks, copies stay longer. It deletes only with the third line; without
+that line it lists what it would delete.
 
 To restore one, upload it as above, or run locally on it: `UXWOZ_CACHE_FILE=../backups/<file> bun run dev`.
 In public mode the backup is a `.zip`: `screen-cache.json`, `uxwoz.db` and `users/<id>.json`. Unzip it

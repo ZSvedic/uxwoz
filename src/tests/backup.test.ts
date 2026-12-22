@@ -1,7 +1,7 @@
 // src/scripts/backup.sh on a folder of its own with a fake host: it saves a copy, and copies older than 53 days go only
 // when .env.local says so.
 import { afterAll, beforeEach, expect, test } from 'bun:test'
-import { copyFileSync, mkdirSync, mkdtempSync, readdirSync, writeFileSync } from 'node:fs'
+import { copyFileSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 
@@ -47,9 +47,17 @@ test('with UXWOZ_BACKUP_DELETE_OLD=1 only its own copies older than 53 days by t
   expect(r.files).toHaveLength(KEPT.length + 1)
 })
 
-test('a failed backup deletes nothing', async () => {
+test('a failed backup still lets old copies go while a newer one remains', async () => {
   body = 'down'
   const r = await run('UXWOZ_BACKUP_DELETE_OLD=1\n')
   expect(r.code).toBe(1)
-  expect(r.files.sort()).toEqual([...OLD, ...KEPT].sort())
+  expect(r.files.sort()).toEqual([...KEPT].sort())
+})
+
+test('a failed backup with no newer copy deletes nothing: the old ones are all there is', async () => {
+  body = 'down'
+  rmSync(join(root, 'backups', KEPT[0]!))
+  const r = await run('UXWOZ_BACKUP_DELETE_OLD=1\n')
+  expect(r.code).toBe(1)
+  expect(r.files.sort()).toEqual([...OLD, ...KEPT.slice(1)].sort())
 })
