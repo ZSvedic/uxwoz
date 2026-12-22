@@ -10,13 +10,22 @@ The New project dialog has two layouts. With no projects yet, the examples are o
 
 It does not matter whether you open it from the tour or the menu; only whether you have a project. **Opening an example counts as having a project**: it is saved and listed under Recent like one of your own. So a visitor who has only looked at a sample, and made nothing, already gets the other dialog. It is on purpose (`placeStarters` in `menu.ts`, and `spec/behavior.md`), but it looks like a bug, and people have to find things again the second time.
 
-| No projects yet | One project or more |
-|---|---|
-| ![Examples on top](pics/XWZ043-a.jpg) | ![Box on top](pics/XWZ043-b.jpg) |
-
 ## Options
 
-### D: Two panels, one open at a time (Zel's idea, recommended)
+### E: Two panels, examples as a list with their full text (recommended)
+Like D, but each example shows the whole sentence it was made from. The list scrolls inside the panel.
+
+It teaches what to write: today the sentence shows only for the seconds the mock is being drawn. Each row is one tap, as before.
+
+| Laptop | Phone |
+|---|---|
+| ![Laptop, examples as a list](pics/XWZ043-g.jpg) | ![Phone, examples as a list](pics/XWZ043-h.jpg) |
+
+The last row is cut on purpose, so it is clear there is more. The list's height follows the window, so the dialog itself does not scroll. *Describe your own* looks and behaves as in D.
+
+The cost: on a phone two examples show at once, where D shows all seven.
+
+### D: Two panels, examples as short names (Zel's idea)
 One dialog and one heading for everyone. *Try an example* is always first, *Describe your own* second. Opening one closes the other.
 
 **First time: the examples are open**
@@ -42,19 +51,17 @@ How it behaves:
 
 The pictures are the real app's page, changed for the pictures only. No app code has changed.
 
-### A: One dialog, box on top
-Always *What should we mock up?*, the box, then the examples. Writing your own is what the app is for, and all seven examples still show without scrolling, also on a phone (375 × 812). The code that moves things around goes.
+## Not chosen
 
-### B: One dialog, examples on top
-Always the examples first, then the box. Kinder to a first visitor, because an example is free and instant. Everyone else has to look past the examples each time.
-
-### C: Keep both
-No change. A newcomer is shown the examples, everyone else the box.
+- **Two entries in the menu**, *Examples* and *New project*. The tour's last button can open only one of them, so a newcomer would miss the other; and the menu gets longer for everyone. With panels both are in view, and the dialog already opens on the one you used last.
+- **A, B, C** (box on top, examples on top, keep both layouts): dropped by Zel.
 
 ## Done means
-The dialog is the same with and without projects, from the tour and from the menu. For D: a test that it opens on the examples the first time and on the last opened panel after that; both panels work from the keyboard and a screen reader hears which one is open; the paragraph on newcomers in `spec/behavior.md` rewritten; looked at on a laptop and a phone.
+The dialog is the same with and without projects, from the tour and from the menu. For D and E: a test that it opens on the examples the first time and on the last opened panel after that; both panels work from the keyboard and a screen reader hears which one is open; the paragraph on newcomers in `spec/behavior.md` rewritten; looked at on a laptop and a phone.
 
 ## Thread
+- 2026-12-22 Claude: added E, the list with full sentences, after Zel's question; it waits for a pick between D and E.
+- 2026-12-22 Zel: panels or two menu entries? And short names do not teach the prompt: a scrolling list with more text?
 - 2026-12-22 Claude: mocked Zel's idea as option D, on a laptop and a phone. It waits for Zel's OK on the pictures.
 - 2026-12-22 Zel: none of A, B, C. One design, examples first, in two collapsible panels: examples open the first time, your own open once it has been clicked. Wants to see mocks before it is built.
 - 2026-12-22 Zel: only opened the plant sample, made no project, and still got a different dialog.

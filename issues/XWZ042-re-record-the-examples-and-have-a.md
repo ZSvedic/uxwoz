@@ -20,10 +20,19 @@ So Plant care was recorded with a page each for Monstera, Pothos and Snake plant
 
 1. **One example first.** Record Plant care on a small phone, run the review below on it, and show Zel. Go on only when it makes sense.
 2. **Record the rest**, one process per example, all at once (`bun run starters:record <id>`). About $2; the designs in the last recording cost $1.35, without the redrawn ones.
-3. **Take a picture of every mock**, both designs, at its own size, in headless Chrome as `mock-check.ts` shows them. A small script; it calls no model.
+3. **Take a picture of every mock**, both designs, in headless Chrome as `mock-check.ts` shows them: at its device's width and **the full length of the page**, not only the part that shows before scrolling. A small script; it calls no model.
 4. **Review every mock**, one subagent each, on a cheap model that can see pictures. Last time that was 156 mocks with two designs each, so run them in batches.
 5. **Review every example as a whole**, one subagent for each of the 28 files. Twins and branches cannot be seen in a single mock.
 6. **Report to Zel**: one table of what failed, with pictures. Then fix as below, and commit the recordings.
+
+## Would it catch a broken mock? Yes, tried
+
+[XWZ045](XWZ045-small-text-after-a-checkbox-sits-on.md) is a shopping list with the amounts drawn over the checkboxes. A small model (Haiku) got its picture and the brief below, with no hint. It said: *FAIL, every quantity line sits on top of its checkbox.*
+
+Two lessons from the trial:
+
+- **Give it the right first screen.** For a second mock it had no picture of the first screen, compared it with another recording's, and failed a good mock.
+- **Mind the tokens.** One subagent with two mocks used 74,000. One subagent for each example file, looking at all its mocks, would need 28 subagents, not 156 and 28 more.
 
 ## What the junior designer gets
 
@@ -57,4 +66,5 @@ The brief:
 - `bun run starters:check` prints PASS and `bun run check` is green.
 
 ## Thread
+- 2026-12-22 Claude: tried the review on the broken shopping list; it was caught. Pictures are now full length.
 - 2026-12-22 Claude: filed at Zel's request. AGENTS.md and README now say the examples are re-recorded only here, not after each prompt change.
