@@ -1,6 +1,6 @@
 ---
 type: feature
-status: needs-human
+status: doing
 priority: mid
 created: 2026-12-22
 ---
@@ -66,5 +66,6 @@ The brief:
 - `bun run starters:check` prints PASS and `bun run check` is green.
 
 ## Thread
+- 2026-12-22 Claude: Zel said go. Plant care on a small phone first, then Zel looks.
 - 2026-12-22 Claude: tried the review on the broken shopping list; it was caught. Pictures are now full length.
 - 2026-12-22 Claude: filed at Zel's request. AGENTS.md and README now say the examples are re-recorded only here, not after each prompt change.
