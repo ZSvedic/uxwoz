@@ -322,7 +322,7 @@ mock flips back first.
   this mock…** asks, then deletes the mock and the mocks only it leads to. A mock that a link in
   another mock also reaches stays, under that mock. Home's card has no Delete: the project's is in
   the menu.
-- **⏪ History**: **↶ Undo** and **↷ Redo** at the top, then every version, newest first, the one
+- **⏪ History**: **Undo** and **Redo** at the top, then every version, newest first, the one
   showing marked: *Edit: show one level indicator, not four*, *New words: a camera with one big
   button*, *Redrawn to match Home and Rules*, *Another design*, *First design*, each with when. Undo shows the
   version before the one showing, Redo the one after, and a tap on a version shows that one. The
@@ -380,7 +380,7 @@ is not current only makes the box current; the next tap edits the rule. From the
 rule of the current box edits it, and Enter edits one already focused. Its buttons are three:
 ➕ **Add rule**, ⏪ **History**, ℹ️ **Info**.
 
-- **⏪ History** flips to **↶ Undo** and the changes it can take back, newest first, each with
+- **⏪ History** flips to **Undo** and the changes it can take back, newest first, each with
   what it was and when: *Home picked the rules*, *You changed score-direction*. Undo puts the box
   back as it was before its last change. It keeps its last 10 states; Undo again goes further back.
   It has no Redo. An ID the Undo drops is not used again.

@@ -288,19 +288,26 @@ function describeCard(t: Target): Node[] {
   }, '', 'Say what this mock should be first.')]
 }
 
+/** Undo or Redo with its arrow drawn, not a character, so every device shows the same one; Redo's is Undo's mirrored. */
+function turn(word: 'Undo' | 'Redo', title: string, run: () => void) {
+  const b = button(word, title, run)
+  b.insertAdjacentHTML('afterbegin', `<svg class="undo-icon${word === 'Redo' ? ' redo' : ''}" viewBox="0 0 20 20" aria-hidden="true"><path d="M7 3 3 7l4 4M3 7h8.5a4.75 4.75 0 0 1 0 9.5H9"/></svg>`)
+  return b
+}
+
 function historyCard(t: Target): Node[] {
   if (t.kind === 'box') {
     const box = t.box
-    const undoB = button('↶ Undo', 'Put the box back as it was before its last change', () => boxOp({ op: 'undo-box', box }))
+    const undoB = turn('Undo', 'Put the box back as it was before its last change', () => boxOp({ op: 'undo-box', box }))
     undoB.disabled = !boxUndoLive(pastOf(box))
     const rows = boxRowsOf(box)
     return [el('div', 'row', undoB), rows.length ? el('ol', 'versions', ...rows.map((r) => el('li', '', el('b', '', r.label), el('small', '', r.when)))) : el('p', 'none', 'No changes yet')]
   }
   const e = entryOf(t)!
   const back = (at?: string) => { closeCard(); undo(e.key, at) }
-  const undoB = button('↶ Undo', 'Show the version before', () => back())
+  const undoB = turn('Undo', 'Show the version before', () => back())
   const redo = redoAt(e)
-  const redoB = button('↷ Redo', 'Show the version after', () => back(redo!))
+  const redoB = turn('Redo', 'Show the version after', () => back(redo!))
   undoB.disabled = !undoLive(e)
   redoB.disabled = !redo
   const items = rowsOf(t).map((r) => {
