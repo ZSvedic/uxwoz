@@ -1,47 +1,187 @@
-// New project's two panels (spec/behavior.md, New project), with no page: which one opens, the closed examples' line,
-// what a failed first draw puts back, where the list is cut; and the page's headings, which a screen reader reads.
+// New project's two panels (spec/behavior.md, New project), with no page: which one opens, what the box holds
+// through draws that work, fail or are left, the closed examples' line, where the list is cut; and the page's headings, which a screen reader reads.
 import { describe, expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
 import { STARTERS } from '@uxwoz/core'
-import { afterFail, cutHeight, examplesLine, keepPanel, lastPanel } from '../packages/web/src/new-project.ts'
+import { NewProject, cutHeight, examplesLine } from '../packages/web/src/new-project.ts'
+import { HoldToTalk, type Recognition } from '../packages/web/src/voice.ts'
+import { PROMPT_CHARS, fieldWords } from '../packages/web/src/account-ui.ts'
 
 const browser = () => {
   const kept = new Map<string, string>()
   return { get: (k: string) => kept.get(k) ?? null, set: (k: string, v: string) => { kept.set(k, v) } }
 }
 
+const rig = (store = browser()) => { const box = { value: '' }; return { box, store, p: new NewProject(box, store) } }
+/** Type a sentence and press Draw it. */
+const sendIt = ({ box, p }: ReturnType<typeof rig>, text: string) => { box.value = text; return p.send() }
+const PLANTS = STARTERS[0]!.prompt, BILL = STARTERS[1]!.prompt
+
 describe('the panel New project opens on', () => {
   test('the examples the first time, then the one opened last in this browser', () => {
-    const s = browser()
-    expect(lastPanel(s)).toBe('examples')
-    keepPanel(s, 'own')
-    expect(lastPanel(s)).toBe('own')
-    keepPanel(s, 'examples')
-    expect(lastPanel(s)).toBe('examples')
+    const { p, store } = rig()
+    expect(p.panel).toBe('examples')
+    p.press('own')
+    expect([p.panel, rig(store).p.panel]).toEqual(['own', 'own'])
+    p.press('examples')
+    expect([p.panel, rig(store).p.panel]).toEqual(['examples', 'examples'])
   })
 
   test('projects made or samples opened do not matter', () => {
-    const s = browser()
-    s.set('uxwoz:app', STARTERS[0]!.prompt)
-    expect(lastPanel(s)).toBe('examples')
+    const { p, store } = rig()
+    p.drawn(PLANTS)
+    store.set('uxwoz:app', PLANTS)
+    expect([p.panel, rig(store).p.panel]).toEqual(['examples', 'examples'])
+  })
+
+  test('with the browser\'s storage blocked, the last one is remembered within the page', () => {
+    const { p } = rig({ get: () => null, set: () => {} })
+    p.press('own')
+    expect(p.panel).toBe('own')
+    p.press('examples')
+    expect(p.panel).toBe('examples')
+  })
+
+  test('one a failure opened stays until its text is drawn or the other is pressed; a reload forgets it', () => {
+    const r = rig()
+    sendIt(r, 'A cat app')
+    r.p.failed('A cat app', false)
+    expect([r.p.panel, r.p.panel, r.box.value]).toEqual(['own', 'own', 'A cat app']) // closed and opened again
+    expect(rig(r.store).p.panel).toBe('examples')
+    sendIt(r, 'A cat app, in blue') // corrected, then drawn
+    expect(r.p.panel).toBe('own')
+    r.p.drawn('A cat app, in blue')
+    expect(r.p.panel).toBe('examples')
+    sendIt(r, 'A dog app')
+    r.p.failed('A dog app', false)
+    r.p.press('examples')
+    expect([r.p.panel, r.box.value]).toEqual(['examples', 'A dog app'])
+  })
+})
+
+describe('the box holds only what the person typed', () => {
+  test('Draw it takes the sentence out at once; drawn, it is gone for good', () => {
+    const r = rig()
+    expect(sendIt(r, ' A cat app ')).toBe('A cat app')
+    expect([r.box.value, r.p.opening(null), r.p.opening('A cat app')]).toEqual(['', true, false]) // New project opened while it draws
+    r.p.drawn('A cat app')
+    expect(r.box.value).toBe('')
+    r.p.left('A cat app') // the end of the same draw; its project deleted since
+    expect([r.box.value, r.p.opening(null)]).toEqual(['', false])
+  })
+
+  test('a failed Start over leaves a draft alone', () => {
+    const r = rig()
+    r.box.value = 'A dog app'
+    r.p.failed('A cat app', false)
+    expect([r.box.value, r.p.panel]).toEqual(['A dog app', 'examples'])
+    r.box.value = ''
+    r.p.emptied()
+    expect(r.box.value).toBe('')
+  })
+
+  test('failed examples open the examples and leave the box alone, one or two in a row', () => {
+    const r = rig()
+    r.p.press('own')
+    for (const draft of ['', 'A dog app']) {
+      r.box.value = draft
+      for (const ex of [PLANTS, BILL]) { r.p.failed(ex, true); expect([r.box.value, r.p.panel]).toEqual([draft, 'examples']) }
+    }
+    r.p.drawn(BILL)
+    expect([r.box.value, r.p.panel]).toEqual(['A dog app', 'own'])
+  })
+
+  test('words typed while it drew wait when it fails, and come back when the box is emptied: never joined', () => {
+    const r = rig()
+    sendIt(r, 'A cat app')
+    r.box.value = 'A cat app for vets'
+    r.p.failed('A cat app', false)
+    expect(r.box.value).toBe('A cat app')
+    r.box.value = ''
+    r.p.emptied()
+    expect(r.box.value).toBe('A cat app for vets')
+    r.box.value = ''
+    r.p.emptied()
+    expect(r.box.value).toBe('')
+  })
+
+  test('or when its sentence is drawn, however often it failed; not while it draws, so a second Enter sends nothing', () => {
+    const r = rig()
+    sendIt(r, 'A cat app')
+    r.box.value = 'A dog app'
+    r.p.failed('A cat app', false)
+    r.p.send()
+    expect(r.box.value).toBe('')
+    r.p.failed('A cat app', false)
+    expect(r.box.value).toBe('A cat app')
+    r.p.send()
+    r.p.drawn('A cat app')
+    expect(r.box.value).toBe('A dog app')
+  })
+
+  test('the same words typed again while it drew are not doubled', () => {
+    const r = rig()
+    sendIt(r, 'A cat app')
+    r.box.value = 'A cat app'
+    r.p.failed('A cat app', false)
+    r.box.value = ''
+    r.p.emptied()
+    expect(r.box.value).toBe('')
+  })
+
+  test('a draw left for another project gives its sentence back, after what the box holds', () => {
+    const r = rig()
+    sendIt(r, 'A cat app')
+    r.p.left('A cat app')
+    expect(r.box.value).toBe('A cat app')
+    r.p.send()
+    r.box.value = 'A dog app'
+    r.p.left('A cat app')
+    expect(r.box.value).toBe('A dog app')
+    r.p.send()
+    r.p.drawn('A dog app')
+    expect(r.box.value).toBe('A cat app')
+  })
+
+  test('a voice: Draw it takes the words shown, nothing heard later lands in the box, a failure neither', () => {
+    const box = { value: '' }
+    const heard: Rec[] = []
+    class Rec implements Recognition {
+      continuous = false; interimResults = false; lang = ''
+      onresult: Recognition['onresult'] = null; onerror: Recognition['onerror'] = null; onend: Recognition['onend'] = null
+      constructor() { heard.push(this) }
+      start() {}
+      stop() {}
+      say(t: string) { this.onresult!({ results: [[{ transcript: t }]] }) }
+    }
+    const v = new HoldToTalk((t) => { box.value = t }, () => {}, Rec)
+    const p = new NewProject(box, browser(), () => v.drop())
+    v.press(box.value)
+    heard[0]!.say('a cat app')
+    v.release()
+    expect(p.send()).toBe('a cat app')
+    heard[0]!.say('a cat app please')
+    expect(box.value).toBe('')
+    v.press(box.value) // New project opened again while it draws
+    heard[0]!.say('a cat app please') // the first hold, late
+    expect(box.value).toBe('')
+    heard[1]!.say('a dog')
+    p.failed('a cat app', false)
+    heard[1]!.say('a dog app')
+    expect(box.value).toBe('a cat app')
+    box.value = ''
+    p.emptied()
+    expect(box.value).toBe('a dog')
+  })
+
+  test('a sentence over 2,000 characters is not sent: a voice can pass the field\'s own limit', () => {
+    expect(fieldWords('prompt', 'x'.repeat(PROMPT_CHARS))).toBe('')
+    expect(fieldWords('prompt', 'x'.repeat(PROMPT_CHARS + 1))).toBe('That is over 2,000 characters: make it shorter.')
   })
 })
 
 test('the closed examples say what is in them', () => {
   expect(examplesLine(STARTERS.map((s) => s.label))).toBe('Plant care, Recipe box and 5 more')
-})
-
-describe('after a failed first draw', () => {
-  test('Describe your own has the sentence', () => {
-    expect(afterFail('A cat app', '', false)).toEqual({ panel: 'own', text: 'A cat app' })
-    expect(afterFail('A cat app', 'A cat app\n', false)).toEqual({ panel: 'own', text: 'A cat app' })
-    expect(afterFail('Plants', '', true)).toEqual({ panel: 'own', text: 'Plants' })
-  })
-
-  test('words typed meanwhile are never lost', () => {
-    expect(afterFail('A cat app', 'A dog app', false)).toEqual({ panel: 'own', text: 'A cat app\nA dog app' })
-    expect(afterFail('Plants', 'A dog app', true)).toEqual({ panel: 'examples', text: 'A dog app' })
-  })
 })
 
 describe('the list of examples', () => {

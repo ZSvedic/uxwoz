@@ -92,8 +92,8 @@ src/packages/web/src/        the page
   address.ts     the address read and written (/m/…, box-rules, /tour/…), the steps and their reload (no DOM, tested)
   bar.ts         the top bar, the name's dropdown, the zoom menu and keys; `treeRows`, `sizeFor` (no DOM, tested)
   menu.ts        the menu panel and New project (its two panels, their fields, the list's height); Export project
-  new-project.ts New project's panels: which opens, what a failed first draw puts back, where the list is cut (no DOM,
-                 tested)
+  new-project.ts New project's rule: what the box holds, which panel opens (`NewProject`); where the list is cut (no
+                 DOM, tested)
   export-hint.ts what the hint says once the zip is saved (no DOM, tested)
   cards.ts       the cards a mock or Rules flips to (Edit, History, Info, Describe it differently); `boxOp`; Redraw
                  old mocks (`redrawOld`)

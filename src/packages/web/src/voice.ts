@@ -3,6 +3,9 @@
 // No DOM at the top level so tests can import it: Talk keeps the field's text, HoldToTalk feeds it from the browser's
 // speech recognition, talkButton is the 🎙️ button beside a field.
 
+/** Sent to a field whose text the page takes or replaces: a hold on it ends (`drop`). */
+export const TAKEN = 'uxwoz:taken'
+
 const join = (a: string, b: string) => (a && b ? `${a} ${b}` : a || b)
 
 export const BLOCKED = 'The browser blocked the microphone. To allow it, click the lock or tune icon in the address bar.'
@@ -67,11 +70,19 @@ export class HoldToTalk {
     rec.continuous = true
     rec.interimResults = true
     rec.lang = 'en-US' // Edits are written in English
-    rec.onresult = (e) => this.talk.heard(Array.from(e.results, (r) => r[0]?.transcript ?? '').join(''))
+    rec.onresult = (e) => { if (this.rec === rec) this.talk.heard(Array.from(e.results, (r) => r[0]?.transcript ?? '').join('')) }
     rec.onerror = (e) => { const m = problem(e.error); if (m) this.fail(m) }
     rec.onend = () => { if (this.rec === rec) { this.rec = null; this.talk.end() } }
     this.talk.press(field)
     try { rec.start() } catch { this.rec = null; this.talk.end() }
+  }
+
+  /** The field's text was taken (Draw it) or changed under the hold: nothing heard from now on goes into it. */
+  drop() {
+    const rec = this.rec
+    this.rec = null
+    this.talk.end()
+    try { rec?.stop() } catch { /* not listening */ }
   }
 
   release() { try { this.rec?.stop() } catch { /* not listening */ } }
@@ -91,6 +102,7 @@ export function talkButton(field: HTMLTextAreaElement | HTMLInputElement, fail: 
   b.setAttribute('aria-label', 'Hold to talk')
   b.title = 'Hold and speak, then let go. In Chrome the audio goes to Google to be turned into text.'
   const voice = new HoldToTalk((v) => { field.value = v; field.dispatchEvent(new Event('input', { bubbles: true })) }, fail)
+  field.addEventListener(TAKEN, () => voice.drop())
   const down = () => { b.classList.add('on'); voice.press(field.value) }
   const up = () => { b.classList.remove('on'); voice.release() }
   b.addEventListener('pointerdown', (e) => {

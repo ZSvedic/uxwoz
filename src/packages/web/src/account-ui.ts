@@ -142,10 +142,12 @@ export const CHECKS: Record<Send, 'email' | 'code' | 'note' | 'confirm'> = { sig
 /** A send's words when what it sends is empty or not right; '' when it may go. */
 export const sendWords = (send: Send, typed: Record<'email' | 'code' | 'note' | 'confirm', string>) => fieldWords(CHECKS[send], typed[CHECKS[send]])
 
+/** The longest sentence the server takes. The field's own limit stops typing, not a voice. */
+export const PROMPT_CHARS = 2000
 /** The words for a field left empty or not right (New project's box, the account card's field); '' when it may go. */
 export function fieldWords(kind: 'prompt' | 'email' | 'code' | 'note' | 'confirm', value: string): string {
   const v = value.trim()
-  if (kind === 'prompt') return v ? '' : 'Type what your product does first, or pick an example.'
+  if (kind === 'prompt') return !v ? 'Type what your product does first, or pick an example.' : v.length > PROMPT_CHARS ? 'That is over 2,000 characters: make it shorter.' : ''
   if (kind === 'email' || kind === 'confirm') return !v ? 'Type your email first.' : /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) ? '' : 'That email does not look right.'
   if (kind === 'code') return /^\d{6}$/.test(v) ? '' : v ? 'The code is six digits.' : 'Type the six-digit code from the email.'
   return v ? '' : 'Say in a line what you are building.'

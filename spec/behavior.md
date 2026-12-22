@@ -127,17 +127,23 @@ shows what was open before. It is the same for everyone, with projects or withou
 *What should we mock up?* and two panels, **Try an example** first, **Describe your own** second.
 
 - **One panel is always open.** Opening one closes the other; pressing the open one does nothing.
-  The examples are open the first time, and after that the panel opened last in this browser. How
-  many projects there are does not matter.
+  The examples are open the first time, and after that the panel opened last in this browser (within
+  the page, where the browser's storage is blocked). How many projects there are does not matter.
 - **A closed panel says what is in it** in one grey line: *Plant care, Recipe box and 5 more*, *Type
   or say one sentence*.
 - **From the keyboard** each panel's heading is a button (Enter or Space), and a screen reader hears
   which one is open.
-- **What was typed is never lost**: it stays while the examples are open, and when New project is
-  closed and opened again, until its project is drawn. After a failed first draw *Describe your own*
-  opens with the sentence in it, whichever panel was opened last. Words typed while it was drawing
-  stay under it; when an example failed and the box holds words, the examples open and the words
-  stay.
+- **The box holds only what the person typed.** It stays while the examples are open and while New
+  project is closed. **Draw it** takes the sentence out at once, with the words of a voice shown by
+  then; nothing heard later arrives. Once its project is drawn the sentence is gone for good, also
+  when the project is deleted later. A sentence whose draw was left for another project comes back
+  to the box.
+- **A first draw that fails or is refused** opens *Describe your own* with the sentence. Other words
+  typed meanwhile wait, and come back when the box is emptied or the sentence is drawn; two texts
+  are never joined. A failed example opens the examples, where its sentence is, and a failed Start
+  over opens New project as it was: neither touches the box. A panel opened by a failure stays the
+  open one when New project is closed and opened again, until its text is drawn or the person opens
+  the other panel; a reload forgets it.
 - **The examples** (*Try an example*): a list of seven, each with its name and the whole sentence it
   was made from, which shows what to write. The list scrolls inside the panel and is as tall as the
   window allows, so the panel over the canvas does not scroll, but in a very low window; while there
@@ -146,7 +152,8 @@ shows what was open before. It is the same for everyone, with projects or withou
   sentence shows in quotes at the bottom of the canvas, wrapped over lines (5 s at least, 15 s at
   most), so the person sees what was asked for.
 - **The prompt box** (*Describe your own*) takes a product description (up to 2,000 characters) and
-  grows with it; Enter draws, Shift+Enter adds a line.
+  grows with it; Enter draws, Shift+Enter adds a line. Over 2,000 characters, which a voice can
+  reach, nothing is sent and a hint says *That is over 2,000 characters: make it shorter.*
 - **One row under it**: 🎙️ **Hold to talk** at the left (see Voice), then **Design for** and
   **Model** at the right, two small choosers shown whole; where they do not fit beside Hold to talk
   they go to a second row.
@@ -310,8 +317,8 @@ A mock is a frame of fixed size, like a real device, drawn as a white card with 
   sentence (*Could not draw this mock: the model is busy, try again in a minute.*), never the
   provider's own error. A new mock
   that failed is not kept: the canvas glides back to where the click came from, and the mock stays
-  planned, so the same link draws it again. A first Home that failed opens New project with the
-  sentence still in it.
+  planned, so the same link draws it again. A first Home that failed opens New project (see
+  there for what its box holds).
 
 ## The buttons under a mock
 

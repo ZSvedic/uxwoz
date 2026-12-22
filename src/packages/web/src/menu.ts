@@ -8,11 +8,11 @@ import { el } from './boxes.ts'
 import { openLast, openTour, start } from './app.ts'
 import { closeMenus, projectLabel, sizeFor } from './bar.ts'
 import { closeCard } from './cards.ts'
-import { talkButton } from './voice.ts'
+import { TAKEN, talkButton } from './voice.ts'
 import { shareToken, showPage } from './sharing.ts'
 import { beginHint, hint, showError, themeCss } from './net.ts'
-import { draw } from './screens.ts'
-import { afterFail, cutHeight, examplesLine, keepPanel, lastPanel, type Panel } from './new-project.ts'
+import { draw, refusedFirst } from './screens.ts'
+import { NewProject, cutHeight, examplesLine, type Panel } from './new-project.ts'
 import { exportHint } from './export-hint.ts'
 import { MODELS_HEAD, fieldWords, needsAccount, renderAccountLine, type ModelOption } from './account-ui.ts'
 import { $, deviceSelect, enterSubmits, generate, modelSelect, promptInput, state, store } from './state.ts'
@@ -169,20 +169,42 @@ function exportProject(thanks = '') {
 
 // ---- New project
 
+/** What the box holds and which panel is open (new-project.ts). */
+const project = new NewProject(promptInput, store, () => promptInput.dispatchEvent(new Event(TAKEN)))
+promptInput.addEventListener('input', (e) => { if (e.isTrusted) project.emptied() }) // a person's, not a voice's
+
 // The browser's own check would stop an empty box without a word we choose: ours says it.
 generate.noValidate = true
 generate.addEventListener('submit', (e) => {
   e.preventDefault()
   const app = promptInput.value.trim()
+  if (!app && project.opening(state.app)) return // Enter pressed twice
   const wrong = fieldWords('prompt', app)
   if (wrong) { promptInput.focus(); return hint(wrong) }
-  start(app).catch((err) => showError(String(err)))
+  project.send()
+  openFrom(app, () => { if (project.sent(app)) giveBack(app) })
 })
 enterSubmits(promptInput, generate)
 // 🎙️ Hold to talk under the prompt box, first in its row, where the browser can turn speech into text.
 $('promptTalk').prepend(...[talkButton(promptInput, (m) => showError(m))].filter((b) => b != null))
 $('genClose').addEventListener('click', closeGenerate)
 document.addEventListener('uxwoz:new-project', () => openGenerate())
+
+/** Open a project from here: one that exists already is as good as drawn. */
+function openFrom(app: string, failed = () => {}) {
+  start(app).then(() => { if (state.app === app && state.entries.size) drawn(app); else settled(app) },
+    (err) => { failed(); showError(String(err)) })
+}
+
+/** A project's Home is there: its sentence leaves New project for good. */
+export function drawn(app: string) {
+  project.drawn(app)
+  if (!generate.classList.contains('open')) openPanel(project.panel)
+}
+
+/** A first draw ended: a sentence neither drawn nor failed (another project was opened) comes back to the box. One
+ *  refused waits for the account card. */
+export function settled(app: string) { if (refusedFirst !== app) project.left(app) }
 
 // The examples: a row opens its project at the size in Design for, and the server replays its recording.
 $('starters').replaceChildren(...STARTERS.map((s) => {
@@ -192,7 +214,7 @@ $('starters').replaceChildren(...STARTERS.map((s) => {
   b.addEventListener('click', () => {
     showError(null) // a new project starts: the pill of the last one goes, so the sentence shows
     hint(`“${s.prompt}”`, { ms: 15_000, wrap: true, untilDrawn: true })
-    start(s.prompt).catch((err) => showError(String(err)))
+    openFrom(s.prompt)
   })
   return b
 }))
@@ -215,13 +237,13 @@ function openPanel(p: Panel) {
 }
 for (const p of ['examples', 'own'] as const) heads[p].addEventListener('click', (e) => {
   if (p === openNow) return
-  keepPanel(store, p)
+  project.press(p)
   openPanel(p)
   cutList()
   // A mouse goes on to the box; from the keyboard (no click count) the focus stays on the heading.
   if (e.detail) focusPanel()
 })
-openPanel(lastPanel(store))
+openPanel(project.panel)
 
 /** The list of examples ends in the middle of a row while there is more, whatever the window's height. */
 function cutList() {
@@ -236,28 +258,26 @@ const sizes = new ResizeObserver(() => requestAnimationFrame(cutList))
 sizes.observe($('starters'))
 sizes.observe(generate.parentElement!)
 
-/** New project over what is open; Esc or ✕ closes it and shows what was open before. What was typed and not drawn yet
- *  is still there; a sentence that has its project by now is not. */
+/** New project over what is open; Esc or ✕ closes it and shows what was open before. What was typed
+ *  is still there. */
 export function openGenerate() {
   closeMenus()
   if (shareToken) return // an edit link has no New project
   if (generate.classList.contains('open')) return focusPanel()
   sizeHere()
-  const typed = normalizePrompt(promptInput.value)
-  if (recentApps.some((a) => normalizePrompt(a.app) === typed)) promptInput.value = ''
-  openPanel(lastPanel(store))
+  openPanel(project.panel)
   generate.classList.add('open')
   draw()
   cutList()
   focusPanel()
 }
 
-/** A first draw failed: New project opens with its sentence, on the panel that has it. */
+/** A first draw failed or was refused: New project opens where its sentence is, the box or the examples. */
 export function giveBack(app: string) {
+  project.failed(app, STARTERS.some((s) => s.prompt === app))
   openGenerate()
-  const back = afterFail(app, promptInput.value, STARTERS.some((s) => s.prompt === app))
-  promptInput.value = back.text
-  openPanel(back.panel)
+  openPanel(project.panel)
+  cutList()
   focusPanel()
 }
 

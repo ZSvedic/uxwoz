@@ -15,8 +15,8 @@ import { commentCount } from './comments.ts'
 import { endHint, liveDesign, mapOf, showLasting, post, showError, hint, note, stream, streamInto, themeCss } from './net.ts'
 import { applyMap, saveCurrent, setCurrent, syncAddress } from './nav.ts'
 import { renderToolbar } from './bar.ts'
-import { giveBack, loadRecent } from './menu.ts'
-import { deviceSelect, generate, modelSelect, state, type Making } from './state.ts'
+import { drawn, giveBack, loadRecent, settled } from './menu.ts'
+import { $, deviceSelect, generate, modelSelect, state, type Making } from './state.ts'
 
 // ---- Views
 
@@ -124,6 +124,7 @@ export async function openScreen(action: string | null, from: string | null, lab
     } else if (ev.type === 'done') {
       keep(ev.entry)
       if (state.making === m) state.making = null
+      if (action == null && app) drawn(app)
       loadRecent()
       note(null)
       state.current = ev.entry.key
@@ -143,33 +144,36 @@ export async function openScreen(action: string | null, from: string | null, lab
     stopMaking()
     if (answered) refused = { app, run: () => openScreen(action, from, label, size) }
     if (action == null && !state.entries.size) {
-      // A first Home: the sentence goes back into New project (after the account card, if that answered).
-      if (answered) refusedFirst = app
+      // A first Home: New project opens (after the account card, if that opened), a typed sentence back in its box.
+      if (answered && !$('account').hidden) refusedFirst = app
       else if (app && app === state.app) { closeMockup(); giveBack(app) }
     } else if (from && state.entries.get(from)?.versions.length) {
       setCurrent(from)
       canvas.reveal(from)
     }
   })
+  if (action == null && app) settled(app)
 }
 
 /** The project whose first Home was refused for lack of free mocks, until a sign-up or the card is closed. */
-let refusedFirst: string | null = null
+export let refusedFirst: string | null = null
 /** The last request the meter refused, in its project, until the next request: sent again after a sign-up. */
 let refused: { app: string | null; run: () => unknown } | null = null
 
 /** After a sign-up: the last refused request is sent again (a first Home, a click, an Edit, Another). */
 export async function again() {
-  const r = refused
+  const r = refused, first = refusedFirst
   refused = refusedFirst = null
   if (r && r.app === state.app && state.app) await r.run()
+  else if (first) settled(first)
 }
 
 /** The account card closed with no sign-up: a refused first Home's sentence goes back into New project. */
 export function cardClosed() {
   const app = refusedFirst
   refusedFirst = null
-  if (!app || app !== state.app || state.entries.size) return
+  if (!app) return
+  if (app !== state.app || state.entries.size) return settled(app)
   closeMockup()
   giveBack(app)
 }
