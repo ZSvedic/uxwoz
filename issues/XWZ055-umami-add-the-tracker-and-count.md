@@ -8,7 +8,7 @@ created: 2026-12-22
 
 Waits for the website ID from [XWZ054](XWZ054-umami-which-account-and-make-the.md).
 
-The live site loads Umami's script and counts visits. TamedTable has the pattern in one small file, `src/packages/web/src/analytics.ts`: copy it, with one big difference below.
+The live site runs Umami's script and counts visits. TamedTable has the pattern in one small file, `src/packages/web/src/analytics.ts`: copy it, with one big difference below.
 
 ## The big difference: our addresses are private
 
@@ -31,6 +31,7 @@ Umami sends the address, the title and the page before with **every** visit and 
 
 - **Only on app.uxwoz.com.** Not on a local copy, nor on somebody else's copy of the repo.
 - **Not for the owner.** The page knows from `/api/me`, so the script loads only after that.
+- **Umami's script comes from our own server**, a copy in the repo, and only the counts go to Umami. So nobody who gets into Umami can change what runs on our pages. Update the copy when Umami's major version changes.
 - **Never break the app.** Blocked, offline or slow, nothing changes for the person.
 - **Never send what a person typed or made.** No user ID, no recording of the screen, no error texts (they can hold a person's words).
 

@@ -35,6 +35,19 @@ Umami is open source, and Railway has a [ready template](https://docs.umami.is/d
 ### C: A second free account
 Free, but I would not. Umami's [terms](https://umami.is/terms) say nothing about second accounts by name, but they do forbid getting around the limits of the service. They could close it, and the history would go with it.
 
+## B: the database and the updates
+
+**Database.** Umami keeps everything in PostgreSQL, so Railway runs two things: Umami and its database. The template adds both. Railway runs the database, but looking after its data is ours: Claude adds it to the weekly backup.
+
+**Updates: by themselves.** Railway can [update an image on its own](https://docs.railway.com/deployments/image-auto-updates), at the hours we choose, and sends a notice. Set it to patches and minor versions, at night. Umami changes its database itself when the new version starts. Away for a minute or two each time; UX Woz does not notice.
+
+- **A new major version** (3 to 4) is not taken by itself: Claude does it, about once a year, after a backup.
+- **Railway backs up before such an update only on its Pro plan.** We rely on our weekly one: at worst we lose a week of counts.
+- **Why it has to be automatic:** Umami had two critical security holes in the last six weeks (fixed on 2026-11-13 and 2026-12-03). The first let a stranger take over the server.
+- **What a break-in could reach:** the visit counts. Not UX Woz's projects or emails, since Umami is a project of its own at Railway. One door must be closed: UX Woz must serve its own copy of Umami's script ([XWZ055](XWZ055-umami-add-the-tracker-and-count.md)), or a broken-in Umami could change what runs on our pages.
+
+If that is more than you want to own, pick A: Umami's team does all of it.
+
 ## How B is set up
 
 1. Claude adds Umami and its database as a project of its own at Railway, so it never restarts the app, and sets a spending limit agreed with Zel.
@@ -44,6 +57,7 @@ Free, but I would not. Umami's [terms](https://umami.is/terms) say nothing about
 5. [ ] Zel says whether the numbers are public, as TamedTable's are. I would: the privacy page can link to them.
 
 ## Thread
+- 2026-12-22 Zel: do we also host the database, and how is it updated? Answered above.
 - 2026-12-22 Claude: read the prices and the terms; B is now the recommendation, not A.
 - 2026-12-22 Zel: tried to add the website: *Website limit reached.*
 - 2026-12-22 Claude: filed. TamedTable's plan is not visible from here, so whether a second website is free is for Zel to see.
