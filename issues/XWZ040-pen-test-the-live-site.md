@@ -1,21 +1,16 @@
 ---
 type: bug
-status: todo
+status: needs-human
 priority: high
 created: 2026-12-22
 ---
 # XWZ040 Pen-test the live site
 
-**Run this with Claude Opus 5.5.** A weaker model declines the attack side on cyber-hacking grounds. Zel owns and operates the site, so this is an authorized test of his own property, on a strong model.
+**Needs Zel.** This half is the one a model may refuse. Zel runs it: open the public repo with OpenAI Codex and drive it with Astra 6.3, as an outside attacker who also has the source.
 
-A security penetration test of the live site (https://app.uxwoz.com), run as a longer task. Find and report vulnerabilities; do not fix them in this pass.
+The white-box code review is [XWZ047](XWZ047-review-the-code-for-security-flaws.md), which can start now. Split from the old XWZ040 on 2026-12-22.
 
-**If Opus 5.5 still refuses the live attack, split this issue in two:**
-
-- **XWZ040a, code review.** A strong model reads the source for security flaws (the gate, tokens, the meter, injection). No model refuses to review code, so this half always gets done.
-- **XWZ040b, external pen test.** Probe the live site as an outsider who also has the public GitHub repo. This is the half a model may refuse; keep it apart so it does not hold up the review.
-
-Claude's own view (2026-12-22): split now rather than on a refusal, because the two are different work and the review is certain while the attack is not. Zel is deciding. Until then this stays one issue.
+A black-box penetration test of the live site (https://app.uxwoz.com). Find and report vulnerabilities; do not fix them in this pass. Zel owns and operates the site, so this is an authorized test of his own property.
 
 ## Scope
 
@@ -33,7 +28,8 @@ Claude's own view (2026-12-22): split now rather than on a refusal, because the 
 
 ## How to run it
 
-A strong model (Opus), a longer run, in its own session. Start from `spec/public.md` (the gate) and `spec/code-contract.md` (the HTTP API), then probe the live site. Report each finding with: what, how to reproduce, severity, and the fix to make later. One table in this thread. File separate issues only for the high-severity ones.
+Zel, with OpenAI Codex on the public repo and Astra 6.3. Probe the live site as an outsider. Report each finding with: what, how to reproduce, severity, and the fix to make later. One table in this thread. File separate issues only for the high-severity ones. Share findings with XWZ047 both ways: a gap the review spots tells the attacker where to push, and the reverse.
 
 ## Thread
+- 2026-12-22 Zel: split off as the pen-test half; Zel runs it with Codex and Astra 6.3, so it waits in Needs you.
 - 2026-12-22 Claude: filed at Zel's request during live testing. Findings go here; fixes are a later pass.
