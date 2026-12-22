@@ -150,4 +150,5 @@ Words
 The code copy lives in `src/packages/core/src/prompt.ts`; `src/tests/frame.test.ts` fails when the
 two differ. The prompt bytes are part of every cassette key: after a change run
 `bun run test:record` (live API calls, a few cents) and re-check a few screens by hand. The
-examples' recordings carry a hash of both texts, and `bun run starters:record` makes them again.
+examples' recordings carry a hash of both texts, and `bun run starters:record` makes them again; that is not done after
+each change, and old recordings keep playing.

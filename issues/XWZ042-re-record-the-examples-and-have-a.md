@@ -1,0 +1,60 @@
+---
+type: feature
+status: needs-human
+priority: mid
+created: 2026-12-22
+---
+# XWZ042 Re-record the examples, and have a junior designer check every mock
+
+Record all 28 example files again, once, when Zel says so. Then a subagent looks at every mock as a junior designer and asks: does this make sense? No small prompt change re-records the examples any more.
+
+**Zel, say *go* when the prompt has settled.** [XWZ041](XWZ041-each-item-in-a-list-gets-its-own.md) must be done first.
+
+## Why
+
+The examples were last recorded on 21 December, and nobody looked at whether they make sense. The check we have (`starters:check`) only finds mocks that hang, throw an error or are too wide.
+
+So Plant care was recorded with a page each for Monstera, Pothos and Snake plant. By the names of their mocks, 21 of the 28 files have such twins: two bills, two doctors, three patients, invoices, recipes. Only the word puzzle has none at any size.
+
+## Steps
+
+1. **One example first.** Record Plant care on a small phone, run the review below on it, and show Zel. Go on only when it makes sense.
+2. **Record the rest**, one process per example, all at once (`bun run starters:record <id>`). About $2; the designs in the last recording cost $1.35, without the redrawn ones.
+3. **Take a picture of every mock**, both designs, at its own size, in headless Chrome as `mock-check.ts` shows them. A small script; it calls no model.
+4. **Review every mock**, one subagent each, on a cheap model that can see pictures. Last time that was 156 mocks with two designs each, so run them in batches.
+5. **Review every example as a whole**, one subagent for each of the 28 files. Twins and branches cannot be seen in a single mock.
+6. **Report to Zel**: one table of what failed, with pictures. Then fix as below, and commit the recordings.
+
+## What the junior designer gets
+
+For one mock: its two pictures, the example's prompt, the rules, the picture of the mock it was opened from, and the button that was clicked. For a whole example: every picture and the list of which button opens which mock.
+
+The brief:
+
+> You are a junior designer. A first-time visitor will click through this mock. Say PASS or FAIL, with one plain sentence why.
+>
+> One mock:
+> - Is it what the clicked button promised, for the same item?
+> - Is it clear what the screen is for and what to do next?
+> - Does it keep the first screen's navigation and the rules?
+> - Do names, dates and sums agree with the mock before it, and add up?
+> - Is anything cut off, overlapping, empty or there twice?
+>
+> The whole example:
+> - Do two mocks serve the same purpose? Three plant pages or three *Log watering* forms is a FAIL.
+> - Can a visitor do what the example's prompt promises?
+> - Does every button lead somewhere sensible, and is there a way back?
+
+## What happens to a FAIL
+
+- **Once, in one mock:** draw that mock again and review it again, three tries at most.
+- **The same fault in several examples:** the prompt is wrong. File an issue. Do not patch the example, and do not add a rule for one app.
+
+## Done means
+
+- Every mock and every example has a PASS, or Zel has accepted it.
+- No example has two mocks with one purpose.
+- `bun run starters:check` prints PASS and `bun run check` is green.
+
+## Thread
+- 2026-12-22 Claude: filed at Zel's request. AGENTS.md and README now say the examples are re-recorded only here, not after each prompt change.

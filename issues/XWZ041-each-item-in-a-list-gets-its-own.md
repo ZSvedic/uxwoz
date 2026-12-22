@@ -51,9 +51,11 @@ Put back *only the first row is a link*, and take out *such as an item's own pag
 - Watch for: two different mocks can still each invent a link for the same form (*Log watering* on Home and on the plant page). So the words also say: before adding a screen, use one from the list that has the same purpose, and name a screen by its purpose (`@log-watering`), never by the item (`@water-pothos`).
 - Projects already drawn keep their extra mocks.
 
-## Cost of either
+## Cost
 
-Both change what the models are told. Try it on a few live calls first. Then `bun run test:record` (a few cents), and for a change to the system prompt or the seed also `bun run starters:record` (about $2).
+Try the words on a few live calls first, then `bun run test:record` (a few cents).
+
+**Do not re-record the examples here.** That is [XWZ042](XWZ042-re-record-the-examples-and-have-a.md), done once for many prompt changes. Nothing breaks meanwhile: the old recordings keep playing. But the Plant care example keeps its three plant pages until then, so check this fix on a new project, not on an example.
 
 ## Test, so it does not come back
 
@@ -62,5 +64,6 @@ Both change what the models are told. Try it on a few live calls first. Then `bu
 - **Before a prompt rewrite:** the live trial compares items' designs too, on 3 apps and 3 models, not only the row of links.
 
 ## Thread
+- 2026-12-22 Zel: no re-recording of the examples in this issue; it gets its own, XWZ042.
 - 2026-12-22 Zel: picked B, and it should also stop the same screen branching, as *Log watering* does.
 - 2026-12-22 Claude: filed at Zel's request, not fixed. Cause read from Git and from the saved plant project (Haiku 5.5). No live calls made, so neither option is tried.

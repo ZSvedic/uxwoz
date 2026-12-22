@@ -140,7 +140,9 @@ The repo is organized by lifecycle; the tree is in [README.md](README.md#find-yo
 - **`spec/` says what, `src/` says how.** Tests read `spec/` by plain path (the prompt test does).
 - **`cassettes/` is recorded data**: the model replies the tests replay, one JSON per test file.
   The prompt bytes are part of every key, so a prompt change means `bun run test:record` (live
-  calls, a few cents) and `bun run starters:record` ($2). Never delete casually.
+  calls, a few cents). Never delete casually.
+- **`recordings/` is not re-recorded after a prompt change** (Zel, 2026-12-22): old recordings keep playing.
+  `bun run starters:record` ($2) runs only when Zel says so, for many changes at once, with XWZ042's review.
 - **`temp/`** is git-ignored scratch; the dev server's screen cache lives there.
 - **The image takes only what `.dockerignore` lets in** (`src`, `recordings`, `tour`). A new top-level
   folder the server reads must be added there and in the `Dockerfile`, or the deploy fails.
