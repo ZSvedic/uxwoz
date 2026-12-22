@@ -730,10 +730,10 @@ page before it, so the app teaches itself. Shapes and limits: [public.md](public
   address as the server sees it*; and whether the examples were recorded with today's prompt.
 - **Privacy** (`/privacy`, everyone, on a local copy too): a short page about the public site: who runs
   it (a link to the owner's GitHub profile), what is stored (the email, prompts, projects and comments, a
-  scrambled network address for one day, counts of steps, one cookie), who else handles it (Railway the
+  scrambled network address for one day, counts of steps, one cookie, counts of visits and features with a link to the public numbers), who else handles it (Railway the
   host, Resend the mail service, OpenRouter and the company whose model draws, the browser's maker for
   Hold to talk), how long (a visitor's projects 30 days after the last visit, an account's until it is
-  deleted, backup copies 60 days), and where to ask: GitHub Issues. No name and no email of the owner.
+  deleted, backup copies 60 days, visit counts 2 years), and where to ask: GitHub Issues. No name and no email of the owner.
 
 ### Visit counts
 
