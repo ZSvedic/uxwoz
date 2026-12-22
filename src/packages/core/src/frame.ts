@@ -457,13 +457,17 @@ const FRAME_CSS = `html { overscroll-behavior: contain; }\nhtml, body { margin: 
 body > main:has(> :is(:is(main, div, section)[data-theme], main[style*="background"])) { display: flex; flex-direction: column; }
 ${OWN_LOOK} { flex-grow: 1; }\nfieldset { min-inline-size: 0; }\n${SCREEN_CSS}`
 
+/** What a mock's page may load: what is inside it, `data:` and `blob:` images, and fonts from `fonts`. Nothing else. */
+export const contentPolicy = (fonts = "'none'") => `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; `
+  + `script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src ${fonts}; form-action 'none'">`
+
 /**
  * The iframe's srcdoc: theme CSS inlined, our script, the fragment in <main>. The frame has its device's size (the
- * caller sets it) and the page scrolls inside.
+ * caller sets it) and the page scrolls inside. `origin` serves the theme's font: the frame has no origin of its own.
  */
-export function framePage(fragment: string, css: string, final: boolean, key = ''): string {
+export function framePage(fragment: string, css: string, final: boolean, key = '', origin = globalThis.location?.origin): string {
   const style = css.replace(/<\/style/gi, '<\\/style')
-  return `<!doctype html><html data-theme="light"><head><meta charset="utf-8">`
+  return `<!doctype html><html data-theme="light"><head><meta charset="utf-8">${contentPolicy(origin && `${origin}/themes/`)}`
     + `<meta name="viewport" content="width=device-width, initial-scale=1">`
     + `<style>${style}</style><style>${FRAME_CSS}\n${NAV_CSS}</style><script>${bootstrap(final, key)}</script></head>`
     + `<body${final ? '' : ' style="cursor:progress"'}><main>${fragment}</main></body></html>`

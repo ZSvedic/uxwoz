@@ -5,7 +5,7 @@ import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { DEFAULT_MODEL, MODELS, ProviderError, ScreenCache, isModelId, type Fetch } from '@uxwoz/core'
-import { CAPS, people, type People } from '../packages/web/src/people.ts'
+import { CAPS, UNKNOWN_USD, people, type People } from '../packages/web/src/people.ts'
 import { createServer } from '@uxwoz/web/src/server.ts'
 import { PUBLIC_MODELS } from '../packages/web/src/public.ts'
 import { Refusal, plainOf } from '../packages/web/src/drawing.ts'
@@ -24,6 +24,8 @@ let gate: Promise<void> | null = null
 let busy: string | null = null
 /** When set, every screen call streams a line that is not JSON. */
 let garbage = false
+/** When false, a reply comes without its cost. */
+let priced = true
 /** The model each screen call asked the provider for. */
 let asked: string[] = []
 const fakeFetch: Fetch = async (url, init) => {
@@ -32,12 +34,13 @@ const fakeFetch: Fetch = async (url, init) => {
   if (garbage) return new Response('data: oops not json\n\n')
   asked.push(JSON.parse(String(init?.body ?? '{}')).model)
   if (gate) await gate
-  return new Response(reply(`<title>Home</title><h1>Home ${Math.random()}</h1>`))
+  const text = reply(`<title>Home</title><h1>Home ${Math.random()}</h1>`)
+  return new Response(priced ? text : text.replace(/,"usage":\{[^}]*\}/, ''))
 }
 
 let server: ReturnType<typeof createServer> | null = null
 let store: People
-afterEach(() => { server?.stop(true); server = null; gate = null; busy = null; garbage = false; calls = { draws: 0 }; asked = [] })
+afterEach(() => { server?.stop(true); server = null; gate = null; busy = null; garbage = false; priced = true; calls = { draws: 0 }; asked = [] })
 const start = (o: { usersDir?: string; idleMs?: number; public?: boolean } = {}) => {
   store = people(':memory:')
   server = createServer({ port: 0, cache: new ScreenCache(), fetch: fakeFetch, env, log: () => {}, public: true, owner: 'sesame', people: store, ...o })
@@ -289,6 +292,17 @@ describe('public mode', () => {
     expect((await ana.me()).left).toBeCloseTo(CAPS.visitor - COST, 6)
     // Nothing of a failed design is kept.
     expect((await (await ana.get('/api/apps')).json()).apps.map((a: { app: string }) => a.app)).toEqual(['First'])
+  })
+
+  test('a call whose cost never arrives is charged what a mock with its model is taken to cost, never less than the flat figure', async () => {
+    start()
+    priced = false
+    for (const [i, m] of PUBLIC_MODELS.entries()) {
+      const b = browser(`10.0.7.${i + 1}`)
+      expect((await screen(b, 'Plants', { model: m.id })).status).toBe(200)
+      expect(personOf(b).spent).toBe(m.mockUsd)
+      expect(m.mockUsd).toBeGreaterThanOrEqual(UNKNOWN_USD)
+    }
   })
 
   test('a reply that does not parse shows the generic phrase, never the parser\'s words', async () => {

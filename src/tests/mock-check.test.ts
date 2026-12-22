@@ -1,8 +1,8 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
-import { existsSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { ScreenCache, screenKey, type Version } from '@uxwoz/core'
 import { SCREEN_CSS } from '@uxwoz/core/frame'
-import { CHROME, HANGS, TRIES, Timeout, WIDE_PX, brokenWhy, checker, drawWhole, dropNewest, measureTwice, type Measured } from '../scripts/mock-check.ts'
+import { CHROME, Chrome, FRAME_SRC, HANGS, TRIES, Timeout, WIDE_PX, brokenWhy, checker, drawWhole, dropNewest, hostServer, measureTwice, showMock, sleep, themeCss, type Measured } from '../scripts/mock-check.ts'
 
 test('a mock is broken by a script error at load, or by a page wider than its device by more than WIDE_PX', () => {
   expect(brokenWhy({ scriptErrors: [], overflowX: 0 })).toBeNull()
@@ -116,3 +116,47 @@ describe.skipIf(!existsSync(CHROME))('text over a control, in headless Chrome', 
     expect(await c.check(`<title>S</title>${rows}<nav style="position:fixed;bottom:0;left:0;right:0"><button>Home</button></nav>`, 'small-phone')).toBeNull()
   }, 30_000)
 })
+
+test.skipIf(!existsSync(CHROME))('a mock\'s page runs its script and shows the theme\'s font and a data: image, and reaches no other address', async () => {
+  const hits: string[] = []
+  const other = Bun.serve({ port: 0, hostname: '127.0.0.1', fetch(req) {
+    hits.push(new URL(req.url).pathname)
+    return new Response('x', { headers: { 'Access-Control-Allow-Origin': '*' } })
+  } })
+  const host = hostServer(), chrome = await Chrome.start(), at = `http://127.0.0.1:${other.port}`
+  try {
+    const { m, inFrame } = await showMock(await chrome.tab(host.url), `<title>S</title><h1>S</h1>
+      <img id="dot" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7">
+      <img src="${at}/img"><link rel="stylesheet" href="${at}/css"><script src="${at}/js"></script><div style="background:url(${at}/bg)">a</div>
+      <script>document.querySelector('h1').textContent = 'ran'
+      fetch('${at}/fetch').catch(() => {}); navigator.sendBeacon('${at}/beacon')</script>`, 'laptop', themeCss())
+    await sleep(500)
+    expect(await inFrame(`document.querySelector('h1').textContent + document.querySelector('#dot').naturalWidth`)).toBe('ran1')
+    expect(m.font).toBe(true)
+    expect(hits).toEqual([])
+  } finally { chrome.kill(); host.stop(); other.stop(true) }
+}, 30_000)
+
+test('the app\'s and the player\'s pages keep their frames on this site, as the page checked below does', () => {
+  for (const page of ['index', 'player']) expect(readFileSync(new URL(`../packages/web/src/${page}.html`, import.meta.url), 'utf8')).toContain(FRAME_SRC)
+})
+
+test.skipIf(!existsSync(CHROME))('a mock\'s frame does not leave for another address: by script, link, refresh or form', async () => {
+  const hits: string[] = []
+  const other = Bun.serve({ port: 0, hostname: '127.0.0.1', fetch(req) { hits.push(new URL(req.url).pathname); return new Response('x') } })
+  const host = hostServer(), chrome = await Chrome.start(), at = `http://127.0.0.1:${other.port}`
+  try {
+    const tab = await chrome.tab(host.url)
+    for (const [html, js] of [
+      ['', `location.href = '${at}/script'`],
+      // Outside the page, so the frame's own click listener does not see it.
+      ['', `Object.assign(document.createElement('a'), { href: '${at}/link', target: '_self' }).click()`],
+      ['', `document.head.insertAdjacentHTML('beforeend', '<meta http-equiv="refresh" content="0;url=${at}/refresh">')`],
+      [`<form action="${at}/form"><input name="a"></form>`, `document.querySelector('form').submit()`],
+    ]) {
+      await showMock(tab, `<title>S</title><h1>S</h1>${html}<script>setTimeout(() => { ${js} }, 300)</script>`, 'laptop', '')
+      await sleep(700)
+    }
+    expect(hits).toEqual([])
+  } finally { chrome.kill(); host.stop(); other.stop(true) }
+}, 30_000)

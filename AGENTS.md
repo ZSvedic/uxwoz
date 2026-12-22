@@ -60,7 +60,7 @@ src/packages/core/src/       engine; frame.ts, keys.ts, models.ts and tree.ts al
                  read at load and save), IDs
   cache-boxes.ts Rules, the one box: its rules, its states and Undo, its state's number (`rev`), what a draw is
                  drawn from (`basis`), the paper
-  frame.ts       the page inside a mock's frame and its script (real clicks with the page's key, scroll, swipe, mouse
+  frame.ts       the page inside a mock's frame and its script (its content policy, real clicks with the page's key, scroll, swipe, mouse
                  drag, pinch, rows that wrap, parts for comments and their
                  pins' corners); the sizes;
                  while it streams, its finished parts and growing them in place

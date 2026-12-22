@@ -16,7 +16,7 @@ export const PUBLIC_MODEL: ModelId = DEFAULT_MODEL
 /**
  * The models the public may choose, in the select's order, the default first. `mockUsd`, what one mock is taken to
  * cost with it, for "N mocks per $1": SCREEN_USD plus the model's median a mock less Terra's (spec/ui-generation.md,
- * Models). The meter charges each call's real cost whatever this says. `note`, the select's word after the name.
+ * Models). The meter charges each call's real cost, and this when the cost never arrived. `note`, the select's word after the name.
  */
 export const PUBLIC_MODELS: { id: ModelId; mockUsd: number; note?: string }[] = [
   { id: PUBLIC_MODEL, mockUsd: SCREEN_USD },
@@ -148,7 +148,8 @@ export function gate(o: GateOptions) {
       spent: (usd: number | null, model: ModelId) => {
         holds.shift()?.()
         const p = store.person(id)
-        if (p) store.charge(p, usd, model, lastAddress.get(id) ?? 'unknown')
+        // A cost that never arrived is the model's usual one.
+        if (p) store.charge(p, usd ?? PUBLIC_MODELS.find((m) => m.id === model)?.mockUsd ?? null, model, lastAddress.get(id) ?? 'unknown')
         base.spent?.(usd, model)
       },
     }

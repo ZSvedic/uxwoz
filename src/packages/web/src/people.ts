@@ -20,7 +20,7 @@ export const CAPS: Caps = {
   addressUsd: 2, addressVisitors: 20, addressAccounts: 3,
   dayUsd: 25, monthUsd: 100, mailPerDay: 100,
 }
-/** What a call whose cost never arrived is charged; what one mock with the default model is taken to cost (the admin's
+/** What a call whose cost never arrived is charged when its model has no `mockUsd` (public.ts); what one mock with the default model is taken to cost (the admin's
  *  *about N mocks*, Terra's `mockUsd`). */
 export const UNKNOWN_USD = 0.005
 export const SCREEN_USD = 0.008
@@ -39,6 +39,8 @@ export const CODES_PER_EMAIL = 5
 export const WRONG_PER_EMAIL = 15
 export const ARRIVED_PER_ADDRESS = 50
 export const IDLE_DAYS = 30
+/** A session not used for this many days no longer signs in. */
+export const SESSION_DAYS = 90
 export const ASK_USD = 0.5
 export const NOTE_CHARS = 500
 
@@ -81,7 +83,7 @@ export function network(raw: string): string {
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS people (id TEXT PRIMARY KEY, email TEXT UNIQUE, created INTEGER NOT NULL, seen INTEGER NOT NULL,
   allowance INTEGER NOT NULL, spent INTEGER NOT NULL DEFAULT 0, blocked INTEGER NOT NULL DEFAULT 0, steps TEXT NOT NULL DEFAULT '');
-CREATE TABLE IF NOT EXISTS sessions (hash TEXT PRIMARY KEY, person TEXT NOT NULL, created INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS sessions (hash TEXT PRIMARY KEY, person TEXT NOT NULL, created INTEGER NOT NULL, seen INTEGER NOT NULL DEFAULT 0);
 CREATE TABLE IF NOT EXISTS codes (email TEXT PRIMARY KEY, hash TEXT NOT NULL, person TEXT, expires INTEGER NOT NULL, tries INTEGER NOT NULL DEFAULT 0);
 CREATE TABLE IF NOT EXISTS calls (at INTEGER NOT NULL, person TEXT, usd INTEGER NOT NULL, model TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS calls_at ON calls (at);
@@ -116,6 +118,11 @@ export function people(file: string, opts: { now?: () => Date } = {}) {
   db.exec(SCHEMA)
   // A database from before the codes count gets the column.
   if (!(db.query('PRAGMA table_info(addresses)').all() as { name: string }[]).some((c) => c.name === 'codes')) db.exec('ALTER TABLE addresses ADD COLUMN codes INTEGER NOT NULL DEFAULT 0')
+  // Sessions from before they kept when they were last used count as used now.
+  if (!(db.query('PRAGMA table_info(sessions)').all() as { name: string }[]).some((c) => c.name === 'seen')) db.transaction(() => {
+    db.exec('ALTER TABLE sessions ADD COLUMN seen INTEGER NOT NULL DEFAULT 0')
+    db.query('UPDATE sessions SET seen = ?').run(now())
+  })()
   const busy = new Set<string>()
   /** What the running live calls hold, in micros: per person, per visitor's address (its hash), for the whole public. */
   const held = { people: new Map<string, number>(), addresses: new Map<string, number>(), all: 0 }
@@ -171,7 +178,7 @@ export function people(file: string, opts: { now?: () => Date } = {}) {
 
   function session(person: string) {
     const token = hex(16)
-    db.query('INSERT INTO sessions (hash, person, created) VALUES (?, ?, ?)').run(sha(token), person, now())
+    db.query('INSERT INTO sessions (hash, person, created, seen) VALUES (?, ?, ?, ?)').run(sha(token), person, now(), now())
     return token
   }
   /** A new person: a visitor's allowance, and the top-up with it when they come with an email. */
@@ -271,10 +278,12 @@ export function people(file: string, opts: { now?: () => Date } = {}) {
     },
     person: byId,
     byEmail,
-    /** The person whose session this token is, marked as seen now; null for an unknown or malformed token. */
+    /** The person whose session this token is, marked as seen now; null for an unknown or malformed token, or a session
+     *  not used for SESSION_DAYS. */
     byToken(token: string): Person | null {
       if (!TOKEN.test(token)) return null
-      const s = db.query('SELECT person FROM sessions WHERE hash = ?').get(sha(token)) as { person: string } | null
+      const s = db.query('UPDATE sessions SET seen = ? WHERE hash = ? AND seen >= ? RETURNING person')
+        .get(now(), sha(token), now() - SESSION_DAYS * 86_400_000) as { person: string } | null
       if (!s) return null
       db.query('UPDATE people SET seen = ? WHERE id = ?').run(now(), s.person)
       return byId(s.person)
