@@ -170,14 +170,14 @@ the last project, and the tour is in the menu.
   scaled to fit.
 - **The text has a shape, not a wall.** Lines that belong together sit tight, groups have a gap
   between them. The numbers that carry the story are bold (*Change. **10 min.*** against *Change.
-  **3 sec.***; **40h** against **4h**), a punchline is in italics with more room above it (*He still
+  **4 sec.***; **40h** against **4h**), a punchline is in italics with more room above it (*He still
   doesn't like the app.*, *Bill is smart. Be like Bill.*), an aside is grey italics (*(Bill was me,
   by the way.)*), and *How Woz works* opens its lists with short bold lead-ins (**Under the mock:**,
   **Right of Home:**, **Get around:**).
 - **The first mock shows what UXWoz does.** Under the heading *You say it. We mock it.* a typed
-  sentence (*"A plant care app with a watering schedule."*), an arrow with *3 sec*, and the little
+  sentence (*"A plant care app with a watering schedule."*), an arrow with *5 sec*, and the little
   mock it became, sketched in the mock's own lines. Two lines below say a click draws the next
-  screen and a change takes 3 sec. Its button, *Why build it this way? Meet Bill.*, opens *This is
+  screen and a change takes about 5 sec. Its button, *Why build this way?*, opens *This is
   Bill.*, whose story then answers why. Neither names tools or services (no token counts, test
   counts or hosts), so a person who has never coded follows them.
 - **Bill**, a stick figure, stands at the right of *This is Bill.* and the last mock, a quarter of the
