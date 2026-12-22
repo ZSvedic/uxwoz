@@ -47,8 +47,10 @@ The click came from "Pay" on cart.
 The jobs:
 
 - **Draw**: as above. A click on Home sends Home once, as the first screen, and no *screen the click
-  came from*. Home itself (Another, Draw again) gets no copy of itself. **Another** adds
-  *Design this as a clearly different alternative to the obvious layout: arrange this screen's content another way, not just the wording.*
+  came from*. Home itself (Draw again) gets no copy of itself.
+- **Another**: as Draw, with the design showing in full before the job (*The screen as it is now, cart:*), and at the end
+  *Design this as a clearly different alternative to the screen as it is now: arrange its content another way, not just the wording. Keep its facts, which other screens repeat: the same items, names, dates, amounts and states. Keep its data-action links. Where it disagrees with the first screen or the rules, they win.*
+  Without that design the model made up new names and dates, and the mocks behind it disagreed (XWZ058).
   Draw again sends the screen's request with the new words, without that line.
 - **The first Draw** of a project is the app, the device, *Screens: (none yet)*, *Draw this screen:
   home: the first screen*, then the seed of rules below. No other call gets the seed.

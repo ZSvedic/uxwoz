@@ -131,6 +131,8 @@ describe('web server', () => {
     expect(e1.draws).toBe(1)
     expect(shown(e1)).toContain('Fresh bread daily')
     const e2 = done(await stream('/api/revise', { key: first.key })).entry
+    // Another on Home gets the design it replaces, so its facts stay (XWZ058).
+    expect(sent.at(-1)).toContain(`\n\nThe screen as it is now, home:\n${shown(e1)}\n\nDraw this screen: home: `)
     expect(sent.at(-1)).toEndWith(ALTERNATIVE_REQUEST)
     expect(e2.versions).toHaveLength(3)
     expect(e2.versions[2]!.feedback).toBeUndefined()

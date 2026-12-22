@@ -3,7 +3,7 @@
 // In a starter's mockup a recording answers where a model would be called (spec/public.md, Recordings).
 
 import {
-  ALTERNATIVE_REQUEST, DEFAULT_DEVICE, HOME_LINE, HOME_NAME, REDRAW, REDRAW_HOME, canonicalAction, drawRequest, editRequest, generateScreen,
+  DEFAULT_DEVICE, HOME_LINE, HOME_NAME, REDRAW, REDRAW_HOME, canonicalAction, drawRequest, editRequest, generateScreen,
   isDevice, normalizePrompt, plannedScreens, promptFromLabel, recordedDesign, ProviderError, recordingFor, screenKey, screenRef,
   type CacheEntry, type Device, type Io, type ModelId, type Recorded, type Recording, type ScreenCache, type Version,
 } from '@uxwoz/core'
@@ -145,7 +145,7 @@ export function drawing(cache: ScreenCache, io: Omit<Io, 'log'>, log: (m: string
     const first = action == null
     const basis = cache.basis(app, first)
     try {
-      for await (const ev of generateScreen({ user: drawRequest(cache.paper(app, device), target, from ? { ...shown(from), label: click!.label } : null, false, first), model, device, signal, ...io, recorded: free(recorded) })) {
+      for await (const ev of generateScreen({ user: drawRequest(cache.paper(app, device), target, from ? { ...shown(from), label: click!.label } : null, null, first), model, device, signal, ...io, recorded: free(recorded) })) {
         if (ev.type === 'chunk') { yield { type: 'chunk', text: ev.text }; continue }
         // A finished design is paid for: keep it even if the browser left, unless its screen or mockup was deleted.
         if (gone()) return void (yield { type: 'error', message: 'this screen was deleted while it was being made' })
@@ -179,7 +179,7 @@ export function drawing(cache: ScreenCache, io: Omit<Io, 'log'>, log: (m: string
     const paper = cache.paper(entry.app, device)
     const user = change ? editRequest(paper, shown(entry), change)
       : words != null ? drawRequest(home ? { ...paper, app: words } : paper, { id: entry.name ?? HOME_NAME, line: home ? HOME_LINE : words }, from)
-      : `${drawRequest(paper, shown(entry), from)}\n\n${ALTERNATIVE_REQUEST}`
+      : drawRequest(paper, shown(entry), from, shown(entry).html)
     const recorded = ask ? null : recordedAnother(entry)
     const basis = cache.basis(entry.app, home)
     try {

@@ -43,8 +43,8 @@ One purpose, one screen:
 
 A wrong screen costs the person one click on Draw again, so when unsure draw the simple thing.`
 
-/** Asked of one side of every A OR B (a random one), so the two designs are not near copies. */
-export const ALTERNATIVE_REQUEST = "Design this as a clearly different alternative to the obvious layout: arrange this screen's content another way, not just the wording."
+/** Another: the design showing is in the request, so the new one keeps its facts and the mocks behind it still agree (XWZ058). */
+export const ALTERNATIVE_REQUEST = 'Design this as a clearly different alternative to the screen as it is now: arrange its content another way, not just the wording. Keep its facts, which other screens repeat: the same items, names, dates, amounts and states. Keep its data-action links. Where it disagrees with the first screen or the rules, they win.'
 
 /**
  * In the project's first Draw only: Home writes four rules as <meta name="rule"> tags, which go to Rules and leave
@@ -120,18 +120,19 @@ const homeText = (p: Paper, id: string) => (id !== HOME && p.home != null ? `\n\
 
 /**
  * Draw one design of a screen: the paper, Home in full (unless it is Home), the screen the click came from in full
- * (unless it is Home), then the job. `seed`: the project's first Draw, which is the app, the device and SEED_RULES only.
+ * (unless it is Home), then the job. `now`: the design showing, for Another, which gets it in full. `seed`: the project's first Draw, which is the app, the device and SEED_RULES only.
  */
-export function drawRequest(p: Paper, target: { id: string; line: string }, from: (Shown & { label: string }) | null, alternative = false, seed = false): string {
+export function drawRequest(p: Paper, target: { id: string; line: string }, from: (Shown & { label: string }) | null, now: string | null = null, seed = false): string {
   let msg: string
   if (seed) msg = `${head(p)}\n\nScreens: (none yet)\n\nDraw this screen: ${target.id}: ${target.line}\n\n${SEED_RULES}`
   else {
     msg = paperText(p) + homeText(p, target.id)
     if (from && from.id !== HOME) msg += `\n\nThe screen the click came from, ${from.id}:\n${from.html}`
+    if (now != null) msg += `\n\nThe screen as it is now, ${target.id}:\n${now}`
     msg += `\n\nDraw this screen: ${target.id}: ${target.line}`
     if (from) msg += `\nThe click came from "${from.label}" on ${from.id}.`
   }
-  return alternative ? `${msg}\n\n${ALTERNATIVE_REQUEST}` : msg
+  return now != null ? `${msg}\n\n${ALTERNATIVE_REQUEST}` : msg
 }
 
 /** An Edit: the paper, Home in full (unless it is Home), the screen as it is now, and the change (a Redraw: REDRAW). */

@@ -49,9 +49,9 @@ describe('screen cache', () => {
     const p: Paper = { app: 'Coffee app', titles: ['home: the first screen'], lines: [], rules: [{ id: 'calm', text: 'Calm words.' }], home: '<h1>Menu</h1>' }
     const rules = 'Rules (every screen keeps to them):\ncalm: Calm words.'
 
-    test('a click from Home sends the paper, Home in full once, and the screen to draw; one side asks for a different design', () => {
-      const msg = drawRequest(p, { id: 'cart', line: 'the cart' }, { id: 'home', line: 'the first screen', html: '<h1>Menu</h1>', label: 'Cart' }, true)
-      expect(msg).toEndWith(`${rules}\n\nThe first screen, home, in full:\n<h1>Menu</h1>\n\nDraw this screen: cart: the cart\nThe click came from "Cart" on home.\n\n${ALTERNATIVE_REQUEST}`)
+    test('a click from Home sends the paper, Home in full once, and the screen to draw; Another also sends the design showing and asks for a different one', () => {
+      const msg = drawRequest(p, { id: 'cart', line: 'the cart' }, { id: 'home', line: 'the first screen', html: '<h1>Menu</h1>', label: 'Cart' }, '<h1>My cart</h1>')
+      expect(msg).toEndWith(`${rules}\n\nThe first screen, home, in full:\n<h1>Menu</h1>\n\nThe screen as it is now, cart:\n<h1>My cart</h1>\n\nDraw this screen: cart: the cart\nThe click came from "Cart" on home.\n\n${ALTERNATIVE_REQUEST}`)
       expect(msg.split('<h1>Menu</h1>')).toHaveLength(2)
     })
 
@@ -60,9 +60,9 @@ describe('screen cache', () => {
       expect(msg).toEndWith(`${rules}\n\nThe first screen, home, in full:\n<h1>Menu</h1>\n\nThe screen the click came from, cart:\n<h1>Cart</h1>\n\nDraw this screen: pay: pay\nThe click came from "Pay" on cart.`)
     })
 
-    test('Home again (Another, Draw again) gets no copy of itself; the first Home is the app, the device and the seed only', () => {
+    test('Home drawn again gets no copy of itself; the first Home is the app, the device and the seed only', () => {
       expect(drawRequest(p, { id: 'home', line: 'the first screen' }, null)).toBe(`${paperText(p)}\n\nDraw this screen: home: the first screen`)
-      expect(drawRequest({ app: 'Coffee app', device: 'phone', titles: [], lines: [], rules: [] }, { id: 'home', line: 'the first screen' }, null, false, true))
+      expect(drawRequest({ app: 'Coffee app', device: 'phone', titles: [], lines: [], rules: [] }, { id: 'home', line: 'the first screen' }, null, null, true))
         .toBe(`App: Coffee app\nDevice: a phone screen, 390 px wide.\n\nScreens: (none yet)\n\nDraw this screen: home: the first screen\n\n${SEED_RULES}`)
     })
 

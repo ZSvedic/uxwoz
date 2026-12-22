@@ -316,7 +316,7 @@ A mock is a frame of fixed size, like a real device, drawn as a white card with 
 - **A new version** (Edit, Another, Draw again, Redraw) does not stream: the old design stays, dimmed,
   until the new one arrives, and stays as it was if the draw fails.
 - **What it is drawn from**: every draw of a mock gets Rules, the list of mocks, Home as it shows
-  and the mock clicked from. A mock is **old** when Home shows another version or Rules changed
+  and the mock clicked from; Another also gets the design it replaces, and Home and Rules win where they disagree with it. A mock is **old** when Home shows another version or Rules changed
   since the version showing was drawn; Home is old when Rules changed. An Undo back to what a mock
   was drawn from makes it current again. A project from before this (XWZ036) is taken as current when it is first opened, and its mocks turn old at the next change. Its Info
   says so (see the buttons under a mock), and Rules counts them (see Boxes).
@@ -340,7 +340,8 @@ button again flips back to the mock; another button turns the card to that one. 
 mock flips back first.
 
 - **🎲 Another** draws one more design of the mock from the same words, asked to be clearly
-  different, and shows it in place of the first. Both stay in History. After two designs from the
+  different but to keep its names, dates, amounts and links, so the mocks behind it still agree, and
+  shows it in place of the first. Both stay in History. After two designs from the
   same words, the next press flips to **Describe it differently**: *Neither design fits? Say what
   this mock should be.*, the mock's words in a field, **Draw again** and 🎙️ **Hold to talk**, which
   draws a design from the new words. Then 🎲 gives one more, and the press after that asks again.

@@ -108,7 +108,7 @@ scheme from `X-Forwarded-Proto` (its first value) when present, else the request
   the version stores `redraw: true` and no `feedback`; `draws` stays. The page sends it for Home when
   Home is old, then for up to five old mocks, one after another (`redrawNext` in `flip.ts`). Only one
   of `change`, `prompt` and `redraw` (and `redraw` only as `true`), else 400. With neither it is
-  Another: a design from the screen's own prompt with `ALTERNATIVE_REQUEST` added, and
+  Another: a design from the screen's own prompt, with the showing version's HTML and `ALTERNATIVE_REQUEST` added, and
   `CacheEntry.draws` goes up by one. With `prompt` (1-500 characters) it is Draw again: the prompt
   becomes the screen's `action`, the design is drawn from it, and `draws` is 1; for the first
   screen the mockup takes the prompt as its name (every key of the mockup changes, the IDs in its
