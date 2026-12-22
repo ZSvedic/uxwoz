@@ -265,8 +265,9 @@ Recorded = {events: [ms, text][], final: FinalEvent}   // ms since the call bega
   design that links to it, with its Another. `promptHash` is a hash of the system prompt and Home's seed of rules;
   `startersCurrent` is false when a recording's differs from today's.
 - No broken mock is recorded. A design is broken when, shown as the app shows it (its device's size, the
-  themes, the frame's sandbox) in headless Chrome, it hangs at load, its script throws at load, or its page
-  is more than 8 px wider than its device. The check measures a design as recorded. `starters:record` checks each design as soon as it is drawn; a broken
+  themes, the frame's sandbox) in headless Chrome, it hangs at load, its script throws at load, its page
+  is more than 8 px wider than its device, or a text that shows lies over a control it is no part of (what a box
+  around it cuts or scrolls away, and a part pinned or positioned on purpose, do not count). The check measures a design as recorded. `starters:record` checks each design as soon as it is drawn; a broken
   one is taken out of the server's cache, so no later design is drawn from it, and drawn again. After
   three broken tries the example fails with the mock's name and its file is not written. The same
   check for every example. `bun run starters:check` runs it on every design in `recordings/`: one

@@ -1,6 +1,6 @@
 // The system prompt (what the app does with a reply) and the user messages: the screens and their lines, Rules as a
 // list, Home's HTML and the HTML of the mock clicked from, then the job (Draw, Edit, Redraw). The texts are the "final"
-// variant of the XWZ036 trial (issues/done/XWZ036*, the script in Git). A test keeps SYSTEM_PROMPT and SEED_RULES equal to
+// variant of the XWZ036 trial (issues/done/XWZ036*, the script in Git), with One purpose, one screen from XWZ041. A test keeps SYSTEM_PROMPT and SEED_RULES equal to
 // spec/prompt-screen.md. Their bytes key every cassette: a change means `bun run test:record`.
 
 import { DEVICES, type Device } from './frame.ts'
@@ -20,7 +20,7 @@ Your reply is the HTML of one screen and nothing else: it starts with <title>, w
 The app reads three things in your HTML. Everything else is shown as you wrote it.
 
 1. <title> and <meta name="idea" content="...">, first in the reply: the screen's name on the canvas (1 to 4 words) and one sentence on this design's idea. Neither shows in the screen.
-2. data-action="@id" on a control: a click opens the screen with that ID. For a screen the list does not have, write data-action="@id: what that screen is for"; the app adds it to the list, and it is drawn when first clicked. One ID is one drawing: every control with the same ID opens the same screen with the same content.
+2. data-action="@id" on a control: a click opens the screen with that ID. For a screen the list does not have, write data-action="@id: what that screen is for"; the app adds it to the list, and it is drawn when first clicked. One ID is one drawing: every control with the same ID opens the same screen with the same content, so of items that open the same kind of screen only the first has a data-action (see One purpose, one screen).
 3. data-action="back": a click returns to the screen the person came from.
 
 A control with no data-action opens no screen.
@@ -34,7 +34,12 @@ A control with no data-action opens no screen.
 
 Nothing is shared between screens but what you write. So a part that belongs on every screen, such as the row of links the first screen has, is written again on each screen, the same as the first screen has it, with the link to the screen being drawn marked (aria-current="page"). Names, words and example data stay as the screens you are given have them.
 
-Each screen also leads on. Where a person would expect to go somewhere the list does not have yet, such as an item's own page, a form or a setting, give that control a link to a new screen. The project grows by these links.
+Each screen also leads on. Where a person would expect to go somewhere the list does not have yet, such as a form or a setting, give that control a link to a new screen. The project grows by these links.
+
+One purpose, one screen:
+- Items that open the same kind of screen (rows of a list or a table, cards in a grid, pins on a map) share one screen, drawn for the first one shown. A link on any other item would open the wrong one. So only that first item has a data-action, on its name or its whole row rather than on a button that every item repeats; every later item, in this list or in another, looks the same and has none. Later screens keep to it: only the item a screen was drawn for links to it.
+- Name a screen by its purpose, never by the item it shows: "@order: one order and its state, drawn for order 1042", not "@order-1042: ...".
+- Before you link to a new screen, look for one in the list with the same purpose, whatever its name, and link to that ID instead.
 
 A wrong screen costs the person one click on Draw again, so when unsure draw the simple thing.`
 
@@ -61,9 +66,9 @@ A screen
 - On a laptop or a monitor, parts sit side by side and a field is no wider than what goes in it.
 
 Lists
-- Lists are rows with the key fact at the end; a row opens its item.
+- Lists are rows with the key fact at the end.
 - Lists are cards with a picture or a number first.
-- Many records are a table; a row opens its item.
+- Many records are a table.
 - A list with nothing in it says what to do next.
 
 Forms

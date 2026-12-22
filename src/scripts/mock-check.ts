@@ -4,8 +4,8 @@
 // `bun scripts/mock-check.ts --caches <folder>` checks every screen's newest design in the cache files of a folder
 // (time-model.ts keeps its caches in one), as the app frames it, and ends with a CHECK line of counts.
 //
-// A mock is broken when its script throws at load, or when its page is wider than its device by more than
-// WIDE_PX: a page a person must drag sideways to read (see `brokenWhy`).
+// A mock is broken when it hangs or its script throws at load, when its page is wider than its device by more than
+// WIDE_PX (a page a person must drag sideways to read), or when text lies over a control (see `brokenWhy`).
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
@@ -21,13 +21,15 @@ import { DEVICES, FRAME_SANDBOX, framePage, type Device } from '@uxwoz/core/fram
  */
 export const WIDE_PX = 8
 
-export interface Measure { scriptErrors: string[]; overflowX: number; hangs?: boolean }
+/** `textOver`: the first text that lies over a control, and the control. */
+export interface Measure { scriptErrors: string[]; overflowX: number; hangs?: boolean; textOver?: string | null }
 
-/** Why a measured mock is broken, or null: it hangs at load, a script error at load, then a page wider than its device by more than WIDE_PX. */
+/** Why a measured mock is broken, or null: it hangs at load, a script error at load, a page wider than its device by more than WIDE_PX, then text over a control. */
 export function brokenWhy(m: Measure): string | null {
   if (m.hangs) return 'hangs at load'
   if (m.scriptErrors.length) return `script error: ${m.scriptErrors[0]!.split('\n')[0]!.slice(0, 200)}`
   if (m.overflowX > WIDE_PX) return `${Math.round(m.overflowX)} px wider than its device`
+  if (m.textOver) return `text over a control: ${m.textOver}`
   return null
 }
 
@@ -67,7 +69,7 @@ export function dropNewest(cache: ScreenCache, key: string) {
 
 // ---- Chrome over the DevTools protocol ----
 
-const CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
+export const CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
 const CALL_MS = 15_000
 /** The strip under a cut page that says *continues* (shoot.ts). */
 export const BAND = 32
@@ -183,7 +185,43 @@ const MEASURE = `(async () => {
     }
     if (cut) cutOffText++
   }
-  return { pageHeight: de.scrollHeight, overflowX: Math.max(0, de.scrollWidth - W), cutOffText, hasText: document.body.innerText.trim() !== '',
+  // Text over a control it is not part of, by more than 3 px each way. Text or a control that is not shown (in a closed
+  // <details>, say) is left out, and so is a part placed on purpose: pinned or positioned, it floats over what is below.
+  const shown = (el) => el.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && el.getClientRects().length > 0
+  const placed = (el, other) => {
+    for (let a = el; a && !a.contains(other); a = a.parentElement) if (/fixed|sticky|absolute/.test(getComputedStyle(a).position)) return true
+    return false
+  }
+  // The part of a box that shows: cut to every box around it that clips or scrolls (the page itself is not one).
+  const cut = (box, from) => {
+    const o = { left: box.left, top: box.top, right: box.right, bottom: box.bottom }
+    for (let a = from; a && a !== document.body && a !== de; a = a.parentElement) {
+      const s = getComputedStyle(a)
+      if (/^(inline|contents)$/.test(s.display)) continue
+      const r = a.getBoundingClientRect(), left = r.left + a.clientLeft, top = r.top + a.clientTop
+      if (s.overflowX !== 'visible') { o.left = Math.max(o.left, left); o.right = Math.min(o.right, left + a.clientWidth) }
+      if (s.overflowY !== 'visible') { o.top = Math.max(o.top, top); o.bottom = Math.min(o.bottom, top + a.clientHeight) }
+    }
+    return o
+  }
+  const clear = (el) => /^rgba\\(.*,\\s*0\\)$|\\/\\s*0\\)$/.test(getComputedStyle(el).webkitTextFillColor)
+  const controls = [...document.body.querySelectorAll('input, select, textarea, button, a[data-action], [role=button]')].filter(shown)
+    .map((c) => ({ c, boxes: [...c.getClientRects()].map((r) => cut(r, c.parentElement)) }))
+  let textOver = null
+  const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
+  while (controls.length && !textOver && walk.nextNode()) {
+    const t = walk.currentNode, el = t.parentElement
+    if (!t.textContent.trim() || !shown(el) || clear(el)) continue
+    const range = document.createRange(); range.selectNodeContents(t)
+    const rects = [...range.getClientRects()].map((b) => cut(b, el))
+    for (const { c, boxes } of controls) {
+      if (c.contains(t) || !rects.some((b) => boxes.some((r) => Math.min(b.right, r.right) - Math.max(b.left, r.left) > 3 && Math.min(b.bottom, r.bottom) - Math.max(b.top, r.top) > 3))) continue
+      if (placed(el, c) || placed(c, el)) continue
+      textOver = '"' + t.textContent.trim().slice(0, 40) + '" on ' + (c.tagName === 'INPUT' ? c.type : c.tagName === 'A' ? 'link' : c.tagName.toLowerCase())
+      break
+    }
+  }
+  return { pageHeight: de.scrollHeight, overflowX: Math.max(0, de.scrollWidth - W), cutOffText, textOver, hasText: document.body.innerText.trim() !== '',
     font: document.fonts.check('16px "Comic Neue"') }
 })()`
 
@@ -278,7 +316,7 @@ async function main() {
 async function caches(dir: string) {
   const { ScreenCache } = await import('@uxwoz/core')
   const c = await checker()
-  const n = { mocks: 0, broken: 0, script: 0, wide: 0, cutText: 0 }
+  const n = { mocks: 0, broken: 0, script: 0, wide: 0, textOver: 0, cutText: 0 }
   try {
     for (const f of readdirSync(dir).filter((f) => f.endsWith('.json')).sort()) {
       const cache = new ScreenCache(join(dir, f))
@@ -290,7 +328,7 @@ async function caches(dir: string) {
           n.mocks++
           const m = await c.measure(v.html, v.device ?? 'laptop')
           const why = brokenWhy(m)
-          if (why) { n.broken++; if (m.scriptErrors.length) n.script++; else if (m.overflowX > WIDE_PX) n.wide++ }
+          if (why) { n.broken++; if (m.scriptErrors.length) n.script++; else if (m.overflowX > WIDE_PX) n.wide++; else if (m.textOver) n.textOver++ }
           if (m.cutOffText) n.cutText++
           if (why || m.cutOffText) console.log(`${f} ${e.name ?? 'home'}: ${why ?? ''}${m.cutOffText ? `${why ? '; ' : ''}${m.cutOffText} texts cut off` : ''}`)
         }
