@@ -61,11 +61,12 @@ Each is one command away from the last commit that has it.
 ## Host it
 
 The app is one Bun process that writes one JSON file, so it needs one always-on machine with a disk.
-These steps are for [Railway](https://railway.com) (Hobby plan); it reads the root `Dockerfile` and `railway.json`.
+These steps are for [Railway](https://railway.com) (Hobby plan); it reads the root `Dockerfile`.
 
 1. **New Project**, **Deploy from GitHub repo**, pick this repo. Railway finds the `Dockerfile` and
-   builds; a push to `main` deploys again when it changes something the image is built from (the list
-   is in `railway.json`). A push of issues, specs or tests alone does not restart the app.
+   builds; a push to `main` deploys again. So that a push of issues, specs or tests alone does not
+   restart the app, put this list in the service's **Settings**, *Watch Paths*: `src/packages/**`, `src/*.json`,
+   `src/bun.lock`, `src/bunfig.toml`, `recordings/**`, `tour/**`, `Dockerfile`, `.dockerignore`.
 2. On the service, **Variables**: add `OPENROUTER_API_KEY` and `UXWOZ_OWNER`, a long
    password you make up. Only a browser that opened `/?owner=<that password>` once can use the app and
    spend model credits.

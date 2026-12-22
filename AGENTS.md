@@ -152,8 +152,8 @@ The repo is organized by lifecycle; the tree is in [README.md](README.md#find-yo
   `bun run starters:record` ($2) runs only when Zel says so, for many changes at once, with XWZ042's review.
 - **`temp/`** is git-ignored scratch; the dev server's screen cache lives there.
 - **The image takes only what `.dockerignore` lets in** (`src`, `recordings`, `tour`). A new top-level
-  folder the server reads must be added there and in the `Dockerfile`, or the deploy fails, and in `railway.json`, or a change
-  in it does not deploy.
+  folder the server reads must be added there and in the `Dockerfile`, or the deploy fails, and in *Watch Paths*
+  in the service's settings at Railway (the list is in README.md, *Host it*), or a change in it does not deploy.
 
 ## Before you commit
 

@@ -1,6 +1,6 @@
 ---
 type: bug
-status: needs-human
+status: doing
 priority: high
 created: 2026-12-22
 ---
@@ -21,4 +21,5 @@ The other way is Railway's new file, `.railway/railway.ts`. It describes the who
 `railway.json` is gone; a push of only an issue file is SKIPPED; a push that changes the app deploys; `README.md` and `AGENTS.md` say where the list is.
 
 ## Thread
+- 2026-12-22 Claude: Zel approved. The list is in Watch Paths at Railway, read back and equal; nothing else there changed. railway.json is deleted.
 - 2026-12-22 Claude: found right after XWZ051, from a warning in Railway's tool.
