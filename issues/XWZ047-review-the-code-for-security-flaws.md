@@ -1,6 +1,6 @@
 ---
 type: bug
-status: todo
+status: doing
 priority: high
 created: 2026-12-22
 ---
@@ -23,5 +23,6 @@ A strong model, the whole `src/` tree, with `spec/public.md` and `spec/code-cont
 **This repo is public, so no finding goes into an issue, a commit or a push before its fix is live.** The table goes to `temp/security-review.md`, which Git ignores. Here goes only how many were found, by severity.
 
 ## Thread
+- 2026-12-22 Claude: reviewed. Zel picked which findings to fix; the fixes are being built.
 - 2026-12-22 Claude: corrected: findings stay out of the public repo until they are fixed.
 - 2026-12-22 Zel: split off as the code-review half; it can run now, so it goes to Todo.

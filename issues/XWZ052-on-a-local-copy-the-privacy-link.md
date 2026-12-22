@@ -1,6 +1,6 @@
 ---
 type: decision
-status: todo
+status: doing
 priority: high
 created: 2026-12-22
 ---
@@ -66,6 +66,7 @@ The page showed Zel's name and an email address. **Since 2026-12-22 the live pag
 - Old backups: ask Zel before the first deletion.
 
 ## Thread
+- 2026-12-22 Claude: built, checked and merged; goes live with the next push. Zel said yes to deleting old backups.
 - 2026-12-22 Zel: approved the text, with *to models that draw* in the first paragraph.
 - 2026-12-22 Claude: at Zel's word, changed `UXWOZ_OPERATOR` and `UXWOZ_CONTACT` at Railway and checked the live page: no name, no email. A blocked person is now sent to GitHub Issues too.
 - 2026-12-22 Zel: show the page on a local copy too. It gives my name and email to spammers: link to my GitHub profile and to GitHub Issues or Discussions instead, and propose a new text.

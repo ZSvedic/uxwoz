@@ -1,6 +1,6 @@
 ---
 type: bug
-status: todo
+status: doing
 priority: high
 created: 2026-12-22
 ---
@@ -62,5 +62,6 @@ The blue behind the stars is a gradient on the window and stays put. It is so so
 - `bun run touch:check` says PASS; looked at on a laptop and a phone, zooming in and out at the corner and in the middle of a large project.
 
 ## Thread
+- 2026-12-22 Claude: built, checked and merged; goes live with the next push. Fit all on a small project now sits near the top left.
 - 2026-12-22 Claude: reproduced and measured in the demo. The fix is worked out from the code, not built.
 - 2026-12-22 Zel: canvas and mocks do not move together on zoom. The canvas should have a size and start at Home, as asked before; zoomed out, a flick goes into empty canvas.
