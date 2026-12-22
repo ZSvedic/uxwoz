@@ -15,7 +15,7 @@ In an example it is stranger still: the four missing mocks are already recorded,
 
 ## The catch: "all" keeps growing
 
-A new mock often brings links to more mocks. It is told which mocks the project has and links to those where it can, so the growth should slow down; where it stops, nobody has measured. In the 28 recorded examples:
+A new mock often brings links to more mocks. It is told which mocks the project has and links to those where it can, so a project does stop growing. In the trial of 2026-12-21 one stopped at 9 mocks and one at 6. After that the instructions were changed to ask for more new links, so today it stops later; how much later is not measured. In the 28 recorded examples:
 
 | | Mocks | Cost |
 |---|---|---|
