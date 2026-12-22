@@ -26,7 +26,7 @@ select.pick.long { max-width: 100%; }
   .gen-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 8px; align-items: end; }
   .gen-row .talk { grid-column: 1 / -1; margin: 0; }
   .gen-for { flex-direction: column; align-items: stretch; gap: 3px; font-size: 13px; }
-  .pick, select.pick.long { width: 100%; max-width: none; }
+  .gen-for select.pick { width: 100%; max-width: none; }
 }
 .generate .go { padding: 10px; border-radius: 99px; font-size: 17px; font-weight: 600; box-shadow: var(--pick-shadow); }
 .generate .go:focus-visible { box-shadow: 0 0 0 2px var(--focus-in), var(--pick-shadow); }
@@ -55,13 +55,12 @@ select.pick.long { max-width: 100%; }
 .page-head h2 { margin: 0; font-size: 19px; font-weight: 600; }
 .menu-page .primary { align-self: flex-start; padding: 6px 18px; border-radius: 99px; box-shadow: var(--pick-shadow); }
 /* The Share and Feedback pages: links per role, then the feedback by mock and the trips. */
-.share-pane select { width: 100%; }
-.share-pane select, .share-pane input { font: inherit; padding: 4px 6px; border: 1px solid var(--border); border-radius: 6px; background: var(--field); color: var(--text); }
+.share-pane select { width: 100%; background-color: var(--field); }
+.share-pane input { font: inherit; padding: 4px 6px; border: 1px solid var(--border); border-radius: 6px; background: var(--field); color: var(--text); }
 .share-cap input { width: 5em; }
 .share-links, .feedback { margin: 0; padding-left: 1.2em; display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
 .share-link .share-url { display: block; width: 100%; margin: 4px 0; font-size: 12px; }
 .share-link button { margin-right: 6px; min-height: 36px; }
-.share-pane select { min-height: 36px; }
 .share-pane h4 { margin: 8px 0 0; font-size: 13px; }
 .share-pane small, .share-pane .none { color: var(--muted); }
 .share-pane li.none { list-style: none; }

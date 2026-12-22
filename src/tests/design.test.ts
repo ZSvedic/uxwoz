@@ -65,6 +65,14 @@ describe('design/', () => {
     expect(missing).toEqual([])
   })
 
+  test('every dropdown of the app wears the one arrow (.pick)', () => {
+    const tags = [...read(resolve(WEB, 'index.html')).matchAll(/<select[^>]*>/g)].map((m) => m[0])
+    expect(tags.length).toBe(3)
+    expect(tags.filter((t) => !/class="pick\b/.test(t))).toEqual([])
+    const made = readdirSync(WEB).filter((f) => f.endsWith('.ts')).flatMap((f) => read(resolve(WEB, f)).match(/el\('select'[^)]*\)/g) ?? [])
+    expect(made).toEqual(["el('select', 'pick')"])
+  })
+
   test('the brand files exist; the SVGs are SVGs', () => {
     for (const name of ['logo', 'favicon', 'stars-1', 'stars-2', 'stars-3']) {
       expect([name, read(resolve(DESIGN, 'brand', `${name}.svg`)).trimStart().startsWith('<svg')]).toEqual([name, true])

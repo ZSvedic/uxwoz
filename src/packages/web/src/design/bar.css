@@ -79,7 +79,7 @@
 .menu-recent .item { padding-left: 30px; } .menu-recent .item.current { font-weight: 700; }
 /* An icon before its word, apart from it. */
 :is(.side-menu, .drop-boxes, .bar-boxes) i { font-style: normal; }
-.side-menu #menuRecentHead { display: flex; gap: 8px; }
+.side-menu:not(.paged) #menuRecentHead { display: flex; gap: 8px; }
 .side-menu .item > span, .account-line .line { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .side-menu select { margin-left: auto; }
 .side-menu .danger:hover { color: var(--err); }

@@ -504,6 +504,8 @@ the red pill and saves nothing.
 
 ## Choices
 
+Every dropdown in the app has the same small arrow, with room around it.
+
 - **Design for** (New project): the four sizes in A mock. It applies to the project being made;
   every later mock, Edit and redraw keeps the project's size, and so does Start over.
 - **Theme** (the menu): Mockup (default) or Clean. Mockup is black and white with a handwriting

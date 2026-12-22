@@ -127,7 +127,7 @@ function renderPage() {
 /** Share: make a link, then the links. */
 function sharePage(): HTMLElement[] {
   const s = mine()
-  const role = el('select')
+  const role = el('select', 'pick')
   // The role's word in the picker, what it lets the reviewer do under it: the whole of it fits a phone.
   for (const [id, label] of Object.entries(ROLE_NAMES)) role.add(new Option(label.split(':')[0]!, id))
   role.value = making.role
