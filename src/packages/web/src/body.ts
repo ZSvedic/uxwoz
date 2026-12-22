@@ -15,18 +15,18 @@ function textOf(req: Request): Promise<string | null> {
 
 async function read(req: Request): Promise<string | null> {
   if (!req.body) return ''
-  const reader = req.body.getReader(), parts: Uint8Array[] = []
+  const reader = req.body.getReader(), all = new Uint8Array(BODY_MAX)
   let size = 0
   try {
     for (;;) {
       const { done, value } = await reader.read()
-      if (done) return new TextDecoder().decode(Buffer.concat(parts))
-      size += value.byteLength
-      if (size > BODY_MAX) {
+      if (done) return new TextDecoder().decode(all.subarray(0, size))
+      if (size + value.byteLength > BODY_MAX) {
         void reader.cancel().catch(() => {})
         return null
       }
-      parts.push(value)
+      all.set(value, size) // Copied: no piece is kept.
+      size += value.byteLength
     }
   } catch { return '' } // The sender left.
 }
