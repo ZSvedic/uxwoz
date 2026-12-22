@@ -18,7 +18,10 @@ A white-box security review: a strong model reads the source for vulnerabilities
 
 ## How to run it
 
-A strong model, the whole `src/` tree, with `spec/public.md` and `spec/code-contract.md` for what each route is meant to allow. Report each finding with: file and line, what is wrong, how it is reached, severity, and the fix to make later. One table in this thread. File separate issues only for the high-severity ones. Share findings with XWZ040 both ways.
+A strong model, the whole `src/` tree, with `spec/public.md` and `spec/code-contract.md` for what each route is meant to allow. Report each finding with: file and line, what is wrong, how it is reached, severity, and the fix to make later. Share findings with XWZ040 both ways.
+
+**This repo is public, so no finding goes into an issue, a commit or a push before its fix is live.** The table goes to `temp/security-review.md`, which Git ignores. Here goes only how many were found, by severity.
 
 ## Thread
+- 2026-12-22 Claude: corrected: findings stay out of the public repo until they are fixed.
 - 2026-12-22 Zel: split off as the code-review half; it can run now, so it goes to Todo.

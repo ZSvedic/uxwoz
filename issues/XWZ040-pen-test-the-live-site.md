@@ -28,8 +28,9 @@ A black-box penetration test of the live site (https://app.uxwoz.com). Find and 
 
 ## How to run it
 
-Zel, with OpenAI Codex on the public repo and Astra 6.3. Probe the live site as an outsider. Report each finding with: what, how to reproduce, severity, and the fix to make later. One table in this thread. File separate issues only for the high-severity ones. Share findings with XWZ047 both ways: a gap the review spots tells the attacker where to push, and the reverse.
+Zel, with OpenAI Codex on the public repo and Astra 6.3. Probe the live site as an outsider. Report each finding with: what, how to reproduce, severity, and the fix to make later. The table goes to `temp/pen-test.md`, which Git ignores: this repo is public, so no finding goes into an issue, a commit or a push before its fix is live. Here goes only how many were found, by severity. Share findings with XWZ047 both ways: a gap the review spots tells the attacker where to push, and the reverse.
 
 ## Thread
+- 2026-12-22 Claude: corrected: findings stay out of the public repo until they are fixed.
 - 2026-12-22 Zel: split off as the pen-test half; Zel runs it with Codex and Astra 6.3, so it waits in Needs you.
-- 2026-12-22 Claude: filed at Zel's request during live testing. Findings go here; fixes are a later pass.
+- 2026-12-22 Claude: filed at Zel's request during live testing. Fixes are a later pass.
