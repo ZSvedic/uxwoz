@@ -2,6 +2,7 @@
 // Recent, Tour, This project and UXWoz (Theme, Sound, the account, Privacy); and New project: two panels, one
 // open (Try an example; Describe your own), new-project.ts says which. It also opens on `uxwoz:new-project`.
 
+import type { Device } from '@uxwoz/core/frame'
 import { normalizePrompt } from '@uxwoz/core/keys'
 import { STARTERS } from '../../core/src/starters.ts'
 import { el } from './boxes.ts'
@@ -191,9 +192,16 @@ $('genClose').addEventListener('click', closeGenerate)
 document.addEventListener('uxwoz:new-project', () => openGenerate())
 
 /** Open a project from here: one that exists already is as good as drawn. */
-function openFrom(app: string, failed = () => {}) {
-  start(app).then(() => { if (state.app === app && state.entries.size) drawn(app); else settled(app) },
+function openFrom(app: string, failed = () => {}, at: Parameters<typeof start>[2] = {}) {
+  start(app, true, at).then(() => { if (state.app === app && state.entries.size) drawn(app); else settled(app) },
     (err) => { failed(); showError(String(err)) })
+}
+
+/** Start over, its project deleted: Home is drawn again, in place of the dead address, and until it is, its sentence is
+ *  as one sent from the box. An example's is not: it stays in the list. */
+export function drawAgain(app: string, device?: Device) {
+  if (!STARTERS.some((s) => s.prompt === app)) project.again(app)
+  openFrom(app, () => { if (project.sent(app)) giveBack(app) }, { inPlace: true, device })
 }
 
 /** A project's Home is there: its sentence leaves New project for good. */

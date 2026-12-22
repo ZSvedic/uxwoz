@@ -15,7 +15,7 @@ import { landing, readAddress } from './address.ts'
 import { address, applyMap, boxShown, currentKey, followAddress, goTo, notHere, resetTrail, setCurrent, showBox, syncAddress, tourNext, trailStep, walkTrail } from './nav.ts'
 import { again, all, cardClosed, draw, labelOf, onAction, openScreen, stopMaking, treeParent } from './screens.ts'
 import { closeMenus, initBar } from './bar.ts'
-import { closeMenu, initMenu, loadRecent, openMenu, recent } from './menu.ts'
+import { closeMenu, drawAgain, initMenu, loadRecent, openMenu, recent } from './menu.ts'
 import { editLinkApp, loadShared, shareToken } from './sharing.ts'
 import { initAccount } from './account-ui.ts'
 import { $, generate, state, store } from './state.ts'
@@ -156,7 +156,7 @@ async function deleteApp(again: boolean) {
   const res = await post('/api/delete-app', { app }).catch(() => null)
   if (!res?.ok) return showError('Could not delete the project')
   store.set(currentKey(app), '')
-  if (again) { loadRecent(); return start(app, true, { inPlace: true, device }) } // the dead address leaves the history
+  if (again) { loadRecent(); return drawAgain(app, device) }
   store.set('uxwoz:app', '')
   await openLast(true, app)
 }

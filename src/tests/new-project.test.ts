@@ -81,6 +81,20 @@ describe('the box holds only what the person typed', () => {
     }
   })
 
+  test('a Start over left for another project puts its sentence in the box, after a draft', () => {
+    for (const draft of ['', 'A dog app']) {
+      const r = rig()
+      r.box.value = draft
+      r.p.again('A cat app')
+      expect(r.box.value).toBe(draft)
+      r.p.left('A cat app')
+      expect(r.box.value).toBe(draft || 'A cat app')
+      r.box.value = ''
+      r.p.emptied()
+      expect(r.box.value).toBe(draft ? 'A cat app' : '')
+    }
+  })
+
   test('failed examples open the examples and leave the box alone, one or two in a row', () => {
     const r = rig()
     r.p.press('own')

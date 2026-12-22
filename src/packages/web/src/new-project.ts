@@ -45,7 +45,10 @@ export class NewProject {
     return text
   }
 
-  /** `text` was sent from the box and is not settled. */
+  /** Start over: its sentence counts as sent, though the box did not hold it. */
+  again(text: string) { this.drawing.add(text) }
+
+  /** `text` was sent and is not settled. */
   sent(text: string) { return this.drawing.has(text) }
   /** A sentence was sent and its project (`app` is the open one) is not open yet: a second press of Draw it is no news. */
   opening(app: string | null) { return [...this.drawing].some((d) => d !== app) }

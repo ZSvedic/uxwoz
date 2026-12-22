@@ -136,8 +136,8 @@ shows what was open before. It is the same for everyone, with projects or withou
 - **The box holds only what the person typed.** It stays while the examples are open and while New
   project is closed. **Draw it** takes the sentence out at once, with the words of a voice shown by
   then; nothing heard later arrives. Once its project is drawn the sentence is gone for good, also
-  when the project is deleted later. A sentence whose draw was left for another project comes back
-  to the box.
+  when the project is deleted later. A sentence whose draw, or Start over, was left for another
+  project comes back to the box, after what it holds.
 - **A first draw that fails or is refused** opens *Describe your own* with the sentence, also after
   a Start over, whose project is gone. Other words in the box wait, and come back when the box is
   emptied or the sentence is drawn; two texts are never joined. Only a failed example leaves the box
