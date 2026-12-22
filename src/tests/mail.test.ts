@@ -1,7 +1,7 @@
 // Mail through Resend with a fake fetch, and the texts of the emails.
 import { expect, test } from 'bun:test'
 import type { Fetch } from '@uxwoz/core'
-import { MAIL_FROM, RESEND_URL, answerMail, codeMail, contactOf, mailReady, requestMail, send } from '../packages/web/src/mail.ts'
+import { MAIL_FROM, RESEND_URL, answerMail, codeMail, mailReady, requestMail, send } from '../packages/web/src/mail.ts'
 
 function fake(status = 200) {
   const calls: { url: string; init: RequestInit }[] = []
@@ -60,7 +60,4 @@ test('the request and answer mails say who, the note, the money and the admin li
   expect(two.text).toMatch(/one[\s\S]*someone spent[\s\S]*two/)
   expect(answerMail('a@b.co', true, 0.5, 'u').text).toContain('$0.50 more free credit')
   expect(answerMail('a@b.co', false, 0.5, 'u').subject).toContain('request')
-  expect(contactOf({ UXWOZ_CONTACT: ' c@x.co ', UXWOZ_ADMIN_EMAIL: 'o@x.co' })).toBe('c@x.co')
-  expect(contactOf({ UXWOZ_ADMIN_EMAIL: 'o@x.co' })).toBe('o@x.co')
-  expect(contactOf({})).toBe('')
 })

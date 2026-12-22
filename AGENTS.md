@@ -79,7 +79,7 @@ src/packages/web/src/        the server
   mail.ts        mail through Resend and the emails' texts
   share.ts       share links per role, the player's map and theme, feedback and trips, an edit link's scope and budget,
                  the owner's gate; `guard` wraps every route
-  export.ts      /api/export: a project as a zip for a coding agent
+  export.ts      /api/export: a project as a zip for a coding agent; its pages' link script
   tour.ts        the tour read from tour/ at each request, its mocks as the files hold them; `isTour`, refused
                  by every changing route
 src/packages/web/src/        the page
@@ -92,6 +92,7 @@ src/packages/web/src/        the page
   address.ts     the address read and written (/m/…, box-rules, /tour/…), the steps and their reload (no DOM, tested)
   bar.ts         the top bar, the name's dropdown, the zoom menu and keys; `treeRows`, `sizeFor` (no DOM, tested)
   menu.ts        the menu panel and New project (its row: Hold to talk, Design for, Model); Export project
+  export-hint.ts what the hint says once the zip is saved (no DOM, tested)
   cards.ts       the cards a mock or Rules flips to (Edit, History, Info, Describe it differently); `boxOp`; Redraw
                  old mocks (`redrawOld`); Export the rules
   flip.ts        what the cards say, the old mocks' line and what a Redraw press redraws (no DOM, tested)
@@ -208,7 +209,7 @@ same time only in different parts.
 |---|---|---|---|
 | Engine | core: `models`, `prompt`, `providers`, `generate`, `reader`, `starters`, `recordings`; scripts: `mock-check` | `generate-screen`, `cut-off`, `reader`, `recordings`, `mock-check` | `prompt-screen.md`, `ui-generation.md` |
 | Cache | core: `cache`, `cache-boxes`, `keys`, `tree` | `cache`, `boxes`, `tree`, `demo-cache` | contract: Types |
-| Server | web: `server`, `drawing`, `desks`, `public`, `export`, `people`, `mail`, `admin`, `account`, `tour`; core: `zip` | `server`, `races`, `export`, `desks`, `public`, `people`, `mail`, `admin`, `account`, `signin`, `replay`, `journey`, `bursts`, `tour` | contract: HTTP API, `public.md` |
+| Server | web: `server`, `drawing`, `desks`, `public`, `export`, `people`, `mail`, `admin`, `account`, `tour`; core: `zip` | `server`, `races`, `export`, `desks`, `public`, `people`, `mail`, `admin`, `account`, `signin`, `privacy`, `backup`, `replay`, `journey`, `bursts`, `tour` | contract: HTTP API, `public.md` |
 | Canvas | web: `app`, `state`, `screens`, `nav`, `address`, `canvas`, `bar`, `menu`, `net`, `account-ui`; core: `frame` | `ropes`, `frame`, `bar`, `address`, `account-ui`, `old-browser` | behavior: Top bar to A mock, Navigation |
 | Boxes and cards | web: `boxes`, `cards`, `flip`, `voice` | `boxes`, `cards`, `voice` | behavior: The buttons under a mock, Voice, Boxes |
 | Sharing | web: `share`, `sharing`, `comments`, `pins`, `player.*` | `share`, `comments`, `pins` | behavior: Sharing |

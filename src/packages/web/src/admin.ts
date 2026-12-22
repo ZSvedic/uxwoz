@@ -1,11 +1,12 @@
 // The admin's page and the privacy page (spec/public.md, Routes; spec/behavior.md, The public): GET and POST
-// /api/admin, GET /admin, GET /privacy. The server registers these routes and puts the owner's gate on the first three.
+// /api/admin, GET /admin, GET /privacy. The server registers the first three in public mode only, behind the
+// owner's gate, and /privacy always.
 
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Io } from '@uxwoz/core'
 import { CAPS, SCREEN_USD, type Caps, type People } from './people.ts'
-import { answerMail, contactOf, send, type Mail } from './mail.ts'
+import { answerMail, send, type Mail } from './mail.ts'
 import adminPage from './admin.html'
 
 /** What the store does not know, given by the server. */
@@ -38,7 +39,6 @@ const isId = (v: unknown): v is string => typeof v === 'string' && /^[a-f0-9]{1,
 const isUsd = (v: unknown, min: number): v is number => typeof v === 'number' && Number.isFinite(v) && v >= min && v <= MAX_USD
 
 export function adminRoutes(store: People, extras: AdminExtras) {
-  const env = () => extras.io.env ?? process.env
   const appUrl = (req: Request) => extras.appUrl?.(req) ?? new URL('/', req.url).href
 
   function view(req: Request) {
@@ -112,30 +112,6 @@ export function adminRoutes(store: People, extras: AdminExtras) {
     },
   }
 
-  let privacy: string | null = null
-  function privacyPage() {
-    if (privacy !== null) return privacy
-    const e = env()
-    const operator = e.UXWOZ_OPERATOR?.trim() || 'the person who runs this site'
-    const contact = contactOf(e)
-    const style = ['tokens.css', 'base.css', 'admin.css']
-      .map((f) => readFileSync(join(import.meta.dir, 'design', f), 'utf8'))
-      .join('\n').replace(/@font-face\s*{[^}]*}/g, '')
-    // An address is kept from scrapers: the page's HTML holds it backwards in two pieces, with the words
-    // "name at site dot com" as text, and a script puts the working link together in the browser.
-    const back = (s: string) => [...s].reverse().join('')
-    const at = contact.lastIndexOf('@')
-    const write = at > 0
-      ? `<span class="mail" data-u="${esc(back(contact.slice(0, at)))}" data-d="${esc(back(contact.slice(at + 1)))}">${esc(contact.slice(0, at))} at ${esc(contact.slice(at + 1).replaceAll('.', ' dot '))}</span>`
-        + `<script>for (const m of document.querySelectorAll('.mail')) { const r = (s) => [...s].reverse().join(''), a = document.createElement('a'); a.textContent = r(m.dataset.u) + String.fromCharCode(64) + r(m.dataset.d); a.href = 'mai' + 'lto:' + a.textContent; m.replaceWith(a) }</script>`
-      : contact ? esc(contact) : 'the address on this site'
-    privacy = readFileSync(join(import.meta.dir, 'privacy.html'), 'utf8')
-      .replace('<!--style-->', `<style>${style}</style>`)
-      .replaceAll('{{operator}}', esc(operator))
-      .replaceAll('{{contact}}', write)
-    return privacy
-  }
-
   return {
     '/api/admin': {
       GET: (req: Request) => json(view(req)),
@@ -151,8 +127,14 @@ export function adminRoutes(store: People, extras: AdminExtras) {
       },
     },
     '/admin': adminPage,
-    '/privacy': () => new Response(privacyPage(), { headers: { 'Content-Type': 'text/html; charset=utf-8' } }),
   }
 }
 
-const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
+let privacy: string | null = null
+/** GET /privacy, with public mode on or off: the same text for everyone, its styles inlined. */
+export function privacyRoute(): Response {
+  privacy ??= readFileSync(join(import.meta.dir, 'privacy.html'), 'utf8').replace('<!--style-->', () => `<style>${
+    ['tokens.css', 'base.css', 'admin.css'].map((f) => readFileSync(join(import.meta.dir, 'design', f), 'utf8'))
+      .join('\n').replace(/@font-face\s*{[^}]*}/g, '')}</style>`)
+  return new Response(privacy, { headers: { 'Content-Type': 'text/html; charset=utf-8' } })
+}

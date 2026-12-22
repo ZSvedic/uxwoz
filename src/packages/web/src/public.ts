@@ -6,7 +6,7 @@
 
 import { DEFAULT_MODEL, STARTERS, canonicalAction, isModelId, isRetired, normalizePrompt, type Io, type ModelId } from '@uxwoz/core'
 import { SCREEN_USD, type People, type Person, type Reason, type Step } from './people.ts'
-import { closedOf, meOf, moreOf } from './account.ts'
+import { CLOSED, meOf, moreOf } from './account.ts'
 import type { Desk, Desks } from './desks.ts'
 import { Refusal } from './drawing.ts'
 
@@ -34,7 +34,7 @@ export const REASONS: Record<Reason, string> = {
   address: 'This network has used today\'s free credit. Register to carry on.',
   paused: 'Live designs are paused for now. The starters still work.',
   guests: 'Today\'s free credit for guests is used up. Register to carry on.',
-  blocked: 'This account is closed.',
+  blocked: CLOSED,
 }
 
 export type Who =
@@ -90,8 +90,6 @@ export interface GateOptions {
   addressHeader?: string
   /** server.ts's check of a POST from another site: run before a visitor is made. */
   refuse: (req: Request) => Response | null
-  /** The environment, for the address a blocked person writes to; default process.env. */
-  env?: () => Record<string, string | undefined>
 }
 
 export type Gate = ReturnType<typeof gate>
@@ -99,8 +97,6 @@ export type Gate = ReturnType<typeof gate>
 /** The public's gate. Made only in public mode. */
 export function gate(o: GateOptions) {
   const { store } = o
-  /** A reason's words; a blocked person's say whom to write to. */
-  const words = (r: Reason) => (r === 'blocked' ? closedOf(o.env?.() ?? process.env) : REASONS[r])
   const header = (o.addressHeader ?? process.env.UXWOZ_ADDRESS_HEADER ?? 'x-real-ip').toLowerCase()
   const known = new WeakMap<Request, Who>()
   /** Each person's last address: their background calls are charged to it. */
@@ -144,7 +140,7 @@ export function gate(o: GateOptions) {
       allow: () => {
         const p = store.person(id)
         const r = p ? store.reserve(p, lastAddress.get(id) ?? 'unknown') : 'blocked'
-        if (typeof r === 'string') throw new Refusal(words(r))
+        if (typeof r === 'string') throw new Refusal(REASONS[r])
         holds.push(r)
         base.allow?.()
       },
@@ -221,7 +217,7 @@ export function gate(o: GateOptions) {
       const reason = store.mayCall(person, address(req))
       if (reason) {
         if (reason === 'allowance') step(id, 'limit', req)
-        return answer(fail(words(reason), 402, { reason }))
+        return answer(fail(REASONS[reason], 402, { reason }))
       }
       // A stream holds until it ends.
       if (path === '/api/screen' || path === '/api/revise') {

@@ -3,9 +3,13 @@
 # mode (UXWOZ_PUBLIC=1) a zip of the screen cache, the people's database and every person's cache file.
 # Run by hand from anywhere: src/scripts/backup.sh. On the owner's Mac a launchd job runs it on Mondays at 10:00
 # (~/Library/LaunchAgents/com.uxwoz.backup.plist; its output goes to backups/backup.log).
-# It reads two lines from the repo root's .env.local (git-ignored, read by nothing else):
+# Each run then deletes copies older than 53 days, also when the new backup failed, but only while a newer copy
+# remains: a host that keeps failing never leaves us with nothing. It deletes only with the third line below; without
+# it the script says what it would delete.
+# It reads these lines from the repo root's .env.local (git-ignored, read by nothing else):
 #   UXWOZ_BACKUP_URL=https://<the host's address>
 #   UXWOZ_BACKUP_OWNER=<the UXWOZ_OWNER password set on the host>
+#   UXWOZ_BACKUP_DELETE_OLD=1
 set -euo pipefail
 export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin"
 root="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -16,6 +20,28 @@ line() { [ -f "$conf" ] && grep -E "^$1=" "$conf" | tail -1 | cut -d= -f2- | tr 
 url="${UXWOZ_BACKUP_URL:-$(line UXWOZ_BACKUP_URL)}"
 owner="${UXWOZ_BACKUP_OWNER:-$(line UXWOZ_BACKUP_OWNER)}"
 [ -n "$url" ] && [ -n "$owner" ] || { echo "backup: put UXWOZ_BACKUP_URL and UXWOZ_BACKUP_OWNER in $conf" >&2; exit 1; }
+
+# 53, not 60: /privacy promises 60 days, and a copy kept at 53 goes a week later, at the next weekly run. It stays longer
+# only when runs are missed, or when no backup newer than KEEP_DAYS exists.
+KEEP_DAYS=53
+# delete_old <name> <endings>: the copies backups/<name>-YYYY-MM-DD-HHMM.<ending> older than KEEP_DAYS by the date in
+# their name, while a newer one remains. Any other file stays. A new kind of backup calls it with its own name: delete_old database 'sql|dump'.
+delete_old() {
+  local cutoff f file day newer=0 old=()
+  cutoff=$(date -v-"${KEEP_DAYS}"d +%Y-%m-%d 2>/dev/null || date -d "$KEEP_DAYS days ago" +%Y-%m-%d)
+  for f in "$root/backups/$1"-*; do
+    file=${f##*/}
+    [ -f "$f" ] && [[ "$file" =~ ^$1-([0-9]{4}-[0-9]{2}-[0-9]{2})-[0-9]{4}\.($2)$ ]] || continue
+    day=${BASH_REMATCH[1]}
+    if [[ "$day" < "$cutoff" ]]; then old+=("$f"); else newer=$((newer + 1)); fi
+  done
+  [ ${#old[@]} -gt 0 ] || return 0
+  if [ "$newer" = 0 ]; then echo "backup: kept ${#old[@]} $1 copies older than $KEEP_DAYS days: there is no newer one"; return 0; fi
+  for f in "${old[@]}"; do
+    if [ "$(line UXWOZ_BACKUP_DELETE_OLD)" = 1 ]; then rm -f -- "$f"; echo "backup: deleted $f, older than $KEEP_DAYS days"
+    else echo "backup: would delete $f, older than $KEEP_DAYS days (put UXWOZ_BACKUP_DELETE_OLD=1 in $conf to delete)"; fi
+  done
+}
 
 mkdir -p "$root/backups"
 base="$root/backups/screen-cache-$(date +%Y-%m-%d-%H%M)"
@@ -33,7 +59,9 @@ fi
 if [ -z "$out" ]; then
   rm -f "$part"
   echo "$(date '+%Y-%m-%d %H:%M') backup FAILED: HTTP $code from ${url%/}/api/backup" >&2
+  delete_old screen-cache 'json|zip'
   exit 1
 fi
 mv "$part" "$out"
 echo "$(date '+%Y-%m-%d %H:%M') backup saved: $out ($(wc -c < "$out" | tr -d ' ') bytes)"
+delete_old screen-cache 'json|zip'
