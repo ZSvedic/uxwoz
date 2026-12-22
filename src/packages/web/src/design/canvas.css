@@ -20,8 +20,9 @@
    so they keep a readable size on screen. The stars are a layer behind the mocks, so they zoom too. */
 .surface { position: relative; overflow: clip; }
 .surface::before { content: ''; position: absolute; inset: 0; pointer-events: none;
-  background: url("./brand/stars-1.svg") 0 0 / 547px 547px, url("./brand/stars-2.svg") 131px 71px / 443px 443px,
-    url("./brand/stars-3.svg") 257px 193px / 389px 389px; }
+  background: url("./brand/stars-1.svg") var(--sky-x) var(--sky-y) / 547px 547px,
+    url("./brand/stars-2.svg") calc(var(--sky-x) + 131px) calc(var(--sky-y) + 71px) / 443px 443px,
+    url("./brand/stars-3.svg") calc(var(--sky-x) + 257px) calc(var(--sky-y) + 193px) / 389px 389px; }
 /* Ropes: a tan strand and a dark twist on the same route, in canvas pixels, so they zoom with the mocks; far out at
    least 1.5 px on screen, the twist's dash growing with them. */
 .lines { --rope-w: max(4px, 1.5px / var(--z)); position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }

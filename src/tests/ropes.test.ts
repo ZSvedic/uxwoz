@@ -173,18 +173,50 @@ describe('the glide', () => {
     }
   })
 
-  test('scrolled to the top left corner, the view is on Home; every mock can still come to the middle', () => {
-    for (const [mock, w, h] of [[small, 402, 700], [small, 402, 1600], [laptop, 1280, 900], [laptop, 390, 700]] as const) {
-      for (const k of [0.25, 1, 2]) {
-        const z = hundred(w, h, mock) * k, pad = edges(w, h, z, mock)
-        const home = placeTree([{ key: 'h', parent: null }], mock, z, 0, pad).cards.get('h')!
-        const to = landing(frameOf(home, z), z, w, h)
-        // Home's own landing needs no room left of or above the canvas, and gets no more than it needs.
-        expect(Math.min(to.left, to.top)).toBeGreaterThanOrEqual(-0.5)
-        expect(Math.max(to.left, to.top)).toBeLessThanOrEqual(z + 0.5)
-        expect(pad.end * z).toBeGreaterThanOrEqual(Math.max(w, h) / 2 - 0.5)
+  const stages = [[small, 402, 700], [small, 402, 1600], [laptop, 1280, 900], [laptop, 390, 700], [small, 1455, 1201]] as const
+  const homeAt = (mock: { w: number; h: number }, w: number, h: number, z: number, base: number) =>
+    placeTree([{ key: 'h', parent: null }], mock, z, 0, edges(w, h, z, mock, base)).cards.get('h')!
+
+  test('from 100% up, scrolled to the top left corner, the view is on Home; every mock can still come to the middle', () => {
+    for (const [mock, w, h] of stages) for (const k of [1, 1.25, 2]) {
+      const base = hundred(w, h, mock), z = base * k
+      const to = landing(frameOf(homeAt(mock, w, h, z, base), z), z, w, h)
+      // Home's own landing needs no room left of or above the canvas, and gets no more than it needs.
+      expect(Math.min(to.left, to.top)).toBeGreaterThanOrEqual(-0.5)
+      expect(Math.max(to.left, to.top)).toBeLessThanOrEqual(z + 0.5)
+      expect(edges(w, h, z, mock, base).end * z).toBeGreaterThanOrEqual(Math.max(w, h) / 2 - 0.5)
+    }
+  })
+
+  test('XWZ048: from 100% down to 10%, Home keeps its place on the canvas, and so on the stars; the room before it shrinks with the zoom', () => {
+    for (const [mock, w, h] of stages) {
+      const base = hundred(w, h, mock), full = homeAt(mock, w, h, base, base)
+      let last = Infinity
+      for (const k of [1, 0.75, 0.5, 0.3, 0.2, 0.1]) {
+        const z = base * k, home = homeAt(mock, w, h, z, base)
+        expect(home.x).toBe(full.x)
+        // Down, it moves only where the room at 100% is too little for the name, and then by no more than the name needs.
+        expect(home.y).toBeCloseTo(Math.max(full.y, headH(z) + (w < 720 ? 8 : 24) / z))
+        expect(home.x * z).toBeLessThan(last)
+        last = home.x * z
       }
     }
+  })
+
+  test('XWZ048: zoomed out and flicked to the corner, Home is next to it, its name in view', () => {
+    for (const [mock, w, h] of stages) for (const k of [0.75, 0.5, 0.3, 0.1]) {
+      const base = hundred(w, h, mock), z = base * k, full = homeAt(mock, w, h, base, base), home = homeAt(mock, w, h, z, base)
+      expect(home.x * z).toBeCloseTo(full.x * base * k)
+      expect(home.y * z).toBeLessThanOrEqual(Math.max(full.y * base * k, 34 + 24) + 0.01)
+      expect((home.y - headH(z)) * z).toBeGreaterThanOrEqual((w < 720 ? 8 : 24) - 0.01)
+    }
+  })
+
+  test('XWZ048: the rows keep their places down to about 25%', () => {
+    const nodes = [{ key: 'h', parent: null }, { key: 'a', parent: 'h' }, { key: 'b', parent: 'a' }]
+    const down = (z: number) => { const p = placeTree(nodes, small, z).cards; return p.get('b')!.y - p.get('h')!.y }
+    for (const z of [0.23, 0.25, 0.3, 0.5, 0.75, 1.5]) expect(down(z)).toBeCloseTo(down(1))
+    expect(down(0.1)).toBeGreaterThan(down(1))
   })
 })
 
@@ -282,7 +314,7 @@ test('a rope runs from its parent to its child within their box, straight down i
 
 describe('rope', () => {
   for (const z of [0.25, 1]) {
-    test(`ropes into one row do not cross and bend below the buttons, above the names, at ${z * 100}%`, () => {
+    test(`ropes into one row do not cross and bend below the mocks, above the names, at ${z * 100}%`, () => {
       const p = placeTree([{ key: 'h', parent: null }, { key: 'x', parent: null }, { key: 'h1', parent: 'h' }, { key: 'h2', parent: 'h' },
         { key: 'x1', parent: 'x' }], small, z)
       const c = (k: string) => p.cards.get(k)!
@@ -292,7 +324,8 @@ describe('rope', () => {
       expect(crossed).toBe(false)
       // The bend: every point off both ends' columns.
       for (const q of a) if (q.x !== a[0]!.x && q.x !== a.at(-1)!.x) {
-        expect(q.y).toBeGreaterThanOrEqual(c('h').y + small.h + BUTTONS_H - 1e-9)
+        // Far out the names fill the gap, and the bend starts beside the buttons.
+        expect(q.y).toBeGreaterThanOrEqual(c('h').y + small.h + (z < 0.5 ? 0 : BUTTONS_H) - 1e-9)
         expect(q.y).toBeLessThanOrEqual(c('h2').y - headH(z) + 1e-9)
       }
       // A first child below its parent: straight down.

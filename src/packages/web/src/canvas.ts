@@ -12,6 +12,9 @@ import { MOCK_BUTTONS } from './flip.ts'
 /** Gaps between columns and between a row's buttons and the next row's names, in canvas pixels. */
 const GAP_X = 120
 const GAP_Y = 110
+/** A rope is upright this far above a name, and its bend is at least this tall, in screen pixels. */
+const ROPE_END = 6
+const ROPE_BEND = 14
 /** Room right of and below the tree, at least, so any mock can be scrolled to the middle; more on a larger stage. */
 const PAD = 600
 /** The room for a name above a mock at zoom 1 and more, in canvas pixels; zoomed out it keeps its size on screen. */
@@ -38,23 +41,31 @@ const GLIDE_MS = 600
 
 /** The room kept between a mock and the stage's edge: thin on a phone, where a mock fills the window. */
 export const margin = (stageW: number) => (stageW < 720 ? 8 : 24)
+/** The room for a name below scale FAR, where its type is smaller (.surface.far), in screen pixels. */
+const FAR_NAME_H = 26
 /** The room above a mock for its name, in canvas pixels at scale z. */
-export const headH = (z: number) => NAME_H / Math.min(1, z)
+export const headH = (z: number) => (z < FAR ? FAR_NAME_H : NAME_H) / Math.min(1, z)
+/** From a mock's buttons to the next row's mocks, in canvas pixels: the same at every zoom, so the rows keep their place
+ *  on the stars, until the names, which keep their size on screen, no longer fit in it (scale 0.22). */
+const rowGap = (z: number) => Math.max(NAME_H + GAP_Y, headH(z) + ROPE_END / z)
 /** A mock's size from its project's device; a mock from before devices is 800 × 800. */
 export const sizeOf = (d?: Device) => (d ? { w: DEVICES[d].width, h: DEVICES[d].height } : { w: LEGACY_WIDTH, h: VIEWPORT_H })
 
 export interface Box { x: number; y: number; w: number; h: number }
 
 /**
- * The canvas round the tree at zoom z on a stage w × h, in canvas pixels. Left and top only as much as Home needs to
- * come to the middle of the view (or to the margin, when it does not fit), so scrolled to the top left corner the view
- * is on Home; right and bottom (`end`) at least PAD and half the stage, so any mock can come to the middle.
+ * The canvas round the tree at scale z on a stage w × h, in canvas pixels; `base` is the scale of 100%. Left and top only
+ * as much as Home needs at 100% to come to the middle of the view (or to the margin, when it does not fit). Up to 100%
+ * that room is the same in canvas pixels, so it shrinks on screen with the mocks and the stars; far out the top keeps
+ * enough for Home's name. Above 100% it is worked out at z, so it does not grow on screen. Right and bottom (`end`) at
+ * least PAD and half the stage, so any mock can come to the middle.
  */
-export function edges(stageW: number, stageH: number, z: number, mock: { w: number; h: number }) {
-  const m = margin(stageW) / z, frameH = headH(z) + mock.h + BUTTONS_H + 2 * ROPE_SHOW
+export function edges(stageW: number, stageH: number, z: number, mock: { w: number; h: number }, base: number) {
+  const at = Math.max(z, base), m = margin(stageW) / at, frameH = headH(at) + mock.h + BUTTONS_H + 2 * ROPE_SHOW
+  const homeY = ROPE_SHOW + Math.max(m, (stageH / at - frameH) / 2) + headH(at)
   return {
-    left: Math.ceil(Math.max(m, (stageW / z - mock.w) / 2)),
-    top: Math.ceil(ROPE_SHOW + Math.max(m, (stageH / z - frameH) / 2)),
+    left: Math.ceil(Math.max(m, (stageW / at - mock.w) / 2)),
+    top: Math.max(Math.ceil(homeY) - headH(z), margin(stageW) / z),
     end: Math.ceil(Math.max(PAD, stageW / z / 2, stageH / z / 2)),
   }
 }
@@ -186,7 +197,7 @@ export function placeTree(nodes: { key: string; parent: string | null }[], mock:
   const rows: string[][] = [roots.filter((r) => depth.get(r) === 0)]
   while (rows.at(-1)!.length) rows.push(rows.at(-1)!.flatMap((k) => (kids.get(k) ?? []).filter((c) => depth.get(c) === rows.length)))
   rows.pop()
-  const head = headH(z), pitch = head + mock.h + BUTTONS_H + GAP_Y, drop = sideW && rows[0]?.length ? Math.max(0, sideH - mock.h) : 0
+  const head = headH(z), pitch = mock.h + BUTTONS_H + rowGap(z), drop = sideW && rows[0]?.length ? Math.max(0, sideH - mock.h) : 0
   const cards = new Map<string, Box>()
   let maxX = left, side: { x: number; y: number } | null = null
   rows.forEach((row, d) => {
@@ -201,7 +212,7 @@ export function placeTree(nodes: { key: string; parent: string | null }[], mock:
       maxX = Math.max(maxX, cursor - GAP_X)
     }
   })
-  const extent: Box = { x: left, y: top, w: Math.max(0, maxX - left), h: rows.length ? rows.length * pitch - GAP_Y + (rows.length > 1 ? drop : 0) : 0 }
+  const extent: Box = { x: left, y: top, w: Math.max(0, maxX - left), h: rows.length ? head + rows.length * pitch - rowGap(z) + (rows.length > 1 ? drop : 0) : 0 }
   return { cards, kids, rows, side: side as { x: number; y: number } | null, extent }
 }
 
@@ -215,10 +226,11 @@ export function curve(x1: number, y1: number, x2: number, yRow: number, y2: numb
 
 /** The rope from parent card a to child card b: from a's bottom middle down past its buttons, one S-curve in the gap
  *  above b's name, then down to b's top middle. Every row is as tall as the others, so the ropes into a row bend alike;
- *  under boxes taller than Home they bend only in the gap below the boxes' buttons. */
+ *  under boxes taller than Home they bend only in the gap below the boxes' buttons. Far out the names fill the gap: the
+ *  bend then starts beside the buttons. */
 export function rope(a: Box, b: Box, z: number): string {
-  const yEnd = b.y - headH(z) - 6 / z
-  return curve(a.x + a.w / 2, a.y + a.h, b.x + b.w / 2, Math.min(Math.max(a.y + a.h + BUTTONS_H, yEnd - GAP_Y), yEnd), b.y, yEnd)
+  const yEnd = b.y - headH(z) - ROPE_END / z, bend = Math.min(ROPE_BEND / z, yEnd - a.y - a.h)
+  return curve(a.x + a.w / 2, a.y + a.h, b.x + b.w / 2, Math.min(Math.max(a.y + a.h + BUTTONS_H, yEnd - GAP_Y), yEnd - bend), b.y, yEnd)
 }
 
 export interface ScreenView {
@@ -307,7 +319,7 @@ export class Canvas {
   private extent: Box = { x: 0, y: 0, w: 0, h: 0 }
   /** The stage's height the canvas's edges were last worked out for (`layout`). */
   private stageH = 0
-  /** Room a zoom near the top left corner added left of and above the tree, in canvas pixels (`zoomAround`). */
+  /** Above 100%: room a zoom near the top left corner added left of and above the tree, in canvas pixels (`zoomAround`). */
   private slack = { x: 0, y: 0 }
   /** The size of the project's mocks. */
   private mock = sizeOf('small-phone')
@@ -427,6 +439,9 @@ export class Canvas {
   /** The scale of 100% on this stage for this project's mocks. */
   private base = () => hundred(this.stage.clientWidth || innerWidth, this.roomH(), this.mock)
 
+  /** The scale of 100% the canvas's edges are worked out for: `base`, but a keyboard that opens does not count. */
+  private paper = () => { const w = this.stage.clientWidth || innerWidth; return hundred(w, (this.stageH || innerHeight) - noteRoom(w), this.mock) }
+
   /** The stage's height a fit may use: all but the room kept for the note at its bottom (`noteRoom`). */
   private roomH = () => { const w = this.stage.clientWidth || innerWidth; return (this.stage.clientHeight || innerHeight) - noteRoom(w) }
 
@@ -479,10 +494,10 @@ export class Canvas {
     this.zoomAround(z, x - r.left, y - r.top)
   }
 
-  /** Zoom to scale z keeping the point (ax, ay) of the stage still. Names keep their size on screen zoomed out and the
-   *  canvas's left and top edges follow the zoom (`edges`), so the tree shifts with it: follow the nearest mock. Near
-   *  the top left corner the point would need the view left of or above the canvas: the canvas gets that much more
-   *  room there (`slack`), until a pan takes the view away from it (`trimSlack`). */
+  /** Zoom to scale z keeping the point (ax, ay) of the stage still. Where the room before the tree changes (`edges`, above
+   *  100% and far out) the tree shifts: follow the nearest mock. Near the top left corner the point would need the view
+   *  left of or above the canvas. Up to 100% the canvas stops at the window's edge instead, as a map does; above, it
+   *  gets that much more room there (`slack`), until a pan takes the view away from it (`trimSlack`). */
   private zoomAround(z: number, ax: number, ay: number) {
     const st = this.stage
     let px = (st.scrollLeft + ax) / this.z, py = (st.scrollTop + ay) / this.z
@@ -492,7 +507,7 @@ export class Canvas {
     this.applyZoom(z)
     follow()
     const more = { x: Math.max(0, ax - px * z) / z, y: Math.max(0, ay - py * z) / z }
-    if (more.x || more.y) {
+    if ((more.x || more.y) && z > this.paper() + 0.001) {
       this.slack = { x: this.slack.x + more.x, y: this.slack.y + more.y }
       this.layout(false)
       follow()
@@ -755,7 +770,9 @@ export class Canvas {
     // A keyboard that opens on a phone may shorten the stage while a field has the focus: the edges keep their height.
     const st = this.stage, typing = document.activeElement?.matches('input, textarea, select, [contenteditable]')
     if (!typing || st.clientHeight > this.stageH) this.stageH = st.clientHeight
-    const e = edges(st.clientWidth, this.stageH, z, mock), pad = { ...e, left: e.left + this.slack.x, top: e.top + this.slack.y }
+    const base = this.paper()
+    if (z <= base + 0.001) this.slack = { x: 0, y: 0 }
+    const e = edges(st.clientWidth, this.stageH, z, mock, base), pad = { ...e, left: e.left + this.slack.x, top: e.top + this.slack.y }
     const p = placeTree(screens, mock, z, side ? this.side.offsetWidth : 0, pad, side ? this.side.offsetHeight : 0)
     this.places = p.cards
     this.extent = { ...p.extent }
@@ -769,9 +786,13 @@ export class Canvas {
     }
     this.placeButtons()
     // The canvas reaches past the tree, and at least fills the stage, so any mock can be centred.
-    const w = this.extent.x + this.extent.w + pad.end, h = this.extent.y + this.extent.h + pad.end
+    const w = Math.max(this.extent.x + this.extent.w + pad.end, Math.floor(st.clientWidth / z))
+    const h = Math.max(this.extent.y + this.extent.h + pad.end, Math.floor(st.clientHeight / z))
     this.surface.style.width = `${w}px`
     this.surface.style.height = `${h}px`
+    // The stars are printed from Home, so they stay with the mocks where the room before it changes.
+    this.surface.style.setProperty('--sky-x', `${pad.left}px`)
+    this.surface.style.setProperty('--sky-y', `${pad.top + headH(z)}px`)
     this.drawLines(p.kids)
     // The current mock or box moved (a box grew, a new mock found its place in the tree): the view moves with it, so
     // what was in view stays where it was on the screen, and a glide to it still ends on it.
