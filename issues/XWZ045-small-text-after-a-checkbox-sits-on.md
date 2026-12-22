@@ -1,6 +1,6 @@
 ---
 type: bug
-status: todo
+status: doing
 priority: mid
 created: 2026-12-22
 ---
@@ -37,4 +37,5 @@ Help text under a real text field stays as it is. **No prompt change and no re-r
 A test for each: the CSS line on this HTML, and the check on this mock.
 
 ## Thread
+- 2026-12-22 Claude: built, checked and merged; goes live with the next push.
 - 2026-12-22 Claude: filed at Zel's request, cause found and the fix tried in headless Chrome. Not fixed in the app.

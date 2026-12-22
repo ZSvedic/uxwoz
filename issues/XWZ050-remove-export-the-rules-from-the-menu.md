@@ -1,6 +1,6 @@
 ---
 type: feature
-status: todo
+status: doing
 priority: low
 created: 2026-12-22
 ---
@@ -23,4 +23,5 @@ created: 2026-12-22
 *Export project…* is the only export in the menu, its zip still has `rules.md`, and an edit link's menu has no empty *This project* heading.
 
 ## Thread
+- 2026-12-22 Claude: built, checked and merged; goes live with the next push.
 - 2026-12-22 Zel: asked what it is for, then: file an issue to remove it.

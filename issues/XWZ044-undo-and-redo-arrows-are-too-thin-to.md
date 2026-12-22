@@ -1,6 +1,6 @@
 ---
 type: bug
-status: todo
+status: doing
 priority: mid
 created: 2026-12-22
 ---
@@ -30,4 +30,5 @@ The arrows are text characters (`↶`, `↷`), so the phone's own font draws the
 Seen at phone width: the arrows are clear on a live button and still readable on a grey one, on a mock's History and on Rules' History. Both draw the same on an iPhone and on Android.
 
 ## Thread
+- 2026-12-22 Claude: built, checked and merged; goes live with the next push.
 - 2026-12-22 Claude: filed at Zel's request, with a trial picture. Not fixed.

@@ -1,6 +1,6 @@
 ---
 type: decision
-status: todo
+status: doing
 priority: mid
 created: 2026-12-22
 picked: C
@@ -59,6 +59,7 @@ No question, no waiting, no cost. What you give up: the agent decides how those 
 - *Export* in `spec/behavior.md` rewritten. It can reuse the way *Redraw old mocks* works through a list.
 
 ## Thread
+- 2026-12-22 Claude: built, checked and merged; goes live with the next push.
 - 2026-12-22 Zel: picked C.
 - 2026-12-22 Claude: agreed, C is now the recommendation, not A. It lacked only a word to the person.
 - 2026-12-22 Zel: the README tells the agent to design the missing mocks in the style of the rest; maybe that is the right solution.
