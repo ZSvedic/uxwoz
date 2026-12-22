@@ -166,7 +166,7 @@ the last project, and the tour is in the menu.
   now: pick Rules in the dropdown, then press ←* can be tried. The app does not check that it was.
 - **A tour mock never scrolls.** All of its text and its button fit a small phone (360 × 500), the
   button at the bottom of the mock, in the same place on all five, however long the text above it.
-  It has no title inside: its name is on the tag above it. Every window shows the same five mocks,
+  Its name is on the tag above it, not repeated inside. Every window shows the same five mocks,
   scaled to fit.
 - **The text has a shape, not a wall.** Lines that belong together sit tight, groups have a gap
   between them. The numbers that carry the story are bold (*Change. **10 min.*** against *Change.
@@ -174,7 +174,7 @@ the last project, and the tour is in the menu.
   doesn't like the app.*, *Bill is smart. Be like Bill.*), an aside is grey italics (*(Bill was me,
   by the way.)*), and *How Woz works* opens its lists with short bold lead-ins (**Under the mock:**,
   **Right of Home:**, **Get around:**).
-- **The first mock shows what UXWoz does.** Under *One sentence in. A clickable app mock out.* a typed
+- **The first mock shows what UXWoz does.** Under the heading *You say it. We mock it.* a typed
   sentence (*"A plant care app with a watering schedule."*), an arrow with *3 sec*, and the little
   mock it became, sketched in the mock's own lines. Two lines below say a click draws the next
   screen and a change takes 3 sec. Its button, *Why build it this way? Meet Bill.*, opens *This is
