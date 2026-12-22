@@ -1,8 +1,9 @@
 ---
 type: bug
-status: todo
+status: done
 priority: high
 created: 2026-12-22
+closed: 2026-12-22
 ---
 # XWZ051 Every push takes the live site down for a moment
 
@@ -35,4 +36,5 @@ Check the setting's name in Railway's docs first. Restarts for real changes stay
 - `README.md` says which folders deploy.
 
 ## Thread
-- 2026-12-22 Claude: found while checking the privacy page. Until this is fixed, issue files are committed at once and pushed together, not one by one.
+- 2026-12-22 Claude: resolved. railway.json lists what deploys. Tested: a push of only an issue file was SKIPPED, 21 of 21 requests answered; the push with railway.json deployed.
+- 2026-12-22 Claude: found while checking the privacy page. Until it was fixed, issue files were held back and pushed together.
