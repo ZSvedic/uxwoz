@@ -1,0 +1,16 @@
+{
+  "$schema": "https://railway.com/railway.schema.json",
+  "build": {
+    "watchPatterns": [
+      "src/packages/**",
+      "src/*.json",
+      "src/bun.lock",
+      "src/bunfig.toml",
+      "recordings/**",
+      "tour/**",
+      "Dockerfile",
+      ".dockerignore",
+      "railway.json"
+    ]
+  }
+}
