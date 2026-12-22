@@ -5,7 +5,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { DEFAULT_MODEL, ScreenCache, crc32, zip, type Version } from '@uxwoz/core'
 import { createServer } from '@uxwoz/web/src/server.ts'
-import { slugOf } from '../packages/web/src/export.ts'
+import { exportHint } from '../packages/web/src/export-hint.ts'
+import { screenPage, slugOf } from '../packages/web/src/export.ts'
 
 /** The entries of a zip, read from its central directory: name, size, and the stored bytes as text. */
 function unzip(z: Uint8Array): Record<string, string> {
@@ -81,6 +82,7 @@ describe('export project', () => {
     expect(home).toContain('<nav class="tabs">')
     expect(home).toContain('--pico-') // the theme inlined
     expect(home).toContain('location.href = file')
+    expect(files['HANDOFF.md']).toContain('is not drawn yet')
     expect(home).toContain('"report":"report.html"')
     expect(home).not.toContain('"alarm"')
     expect(files['README.md']).toContain('**Tonight**')
@@ -90,6 +92,40 @@ describe('export project', () => {
     expect(files['README.md']).toMatch(/## Not drawn yet[\s\S]*`@alarm`: Set an alarm/)
     expect(files['rules.md']).toContain('- calm: Use calm colors.')
     expect(files['HANDOFF.md']).toContain('## Prompt to paste')
+  })
+
+  test('a button to a mock not drawn names it, in the exported page (XWZ049)', () => {
+    const cache = new ScreenCache()
+    const home = cache.addScreen('Recipes', null, { ...ver('<button data-action="@meal-planner: Plan">Go</button>'), name: '</title></script><b>Home' })!
+    const page = screenPage(home, '', { home: 'home.html', '</script>': 'x.html' }, null)
+    const script = page.match(/<script>([\s\S]*?)<\/script>/)![1]!
+    // Run on a document that only keeps its listeners and what is put in it.
+    const on: Record<string, (e: any) => void> = {}, shown: any[] = [], location = { href: '' }
+    class Element { closest(q: string) { return q === '[data-action]' ? this : null }; matches() { return false }; constructor(private action: string) {}; getAttribute() { return this.action } }
+    const document = {
+      addEventListener: (t: string, f: (e: any) => void) => { on[t] = f },
+      createElement: () => ({ style: {}, setAttribute() {} }), body: { append: (e: any) => shown.push(e) },
+    }
+    new Function('document', 'location', 'history', 'Element', 'setTimeout', 'clearTimeout', script)(document, location, {}, Element, () => 0, () => {})
+    const click = (action: string) => on.click!({ target: new Element(action), preventDefault() {} })
+    click('Something else')
+    expect(shown).toHaveLength(0)
+    click('@meal-planner: Plan the week')
+    expect(shown.map((e) => e.textContent)).toEqual(['Meal planner is not drawn yet'])
+    expect(location.href).toBe('')
+    on.submit!({ target: new Element('@shopping_list'), preventDefault() {} })
+    expect(shown.map((e) => e.textContent)).toEqual(['Shopping list is not drawn yet'])
+    click('@home')
+    expect(location.href).toBe('home.html')
+    // A mock's name cannot end the title or the script.
+    expect(page).toContain('<title>&lt;/title&gt;&lt;/script&gt;&lt;b&gt;Home</title>')
+    expect(page.match(/<\/script>/g)).toHaveLength(1)
+  })
+
+  test('the hint counts the mocks drawn and missing, and says nothing of missing ones when there are none', () => {
+    expect(exportHint('recipe-box.zip', 2, 4)).toBe('Saved recipe-box.zip: 2 mocks. 4 more are linked but not drawn, and your agent is told to design them in the same style. To decide how they look, open them first.')
+    expect(exportHint('a.zip', 1, 1)).toBe('Saved a.zip: 1 mock. 1 more is linked but not drawn, and your agent is told to design it in the same style. To decide how it looks, open it first.')
+    expect(exportHint('a.zip', 6, 0)).toBe('Saved a.zip: the whole project, 6 mocks, for your developer or your coding agent to build from.')
   })
 
   test('the zip\'s name is the project\'s words: accents dropped, cut at a whole word, at most 40 letters (XWZ017)', () => {

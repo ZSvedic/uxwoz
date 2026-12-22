@@ -101,8 +101,11 @@ the bar has no room for. Esc, ✕ (on the same disc as a card's) or a press outs
 Once a project is final, **Export project…** downloads it as one zip
 (*nicesnore-a-snore-app-with-recording-as.zip*, the sentence cut after a whole word) for a coding
 agent or a design agent to build the real front end from. Once it is saved, a hint names the file
-and says in one line what it is, for 8 s (*Saved nicesnore-….zip: the whole project, for your
-developer or your coding agent to build from.*), and a failure shows in the red pill. It holds the product, not the process: no
+and says what it is, for 8 s (*Saved nicesnore-….zip: the whole project, 6 mocks, for your
+developer or your coding agent to build from.*). Export draws nothing: when the project links to mocks
+nobody has opened, the hint says so instead, for 14 s (*Saved recipe-box.zip: 2 mocks. 4 more are linked
+but not drawn, and your agent is told to design them in the same style. To decide how they look, open
+them first.*). A failure shows in the red pill. It holds the product, not the process: no
 older versions.
 
 - `HANDOFF.md`: one page for the agent: what the folder is, that the rules bind, that the mocks'
@@ -114,7 +117,8 @@ older versions.
 - `screens/<name>.html`: each drawn mock as a page of its own, the version showing, the Mockup
   theme inside it, as wide as its size (from disk its font cannot load, so it
   shows in a handwriting font the system has, else sans-serif). It opens from disk: a control that names
-  a drawn mock opens that page, `back` goes back, any other control does nothing. Home is
+  a drawn mock opens that page, `back` goes back, one that names a mock not drawn says so for 3 s
+  (*Planner is not drawn yet*), any other control does nothing. Home is
   `home.html`.
 
 ## New project
