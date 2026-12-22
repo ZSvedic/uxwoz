@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Io } from '@uxwoz/core'
 import { CAPS, SCREEN_USD, type Caps, type People } from './people.ts'
+import { bodyOf } from './body.ts'
 import { answerMail, send, type Mail } from './mail.ts'
 import adminPage from './admin.html'
 
@@ -116,8 +117,8 @@ export function adminRoutes(store: People, extras: AdminExtras) {
     '/api/admin': {
       GET: (req: Request) => json(view(req)),
       POST: async (req: Request) => {
-        let b: any
-        try { b = await req.json() } catch { return fail(400, 'the body must be JSON') }
+        const b = await bodyOf(req)
+        if (b === undefined) return fail(400, 'the body must be JSON')
         if (!b || typeof b !== 'object' || typeof b.op !== 'string') return fail(400, 'op is missing')
         const op = Object.hasOwn(ops, b.op) ? ops[b.op] : undefined
         if (!op) return fail(400, `unknown op ${b.op}`)

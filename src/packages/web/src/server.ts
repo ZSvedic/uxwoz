@@ -3,11 +3,12 @@
 
 import { dirname, join, resolve } from 'node:path'
 import {
-  DEFAULT_DEVICE, DEFAULT_MODEL, DEVICES, MODELS, OFFERED_DEVICES, ScreenCache, canonicalAction, isDevice, isModelId, isRetired, normalizePrompt,
+  CHARS, DEFAULT_DEVICE, DEFAULT_MODEL, DEVICES, LIMITS, MODELS, OFFERED_DEVICES, ScreenCache, canonicalAction, isDevice, isModelId, isRetired, normalizePrompt,
   screenKey, screenRef, STARTERS, startersCurrent, zip, type Io,
 } from '@uxwoz/core'
 import { accountRoutes, startAsks } from './account.ts'
 import { adminRoutes, privacyRoute } from './admin.ts'
+import { BODY_MAX, bodyOf, bounded } from './body.ts'
 import { desks } from './desks.ts'
 import { drawing, ndjson } from './drawing.ts'
 import { exportRoute } from './export.ts'
@@ -67,9 +68,9 @@ function refuseForeign(req: Request): Response | null {
 }
 
 /** A POST route: refuse a foreign request, then read its JSON body (null when it has none). */
-const api = (run: (b: any, req: Request) => Response | Promise<Response>) => async (req: Request) => refuseForeign(req) ?? run(await req.json().catch(() => null), req)
+const api = (run: (b: any, req: Request) => Response | Promise<Response>) => async (req: Request) => refuseForeign(req) ?? run(await bodyOf(req) ?? null, req)
 const appOf = (b: any): string => (typeof b?.app === 'string' ? b.app.trim() : '')
-const badApp = (app: string) => (!app || app.length > 2000 ? fail('app must be 1-2000 characters') : null)
+const badApp = (app: string) => (!app || app.length > CHARS.app ? fail(`app must be 1-${CHARS.app} characters`) : null)
 
 export function createServer(opts: ServerOptions = {}) {
   const log = opts.log ?? ((m: string) => console.warn(m))
@@ -172,9 +173,9 @@ export function createServer(opts: ServerOptions = {}) {
     // Bun closes connections idle for 10 s by default; a screen may take up to 20 s.
     idleTimeout: 30,
     // No request needs more; a bigger one is refused before it is read.
-    maxRequestBodySize: 64 * 1024,
+    maxRequestBodySize: BODY_MAX,
     development: process.env.NODE_ENV !== 'production',
-    routes: guard({
+    routes: bounded(guard({
       '/': index,
       // A mockup's address, and a screen's in it: the same page as `/`, through the same gate (share.ts).
       '/m/:mockup': index,
@@ -225,10 +226,11 @@ export function createServer(opts: ServerOptions = {}) {
           const app = appOf(b)
           const action = typeof b?.action === 'string' && b.action.trim() ? b.action.trim() : null
           if (badApp(app)) return badApp(app)!
-          if (action && (action.length > 500 || (canonicalAction(action) && !screenRef(action)))) return fail('action must be @name or @name: its one line, at most 500 characters')
+          if (normalizePrompt(app).length > CHARS.normal) return fail('app is too long: use fewer characters')
+          if (action && (action.length > CHARS.action || (canonicalAction(action) && !screenRef(action)))) return fail('action must be @name or @name: its one line, at most 500 characters')
           const p = pickers(b, req)
           if (p instanceof Response) return p
-          const click = typeof b?.from === 'string' && b.from ? { from: b.from.slice(0, 3000), label: String(b?.label ?? '').slice(0, 200) } : null
+          const click = typeof b?.from === 'string' && b.from ? { from: b.from, label: String(b?.label ?? '').slice(0, 200) } : null
           // One drawing of a new screen at a time: a second request for it while it is drawn is refused.
           const { cache, drawingNow } = at(req), canon = canonicalAction(action)
           if (!cache.find(app, canon) && drawingNow(screenKey(app, canon))) return fail('This mock is being drawn: wait for it.', 409)
@@ -285,8 +287,8 @@ export function createServer(opts: ServerOptions = {}) {
           if (op === 'seen') cache.markSeen(app, 'rules', Array.isArray(b?.ids) ? b.ids.map(String) : undefined)
           else if (op === 'undo-box') why = cache.undoBox(app, 'rules')
           else if (['add', 'set', 'delete'].includes(op)) {
-            // A new rule's ID comes from its words.
-            const id = op === 'add' ? cache.freeId(app, 'rules', String(b?.text ?? b?.id ?? '')) : String(b?.id ?? '')
+            // A new rule's ID comes from its words, as many as a rule may have.
+            const id = op === 'add' ? cache.freeId(app, 'rules', String(b?.text ?? b?.id ?? '').trim().slice(0, LIMITS.line)) : String(b?.id ?? '')
             why = cache.setBox(app, op, 'rules', { id, text: b?.text }, 'user')
           } else return fail('unknown box or op')
           return why ? fail(why) : json(mapOf(app))
@@ -318,7 +320,7 @@ export function createServer(opts: ServerOptions = {}) {
           return json({ removed })
         }),
       },
-    }),
+    })),
     fetch: () => new Response('Not found', { status: 404 }),
   })
   const stop = server.stop.bind(server)

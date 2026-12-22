@@ -242,6 +242,149 @@ describe('sharing', () => {
     expect((await post('/api/delete', { key: nights }, h)).status).toBe(200)
   })
 
+  test('an edit link: every project and mock a request names must be the link\'s own, each by itself', async () => {
+    const { cache, home, nights } = mockup()
+    const other = cache.addScreen('Another app', null, ver('<h1>Other</h1>', 'Other'))!.key
+    cache.addVersion(other, ver('<h1>Other 2</h1>', 'Other 2'))
+    const mine = '@more: More'
+    start(cache)
+    const h = { 'x-uxwoz-share': (await share('edit')).token }
+    const before = JSON.stringify([cache.map('Another app'), cache.map(APP)])
+    const q = '?app=Another%20app', own = `?app=${encodeURIComponent(APP)}`
+    const bodies: [string, object][] = [
+      ['/api/undo', { app: APP, key: other }], ['/api/undo', { key: other }], ['/api/undo', { app: 'Another app', key: nights }],
+      ['/api/revise', { app: APP, key: other, change: 'Bigger' }], ['/api/revise', { app: APP, key: other }], ['/api/revise', { app: 'Another app', key: home }],
+      ['/api/delete', { app: APP, key: other }], ['/api/delete', { app: 'Another app', key: nights }], ['/api/delete', { app: APP, key: home }],
+      ['/api/screen', { app: 'Another app', key: home, action: mine }], ['/api/screen', { app: APP, key: other, action: mine }], ['/api/screen', { app: APP, key: home, action: mine, from: other }],
+      ['/api/box', { app: 'Another app', key: home, box: 'rules', op: 'add', text: 'Be kind' }], ['/api/box', { app: APP, key: other, box: 'rules', op: 'add', text: 'Be kind' }],
+      [`/api/undo${q}`, { app: APP, key: nights }], [`/api/undo${own}`, { key: other }],
+      [`/api/map${q}`, { app: APP }], [`/api/export${q}`, { app: APP }],
+    ]
+    for (const [path, body] of bodies) expect([path, body, (await post(path, body, h)).status]).toEqual([path, body, 403])
+    for (const path of ['/api/map', '/api/export']) expect((await fetch(url(path + q), { headers: h })).status).toBe(403)
+    expect(JSON.stringify([cache.map('Another app'), cache.map(APP)])).toBe(before)
+  })
+
+  test('an edit link\'s request must name what its route works on', async () => {
+    const { cache, home, nights } = mockup()
+    const dots = cache.addScreen('!!!', null, ver('<h1>Dots</h1>', 'Dots'))!.key
+    cache.addVersion(dots, ver('<h1>Dots 2</h1>', 'Dots 2'))
+    start(cache)
+    const h = { 'x-uxwoz-share': (await share('edit')).token }
+    const before = JSON.stringify([cache.map('!!!'), cache.map(APP)])
+    for (const path of ['/api/undo', '/api/revise', '/api/delete']) for (const body of [{}, { app: APP }, { key: '' }, { app: APP, key: '' }, { app: APP, key: null }, { app: APP, from: nights }])
+      expect([path, body, (await post(path, body, h)).status]).toEqual([path, body, 403])
+    for (const path of ['/api/screen', '/api/box']) for (const body of [{}, { key: home }, { app: '' }, { app: '!!!' }, { app: ' ', key: home }])
+      expect([path, body, (await post(path, { box: 'rules', op: 'add', text: 'Be kind', ...body }, h)).status]).toEqual([path, body, 403])
+    for (const path of ['/api/map', '/api/export', '/api/map?app=', '/api/export?app=']) expect((await fetch(url(path), { headers: h })).status).toBe(403)
+    expect(JSON.stringify([cache.map('!!!'), cache.map(APP)])).toBe(before)
+    // A project whose key is empty has no working edit link.
+    const none = await (await post('/api/share', { app: '!!!', role: 'edit' })).json()
+    expect((await post('/api/undo', { key: '' }, { 'x-uxwoz-share': none.token })).status).toBe(403)
+  })
+
+  test('every sentence the app takes gives keys it takes, however long they are normalized', async () => {
+    const { cache } = mockup()
+    start(cache)
+    const action = `@${'n'.repeat(499)}`
+    for (const app of ['…x'.repeat(1000), '㌖'.repeat(2000), 'ﷺ'.repeat(1666), '"'.repeat(1999) + 'a']) {
+      const draw = async (body: object) => { const r = await post('/api/screen', { app, ...body }); return [r.status, (await r.text()).includes('"type":"done"')] }
+      expect(await draw({})).toEqual([200, true])
+      const home = cache.find(app, null)!.key
+      expect(await draw({ action, from: home, label: 'N' })).toEqual([200, true])
+      const mock = cache.find(app, action)!.key
+      expect(await draw({ action: '@next: Next', from: mock, label: 'Next' })).toEqual([200, true])
+      const h = { 'x-uxwoz-share': (await (await post('/api/share', { app, role: 'edit' })).json()).token }
+      for (const [path, body] of [['/api/revise', { key: mock, change: 'Bigger' }], ['/api/undo', { key: mock }], ['/api/delete', { key: mock }]] as const) {
+        const r = await post(path, body, h)
+        await r.text()
+        expect([path, r.status]).toEqual([path, 200])
+      }
+      expect((await post('/api/delete', { key: home })).status).toBe(200)
+    }
+    expect((await post('/api/screen', { app: 'ﷺ'.repeat(2000) })).status).toBe(400)
+  })
+
+  test('a body over 64 KB is 413 on every route, its length stated or not; other requests go on while one is open', async () => {
+    const { cache, home } = mockup()
+    process.env.UXWOZ_OWNER = 'sesame'
+    server = createServer({ port: 0, cache, fetch: fakeFetch, env, log: () => {}, public: true })
+    const cookie = { cookie: 'uxwoz_owner=sesame', 'Content-Type': 'application/json' }
+    const { token } = await (await post('/api/share', { app: APP, role: 'comment' }, cookie)).json()
+    const bytes = (s: string) => new TextEncoder().encode(s)
+    /** A body sent piece by piece, with no length, on its own connection; `ended` false leaves it open. */
+    const send = (path: string, parts: string[], ended = true, signal?: AbortSignal) => fetch(url(path), { method: 'POST', headers: cookie, signal, keepalive: false, body: new ReadableStream({
+      start(c) { for (const p of parts) c.enqueue(bytes(p)); if (ended) c.close() },
+    }) })
+    const big = ['{"pad":"', ...Array(20).fill('a'.repeat(10_000)), '"}']
+    for (const path of ['screen', 'revise', 'undo', 'box', 'delete', 'delete-app', 'share', 'unshare', 'feedback', 'step', 'signin', 'verify', 'signout', 'ask', 'admin', 'map', 'me', `s/${token}/feedback`, `s/${token}/trip`].map((p) => `/api/${p}`).concat('/healthz'))
+      expect([path, (await send(path, big)).status]).toEqual([path, 413])
+    // Answered at the limit, though the body never ends.
+    expect((await send('/api/undo', big.slice(0, -1), false)).status).toBe(413)
+    // Within the limit, sent in pieces, it works.
+    expect((await send(`/api/s/${token}/feedback`, ['{"kind":"comment","name":"Ana","text":"Hi",', `"screen":"${home}"}`])).status).toBe(200)
+    const stop = new AbortController()
+    const open = send('/api/undo', ['{"key":'], false, stop.signal).catch(() => null)
+    expect((await fetch(url('/healthz'))).status).toBe(200)
+    expect((await post('/api/box', { app: APP, box: 'rules', op: 'seen' }, cookie)).status).toBe(200)
+    stop.abort()
+    await open
+  })
+
+  test('an edit link does all its work on its own project: draw, click, Another, Edit, Undo, Redo, Rules, Export, delete, rename', async () => {
+    const { cache, home, nights } = mockup()
+    start(cache)
+    const h = { 'x-uxwoz-share': (await share('edit')).token }
+    const ok = async (path: string, body: object) => {
+      const r = await post(path, body, h), text = await r.text()
+      expect([path, body, r.status, text.includes('"type":"error"')]).toEqual([path, body, 200, false])
+      return text
+    }
+    await ok('/api/screen', { app: APP, action: '@settings: Settings', from: home, label: 'Settings' })
+    const settings = cache.find(APP, '@settings')!.key
+    expect(cache.get(settings)!.parent!.key).toBe(home)
+    await ok('/api/screen', { app: APP, action: '@help: Help', from: null })
+    await ok('/api/revise', { key: nights })
+    // Versions are told apart by their time.
+    await Bun.sleep(5)
+    await ok('/api/revise', { app: APP, key: nights, change: 'Bigger title' })
+    const last = cache.get(nights)!.versions.at(-1)!.createdAt
+    await ok('/api/undo', { key: nights })
+    expect(cache.get(nights)!.redo).toHaveLength(1)
+    await ok('/api/undo', { key: nights, at: last })
+    expect(cache.get(nights)!.redo).toBeUndefined()
+    await ok('/api/box', { app: APP, box: 'rules', op: 'add', text: 'Big buttons' })
+    const id = cache.map(APP).boxes.rules[0]!.id
+    await ok('/api/box', { app: APP, box: 'rules', op: 'set', id, text: 'Bigger buttons' })
+    await ok('/api/box', { app: APP, box: 'rules', op: 'seen' })
+    await ok('/api/box', { app: APP, box: 'rules', op: 'delete', id })
+    await ok('/api/box', { app: APP, box: 'rules', op: 'undo-box' })
+    expect((await fetch(url(`/api/export?app=${encodeURIComponent(APP)}`), { headers: h })).status).toBe(200)
+    await ok('/api/delete', { key: settings })
+    await ok('/api/revise', { key: home, prompt: 'A nap tracker' })
+    expect(cache.get('a nap tracker')).toBeDefined()
+    // The link follows the project to its new name.
+    await ok('/api/undo', { key: 'a nap tracker » @nights' })
+    expect((await fetch(url('/api/map?app=A%20nap%20tracker'), { headers: h })).status).toBe(200)
+  })
+
+  test('every route answers 400 to a project, a mock or an action that is too long, or that is no text', async () => {
+    const { cache, home } = mockup()
+    start(cache)
+    const h = { 'x-uxwoz-share': (await share('edit')).token }
+    const app = 'a'.repeat(60_000)
+    for (const path of ['screen', 'revise', 'undo', 'box', 'delete', 'delete-app', 'share', 'share-theme', 'unshare', 'feedback', 'step', 'map', 'export', 'shares', 'apps', 'config'].map((p) => `/api/${p}`))
+      for (const body of [{ app }, { app: 'a'.repeat(2001) }, { key: app }, { from: app, app: APP }, { app: APP, action: app }]) for (const headers of [{}, h])
+        expect([path, (await post(path, body, headers)).status]).toEqual([path, 400])
+    for (const path of ['/api/map', '/api/export', '/api/shares']) expect((await fetch(url(`${path}?app=${'a'.repeat(2001)}`))).status).toBe(400)
+    for (const body of [{ key: [home] }, { app: [APP] }]) expect((await post('/api/delete', body)).status).toBe(400)
+    // Spaces around a prompt do not count, and a prompt of the full length works.
+    expect((await post('/api/box', { app: `  ${APP}  `, box: 'rules', op: 'seen' }, h)).status).toBe(200)
+    expect((await fetch(url(`/api/map?app=${'a'.repeat(2000)}`))).status).toBe(200)
+    // A rule far too long is refused as any long rule is.
+    expect((await (await post('/api/box', { app: APP, box: 'rules', op: 'add', text: 'a' + '\u0301\u0323'.repeat(14_000) }, h)).json()).error).toBe('a line must be at most 120 characters')
+  })
+
   test('a click\'s from must be a mock of the same project: an edit link gets 403, the owner\'s click hangs under none', async () => {
     const { cache, home } = mockup()
     const other = cache.addScreen('Another app', null, ver('<h1>Other</h1>', 'Other'))!

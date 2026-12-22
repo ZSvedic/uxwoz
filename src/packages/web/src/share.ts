@@ -1,10 +1,11 @@
 // Sharing: a link per role (view, comment, edit), the player's map, feedback and trips, the edit link's
 // cap, and the owner's gate (UXWOZ_OWNER). server.ts registers it with `sharing(...)` and `guard(...)`.
 
-import { HOME_NAME, canonicalAction, normalizePrompt, screenTree, type CacheEntry, type Feedback, type ScreenCache, type Share, type Trip } from '@uxwoz/core'
+import { CHARS, HOME_NAME, canonicalAction, normalizePrompt, screenTree, type CacheEntry, type Feedback, type ScreenCache, type Share, type Trip } from '@uxwoz/core'
+import { bodyOf } from './body.ts'
 import type { Desks } from './desks.ts'
 import type { Gate } from './public.ts'
-import { isTour } from './tour.ts'
+import { TOUR_APP } from './tour.ts'
 import { numbers } from './pins.ts'
 
 /** How many of each kind a mockup keeps (comments, thumbs, answers, trips; the oldest go), the most screens and dead clicks
@@ -22,6 +23,11 @@ const ROLES = ['view', 'comment', 'edit'] as const
 const OWNER_ONLY = new Set(['/api/share', '/api/shares', '/api/share-theme', '/api/unshare', '/api/feedback', '/api/delete-app', '/api/backup', '/api/admin'])
 /** The routes that call a model when an edit link uses them (a new screen only when it is not in the cache). */
 const PAID = new Set(['/api/screen', '/api/revise'])
+const TOUR = normalizePrompt(TOUR_APP)
+/** What each route works on: an edit link's request must name it (`?app`, or the body's `app` or `key`). */
+const NAMES: Record<string, '?app' | 'app' | 'key'> = {
+  '/api/map': '?app', '/api/export': '?app', '/api/screen': 'app', '/api/box': 'app', '/api/revise': 'key', '/api/undo': 'key', '/api/delete': 'key',
+}
 
 type Api = (run: (b: any, req: Request) => Response | Promise<Response>) => (req: Request) => Promise<Response>
 type Route = any
@@ -215,26 +221,28 @@ export function sharing(desks: Desks, api: Api, pages: { app: Route; player: Rou
   }
 
   /**
-   * The mockup a request is about, and its body: a GET's `?app=`, a POST's `app` or the first part of its
-   * screen `key`, read from the body only. 'refuse' for an `app` or `key` that is not a string, or a query
-   * naming another mockup than the body.
+   * What a request names, and its body: the project of its `?app=` and of its body's `app`, `key` and `from` (a click's
+   * mock, or null), each on its own (`roots`), the mocks (`keys`), which are there (`has`), and whether one of the three is no string (`odd`).
+   * A Response when one is too long.
    */
-  async function scopeOf(req: Request): Promise<{ root: string | null; b: any } | 'refuse'> {
+  async function scopeOf(req: Request): Promise<{ b: any; roots: string[]; keys: string[]; has: Set<string>; odd: boolean } | Response> {
     const q = new URL(req.url).searchParams.get('app')
-    if (req.method !== 'POST') return { root: q == null ? null : normalizePrompt(q), b: null }
-    const b = await req.clone().json().catch(() => null)
-    const has = (k: string) => b != null && typeof b === 'object' && Object.hasOwn(b, k)
-    if ((has('app') && typeof b.app !== 'string') || (has('key') && typeof b.key !== 'string')) return 'refuse'
-    const root = has('app') ? normalizePrompt(b.app) : has('key') ? (b.key as string).split(' » ')[0]! : null
-    if (q != null && normalizePrompt(q) !== root) return 'refuse'
-    // A click's `from` is a screen of the same mockup, or nothing.
-    if (has('from') && b.from != null && (typeof b.from !== 'string' || b.from.split(' » ')[0] !== root)) return 'refuse'
-    return { root, b }
+    const b = req.method === 'POST' ? await bodyOf(req) ?? null : null
+    const sent = (k: string): unknown => (b != null && typeof b === 'object' && Object.hasOwn(b, k) ? b[k] : undefined)
+    const text = (v: unknown) => (typeof v === 'string' ? v : '')
+    const app = sent('app'), key = sent('key'), from = sent('from') ?? undefined
+    if ([text(q), text(app)].some((v) => v.trim().length > CHARS.app)) return fail(`app must be 1-${CHARS.app} characters`)
+    if ([text(key), text(from)].some((v) => v.length > CHARS.key)) return fail(`a mock's key must be at most ${CHARS.key} characters`)
+    if (text(sent('action')).trim().length > CHARS.action) return fail(`action must be at most ${CHARS.action} characters`)
+    const isText = (v: unknown): v is string => typeof v === 'string'
+    const keys = [key, from].filter(isText)
+    const has = new Set([isText(q) && '?app', isText(app) && 'app', isText(key) && 'key'].filter(isText))
+    return { b, keys, has, roots: [...[q, app].filter(isText).map(normalizePrompt), ...keys.map((k) => k.split(' » ')[0]!)], odd: [app, key, from].some((v) => v !== undefined && !isText(v)) }
   }
 
   /** Whether a request makes a model work: a new screen (not a cache hit) or a revise. */
   function costs(path: string, b: any, cache: ScreenCache): boolean {
-    if (path === '/api/screen') return !cache.find(String(b?.app ?? ''), canonicalAction(typeof b?.action === 'string' ? b.action : null))
+    if (path === '/api/screen') return !cache.find(typeof b?.app === 'string' ? b.app : '', canonicalAction(typeof b?.action === 'string' ? b.action : null))
     return PAID.has(path)
   }
 
@@ -244,9 +252,11 @@ export function sharing(desks: Desks, api: Api, pages: { app: Route; player: Rou
    */
   const wrap = (path: string, run: (req: Request) => Response | Promise<Response>) => async (req: Request) => {
     // The tour is read through /api/tour only: no route reads or changes it as a mockup.
-    const about = await scopeOf(req)
-    if (about !== 'refuse' && isTour(about.root)) return fail('The tour cannot be changed.', 404)
+    const scope = await scopeOf(req)
+    if (scope instanceof Response) return scope
+    if (scope.roots.includes(TOUR)) return fail('The tour cannot be changed.', 404)
     const t = req.headers.get('x-uxwoz-share')
+    if (!t && scope.odd) return fail('app, key and from must be text')
     if (!t && pub && !pub.isOwner(req)) return pub.route(path, req, run, (b, cache) => costs(path, b, cache))
     if (!t) return !isOwner(req) ? fail('This UXWoz is private.', 401) : desks.of(req) ? run(req) : fail('Who sent this is not known.', 400)
     const f = desks.whose(t)
@@ -255,8 +265,9 @@ export function sharing(desks: Desks, api: Api, pages: { app: Route; player: Rou
     desks.bind(req, f.desk)
     if (OWNER_ONLY.has(path)) return fail('Only the owner can do this.', 403)
     if (path === '/api/apps') return json({ apps: cache.apps().filter((a) => normalizePrompt(a.app) === f.root) })
-    const scope = about
-    if (scope === 'refuse' || (scope.root != null && scope.root !== f.root)) return fail('This link opens one mockup only.', 403)
+    // It names what its route works on, and every project and mock it names is the link's own; a mock's entry says so too.
+    const own = f.root !== '' && (!NAMES[path] || scope.has.has(NAMES[path]!)) && scope.roots.every((r) => r === f.root) && scope.keys.every((k) => normalizePrompt(cache.get(k)?.app ?? f.root) === f.root)
+    if (scope.odd || !own) return fail('This link opens one mockup only.', 403)
     // Deleting the first screen deletes the mockup, its links and its feedback: only the owner may.
     if (path === '/api/delete' && scope.b?.key === f.root) return fail('Only the owner can delete the whole mockup.', 403)
     // A request a recording answers calls no model: it takes no unit.

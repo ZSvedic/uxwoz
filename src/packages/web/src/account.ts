@@ -5,6 +5,7 @@
 import type { Io } from '@uxwoz/core'
 import { left, normalEmail, validEmail, NOTE_CHARS, type People, type Person } from './people.ts'
 
+import { bodyOf } from './body.ts'
 import { codeMail, mailReady, requestMail, send, type Mail } from './mail.ts'
 
 /** What the store does not know, given by the server. */
@@ -49,10 +50,8 @@ export const CLOSED = 'This account is closed. Write to https://github.com/ZSved
 const REGISTER = 'Register first.'
 
 async function body(req: Request): Promise<Record<string, unknown> | null> {
-  try {
-    const b = await req.json()
-    return b && typeof b === 'object' && !Array.isArray(b) ? b : null
-  } catch { return null }
+  const b = await bodyOf(req)
+  return b && typeof b === 'object' && !Array.isArray(b) ? b : null
 }
 
 /** The free credit a new account adds, in USD, for `more` in /api/me. */

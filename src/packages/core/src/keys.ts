@@ -1,9 +1,18 @@
 // Cache keys: how a screen's prompts become the key it is stored under.
 // Runs in the browser as well as on the server, so it uses no Node or Bun APIs.
 
+/**
+ * The most characters a request may send: a project's prompt (`app`), a mock's `key` (a click's `from` too), an action.
+ * `normal`: a new project's prompt normalized, which can be longer than typed (… becomes ...); a key is that and a name.
+ */
+export const CHARS = { app: 2000, normal: 30_000, key: 31_000, action: 500 }
+
 /** Lowercase, Unicode-normalized, single-spaced, without trailing punctuation. » becomes >, as it separates key parts. */
 export function normalizePrompt(s: string): string {
-  return s.normalize('NFKC').toLowerCase().replace(/»/g, '>').replace(/\s+/g, ' ').trim().replace(/[\s.!?;:,]+$/, '')
+  const t = s.normalize('NFKC').toLowerCase().replace(/»/g, '>').replace(/\s+/g, ' ').trim()
+  let end = t.length
+  while (end > 0 && ' .!?;:,'.includes(t[end - 1]!)) end--
+  return t.slice(0, end)
 }
 
 /**
