@@ -16,7 +16,33 @@ It does not matter whether you open it from the tour or the menu; only whether y
 
 ## Options
 
-### A: One dialog, box on top (recommended)
+### D: Two panels, one open at a time (Zel's idea, recommended)
+One dialog and one heading for everyone. *Try an example* is always first, *Describe your own* second. Opening one closes the other.
+
+**First time: the examples are open**
+
+| Laptop | Phone |
+|---|---|
+| ![Laptop, examples open](pics/XWZ043-c.jpg) | ![Phone, examples open](pics/XWZ043-e.jpg) |
+
+**After opening *Describe your own***
+
+| Laptop | Phone |
+|---|---|
+| ![Laptop, your own open](pics/XWZ043-d.jpg) | ![Phone, your own open](pics/XWZ043-f.jpg) |
+
+How it behaves:
+
+- **It remembers the panel you opened last**, in this browser. A newcomer starts on the examples; once you have opened *Describe your own*, the dialog opens there. How many projects you have, or which samples you opened, no longer matters.
+- **One panel is always open.** Pressing the open one does nothing.
+- **A closed panel says what is in it** in one grey line.
+- **Design for is in both panels**, because an example is also drawn at that size. Model and *Draw it* are only in *Describe your own*.
+- **What you typed stays** when you look at the examples and come back.
+- After a failed first draw, *Describe your own* opens with your sentence in it, as today.
+
+The pictures are the real app's page, changed for the pictures only. No app code has changed.
+
+### A: One dialog, box on top
 Always *What should we mock up?*, the box, then the examples. Writing your own is what the app is for, and all seven examples still show without scrolling, also on a phone (375 × 812). The code that moves things around goes.
 
 ### B: One dialog, examples on top
@@ -26,8 +52,10 @@ Always the examples first, then the box. Kinder to a first visitor, because an e
 No change. A newcomer is shown the examples, everyone else the box.
 
 ## Done means
-One order and one heading every time (A or B), the paragraph on newcomers in `spec/behavior.md` corrected, and a test that the dialog is the same with and without projects.
+The dialog is the same with and without projects, from the tour and from the menu. For D: a test that it opens on the examples the first time and on the last opened panel after that; both panels work from the keyboard and a screen reader hears which one is open; the paragraph on newcomers in `spec/behavior.md` rewritten; looked at on a laptop and a phone.
 
 ## Thread
+- 2026-12-22 Claude: mocked Zel's idea as option D, on a laptop and a phone. It waits for Zel's OK on the pictures.
+- 2026-12-22 Zel: none of A, B, C. One design, examples first, in two collapsible panels: examples open the first time, your own open once it has been clicked. Wants to see mocks before it is built.
 - 2026-12-22 Zel: only opened the plant sample, made no project, and still got a different dialog.
 - 2026-12-22 Claude: filed after Zel noticed it. Checked in the running app: tour and menu, each with no project and with one.
