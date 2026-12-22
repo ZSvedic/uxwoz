@@ -15,8 +15,8 @@ import { commentCount } from './comments.ts'
 import { endHint, liveDesign, mapOf, showLasting, post, showError, hint, note, stream, streamInto, themeCss } from './net.ts'
 import { applyMap, saveCurrent, setCurrent, syncAddress } from './nav.ts'
 import { renderToolbar } from './bar.ts'
-import { loadRecent, openGenerate } from './menu.ts'
-import { deviceSelect, generate, modelSelect, promptInput, state, type Making } from './state.ts'
+import { giveBack, loadRecent } from './menu.ts'
+import { deviceSelect, generate, modelSelect, state, type Making } from './state.ts'
 
 // ---- Views
 
@@ -145,7 +145,7 @@ export async function openScreen(action: string | null, from: string | null, lab
     if (action == null && !state.entries.size) {
       // A first Home: the sentence goes back into New project (after the account card, if that answered).
       if (answered) refusedFirst = app
-      else if (app && app === state.app) { closeMockup(); openGenerate(); promptInput.value = app }
+      else if (app && app === state.app) { closeMockup(); giveBack(app) }
     } else if (from && state.entries.get(from)?.versions.length) {
       setCurrent(from)
       canvas.reveal(from)
@@ -171,8 +171,7 @@ export function cardClosed() {
   refusedFirst = null
   if (!app || app !== state.app || state.entries.size) return
   closeMockup()
-  openGenerate()
-  promptInput.value = app
+  giveBack(app)
 }
 
 /** Stop the busy job and the stream of the new mock being drawn, which is dropped. */

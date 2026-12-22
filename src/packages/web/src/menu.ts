@@ -1,6 +1,6 @@
 // The menu (spec/behavior.md, The menu): the panel at the window's left edge that the logo opens, with New project,
-// Recent, Tour, This project and UXWoz (Theme, Sound, the account, Privacy); and the New project panel (the
-// examples, the prompt box, a row of Hold to talk, Design for and Model, Draw it), which also opens on `uxwoz:new-project`.
+// Recent, Tour, This project and UXWoz (Theme, Sound, the account, Privacy); and New project: two panels, one
+// open (Try an example; Describe your own), new-project.ts says which. It also opens on `uxwoz:new-project`.
 
 import { normalizePrompt } from '@uxwoz/core/keys'
 import { STARTERS } from '../../core/src/starters.ts'
@@ -12,6 +12,7 @@ import { talkButton } from './voice.ts'
 import { shareToken, showPage } from './sharing.ts'
 import { beginHint, hint, showError, themeCss } from './net.ts'
 import { draw } from './screens.ts'
+import { afterFail, cutHeight, examplesLine, keepPanel, lastPanel, type Panel } from './new-project.ts'
 import { MODELS_HEAD, fieldWords, needsAccount, renderAccountLine, type ModelOption } from './account-ui.ts'
 import { $, deviceSelect, enterSubmits, generate, modelSelect, promptInput, state, store } from './state.ts'
 
@@ -51,12 +52,11 @@ $('sound').addEventListener('click', () => setTimeout(renderMenu))
 let recentApps: { app: string; screens: number; id?: string; name?: string }[] = []
 export const recent = () => recentApps
 
-/** Fill Recent, and place the examples for a newcomer or not. */
+/** Fill Recent. */
 export async function loadRecent() {
   const res = await fetch('/api/apps').catch(() => null)
   if (!res?.ok) return
   recentApps = (await res.json() as { apps: typeof recentApps }).apps
-  placeStarters(recentApps.length === 0)
   beginHint(recentApps.length > 0)
   renderRecent()
 }
@@ -184,12 +184,10 @@ $('promptTalk').prepend(...[talkButton(promptInput, (m) => showError(m))].filter
 $('genClose').addEventListener('click', closeGenerate)
 document.addEventListener('uxwoz:new-project', () => openGenerate())
 
-// The examples: a card opens its project at the size in Design for, and the server replays its recording.
+// The examples: a row opens its project at the size in Design for, and the server replays its recording.
 $('starters').replaceChildren(...STARTERS.map((s) => {
-  const b = el('button', 'starter')
+  const b = el('button', 'starter', el('span', '', el('b', '', s.label), ' ', el('span', '', s.prompt)))
   b.type = 'button'
-  b.title = s.prompt
-  b.append(el('b', '', s.label))
   // Its sentence shows while it draws, so the example says what was asked for.
   b.addEventListener('click', () => {
     showError(null) // a new project starts: the pill of the last one goes, so the sentence shows
@@ -198,32 +196,74 @@ $('starters').replaceChildren(...STARTERS.map((s) => {
   })
   return b
 }))
+$('examplesLine').textContent = examplesLine(STARTERS.map((s) => s.label))
 
-/** A newcomer (no projects) sees the examples first, under their own heading; anyone else the prompt box first. */
-function placeStarters(first: boolean) {
-  const box = $('startersBox')
-  if (first) $('genLead').after(box)
-  else generate.querySelector('.go')!.after(box)
-  $('genTitle').textContent = first ? 'Turn one sentence into a clickable mock' : 'What should we mock up?'
-  $('genLead').hidden = !first
-  $('startersTitle').hidden = first
-  $('ownTitle').hidden = !first
+// The two panels: one is always open, so a press on the open one does nothing.
+const heads: Record<Panel, HTMLElement> = { examples: $('examplesHead'), own: $('ownHead') }
+let openNow: Panel = 'examples'
+
+/** Open one panel and close the other. Design for is in both: its one chooser moves to the open one. */
+function openPanel(p: Panel) {
+  openNow = p
+  for (const id of ['examples', 'own'] as const) {
+    heads[id].setAttribute('aria-expanded', String(id === p))
+    heads[id].setAttribute('aria-disabled', String(id === p))
+    $(`${id}Body`).hidden = id !== p
+  }
+  if (p === 'own') $('modelFor').before($('deviceFor'))
+  else $('examplesRow').append($('deviceFor'))
 }
+for (const p of ['examples', 'own'] as const) heads[p].addEventListener('click', (e) => {
+  if (p === openNow) return
+  keepPanel(store, p)
+  openPanel(p)
+  cutList()
+  // A mouse goes on to the box; from the keyboard (no click count) the focus stays on the heading.
+  if (e.detail) focusPanel()
+})
+openPanel(lastPanel(store))
 
-/** New project over what is open; Esc or ✕ closes it and shows what was open before. */
+/** The list of examples ends in the middle of a row while there is more, whatever the window's height. */
+function cutList() {
+  const list = $('starters')
+  list.style.maxHeight = ''
+  if (!list.clientHeight) return
+  const rows = [...list.children] as HTMLElement[], top = rows[0]!.offsetTop
+  list.style.maxHeight = `${cutHeight(list.clientHeight, rows.map((r) => r.offsetTop - top + r.offsetHeight)) + list.offsetHeight - list.clientHeight}px`
+}
+// A frame later: a cut made inside the observer would call it again at once, which the browser reports as an error.
+const sizes = new ResizeObserver(() => requestAnimationFrame(cutList))
+sizes.observe($('starters'))
+sizes.observe(generate.parentElement!)
+
+/** New project over what is open; Esc or ✕ closes it and shows what was open before. What was typed and not drawn yet
+ *  is still there; a sentence that has its project by now is not. */
 export function openGenerate() {
   closeMenus()
   if (shareToken) return // an edit link has no New project
-  if (generate.classList.contains('open')) return focusPrompt()
+  if (generate.classList.contains('open')) return focusPanel()
   sizeHere()
+  const typed = normalizePrompt(promptInput.value)
+  if (recentApps.some((a) => normalizePrompt(a.app) === typed)) promptInput.value = ''
+  openPanel(lastPanel(store))
   generate.classList.add('open')
-  promptInput.value = ''
   draw()
-  focusPrompt()
+  cutList()
+  focusPanel()
 }
 
-/** The prompt box takes the focus only where the device can hover: on a touch screen the keyboard would cover the examples. */
-const focusPrompt = () => { if (matchMedia('(hover: hover)').matches) promptInput.focus() }
+/** A first draw failed: New project opens with its sentence, on the panel that has it. */
+export function giveBack(app: string) {
+  openGenerate()
+  const back = afterFail(app, promptInput.value, STARTERS.some((s) => s.prompt === app))
+  promptInput.value = back.text
+  openPanel(back.panel)
+  focusPanel()
+}
+
+/** The prompt box takes the focus only where the device can hover: on a touch screen the keyboard would cover the
+ *  panel. Else the open panel's heading has it. */
+const focusPanel = () => (openNow === 'own' && matchMedia('(hover: hover)').matches ? promptInput : heads[openNow]).focus({ preventScroll: true })
 
 /** Closed with nothing open under it: what `/` opens. */
 export function closeGenerate() {

@@ -92,21 +92,28 @@
   <div id="hint" class="hint-pill" role="status" hidden>One screen at a time: wait until this one is made.</div>
   <div id="error" class="error-pill" role="alert" hidden><span id="errorText"></span><button id="errorClose" title="Close">✕</button></div>
   </div>
-  <form id="generate" class="generate">
+  <form id="generate" class="generate" aria-labelledby="genTitle">
     <div class="gen-head"><h2 id="genTitle">What should we mock up?</h2><button type="button" id="genClose" class="close" title="Close (Esc)" aria-label="Close">✕</button></div>
-    <p id="genLead" class="lead" hidden>Pick an example, or describe your own.</p>
-    <h3 id="ownTitle" hidden>or describe your own</h3>
-    <textarea id="prompt" name="prompt" rows="2" maxlength="2000" required
-      placeholder="Describe a product, e.g. a cat litter box app"></textarea>
-    <div class="gen-row" id="promptTalk">
-      <label class="gen-for">Design for <select id="device" class="pick" title="The size of the project's mocks"></select></label>
-      <label class="gen-for">Model <select id="model" class="pick long"></select></label>
-    </div>
-    <button type="submit" class="primary go">Draw it</button>
-    <div class="gen-list" id="startersBox">
-      <h3 id="startersTitle">Examples</h3>
-      <div id="starters" class="starters"></div>
-    </div>
+    <section class="fold fold-list">
+      <h3><button type="button" id="examplesHead" class="fold-head" aria-expanded="true" aria-disabled="true" aria-controls="examplesBody"><span>Try an example <small id="examplesLine"></small></span></button></h3>
+      <div id="examplesBody" class="fold-body" role="region" aria-labelledby="examplesHead">
+        <div id="starters" class="starters"></div>
+        <div class="gen-row" id="examplesRow">
+          <label class="gen-for" id="deviceFor">Design for <select id="device" class="pick" title="The size of the project's mocks"></select></label>
+        </div>
+      </div>
+    </section>
+    <section class="fold">
+      <h3><button type="button" id="ownHead" class="fold-head" aria-expanded="false" aria-disabled="false" aria-controls="ownBody"><span>Describe your own <small>Type or say one sentence</small></span></button></h3>
+      <div id="ownBody" class="fold-body" role="region" aria-labelledby="ownHead" hidden>
+        <textarea id="prompt" name="prompt" rows="2" maxlength="2000" required aria-label="Describe a product"
+          placeholder="Describe a product, e.g. a cat litter box app"></textarea>
+        <div class="gen-row" id="promptTalk">
+          <label class="gen-for" id="modelFor">Model <select id="model" class="pick long"></select></label>
+        </div>
+        <button type="submit" class="primary go">Draw it</button>
+      </div>
+    </section>
   </form>
   <form id="account" class="generate account-card" hidden>
     <div class="gen-head"><p id="accountLead" class="lead"></p><button type="button" id="accountClose" class="close" title="Close (Esc)" aria-label="Close">✕</button></div>

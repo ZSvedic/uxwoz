@@ -4,7 +4,7 @@
   display: flex; flex-direction: column; gap: 12px; padding: 18px; background: var(--surface); border: 2px solid var(--current);
   border-radius: 20px; box-shadow: var(--panel-glow); max-height: calc(100% - 6vh - 12px); overflow: auto; }
 .generate h2 { margin: 0; font-size: 21px; font-weight: 600; }
-.generate h3 { margin: 0 0 6px; }
+.generate h3 { margin: 0; }
 .gen-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
 :is(.generate, .side-menu) .close { flex: none; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; background: var(--close); color: var(--text); font-size: 16px; }
 #prompt { width: 100%; resize: none; padding: 10px 12px; border: 2px solid var(--border); border-radius: 10px; background: var(--field);
@@ -31,10 +31,28 @@ select.pick.long { max-width: 100%; }
 .generate .go { padding: 10px; border-radius: 99px; font-size: 17px; font-weight: 600; box-shadow: var(--pick-shadow); }
 .generate .go:focus-visible { box-shadow: 0 0 0 2px var(--focus-in), var(--pick-shadow); }
 .workspace:has(> :is(.generate.open, .account-card):not([hidden]))::after { content: ''; position: absolute; inset: 0; z-index: 14; background: var(--dim); }
-.starters { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
-.starter { display: flex; flex-direction: column; gap: 2px; min-height: 44px; padding: 8px 10px; text-align: left; border-radius: 12px; }
-.starter b { font-weight: 600; }
-.starter:hover { border-color: var(--current); }
+/* Its two panels: the open one with a gold edge, the closed one a darker slip with a grey line. Only the examples' list
+   gives way to a low window, and scrolls. */
+.fold { flex: none; display: flex; flex-direction: column; border: 2px solid var(--border); border-radius: 16px; background: var(--surface-2); }
+.fold:has([aria-expanded=true]) { border-color: var(--current); background: none; }
+.fold-list:has([aria-expanded=true]) { flex: 0 1 auto; min-height: 240px; }
+.fold-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; padding: 9px 18px 9px 13px; border: 0;
+  border-radius: 14px; background: none; color: var(--text); font-size: 18px; font-weight: 600; line-height: 1.3; text-align: left; }
+.fold-head small { display: block; color: var(--muted); font: 14px/1.4 system-ui, -apple-system, sans-serif; }
+.fold-head[aria-expanded=true] { padding-block: 16px 14px; cursor: default; }
+.fold-head[aria-expanded=true] small { display: none; }
+.fold-head::after, .starter::after { content: ''; flex: none; box-sizing: border-box; width: 10px; height: 10px; border: solid currentColor;
+  border-width: 0 2.5px 2.5px 0; transform: translateY(-3px) rotate(45deg); }
+.fold-head[aria-expanded=true]::after { transform: translateY(3px) rotate(-135deg); }
+.fold-body { flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 12px; padding: 0 14px 14px; }
+.starters { flex: 0 1 auto; min-height: 90px; overflow: auto; overscroll-behavior: contain; border: 2px solid var(--border); border-radius: 12px; background: var(--field); }
+.starter { display: flex; align-items: center; gap: 20px; width: 100%; padding: 11px 20px 11px 14px; border: 0; border-radius: 0; background: none; text-align: left; }
+.starter + .starter { border-top: 1px solid var(--border); }
+.starter > span { flex: 1; color: var(--muted); }
+.starter b { display: block; margin-bottom: 1px; color: var(--text); font-size: 16px; font-weight: 600; }
+.starter::after { width: 9px; height: 9px; color: var(--muted); transform: rotate(-45deg); }
+.starter:hover { background: var(--surface); }
+.starter:focus-visible { outline-offset: -4px; box-shadow: inset 0 0 0 2px var(--focus-in); }
 /* The account card (account-ui.ts): New project's card, narrower, over the dim and over the panel itself. */
 .workspace:has(> .generate.account-card:not([hidden]))::after { z-index: 16; }
 .generate.account-card { z-index: 17; top: 16vh; max-height: calc(100% - 16vh - 12px); width: min(460px, calc(100% - 32px)); gap: 10px; }

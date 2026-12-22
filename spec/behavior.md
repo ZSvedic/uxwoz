@@ -119,23 +119,40 @@ older versions.
 ## New project
 
 A panel over the canvas, from the menu and from the tour's last button. Esc or ✕ closes it and
-shows what was open before.
+shows what was open before. It is the same for everyone, with projects or without: the heading
+*What should we mock up?* and two panels, **Try an example** first, **Describe your own** second.
 
-- **The examples**: seven cards with their names (*Plant care*, *Split a bill*). A tap opens that
-  project at the size in **Design for** and replays a recording (see The public). While its Home
-  draws, the example's sentence shows in quotes at the bottom of the canvas, wrapped over lines
-  (5 s at least, 15 s at most), so the person sees what was asked for.
-- **The prompt box** takes a product description (up to 2,000 characters) and grows with it; Enter
-  draws, Shift+Enter adds a line.
+- **One panel is always open.** Opening one closes the other; pressing the open one does nothing.
+  The examples are open the first time, and after that the panel opened last in this browser. How
+  many projects there are does not matter.
+- **A closed panel says what is in it** in one grey line: *Plant care, Recipe box and 5 more*, *Type
+  or say one sentence*.
+- **From the keyboard** each panel's heading is a button (Enter or Space), and a screen reader hears
+  which one is open.
+- **What was typed is never lost**: it stays while the examples are open, and when New project is
+  closed and opened again, until its project is drawn. After a failed first draw *Describe your own*
+  opens with the sentence in it, whichever panel was opened last. Words typed while it was drawing
+  stay under it; when an example failed and the box holds words, the examples open and the words
+  stay.
+- **The examples** (*Try an example*): a list of seven, each with its name and the whole sentence it
+  was made from, which shows what to write. The list scrolls inside the panel and is as tall as the
+  window allows, so the panel over the canvas does not scroll, but in a very low window; while there
+  is more, its last row is cut. **Design for** is under it. A tap opens that project at the size in
+  **Design for** and replays a recording (see The public). While its Home draws, the example's
+  sentence shows in quotes at the bottom of the canvas, wrapped over lines (5 s at least, 15 s at
+  most), so the person sees what was asked for.
+- **The prompt box** (*Describe your own*) takes a product description (up to 2,000 characters) and
+  grows with it; Enter draws, Shift+Enter adds a line.
 - **One row under it**: 🎙️ **Hold to talk** at the left (see Voice), then **Design for** and
   **Model** at the right, two small choosers shown whole; where they do not fit beside Hold to talk
   they go to a second row.
   Under 720 px Hold to talk goes across the panel, and the two choosers sit side by side under it,
   each under its word.
-- **Design for** picks the size of the project's mocks (see A mock). It starts at this window's
-  size, so a laptop can design a phone app; a size picked by hand stays until the page reloads, so
-  New project after a failed first Home shows the size, the model and the sentence as they were.
-- **Model** picks the model that draws (see Choices). Everyone sees it.
+- **Design for**, one choice shown in both panels, picks the size of the project's mocks (see A
+  mock). It starts at this window's size, so a laptop can design a phone app; a size picked by hand
+  stays until the page reloads, so New project after a failed first Home shows the size, the model
+  and the sentence as they were.
+- **Model** picks the model that draws (see Choices). Everyone sees it, in *Describe your own* only.
 - **Draw it** makes the project and draws Home. With the box empty it draws nothing and a hint
   says *Type what your product does first, or pick an example.*
 - **The project's rules come first.** Home's call, and no other, carries a seed list of common
@@ -145,10 +162,7 @@ shows what was open before.
   them. Later mocks, Another and Edits add no rules. A rule Rules refuses (a bad ID, over 120 characters, a full box)
   is left out; Home is drawn all the same. Projects made before have no picked rules.
 
-A newcomer (no projects) sees the heading *Turn one sentence into a clickable mock*, the line *Pick
-an example, or describe your own.*, the examples first and the box under *or describe your own*. A
-person with projects sees *What should we mock up?* and the box first. A sentence the person
-already has a project for opens that project, at no cost, at the mock it showed last in this
+A sentence the person already has a project for opens that project, at no cost, at the mock it showed last in this
 browser.
 
 ## The tour
@@ -631,7 +645,7 @@ the browser and says what they think. Nothing is real-time and nobody signs in: 
 With `UXWOZ_PUBLIC` set, anyone may open the app. A stranger lands in the tour with no marketing
 page before it, so the app teaches itself. Shapes and limits: [public.md](public.md).
 
-- **Examples**: the seven cards in New project. Picking one opens its project and replays a
+- **Examples**: the seven in New project. Picking one opens its project and replays a
   recording: the mock draws at the speed it was first made, and no model is called. In an example,
   Home and every mock Home links to are recorded at all four sizes, two designs each, so clicks
   and the first 🎲 are free there.
