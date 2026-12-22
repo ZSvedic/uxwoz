@@ -57,7 +57,7 @@ After [XWZ055](XWZ055-umami-add-the-tracker-and-count.md). Each event is a fixed
 
 ## Good to know
 
-- **The free plan's limit is 100,000 a month, and each extra word counts as one more event.** `draw-home` with four words counts as five. That is still room for thousands of visits a month.
+- **Only on Umami's own service**, not on our own server: **the free plan's limit is 100,000 a month, and each extra word counts as one more event.** `draw-home` with four words counts as five. That is still room for thousands of visits a month.
 - An event is sent when the thing worked, not when the button was pressed; `draw-failed` covers the rest.
 - Some people block Umami, so its numbers are lower than the admin's page. Compare shares, not totals.
 - Names stay as they are once live, or the history breaks.

@@ -43,6 +43,8 @@ Added to the text approved in [XWZ052](XWZ052-on-a-local-copy-the-privacy-link.m
 - *Who else handles it*, new: *[Umami](https://umami.is/privacy), which keeps those counts. It uses no cookies.* With the link to our numbers, if they are public.
 - *How long*, new: *Visit counts are kept for 6 months* (2 years on the Pro plan).
 
+If we run Umami ourselves (B in [XWZ054](XWZ054-umami-which-account-and-make-the.md)), the line under *Who else handles it* goes: nobody else does. *How long* then says what we decide, for example 2 years, and something has to delete what is older.
+
 *No tracking* has to go: to a visitor, this is tracking, even a gentle one.
 
 ## Done means

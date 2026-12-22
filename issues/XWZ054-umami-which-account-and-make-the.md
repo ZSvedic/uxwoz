@@ -18,21 +18,33 @@ Keep both. The app's own counts cannot be stopped by an ad blocker; Umami's can.
 
 ## Options
 
-### A: The same Umami account as TamedTable (recommended)
-Free if your account lets you add a second website: try that first. If not, the Pro plan is $20 a month, with 20 websites and 2 years of data in place of 6 months. Nothing to run or update.
+A second website on the same free account is out: Umami says *Website limit reached.*
 
-### B: Our own Umami on Railway
-Umami is open source. Any number of websites, and the data stays with us for as long as we want. But it is one more server and a database to pay for, update and back up.
+### A: Umami's Pro plan
+$20 a month, $240 a year. 20 websites, 2 years of data. Nothing to run.
+
+### B: Our own Umami on Railway (recommended)
+Umami is open source, and Railway has a [ready template](https://docs.umami.is/docs/guides/running-on-railway).
+
+- **Cost: probably nothing extra.** The Hobby plan includes $5 of use a month, and we use about $1. Umami with its database should take about $4 (an estimate: 0.4 GB of memory at $10 a GB). A spending limit at Railway keeps it from surprising us.
+- **Better for privacy.** The counts stay on our server; no new company gets them.
+- **More complete.** At our own address, `stats.uxwoz.com`, fewer ad blockers stop it.
+- **No limits** on websites, events or months. TamedTable could move in later.
+- **The price is upkeep**: a second server that needs updates, security ones above all, and a backup.
 
 ### C: A second free account
-Free: 1 website, 100,000 events a month, 6 months of data. One more login. Read Umami's terms first: I have not checked that they allow it.
+Free, but I would not. Umami's [terms](https://umami.is/terms) say nothing about second accounts by name, but they do forbid getting around the limits of the service. They could close it, and the history would go with it.
 
-## What Zel does (A)
+## How B is set up
 
-- [ ] In Umami, add a website: name `UXWoz`, domain `app.uxwoz.com`. Say no to Pro if you do not want it, and pick C or B.
-- [ ] Put the website ID in a comment here. It is not a secret: every visitor's page holds it.
-- [ ] Say whether the numbers should be public, as TamedTable's are. I would: the privacy page can then link to them. Turn on the share link and paste it too.
+1. Claude adds Umami and its database as a project of its own at Railway, so it never restarts the app, and sets a spending limit agreed with Zel.
+2. [ ] Zel signs in first and changes the starting password, which is the same for every new Umami.
+3. [ ] Zel adds one record at the domain's DNS for `stats.uxwoz.com`; Claude gives the exact text.
+4. Claude adds the website *UXWoz*, takes its ID into [XWZ055](XWZ055-umami-add-the-tracker-and-count.md), and adds the database to the weekly backup.
+5. [ ] Zel says whether the numbers are public, as TamedTable's are. I would: the privacy page can link to them.
 
 ## Thread
+- 2026-12-22 Claude: read the prices and the terms; B is now the recommendation, not A.
+- 2026-12-22 Zel: tried to add the website: *Website limit reached.*
 - 2026-12-22 Claude: filed. TamedTable's plan is not visible from here, so whether a second website is free is for Zel to see.
 - 2026-12-22 Zel: UX Woz has no analytics; use Umami, as in TamedTable.
