@@ -43,7 +43,8 @@ every theme.
   frame's own script gives each an in-memory store that lasts as long as the frame (GPT-6.2 Sol reaches for them).
 - **Content policy:** the frame's page and each exported page carry one (`contentPolicy`): inline scripts and
   styles, `data:` and `blob:` images and, in the frame, the theme's font. A mock's script cannot fetch or load
-  anything else, and a form cannot be sent.
+  anything else, and a form cannot be sent. The app's and the player's pages say `frame-src 'self'`, so a mock's
+  frame cannot leave for another site either.
 - **Size:** every screen of a mockup is a frame of one fixed size, the mockup's (360 × 500,
   412 × 620, 1280 × 560 or 1920 × 780; see behavior.md, A mock). Its content scrolls inside the
   frame, so vh units are the frame's own and a bar the model pins to the bottom stays there. The app

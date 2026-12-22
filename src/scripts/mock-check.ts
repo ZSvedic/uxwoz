@@ -134,9 +134,12 @@ export class Chrome {
 }
 export type Tab = Awaited<ReturnType<Chrome['tab']>>
 
+/** What the app's and the player's pages say of their frames: none may go to another site. */
+export const FRAME_SRC = `<meta http-equiv="Content-Security-Policy" content="frame-src 'self'">`
+
 // The host page: the frame at the top left, as the app's card holds it; for the page picture a line where the first view
 // ends and the word *continues* under a cut page. Fonts are served from /themes/ as the app serves them.
-const HOST = `<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;background:#fff}
+const HOST = `<!doctype html><html><head><meta charset="utf-8">${FRAME_SRC}<style>html,body{margin:0;background:#fff}
 iframe{position:absolute;left:0;top:0;border:0;display:block}
 .line{position:absolute;left:0;right:0;border-top:2px dashed #d92c5c;pointer-events:none}
 .band{position:absolute;left:0;right:0;height:${BAND}px;background:#eee;color:#555;font:600 15px/${BAND}px -apple-system,Helvetica,sans-serif;text-align:center}
