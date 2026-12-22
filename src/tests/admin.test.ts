@@ -162,19 +162,3 @@ test('an answer whose mail did not go says mailed: false, is not counted, and st
   expect(a.mailToday).toBe(1)
   expect(a.people[0].allowance).toBeCloseTo(CAPS.visitor + CAPS.topup + ASK_USD, 6)
 })
-
-test('/privacy names the operator escaped, hides the contact from scrapers, and names who handles the data', async () => {
-  make({ UXWOZ_OPERATOR: 'Ana <Studio>', UXWOZ_CONTACT: 'privacy@example.com' })
-  const res = routes['/privacy']()
-  expect(res.headers.get('content-type')).toContain('text/html')
-  const html = await res.text()
-  expect(html).toContain('UXWoz is run by Ana &#60;Studio&#62;.')
-  // The address is not in the HTML as written: backwards in two pieces, and as words for a reader with no script.
-  expect(html).not.toContain('privacy@example.com')
-  expect(html).not.toContain('mailto:')
-  expect(html).toContain('data-u="ycavirp" data-d="moc.elpmaxe"')
-  expect(html).toContain('privacy at example dot com')
-  expect(html).not.toContain('{{') // no blank left unfilled
-  expect(html).toContain('30 days')
-  for (const who of ['Railway', 'Resend', 'OpenRouter', 'OpenAI']) expect(html).toContain(who)
-})

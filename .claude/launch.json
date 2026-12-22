@@ -24,7 +24,7 @@
       "runtimeExecutable": "bash",
       "runtimeArgs": [
         "-c",
-        "cd src && D=$(mktemp -d) && echo files in $D && PORT=3200 UXWOZ_PUBLIC=1 UXWOZ_OWNER=letmein UXWOZ_ADMIN_EMAIL=owner@example.com UXWOZ_OPERATOR='The owner' UXWOZ_CACHE_FILE=$D/screen-cache.json UXWOZ_DB=$D/uxwoz.db UXWOZ_USERS_DIR=$D/users bun --env-file=../.env packages/web/src/server.ts"
+        "cd src && D=$(mktemp -d) && echo files in $D && PORT=3200 UXWOZ_PUBLIC=1 UXWOZ_OWNER=letmein UXWOZ_ADMIN_EMAIL=owner@example.com UXWOZ_CACHE_FILE=$D/screen-cache.json UXWOZ_DB=$D/uxwoz.db UXWOZ_USERS_DIR=$D/users bun --env-file=../.env packages/web/src/server.ts"
       ],
       "port": 3200
     },

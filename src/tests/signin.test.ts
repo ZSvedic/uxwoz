@@ -127,7 +127,7 @@ describe('sign-in and mail against abuse', () => {
     const before = mails.length
     const asked = await ana.post('/api/ask', { note: 'more please' })
     expect(asked.status).toBe(403)
-    expect(await asked.json()).toEqual({ error: `This account is closed. Write to ${ADMIN}.` })
+    expect(await asked.json()).toEqual({ error: 'This account is closed. Write to https://github.com/ZSvedic/uxwoz/issues' })
     clock.t += 13 * 3600_000
     await server!.tick.asks()
     expect(mails.slice(before)).toHaveLength(0)
@@ -139,7 +139,7 @@ describe('sign-in and mail against abuse', () => {
     const back = browser('10.0.0.2')
     const r = await signUp(back, 'ana@example.com')
     expect(r.status).toBe(403)
-    expect(await r.json()).toEqual({ error: `This account is closed. Write to ${ADMIN}.` })
+    expect(await r.json()).toEqual({ error: 'This account is closed. Write to https://github.com/ZSvedic/uxwoz/issues' })
     expect(store.byEmail('ana@example.com')).toBeNull()
 
     // Unblock takes the email off the list.

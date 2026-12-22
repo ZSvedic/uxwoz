@@ -100,8 +100,11 @@ the bar has no room for. Esc, ✕ (on the same disc as a card's) or a press outs
 Once a project is final, **Export project…** downloads it as one zip
 (*nicesnore-a-snore-app-with-recording-as.zip*, the sentence cut after a whole word) for a coding
 agent or a design agent to build the real front end from. Once it is saved, a hint names the file
-and says in one line what it is, for 8 s (*Saved nicesnore-….zip: the whole project, for your
-developer or your coding agent to build from.*), and a failure shows in the red pill. It holds the product, not the process: no
+and says what it is, for 8 s (*Saved nicesnore-….zip: the whole project, 6 mocks, for your
+developer or your coding agent to build from.*). Export draws nothing: when the project links to mocks
+nobody has opened, the hint says so instead, for 14 s (*Saved recipe-box.zip: 2 mocks. 4 more are linked
+but not drawn, and your agent is told to design them in the same style. To decide how they look, open
+them first.*). A failure shows in the red pill. It holds the product, not the process: no
 older versions.
 
 - `HANDOFF.md`: one page for the agent: what the folder is, that the rules bind, that the mocks'
@@ -113,7 +116,8 @@ older versions.
 - `screens/<name>.html`: each drawn mock as a page of its own, the version showing, the Mockup
   theme inside it, as wide as its size (from disk its font cannot load, so it
   shows in a handwriting font the system has, else sans-serif). It opens from disk: a control that names
-  a drawn mock opens that page, `back` goes back, any other control does nothing. Home is
+  a drawn mock opens that page, `back` goes back, one that names a mock not drawn says so for 3 s
+  (*Planner is not drawn yet*), any other control does nothing. Home is
   `home.html`.
 
 ## New project
@@ -698,7 +702,7 @@ page before it, so the app teaches itself. Shapes and limits: [public.md](public
   is reached, a live design answers with the red pill: *Live designs are paused for now. The
   examples still work.* A visitor refused because guests used 70% of the day's cap gets the
   account card (above), not the pill. A blocked account's says *This account is closed. Write to*
-  and the contact address.
+  and the address of the project's GitHub Issues.
 - **What needs an account**: Share (View and Comment links) and Export project. A visitor who
   presses either (or Feedback) gets the account card with *Register to share a project* or
   *Register to export it*. Edit links are the owner's only. Voice and Rules work for everyone.
@@ -710,11 +714,12 @@ page before it, so the app teaches itself. Shapes and limits: [public.md](public
   **People** (email or *visitor*, since, last seen, spent of allowance, projects; **Give more**,
   **Block**, **Delete**); every dollar amount also says about how many screens it is; *Your
   address as the server sees it*; and whether the examples were recorded with today's prompt.
-- **Privacy** (`/privacy`, everyone): a short page on what is stored (the email, sentences and
-  projects, a scrambled network address for one day, counts of steps), who else handles it
-  (Railway the host, Resend the mail service, the model providers: OpenAI, directly and through
-  OpenRouter, and Anthropic, through OpenRouter, when its model is chosen), how long (a visitor's projects 30 days after the last visit, an account's
-  until it is deleted), and whom to write to.
+- **Privacy** (`/privacy`, everyone, on a local copy too): a short page about the public site: who runs
+  it (a link to the owner's GitHub profile), what is stored (the email, prompts, projects and comments, a
+  scrambled network address for one day, counts of steps, one cookie), who else handles it (Railway the
+  host, Resend the mail service, OpenRouter and the company whose model draws, the browser's maker for
+  Hold to talk), how long (a visitor's projects 30 days after the last visit, an account's until it is
+  deleted, backup copies 60 days), and where to ask: GitHub Issues. No name and no email of the owner.
 
 ## Colours
 

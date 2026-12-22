@@ -295,14 +295,14 @@ test('one mail an hour holds across a restart; a request made after it is told o
   store.close()
 })
 
-test('a blocked person is refused at ask and at verify with whom to write to', async () => {
-  make({ RESEND_API_KEY: 're_test', UXWOZ_ADMIN_EMAIL: ADMIN, UXWOZ_CONTACT: 'help@example.com' })
+test('a blocked person is refused at ask and at verify with the GitHub link, never the owner\'s email', async () => {
+  make({ RESEND_API_KEY: 're_test', UXWOZ_ADMIN_EMAIL: ADMIN })
   const t = cookieOf(await signIn('l@example.com', null))
   store.block(store.byToken(t)!.id, true)
   const r = await post('/api/ask', { note: 'Hi' }, t)
   expect(r.status).toBe(403)
-  expect(await r.json()).toEqual({ error: 'This account is closed. Write to help@example.com.' })
+  expect(await r.json()).toEqual({ error: 'This account is closed. Write to https://github.com/ZSvedic/uxwoz/issues' })
   clock.t += 60_000
   const again = await signIn('l@example.com', null)
-  expect(await again.json()).toEqual({ error: 'This account is closed. Write to help@example.com.' })
+  expect(await again.json()).toEqual({ error: 'This account is closed. Write to https://github.com/ZSvedic/uxwoz/issues' })
 })

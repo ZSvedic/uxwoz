@@ -7,7 +7,7 @@ import {
   screenKey, screenRef, STARTERS, startersCurrent, zip, type Io,
 } from '@uxwoz/core'
 import { accountRoutes, startAsks } from './account.ts'
-import { adminRoutes } from './admin.ts'
+import { adminRoutes, privacyRoute } from './admin.ts'
 import { desks } from './desks.ts'
 import { drawing, ndjson } from './drawing.ts'
 import { exportRoute } from './export.ts'
@@ -80,7 +80,7 @@ export function createServer(opts: ServerOptions = {}) {
   const store = publicMode(opts.public ?? process.env.UXWOZ_PUBLIC === '1', owner) ? (opts.people ?? people(process.env.UXWOZ_DB ?? ':memory:')) : null
   let server: ReturnType<typeof Bun.serve> | null = null
   const pub = store ? gate({
-    store, owner: owner!, desks: () => all, addressHeader: opts.addressHeader, refuse: refuseForeign, env,
+    store, owner: owner!, desks: () => all, addressHeader: opts.addressHeader, refuse: refuseForeign,
     socket: (req) => server?.requestIP(req)?.address ?? null,
   }) : undefined
   /** A desk's Io: the owner's as given, a person's metered. */
@@ -140,8 +140,8 @@ export function createServer(opts: ServerOptions = {}) {
     deleteFile, io: mailIo, appUrl,
   }) : null
   const adminApi = admin ? { '/api/admin': { GET: admin['/api/admin'].GET, POST: (req: Request) => refuseForeign(req) ?? admin['/api/admin'].POST(req) } } : {}
-  /** The public's own pages and routes: `/admin` and `/api/admin` get the owner's gate in share.ts, `/privacy` is open. */
-  const publicRoutes: Record<string, any> = admin ? { '/admin': admin['/admin'], '/privacy': admin['/privacy'], ...accounts, ...adminApi } : {}
+  /** The public's own pages and routes: `/admin` and `/api/admin` get the owner's gate in share.ts. */
+  const publicRoutes: Record<string, any> = admin ? { '/admin': admin['/admin'], ...accounts, ...adminApi } : {}
   /** Visitors idle for 30 days lose their file, then their rows. */
   const sweepIdle = async () => {
     if (!store) return []
@@ -184,6 +184,8 @@ export function createServer(opts: ServerOptions = {}) {
       '/tour/:name': index,
       '/api/tour': () => json(tourMap()),
       '/design': sheet,
+      // Open to everyone, on a local copy too.
+      '/privacy': privacyRoute,
       ...publicRoutes,
       // For the host's health check: open with the owner's gate on, touches nothing.
       '/healthz': () => new Response('ok', { headers: { 'Content-Type': 'text/plain; charset=utf-8' } }),

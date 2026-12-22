@@ -13,6 +13,7 @@ import { shareToken, showPage } from './sharing.ts'
 import { beginHint, hint, showError, themeCss } from './net.ts'
 import { draw } from './screens.ts'
 import { afterFail, cutHeight, examplesLine, keepPanel, lastPanel, type Panel } from './new-project.ts'
+import { exportHint } from './export-hint.ts'
 import { MODELS_HEAD, fieldWords, needsAccount, renderAccountLine, type ModelOption } from './account-ui.ts'
 import { $, deviceSelect, enterSubmits, generate, modelSelect, promptInput, state, store } from './state.ts'
 
@@ -143,11 +144,8 @@ function sizeHere(fallback = deviceSelect.value) {
 
 // ---- This project: Export project (Share… and Feedback are wired in sharing.ts)
 
-/** What Export project's zip is and who it is for, said with the file's name once it is saved. */
-export const EXPORT_SAYS = 'the whole project, for your developer or your coding agent to build from'
-
-/** Export project: the whole project as a zip for a coding or design agent, from the server; a hint names the file and
- *  says what it is. One who registers first gets the zip after. */
+/** Export project: the whole project as a zip for a coding or design agent, from the server; a hint names the file,
+ *  what it holds and the mocks it lacks (`exportHint`). One who registers first gets the zip after. */
 $('exportProject').addEventListener('click', () => {
   closeMenus()
   if (!state.app || state.tour || needsAccount('export', exportProject)) return
@@ -163,7 +161,9 @@ function exportProject(thanks = '') {
     a.href = URL.createObjectURL(await res.blob())
     a.click()
     setTimeout(() => URL.revokeObjectURL(a.href), 1000)
-    hint(`${thanks ? `${thanks} ` : ''}Saved ${a.download}: ${EXPORT_SAYS}.`, { ms: 8000, wrap: true })
+    // The zip's own counts: another project may be open by now, or this one changed in another tab.
+    const drawn = Number(res.headers.get('X-UXWoz-Drawn')), missing = Number(res.headers.get('X-UXWoz-Missing'))
+    hint(`${thanks ? `${thanks} ` : ''}${exportHint(a.download, drawn, missing)}`, { ms: missing ? 14000 : 8000, wrap: true })
   }).catch((e) => showError(`Could not export: ${e.message}`))
 }
 

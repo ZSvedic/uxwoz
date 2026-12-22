@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import {
   DEVICES, HOME_NAME, LEGACY_WIDTH, VIEWPORT_H, NAV_CSS, SCREEN_CSS, modelLabel, normalizePrompt, plannedScreens, screenKey, screenName,
-  screenTree, zip, type Boxes, type CacheEntry, type ScreenCache, type ZipFile,
+  screenRef, screenTree, zip, type Boxes, type CacheEntry, type ScreenCache, type ZipFile,
 } from '@uxwoz/core'
 
 const THEMES_DIR = resolve(import.meta.dir, '../themes')
@@ -30,16 +30,37 @@ const short = (s: string, n: number) => {
 const nameOf = (e: CacheEntry) => e.name ?? HOME_NAME
 const titleOf = (e: CacheEntry) => e.versions.at(-1)?.name || screenName(e.versions.at(-1)?.html ?? '') || nameOf(e)
 
+/** JSON for a script inside a page: a `<` is escaped, so no name can end the script. */
+const inScript = (v: unknown) => JSON.stringify(v).replace(/</g, '\\u003c')
+
 // In the export a click on a control whose action names a drawn screen opens its page; `back` opens
-// the screen it hangs under (the browser's back on Home); any other control, and any plain link, does nothing.
+// the screen it hangs under (the browser's back on Home); one that names a screen not drawn says so, in a line at the
+// bottom of the window; any other control, and any plain link, does nothing.
 const linkScript = (files: Record<string, string>, back: string | null) => `(() => {
-  const files = ${JSON.stringify(files)}, back = ${JSON.stringify(back)}
+  const files = ${inScript(files)}, back = ${inScript(back)}
+  let line, timer
+  const say = (text) => {
+    if (!line) {
+      line = document.createElement('div')
+      line.setAttribute('role', 'status')
+      line.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:9999;max-width:90vw;padding:8px 16px;border-radius:8px;background:#222;color:#fff;font:16px/1.4 system-ui,sans-serif'
+      document.body.append(line)
+    }
+    line.textContent = text
+    line.hidden = false
+    clearTimeout(timer)
+    timer = setTimeout(() => { line.hidden = true }, 3000)
+  }
   const go = (action) => {
     const a = String(action || '').trim()
     if (/^back$/i.test(a)) return back ? (location.href = back) : history.back()
-    const m = a.match(/^@([a-z0-9][a-z0-9_-]*)/i)
-    const file = files[m ? m[1].toLowerCase() : /^home$/i.test(a) ? 'home' : '']
-    if (file) location.href = file
+    // The app's own pattern (screenRef): the name alone, or the name, a colon and what the screen shows.
+    const m = a.match(/^@([a-z0-9][a-z0-9_-]*)\\s*(?::[\\s\\S]*)?$/i)
+    const name = m ? m[1].toLowerCase() : /^home$/i.test(a) ? 'home' : ''
+    const file = Object.hasOwn(files, name) && files[name]
+    if (file) return void (location.href = file)
+    // The name in words, as the app shows a mock not drawn yet.
+    if (m) say(name.replace(/[-_]+/g, ' ').replace(/^./, (c) => c.toUpperCase()) + ' is not drawn yet')
   }
   document.addEventListener('click', (e) => {
     if (!(e.target instanceof Element)) return
@@ -86,7 +107,7 @@ function readme(app: string, all: CacheEntry[], screens: CacheEntry[]): string {
   // Who leads to each screen: "label" on the screen the control sits on.
   const into = new Map<string, string[]>()
   for (const from of screens) for (const l of from.versions.at(-1)!.links ?? []) {
-    const to = l.action.match(/^@([a-z0-9][a-z0-9_-]*)/i)?.[1]?.toLowerCase() ?? (normalizePrompt(l.action) === 'home' ? HOME_NAME : '')
+    const to = screenRef(l.action)?.name ?? (normalizePrompt(l.action) === 'home' ? HOME_NAME : '')
     const by = `"${l.label || '(no label)'}" on ${titleOf(from)}`
     if (to && to !== nameOf(from) && !into.get(to)?.includes(by)) into.set(to, [...into.get(to) ?? [], by])
   }
@@ -127,7 +148,7 @@ This folder is a clickable mockup of one app, made with UXWoz. Build the real fr
 The screens' structure is the spec: what each screen shows, in what order, its controls and labels, and where each control leads.
 The look is not: the hand-drawn sketch style and the blue of the links only mark a mockup. Replace them with a real theme or the project's design system.
 A rule about the look (a light theme, a bottom navigation bar) still binds; only the sketch style itself does not.
-Controls that lead to a screen under "Not drawn yet" in \`README.md\` do nothing in the mockup: that screen still has to be designed.
+Controls that lead to a screen under "Not drawn yet" in \`README.md\` only say so in the mockup (*Planner is not drawn yet*): that screen still has to be designed.
 
 ## Build order
 
@@ -181,5 +202,7 @@ export const exportRoute = (cacheOf: (req: Request) => ScreenCache) => (req: Req
   const slug = slugOf(first.app)
   return new Response(zip(files.map((f) => ({ ...f, name: `${slug}/${f.name}` }))), { headers: {
     'Content-Type': 'application/zip', 'Content-Disposition': `attachment; filename="${slug}.zip"`, 'Cache-Control': 'no-store',
+    // For the page's hint: the screens in this zip, and those they link to that are not drawn.
+    'X-UXWoz-Drawn': String(entries.filter((e) => e.versions.length).length), 'X-UXWoz-Missing': String(plannedScreens(entries).length),
   } })
 }
