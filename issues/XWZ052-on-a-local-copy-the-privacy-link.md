@@ -57,7 +57,7 @@ The page protects its visitors but not its owner: it shows Zel's name and an ema
 
 ## Good to know
 
-- **The address on the live page looks wrong**: `railway-contact+zsvedic@…`. Gmail delivers that to the account `railway-contact`, not to `zsvedic`. If that account is not Zel's, a stranger gets the mail.
+- **The address on the live page looks wrong**: the part before the plus sign is not Zel's account, so the mail may reach someone else. Zel has the details.
 - **The law may ask for more.** In the EU a site that keeps emails usually has to say who runs it and give a contact, and a GitHub profile may not be enough. This is not legal advice. A forwarding address such as `privacy@uxwoz.com` would cover the contact without showing the real one; the domain receives no mail today, so it would have to be set up.
 
 ## Done means
