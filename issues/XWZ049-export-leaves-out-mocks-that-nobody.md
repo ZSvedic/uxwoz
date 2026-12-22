@@ -13,9 +13,9 @@ It is on purpose: Export takes what is drawn, and a mock is drawn the first time
 
 In an example it is stranger still: the four missing mocks are already recorded, so drawing them is free.
 
-## The catch: "all" has no end
+## The catch: "all" keeps growing
 
-Each new mock brings links to more mocks. In the 28 recorded examples:
+A new mock often brings links to more mocks. It is told which mocks the project has and links to those where it can, so the growth should slow down; where it stops, nobody has measured. In the 28 recorded examples:
 
 | | Mocks | Cost |
 |---|---|---|
