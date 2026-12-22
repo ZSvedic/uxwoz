@@ -148,6 +148,7 @@ This folder is a clickable mockup of one app, made with UXWoz. Build the real fr
 The screens' structure is the spec: what each screen shows, in what order, its controls and labels, and where each control leads.
 The look is not: the hand-drawn sketch style and the blue of the links only mark a mockup. Replace them with a real theme or the project's design system.
 A rule about the look (a light theme, a bottom navigation bar) still binds; only the sketch style itself does not.
+In a list only the item its screen was drawn for is a link: in the real app every item opens its own screen, all in that same design.
 Controls that lead to a screen under "Not drawn yet" in \`README.md\` only say so in the mockup (*Planner is not drawn yet*): that screen still has to be designed.
 
 ## Build order

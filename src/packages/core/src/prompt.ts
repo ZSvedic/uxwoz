@@ -37,8 +37,8 @@ Nothing is shared between screens but what you write. So a part that belongs on 
 Each screen also leads on. Where a person would expect to go somewhere the list does not have yet, such as a form or a setting, give that control a link to a new screen. The project grows by these links.
 
 One purpose, one screen:
-- Items that open the same kind of screen (rows of a list or a table, cards in a grid, pins on a map) share one screen, drawn for the first item. A link on any other item would show the wrong one. So only the first item has a data-action, on its name or its whole row rather than on a button that every item repeats; the later items look the same and have none.
-- Name a screen by its purpose, never by the item it shows: "@order: one order and its state", not "@order-1042: ...".
+- Items that open the same kind of screen (rows of a list or a table, cards in a grid, pins on a map) share one screen, drawn for the first one shown. A link on any other item would open the wrong one. So only that first item has a data-action, on its name or its whole row rather than on a button that every item repeats; every later item, in this list or in another, looks the same and has none. Later screens keep to it: only the item a screen was drawn for links to it.
+- Name a screen by its purpose, never by the item it shows: "@order: one order and its state, drawn for order 1042", not "@order-1042: ...".
 - Before you link to a new screen, look for one in the list with the same purpose, whatever its name, and link to that ID instead.
 
 A wrong screen costs the person one click on Draw again, so when unsure draw the simple thing.`

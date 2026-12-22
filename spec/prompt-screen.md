@@ -9,8 +9,9 @@ against 3 in 17 before.
 
 *One purpose, one screen* came back with XWZ041 (2026-12-22): without it every row of a
 list opened a screen of its own, each in another design, and each of those its own copy of the same form. Now only the
-first item links, a screen is named by its purpose, and a form already on the list is linked to, not made again. The
-other rows do nothing when clicked.
+item a screen is drawn for links to it, in every list and on every screen; a screen is named by its purpose, and a form already on the list is linked to, not made again. The
+other rows do nothing when clicked. Haiku 5.5 still links a second item on about 1 Home in 10 (4 of 40 live Homes); the click
+then opens the first item's screen.
 
 ## Example
 
@@ -106,8 +107,8 @@ Nothing is shared between screens but what you write. So a part that belongs on 
 Each screen also leads on. Where a person would expect to go somewhere the list does not have yet, such as a form or a setting, give that control a link to a new screen. The project grows by these links.
 
 One purpose, one screen:
-- Items that open the same kind of screen (rows of a list or a table, cards in a grid, pins on a map) share one screen, drawn for the first item. A link on any other item would show the wrong one. So only the first item has a data-action, on its name or its whole row rather than on a button that every item repeats; the later items look the same and have none.
-- Name a screen by its purpose, never by the item it shows: "@order: one order and its state", not "@order-1042: ...".
+- Items that open the same kind of screen (rows of a list or a table, cards in a grid, pins on a map) share one screen, drawn for the first one shown. A link on any other item would open the wrong one. So only that first item has a data-action, on its name or its whole row rather than on a button that every item repeats; every later item, in this list or in another, looks the same and has none. Later screens keep to it: only the item a screen was drawn for links to it.
+- Name a screen by its purpose, never by the item it shows: "@order: one order and its state, drawn for order 1042", not "@order-1042: ...".
 - Before you link to a new screen, look for one in the list with the same purpose, whatever its name, and link to that ID instead.
 
 A wrong screen costs the person one click on Draw again, so when unsure draw the simple thing.
@@ -159,7 +160,7 @@ Words
 
 The code copy lives in `src/packages/core/src/prompt.ts`; `src/tests/frame.test.ts` fails when the
 two differ. `src/tests/one-screen.test.ts` checks *One purpose, one screen* on
-recorded replies. Before a rewrite, try the words live on 3 new projects and 3 models: draw Home, open an item, and look at
+recorded replies. Before a rewrite, try the words live on 3 new projects, some with two lists on Home, and 3 models: draw Home, open an item, and look at
 which rows link and what the new screens are called. The prompt bytes are part of every cassette key: after a change run
 `bun run test:record` (live API calls, a few cents) and re-check a few screens by hand. The
 examples' recordings carry a hash of both texts, and `bun run starters:record` makes them again; that is not done after

@@ -85,6 +85,7 @@ describe('export project', () => {
     expect(home).toContain('--pico-') // the theme inlined
     expect(home).toContain('location.href = file')
     expect(files['HANDOFF.md']).toContain('is not drawn yet')
+    expect(files['HANDOFF.md']).toContain('every item opens its own screen')
     expect(home).toContain('"report":"report.html"')
     expect(home).not.toContain('"alarm"')
     expect(files['README.md']).toContain('**Tonight**')

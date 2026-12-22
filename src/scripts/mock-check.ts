@@ -192,19 +192,32 @@ const MEASURE = `(async () => {
     for (let a = el; a && !a.contains(other); a = a.parentElement) if (/fixed|sticky|absolute/.test(getComputedStyle(a).position)) return true
     return false
   }
-  const controls = [...document.body.querySelectorAll('input, select, textarea, button')].filter(shown)
+  // The part of a box that shows: cut to every box around it that clips or scrolls (the page itself is not one).
+  const cut = (box, from) => {
+    const o = { left: box.left, top: box.top, right: box.right, bottom: box.bottom }
+    for (let a = from; a && a !== document.body && a !== de; a = a.parentElement) {
+      const s = getComputedStyle(a)
+      if (/^(inline|contents)$/.test(s.display)) continue
+      const r = a.getBoundingClientRect(), left = r.left + a.clientLeft, top = r.top + a.clientTop
+      if (s.overflowX !== 'visible') { o.left = Math.max(o.left, left); o.right = Math.min(o.right, left + a.clientWidth) }
+      if (s.overflowY !== 'visible') { o.top = Math.max(o.top, top); o.bottom = Math.min(o.bottom, top + a.clientHeight) }
+    }
+    return o
+  }
+  const clear = (el) => /^rgba\\(.*,\\s*0\\)$|\\/\\s*0\\)$/.test(getComputedStyle(el).webkitTextFillColor)
+  const controls = [...document.body.querySelectorAll('input, select, textarea, button, a[data-action], [role=button]')].filter(shown)
+    .map((c) => ({ c, boxes: [...c.getClientRects()].map((r) => cut(r, c.parentElement)) }))
   let textOver = null
   const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
   while (controls.length && !textOver && walk.nextNode()) {
     const t = walk.currentNode, el = t.parentElement
-    if (!t.textContent.trim() || !shown(el)) continue
+    if (!t.textContent.trim() || !shown(el) || clear(el)) continue
     const range = document.createRange(); range.selectNodeContents(t)
-    const rects = [...range.getClientRects()]
-    for (const c of controls) {
-      const r = c.getBoundingClientRect()
-      if (c.contains(t) || !rects.some((b) => Math.min(b.right, r.right) - Math.max(b.left, r.left) > 3 && Math.min(b.bottom, r.bottom) - Math.max(b.top, r.top) > 3)) continue
+    const rects = [...range.getClientRects()].map((b) => cut(b, el))
+    for (const { c, boxes } of controls) {
+      if (c.contains(t) || !rects.some((b) => boxes.some((r) => Math.min(b.right, r.right) - Math.max(b.left, r.left) > 3 && Math.min(b.bottom, r.bottom) - Math.max(b.top, r.top) > 3))) continue
       if (placed(el, c) || placed(c, el)) continue
-      textOver = '"' + t.textContent.trim().slice(0, 40) + '" on ' + (c.tagName === 'INPUT' ? c.type : c.tagName.toLowerCase())
+      textOver = '"' + t.textContent.trim().slice(0, 40) + '" on ' + (c.tagName === 'INPUT' ? c.type : c.tagName === 'A' ? 'link' : c.tagName.toLowerCase())
       break
     }
   }
