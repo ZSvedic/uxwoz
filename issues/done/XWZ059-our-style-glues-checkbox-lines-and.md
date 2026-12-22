@@ -13,7 +13,7 @@ In three recorded mocks a name touches its amount or its checkbox (*Lemons2*, *M
 
 ## Cause
 
-Our style, not the model's HTML, as in [XWZ045](done/XWZ045-small-text-after-a-checkbox-sits-on.md). Drawing again does not help: it came back.
+Our style, not the model's HTML, as in [XWZ045](XWZ045-small-text-after-a-checkbox-sits-on.md). Drawing again does not help: it came back.
 
 - Pico makes a checkbox's label only as wide as its text, so an amount the model puts at the right edge has nowhere to go.
 - Pico gives every list item a bullet, also when the model wrote `list-style:none` on the list.

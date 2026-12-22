@@ -7,7 +7,7 @@ closed: 2026-12-22
 ---
 # XWZ053 Railway stops reading railway.json by 2027-01-01
 
-`railway.json` keeps pushes of issues from restarting the live site ([XWZ051](done/XWZ051-every-push-takes-the-live-site-down.md)). It works, but Railway is retiring that file. Its [docs](https://docs.railway.com/reference/config-as-code) say it is read until 2027-01-01; its command line tool says until 2026-12-01.
+`railway.json` keeps pushes of issues from restarting the live site ([XWZ051](XWZ051-every-push-takes-the-live-site-down.md)). It works, but Railway is retiring that file. Its [docs](https://docs.railway.com/reference/config-as-code) say it is read until 2027-01-01; its command line tool says until 2026-12-01.
 
 After that, every push would probably restart the site again.
 
