@@ -1,8 +1,9 @@
 ---
 type: decision
-status: needs-human
+status: todo
 priority: mid
 created: 2026-12-22
+picked: E
 ---
 # XWZ043 New project looks different the first time
 
@@ -60,6 +61,7 @@ The pictures are the real app's page, changed for the pictures only. No app code
 The dialog is the same with and without projects, from the tour and from the menu. For D and E: a test that it opens on the examples the first time and on the last opened panel after that; both panels work from the keyboard and a screen reader hears which one is open; the paragraph on newcomers in `spec/behavior.md` rewritten; looked at on a laptop and a phone.
 
 ## Thread
+- 2026-12-22 Zeljko: picked E (Two panels, examples as a list with their full text (recommended)).
 - 2026-12-22 Claude: added E, the list with full sentences, after Zel's question; it waits for a pick between D and E.
 - 2026-12-22 Zel: panels or two menu entries? And short names do not teach the prompt: a scrolling list with more text?
 - 2026-12-22 Claude: mocked Zel's idea as option D, on a laptop and a phone. It waits for Zel's OK on the pictures.

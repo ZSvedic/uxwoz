@@ -6,7 +6,16 @@ created: 2026-12-22
 ---
 # XWZ040 Pen-test the live site
 
-A security penetration test of the live site (https://app.uxwoz.com), run as a longer task with a strong model. Find and report vulnerabilities; do not fix them in this pass. Zel owns and operates the site, so this is an authorized test of his own property.
+**Run this with Claude Opus 5.5.** A weaker model declines the attack side on cyber-hacking grounds. Zel owns and operates the site, so this is an authorized test of his own property, on a strong model.
+
+A security penetration test of the live site (https://app.uxwoz.com), run as a longer task. Find and report vulnerabilities; do not fix them in this pass.
+
+**If Opus 5.5 still refuses the live attack, split this issue in two:**
+
+- **XWZ040a, code review.** A strong model reads the source for security flaws (the gate, tokens, the meter, injection). No model refuses to review code, so this half always gets done.
+- **XWZ040b, external pen test.** Probe the live site as an outsider who also has the public GitHub repo. This is the half a model may refuse; keep it apart so it does not hold up the review.
+
+Claude's own view (2026-12-22): split now rather than on a refusal, because the two are different work and the review is certain while the attack is not. Zel is deciding. Until then this stays one issue.
 
 ## Scope
 
