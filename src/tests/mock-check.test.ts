@@ -1,6 +1,7 @@
-import { expect, test } from 'bun:test'
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
+import { existsSync } from 'node:fs'
 import { ScreenCache, screenKey, type Version } from '@uxwoz/core'
-import { HANGS, TRIES, Timeout, WIDE_PX, brokenWhy, drawWhole, dropNewest, measureTwice, type Measured } from '../scripts/mock-check.ts'
+import { CHROME, HANGS, TRIES, Timeout, WIDE_PX, brokenWhy, checker, drawWhole, dropNewest, measureTwice, type Measured } from '../scripts/mock-check.ts'
 
 test('a mock is broken by a script error at load, or by a page wider than its device by more than WIDE_PX', () => {
   expect(brokenWhy({ scriptErrors: [], overflowX: 0 })).toBeNull()
@@ -9,6 +10,7 @@ test('a mock is broken by a script error at load, or by a page wider than its de
   expect(brokenWhy({ scriptErrors: [], overflowX: 256 })).toBe('256 px wider than its device')
   expect(brokenWhy({ scriptErrors: ['TypeError: name.addEventListener is not a function\n    at about:srcdoc:9:7'], overflowX: 256 }))
     .toBe('script error: TypeError: name.addEventListener is not a function')
+  expect(brokenWhy({ scriptErrors: [], overflowX: 0, textOver: '"· 2" on checkbox' })).toBe('text over a control: "· 2" on checkbox')
 })
 
 test('a broken design is dropped and drawn again, a whole one kept; three broken fail the example with the mock\'s name', async () => {
@@ -60,4 +62,31 @@ test('a mock whose retry times out too hangs at load, and so is broken', async (
   expect(await measureTwice(async () => { if (n++ === 0) throw new Timeout('x'); return whole }, restart)).toBe(whole)
   // Another error on the retry is not a hang: it escapes.
   await expect(measureTwice(async () => { throw new Error('Chrome is gone') }, restart)).rejects.toThrow('Chrome is gone')
+})
+
+// Layout needs a browser: these run where Chrome is (a Mac), and are skipped elsewhere.
+describe.skipIf(!existsSync(CHROME))('text over a control, in headless Chrome', () => {
+  let c: Awaited<ReturnType<typeof checker>>
+  beforeAll(async () => { c = await checker() }, 30_000)
+  afterAll(() => c?.close())
+  const list = (small: string) => `<title>Shopping</title><h1>Shopping</h1><fieldset><label><input type="checkbox"> Lemons ${small}</label></fieldset>`
+  // Where Pico puts a <small> after an input: on its own line, pulled up.
+  const PULLED = '<small style="display:block;width:100%;margin-top:-.75rem">· 2</small>'
+
+  test('a small text after a checkbox or a radio stays beside its words (XWZ045)', async () => {
+    expect(await c.check(list('<small>· 2</small>'), 'large-phone')).toBeNull()
+    expect(await c.check(list('<small>· 2</small>').replace('checkbox', 'radio'), 'large-phone')).toBeNull()
+  }, 30_000)
+
+  test('text pulled over a checkbox is broken; in a closed <details>, or hidden, it is not', async () => {
+    expect(await c.check(list(PULLED), 'large-phone')).toBe('text over a control: "· 2" on checkbox')
+    expect(await c.check(`<title>S</title><details open><summary>More</summary>${list(PULLED)}</details>`, 'large-phone')).toStartWith('text over a control')
+    expect(await c.check(`<title>S</title><details><summary>More</summary>${list(PULLED)}</details><button>Save</button>`, 'large-phone')).toBeNull()
+    expect(await c.check(`<title>S</title><div hidden>${list(PULLED)}</div><button>Save</button>`, 'large-phone')).toBeNull()
+  }, 30_000)
+
+  test('a bar pinned over the page and a button\'s own words are no text over a control', async () => {
+    const rows = Array.from({ length: 30 }, (_, i) => `<p>Row ${i}</p>`).join('')
+    expect(await c.check(`<title>S</title>${rows}<nav style="position:fixed;bottom:0;left:0;right:0"><button>Home</button></nav>`, 'small-phone')).toBeNull()
+  }, 30_000)
 })

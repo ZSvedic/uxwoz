@@ -72,6 +72,8 @@ every theme.
     shows above or below it, whatever components sit beside it. In the frame only, it also grows to
     fill the frame.
   - A card in a bulleted list gets no bullet; a numbered list keeps its numbers.
+  - A `<small>` after a checkbox or a radio stays in its line. Pico takes it for help text under a field
+    and pulls it up, over the box. Under a text field it is still help text.
   - In a frame 900 px or wider a field or a submit button is at most 36 rem wide, so a Laptop screen
     that stacks its fields is not a row of 1,200 px bars.
   - Each rule that uses `:has()` stands alone, so a browser without it loses that rule only.
