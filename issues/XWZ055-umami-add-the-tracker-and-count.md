@@ -6,7 +6,7 @@ created: 2026-12-22
 ---
 # XWZ055 Umami: add the tracker and count visits
 
-Waits for the website ID from [XWZ054](XWZ054-umami-which-account-and-make-the.md).
+Website ID, from [XWZ054](XWZ054-umami-which-account-and-make-the.md): `701b6c2e-fb66-4461-9cb7-9bb883e849ed`. Counts go to `https://stats.uxwoz.com`. Neither is a secret: every visitor's browser sees both.
 
 The live site runs Umami's script and counts visits. TamedTable has the pattern in one small file, `src/packages/web/src/analytics.ts`: copy it, with one big difference below.
 
@@ -55,4 +55,5 @@ If we run Umami ourselves (B in [XWZ054](XWZ054-umami-which-account-and-make-the
 - The privacy page goes live in the same push. Specs and the code map updated.
 
 ## Thread
+- 2026-12-22 Claude: our Umami runs at Railway; the website *UXWoz* is added, its ID is above.
 - 2026-12-22 Claude: filed, from TamedTable's code and Umami's docs.
