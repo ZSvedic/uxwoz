@@ -85,12 +85,17 @@ one machine holds the disk.
 
 **Backups.** Railway's scheduled volume backups need its Pro plan, so the repo has its own:
 `src/scripts/backup.sh` fetches the host's whole cache from `GET /api/backup` (owner only) into
-`backups/`, which git ignores. Run it by hand, or weekly from a scheduler (cron, or launchd on a Mac). It reads two lines from a root `.env.local`, also ignored:
+`backups/`, which git ignores. Run it by hand, or weekly from a scheduler (cron, or launchd on a Mac). It reads these lines from a root `.env.local`, also ignored:
 
 ```
 UXWOZ_BACKUP_URL=https://<your domain>
 UXWOZ_BACKUP_OWNER=<that password>
+UXWOZ_BACKUP_DELETE_OLD=1
 ```
+
+The privacy page promises that backup copies are deleted after 60 days. After each good backup the script
+deletes its own older ones, by the date in their names, but only with the third line. Without that line it
+lists what it would delete.
 
 To restore one, upload it as above, or run locally on it: `UXWOZ_CACHE_FILE=../backups/<file> bun run dev`.
 In public mode the backup is a `.zip`: `screen-cache.json`, `uxwoz.db` and `users/<id>.json`. Unzip it
@@ -104,11 +109,12 @@ and upload each file to the same path under `/data` (`/uxwoz.db`, `/users/<id>.j
 | `RESEND_API_KEY` | a sending-only key from Resend; without it sign-up answers *Sign-up is not set up yet.* |
 | `UXWOZ_ADMIN_EMAIL` | where quota requests and waiting sign-ups go |
 | `UXWOZ_URL` | the app's address in emails, default `https://app.uxwoz.com/` |
-| `UXWOZ_OPERATOR`, `UXWOZ_CONTACT` | who runs the site and whom to write to, on `/privacy` |
 | `UXWOZ_ADDRESS_HEADER` | the header with a visitor's address, default `x-real-ip` |
 | `UXWOZ_DB`, `UXWOZ_USERS_DIR` | default `uxwoz.db` and `users/` beside the cache file |
 
-The owner's page is `/admin`.
+The owner's page is `/admin`. `/privacy` is the same page on every copy and speaks of app.uxwoz.com: if you
+open your own to the public, write your own in `src/packages/web/src/privacy.html`, and change the link a
+blocked person gets (`CLOSED` in `account.ts`).
 
 ## Licence
 

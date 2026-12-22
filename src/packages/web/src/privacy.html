@@ -9,10 +9,10 @@
 <body>
 <main class="sheet">
   <h1><svg class="brand mark" viewBox="0 0 50 48" width="34" height="34" role="img" aria-label="UXWoz"><polyline stroke-width="7" points="11.5,19 16.5,41 24,26 31.5,41 34.7,27"/><path transform="translate(37.6 14.2) scale(8.6)" d="M0-1C.1-.32.32-.1 1 0 .32.1.1.32 0 1-.1.32-.32.1-1 0-.32-.1-.1-.32 0-1z"/></svg> Privacy</h1>
-  <p>UXWoz is run by {{operator}}. This page says what it keeps about you, who else sees it, and for how long.</p>
+  <p>This page is about the public site, app.uxwoz.com: what it keeps about you, who else sees it, and for how long. The site is run by <a href="https://github.com/ZSvedic">ZSvedic</a> on GitHub. If you run your own copy of UXWoz, everything stays on your computer, except what is sent to models that draw a mock.</p>
   <h2>What is stored</h2>
   <ul>
-    <li>Your email, once you register. We use it to send your sign-in code and to answer when you ask for more free credit. No newsletter.</li>
+    <li>Your email, once you register. It is used to send your sign-in code and to answer when you ask for more free credit. No newsletter.</li>
     <li>What you type and make: your prompts, your projects and their mocks, your comments.</li>
     <li>Your network address, scrambled, for one day only: it counts the free credit a network may use. Then it is thrown away.</li>
     <li>Which steps of the app you took (picked a design, registered), and how many people took each step a day.</li>
@@ -22,16 +22,18 @@
   <ul>
     <li>Railway, the host that runs the server and keeps the files.</li>
     <li>Resend, the mail service that sends the codes and the answers.</li>
-    <li>The model providers that draw the screens: OpenAI, directly and through OpenRouter, and Anthropic, through OpenRouter, when you choose its model. They get your prompts and the mockup they belong to, not your email.</li>
+    <li>OpenRouter, which passes your prompts and the project they belong to on to the company whose model draws: OpenAI, or Anthropic when you choose its model. They do not get your email.</li>
+    <li>Hold to talk uses your browser's own speech recognition. Some browsers, such as Chrome, send the sound to their maker. UXWoz gets only the words.</li>
   </ul>
   <h2>How long</h2>
   <ul>
-    <li>Without an account, your mockups are deleted 30 days after your last visit.</li>
-    <li>With an account, they stay until you delete it. <b>Delete my account</b>, in the account menu, removes your mockups, your links and your account at once.</li>
+    <li>Without an account, your projects are deleted 30 days after your last visit.</li>
+    <li>With an account, they stay until you delete it. <b>Delete my account</b>, in the account menu, removes your projects, your links and your account from the site at once.</li>
+    <li>Backup copies are deleted after 60 days.</li>
   </ul>
-  <h2>Whom to write to</h2>
-  <p>Questions, or a request to see or delete what is kept about you: {{contact}}.</p>
-  <p><a href="/">Back to UXWoz</a></p>
+  <h2>Questions and problems</h2>
+  <p><a href="https://github.com/ZSvedic/uxwoz/issues">Open an issue on GitHub</a>. Issues are public, so do not write your email or anything private there.</p>
+  <p><a href="https://app.uxwoz.com/">Back to UXWoz</a></p>
 </main>
 </body>
 </html>

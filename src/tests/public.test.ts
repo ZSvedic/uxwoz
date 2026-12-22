@@ -156,7 +156,7 @@ describe('public mode', () => {
     expect((await screen(ana, 'App three')).body).toMatchObject({ reason: 'paused' })
     expect((await ana.me()).paused).toBe(true)
     store.block(personOf(ana).id, true)
-    expect((await screen(ana, 'App three')).body).toMatchObject({ reason: 'blocked', error: 'This account is closed.' })
+    expect((await screen(ana, 'App three')).body).toMatchObject({ reason: 'blocked', error: 'This account is closed. Write to https://github.com/ZSvedic/uxwoz/issues' })
     store.setMode('open')
     // Visitors from one address share its day's dollars: a new visitor there is refused at once.
     store.setCaps({ visitor: 1, addressUsd: 0.02 })

@@ -90,7 +90,7 @@ store's methods take and give USD. Times are milliseconds since 1970, days and m
 | `address` | a visitor, and visitors from this address spent $2 today | *This network has used today's free credit. Register to carry on.* |
 | `guests` | a visitor, and the public spent 70% of the day's cap (`dayUsd`) today, the running calls' reservations counted | *Today's free credit for guests is used up. Register to carry on.* |
 | `paused` | the mode is `starters`, or the public spent $25 today or $100 this month | *Live designs are paused for now. The examples still work.* |
-| `blocked` | the owner blocked the person | *This account is closed. Write to <contact>.* (`UXWOZ_CONTACT`, else `UXWOZ_ADMIN_EMAIL`; with neither, the first sentence only) |
+| `blocked` | the owner blocked the person | *This account is closed. Write to https://github.com/ZSvedic/uxwoz/issues* |
 
 So registered users go on to the whole day's cap after guests stop. The store checks in the order
 `blocked`, `paused`, `guests`, `allowance`, `address`: a reason the person cannot fix
@@ -181,7 +181,7 @@ the index.
   allowance at once; with no visitor it makes a person with the visitor's allowance and the top-up. An email with
   an account signs in to it: the visitor's mockups move in, except those whose prompt the account
   already has, and the visitor's person is deleted; signing in again adds nothing. 400 *That code is not right.* (each wrong one counts
-  toward the email's 15 a day), 429 *Too many codes…* past them, 403 *This account is closed. Write to <contact>.* for a
+  toward the email's 15 a day), 429 *Too many codes…* past them, 403 *This account is closed. Write to …* (as above) for a
   blocked email (after the right code, so only its owner learns it), 429 when the address made its
   accounts and the email is new; the right code stays good then, to use from another network.
 - `POST /api/signout` → 204, the session is deleted and the cookie cleared.
@@ -189,7 +189,7 @@ the index.
   cleared: the cache file, every row and share link of the person go (their `calls` stay with no
   person). 400 for another email.
 - `POST /api/ask {note}` (registered, 1 to 500 characters) → 204, and the owner is told by email (see
-  below). One open request per person (409). A blocked person gets 403 *This account is closed. Write to <contact>.*
+  below). One open request per person (409). A blocked person gets 403 *This account is closed. Write to …* (as above)
 - `GET /api/admin` (owner) → `{spent: {today, month}, caps, mode, steps: {day, …counts}[] (30 days),
   people: {id, email, created, seen, allowance, spent, mockups, blocked}[], requests[],
   address, mailToday, startersCurrent, screenUsd}`. `address` is the caller's as the server sees it;
@@ -203,18 +203,17 @@ the index.
   `answer` amount of 0 or less), an unknown person or request 404, an answered request 409. `answer`
   emails the answer; each sent email counts toward the day's.
 - `GET /admin` (owner: anyone else gets 403, as at `/design`; the page itself is served from a path with a
-  secret made per process, which only the server's own fetch knows), `GET /privacy` (everyone): pages. The privacy page names `UXWOZ_OPERATOR` as who
-  runs the site and `UXWOZ_CONTACT` (else `UXWOZ_ADMIN_EMAIL`) as whom to write to, and who handles the data:
-  Railway (the host), Resend (mail), the model providers (OpenAI, directly and through OpenRouter, and
-  Anthropic, through OpenRouter, when its model is chosen). An email address there is
-  kept from scrapers: the HTML holds it backwards in two pieces and as words (*name at site dot com*),
-  and a script builds the link in the browser.
+  secret made per process, which only the server's own fetch knows), `GET /privacy` (everyone): pages. The privacy page
+  is one fixed text (`web/src/privacy.html`), served with public mode on or off. It names the owner's GitHub
+  profile as who runs the site, GitHub Issues as where to write, and who handles the data: Railway (the host),
+  Resend (mail), OpenRouter and the company whose model draws, and the browser's maker for Hold to talk. No page
+  or message for the public shows `UXWOZ_ADMIN_EMAIL`.
 - `GET /api/config` gains `public: true`, `starters: Starter[]` (both only in public mode, the owner's
   too) and, for the public, its three models (`defaultModel` Terra), each `{id, label, costEstimated,
   mockUsd, note?}`; `note` is `best` (Sol) or `fastest` (Haiku).
 - `GET /api/backup` in public mode is a zip, `uxwoz-backup.zip`: `screen-cache.json` (the owner's), `uxwoz.db`
   (a snapshot of the database) and `users/<id>.json` for every person with a cache, open or on disk.
-  `src/scripts/backup.sh` keeps either kind.
+  `src/scripts/backup.sh` keeps either kind, for 60 days when its `.env.local` says so (README.md, *Backups*).
 
 The owner hears of quota requests in one email an hour at most, listing every open request: a request
 sends it at once when none went in the last hour, and a check once a minute (`startAsks`) sends it when
@@ -237,7 +236,6 @@ routes and the check are `web/src/account.ts`. The links in every email start wi
 | `UXWOZ_DB`, `UXWOZ_USERS_DIR` | the database file and the folder of people's cache files |
 | `UXWOZ_ADDRESS_HEADER` | the header with the visitor's address, default `x-real-ip` |
 | `RESEND_API_KEY`, `UXWOZ_MAIL_FROM`, `UXWOZ_ADMIN_EMAIL` | mail: the key, the sender (default `UXWoz <hello@mail.uxwoz.com>`), the owner's address |
-| `UXWOZ_OPERATOR`, `UXWOZ_CONTACT` | the privacy page: who runs the site, whom to write to (also in a blocked person's refusal) |
 | `UXWOZ_URL` | the app's address in emails, default `https://app.uxwoz.com/` |
 
 ## Recordings

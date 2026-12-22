@@ -5,8 +5,7 @@
 import type { Io } from '@uxwoz/core'
 import { left, normalEmail, validEmail, NOTE_CHARS, type People, type Person } from './people.ts'
 
-type Env = Record<string, string | undefined>
-import { codeMail, contactOf, mailReady, requestMail, send, type Mail } from './mail.ts'
+import { codeMail, mailReady, requestMail, send, type Mail } from './mail.ts'
 
 /** What the store does not know, given by the server. */
 export interface AccountExtras {
@@ -45,9 +44,8 @@ const none = () => new Response(null, { status: 204 })
 const FULL = 'Sign-ups are full for today.'
 const SOON = 'A code is on its way: wait a minute before asking again.'
 const LOCKED = 'Too many codes for this email today. Try again tomorrow.'
-const CLOSED = 'This account is closed.'
-/** What a blocked person reads: whom to write to, when the site has an address. */
-export const closedOf = (env: Env) => { const c = contactOf(env); return c ? `${CLOSED} Write to ${c}.` : CLOSED }
+/** What a blocked person reads: where to write, never the owner's address. No full stop: it would stick to the link. */
+export const CLOSED = 'This account is closed. Write to https://github.com/ZSvedic/uxwoz/issues'
 const REGISTER = 'Register first.'
 
 async function body(req: Request): Promise<Record<string, unknown> | null> {
@@ -79,9 +77,7 @@ async function mailer(store: People, io: Io, m: Mail) {
 }
 
 export function accountRoutes(store: People, extras: AccountExtras) {
-  const env = () => extras.io.env ?? process.env
   const me = (p: Person) => (extras.me ?? ((x: Person) => meOf(store, x)))(p)
-  const closed = () => closedOf(env())
 
   return {
     '/api/signin': {
@@ -119,7 +115,7 @@ export function accountRoutes(store: People, extras: AccountExtras) {
         if (done === 'code') return fail(400, 'That code is not right.')
         if (done === 'address') return fail(429, FULL)
         if (done === 'locked') return fail(429, LOCKED)
-        if (done === 'blocked') return fail(403, closed())
+        if (done === 'blocked') return fail(403, CLOSED)
         if (done.merged) await extras.move(done.merged, done.person.id)
         store.step(done.person.id, 'verified', address)
         return extras.cookie(json({ me: me(store.person(done.person.id) ?? done.person), ...(existed ? {} : { created: true }) }), done.token, req)
@@ -151,7 +147,7 @@ export function accountRoutes(store: People, extras: AccountExtras) {
         if (typeof b?.note !== 'string') return fail(400, `Say what you are building, in 1 to ${NOTE_CHARS} characters.`)
         const id = store.ask(p.id, b.note)
         if (id === 'register') return fail(403, REGISTER, 'register')
-        if (id === 'blocked') return fail(403, closed())
+        if (id === 'blocked') return fail(403, CLOSED)
         if (id === 'note') return fail(400, `Say what you are building, in 1 to ${NOTE_CHARS} characters.`)
         if (id === 'open') return fail(409, 'You asked already: the answer comes by email.')
         await extras.asked?.()

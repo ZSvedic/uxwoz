@@ -43,9 +43,6 @@ export const codeMail = (to: string, code: string): Mail => ({
   text: `Your code is ${code}.\n\nType it in the tab where you asked for it. It works for 15 minutes.\n\nIf you did not ask for it, ignore this email.\n`,
 })
 
-/** Whom a person writes to: UXWOZ_CONTACT, else UXWOZ_ADMIN_EMAIL; '' when neither is set. */
-export const contactOf = (env: Env) => env.UXWOZ_CONTACT?.trim() || env.UXWOZ_ADMIN_EMAIL?.trim() || ''
-
 export interface Asking { email: string | null; note: string; spent: number; allowance: number }
 /** The open quota requests, to the owner, one email an hour at most (the caller keeps the hour). */
 export const requestMail = (to: string, open: Asking[], adminUrl: string): Mail => ({

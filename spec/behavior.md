@@ -684,7 +684,7 @@ page before it, so the app teaches itself. Shapes and limits: [public.md](public
   is reached, a live design answers with the red pill: *Live designs are paused for now. The
   examples still work.* A visitor refused because guests used 70% of the day's cap gets the
   account card (above), not the pill. A blocked account's says *This account is closed. Write to*
-  and the contact address.
+  and the address of the project's GitHub Issues.
 - **What needs an account**: Share (View and Comment links) and Export project. A visitor who
   presses either (or Feedback) gets the account card with *Register to share a project* or
   *Register to export it*. Edit links are the owner's only. Export the rules, voice and Rules work
@@ -697,11 +697,12 @@ page before it, so the app teaches itself. Shapes and limits: [public.md](public
   **People** (email or *visitor*, since, last seen, spent of allowance, projects; **Give more**,
   **Block**, **Delete**); every dollar amount also says about how many screens it is; *Your
   address as the server sees it*; and whether the examples were recorded with today's prompt.
-- **Privacy** (`/privacy`, everyone): a short page on what is stored (the email, sentences and
-  projects, a scrambled network address for one day, counts of steps), who else handles it
-  (Railway the host, Resend the mail service, the model providers: OpenAI, directly and through
-  OpenRouter, and Anthropic, through OpenRouter, when its model is chosen), how long (a visitor's projects 30 days after the last visit, an account's
-  until it is deleted), and whom to write to.
+- **Privacy** (`/privacy`, everyone, on a local copy too): a short page about the public site: who runs
+  it (a link to the owner's GitHub profile), what is stored (the email, prompts, projects and comments, a
+  scrambled network address for one day, counts of steps, one cookie), who else handles it (Railway the
+  host, Resend the mail service, OpenRouter and the company whose model draws, the browser's maker for
+  Hold to talk), how long (a visitor's projects 30 days after the last visit, an account's until it is
+  deleted, backup copies 60 days), and where to ask: GitHub Issues. No name and no email of the owner.
 
 ## Colours
 
