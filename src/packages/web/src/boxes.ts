@@ -1,6 +1,6 @@
 // The box right of Home: Rules, a page of the ruled pad with its buttons under it while current (cards.ts draws them
 // and the cards it flips to). Rules are edited in place, and added there empty. Under its page, while mocks are old,
-// a line says how many and Redraw old mocks (cards.ts runs it). Export writes markdown. A page or a
+// a line says how many and Redraw old mocks (cards.ts runs it). A page or a
 // card that scrolls shows its scroll corners (`watchEdges`).
 
 import type { Boxes } from '@uxwoz/core'
@@ -153,9 +153,4 @@ export function renderSide(side: ReturnType<typeof createSide>, v: { boxes: Pick
   if (!typing(rules)) rules.replaceChildren(...v.boxes.rules.map((r) => el('div', `rule${fresh(r)}`, el('b', '', `${r.id}:`), ' ',
     editable(el('span', 'rule-text', r.text), (t) => op(t ? { op: 'set', box: 'rules', id: r.id, text: t } : { op: 'delete', box: 'rules', id: r.id })),
     ...changes([button('✕', `Delete rule ${r.id}`, () => op({ op: 'delete', box: 'rules', id: r.id }))]))))
-}
-
-/** Rules as markdown, for Export. */
-export function boxesMarkdown(app: string, b: Pick<Boxes, 'rules'>): string {
-  return [`# Rules of ${app}`, '', ...b.rules.map((r) => `- **${r.id}**: ${r.text}`), ''].join('\n')
 }

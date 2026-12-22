@@ -1,22 +1,21 @@
 // The cards a mock or a box flips to (spec/behavior.md, The buttons under a mock, and Boxes): Edit, History, Info and
 // 🎲's Describe it differently, laid over the mock's screen or the box in place, the same size. The buttons under the
-// current box. The boxes' changes (`boxOp`), what is new in a box, and Export the rules.
+// current box. The boxes' changes (`boxOp`) and what is new in a box.
 // What the cards say is worked out in flip.ts (no DOM).
 
 import { screenKey } from '@uxwoz/core/keys'
 import { isOld } from '@uxwoz/core/tree'
 import { modelLabel } from '@uxwoz/core/models'
-import { addEmpty, boxesMarkdown, button, el, markBox, watchEdges, type Box, type BoxOp } from './boxes.ts'
+import { addEmpty, button, el, markBox, watchEdges, type Box, type BoxOp } from './boxes.ts'
 import { canvas, side } from './app.ts'
 import { hint, post, showError } from './net.ts'
 import { refused } from './account-ui.ts'
 import { applyMap, setCurrent } from './nav.ts'
 import { all, another, deleteQuestion, draw, hooks, labelOf, removeScreen, revise, undo, views } from './screens.ts'
-import { closeMenus } from './bar.ts'
 import { isShared, loadShared, screenFeedback, shareToken } from './sharing.ts'
 import { commentsList, commentsSig, showRing } from './comments.ts'
 import { talkButton } from './voice.ts'
-import { $, enterSubmits, state } from './state.ts'
+import { enterSubmits, state } from './state.ts'
 import {
   anotherAsks, boxButtons, boxFields, boxRows, BOX_TITLE, boxUndoLive, mockFields, pressedOf, redoAt, redrawNext, titleOf, undoLive, versionRows,
   type Fields, type Row, type Tool,
@@ -90,17 +89,6 @@ export async function redrawOld() {
     redrawing = false
   }
 }
-
-/** Export the rules: Rules as a markdown file. */
-$('exportBoxes').addEventListener('click', () => {
-  closeMenus()
-  if (!state.app || !state.boxes) return
-  const a = document.createElement('a')
-  a.href = URL.createObjectURL(new Blob([boxesMarkdown(state.app, state.boxes)], { type: 'text/markdown' }))
-  a.download = `${state.app.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 40).replace(/^-+|-+$/g, '') || 'mockup'}-rules.md`
-  a.click()
-  setTimeout(() => URL.revokeObjectURL(a.href), 1000)
-})
 
 // ---- What is current
 

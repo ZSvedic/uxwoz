@@ -86,8 +86,7 @@ the bar has no room for. Esc, ✕ (on the same disc as a card's) or a press outs
 - **This project**, with a project open (not in the tour):
   - **🔗 Share…** and **💬 Feedback** turn the panel to that page, with **←** back to the menu (see
     Sharing).
-  - **⇩ Export project…** (a zip, see Export) and **⇩ Export the rules** (a markdown file of
-    Rules).
+  - **⇩ Export project…** (a zip, see Export).
   - For a person who must sign in first (see The public), Share…, Feedback and Export project…
     end in 🔒; a click opens the account card.
   - **↺ Start over** deletes every mock and the rules, and draws Home again. **✕ Delete** deletes
@@ -540,10 +539,9 @@ the browser and says what they think. Nothing is real-time and nobody signs in: 
   - **View**: the player (below). A control with no drawn mock behind it says *Not designed yet*.
     Nothing is generated, so a viewer costs nothing.
   - **Comment**: the player plus feedback (below).
-  - **Edit**: the whole app on that project only. Its menu has Export the rules, Theme, Sound and
-    Privacy, and it cannot delete Home. It has a budget (20 by default) of model calls (a new
-    mock, Another, Draw again, an Edit), since they cost the owner's
-    credits; the link shows how much is used. Past it, the red pill says *This link's budget is
+  - **Edit**: the whole app on that project only. Its menu has Theme, Sound and Privacy, and it
+    cannot delete Home. It has a budget (20 by default) of model calls (a new mock, Another, Draw
+    again, an Edit), since they cost the owner's credits; the link shows how much is used. Past it, the red pill says *This link's budget is
     used up*.
 - **The theme a link shows**: the one the owner works in now, not the one they had when the link
   was made. Every link of a project follows it: when the owner switches the theme, or opens the
@@ -687,8 +685,7 @@ page before it, so the app teaches itself. Shapes and limits: [public.md](public
   and the contact address.
 - **What needs an account**: Share (View and Comment links) and Export project. A visitor who
   presses either (or Feedback) gets the account card with *Register to share a project* or
-  *Register to export it*. Edit links are the owner's only. Export the rules, voice and Rules work
-  for everyone.
+  *Register to export it*. Edit links are the owner's only. Voice and Rules work for everyone.
 - **The admin's page** (`/admin`, the owner): today's and the month's public spend beside their
   caps, and the switch **Open / Starters only**; the caps and allowances, each editable; the steps
   by day for 30 days (arrived, finished the tour, picked an example, clicked on from a mock, typed

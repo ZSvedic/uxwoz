@@ -93,7 +93,7 @@ src/packages/web/src/        the page
   bar.ts         the top bar, the name's dropdown, the zoom menu and keys; `treeRows`, `sizeFor` (no DOM, tested)
   menu.ts        the menu panel and New project (its row: Hold to talk, Design for, Model); Export project
   cards.ts       the cards a mock or Rules flips to (Edit, History, Info, Describe it differently); `boxOp`; Redraw
-                 old mocks (`redrawOld`); Export the rules
+                 old mocks (`redrawOld`)
   flip.ts        what the cards say, the old mocks' line and what a Redraw press redraws (no DOM, tested)
   boxes.ts       Rules, the one box: its rules, editing in place (a field opens on a press on the current box), the
                  old mocks' line and Redraw old mocks; `el`, `button`, scroll corners (`watchEdges`)

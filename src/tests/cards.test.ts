@@ -1,5 +1,5 @@
 // The cards a mock or a box flips to, worked out with no page (web/src/flip.ts): History's list and its marks, when
-// Undo and Redo are live, when 🎲 asks for new words, Info's fields, the box's buttons; Rules' header and Export.
+// Undo and Redo are live, when 🎲 asks for new words, Info's fields, the box's buttons; Rules' header.
 import { describe, expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
 import type { CacheEntry, Rule, Version } from '@uxwoz/core'
@@ -7,7 +7,7 @@ import {
   REDRAW_BUTTON, ago, anotherAsks, boxButtons, boxFields, boxRows, BOX_TITLE, boxUndoLive, edgesOf, mockFields, oldLine, pressedOf, redoAt, redrawNext, titleOf,
   undoLive, versionRows,
 } from '../packages/web/src/flip.ts'
-import { boxesMarkdown, countLabel } from '../packages/web/src/boxes.ts'
+import { countLabel } from '../packages/web/src/boxes.ts'
 import { DEFAULT_MODEL, LIMITS } from '@uxwoz/core'
 
 const NOW = Date.parse('2026-11-24T12:00:00Z')
@@ -104,12 +104,6 @@ describe('the box right of Home', () => {
     expect([...html.matchAll(/data-look="(\w+)"/g)].map((m) => m[1])).toEqual(['rules', 'rules'])
     expect([BOX_TITLE, titleOf('history', BOX_TITLE)]).toEqual(['Rules', 'History of Rules'])
     expect(countLabel(1)).toBe(`1 of ${LIMITS.rules}`)
-  })
-
-  test('Export the rules writes them as markdown', () => {
-    const md = boxesMarkdown('Snore', { rules: [{ ...rule('calm'), text: 'Calm.' }] })
-    expect(md).toContain('# Rules of Snore')
-    expect(md).toContain('- **calm**: Calm.')
   })
 })
 

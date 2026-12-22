@@ -23,23 +23,23 @@ export function openMenu() {
   renderRecent()
   renderMenu()
   renderAccountLine()
-  // An edit link's menu: Export the rules, Theme, Sound and Privacy.
+  // An edit link's menu: Theme, Sound and Privacy.
   if (shareToken) for (const id of EDIT_HIDES) $(id).hidden = true
   showPage(null)
   panel.hidden = false
   panel.querySelector<HTMLElement>('.item')?.focus({ preventScroll: true })
 }
 export const closeMenu = () => { panel.hidden = true }
-/** What an edit link's menu leaves out (Share and Feedback too, sharing.ts). */
-const EDIT_HIDES = ['menuNew', 'menuRecentHead', 'menuRecent', 'menuTour', 'exportProject', 'startOver', 'deleteApp', 'accountLine']
+/** What an edit link's menu leaves out, with the whole of This project (`renderMenu`). */
+const EDIT_HIDES = ['menuNew', 'menuRecentHead', 'menuRecent', 'menuTour', 'accountLine']
 
 $('menuClose').addEventListener('click', closeMenus)
 $('menuNew').addEventListener('click', () => { closeMenus(); openGenerate() })
 $('menuTour').addEventListener('click', () => { closeMenus(); openTour().catch((e) => showError(String(e))) })
 
-/** This project only with a project open (not the tour); the sound's word. */
+/** This project only with a project open (not the tour, not by an edit link); the sound's word. */
 function renderMenu() {
-  $('menuProject').hidden = !state.app || state.tour
+  $('menuProject').hidden = !!shareToken || !state.app || state.tour
   $('soundState').textContent = $('sound').getAttribute('aria-pressed') === 'true' ? 'on' : 'off'
   $<HTMLSelectElement>('themeSelect').value = state.theme
 }
@@ -141,7 +141,7 @@ function sizeHere(fallback = deviceSelect.value) {
   deviceSelect.value = [...deviceSelect.options].some((o) => o.value === want) ? want : fallback
 }
 
-// ---- This project: Export project (Share…, Feedback and Export the rules are wired in sharing.ts and cards.ts)
+// ---- This project: Export project (Share… and Feedback are wired in sharing.ts)
 
 /** What Export project's zip is and who it is for, said with the file's name once it is saved. */
 export const EXPORT_SAYS = 'the whole project, for your developer or your coding agent to build from'
