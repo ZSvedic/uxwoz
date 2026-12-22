@@ -101,7 +101,7 @@ are missed, or no backup succeeds for weeks, copies stay longer. It deletes only
 that line it lists what it would delete.
 
 With the fourth line it also saves our visit counts, Umami's database, as `umami-<date>.dump`, over SSH with the key
-`~/.ssh/uxwoz_railway_backup`, and keeps the copy only if PostgreSQL can read it back. Restore it into an empty database
+`~/.ssh/uxwoz_railway_backup`, and keeps the copy only if PostgreSQL can read it back. After a good copy it deletes visit counts older than 2 years. Restore it into an empty database
 with `pg_restore -d <address> <file>`.
 
 To restore a copy of the app, upload it as above, or run locally on it: `UXWOZ_CACHE_FILE=../backups/<file> bun run dev`.

@@ -70,7 +70,7 @@ else
 fi
 delete_old screen-cache 'json|zip'
 
-# Umami's database, in PostgreSQL's own format. Whole: pg_restore, on the server, reads the copy back to its end.
+# Umami's database, in PostgreSQL's own format. Whole: pg_restore, on the server, reads the copy back to its end. Then visit counts older than 2 years go.
 umami="$(line UXWOZ_BACKUP_UMAMI)"
 if [ -n "$umami" ]; then
   out="$root/backups/umami-$(date +%Y-%m-%d-%H%M).dump"
@@ -79,6 +79,10 @@ if [ -n "$umami" ]; then
   if on_db 'pg_dump -Fc' < /dev/null > "$part" && [ "$(head -c 5 "$part")" = PGDMP ] && on_db 'pg_restore -f /dev/null' < "$part"; then
     mv "$part" "$out"
     echo "$(date '+%Y-%m-%d %H:%M') backup saved: $out ($(wc -c < "$out" | tr -d ' ') bytes)"
+    # /privacy promises that visit counts are kept for 2 years.
+    old="created_at < now() - interval '2 years'"
+    on_db "psql -v ON_ERROR_STOP=1 -q -c \"delete from event_data where $old; delete from website_event where $old; delete from session_data where $old; delete from session where $old\"" < /dev/null \
+      || { echo "$(date '+%Y-%m-%d %H:%M') old visit counts NOT deleted" >&2; failed=1; }
   else
     rm -f "$part"
     echo "$(date '+%Y-%m-%d %H:%M') backup FAILED: Umami's database" >&2

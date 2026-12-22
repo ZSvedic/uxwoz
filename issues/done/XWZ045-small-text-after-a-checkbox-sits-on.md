@@ -1,8 +1,9 @@
 ---
 type: bug
-status: doing
+status: done
 priority: mid
 created: 2026-12-22
+closed: 2026-12-22
 ---
 # XWZ045 Small text after a checkbox sits on top of the checkbox
 
@@ -37,5 +38,6 @@ Help text under a real text field stays as it is. **No prompt change and no re-r
 A test for each: the CSS line on this HTML, and the check on this mock.
 
 ## Thread
+- 2026-12-22 Claude: resolved. live since 2026-12-22, 17:02, and checked on app.uxwoz.com.
 - 2026-12-22 Claude: built, checked and merged; goes live with the next push.
 - 2026-12-22 Claude: filed at Zel's request, cause found and the fix tried in headless Chrome. Not fixed in the app.

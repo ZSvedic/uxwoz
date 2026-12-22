@@ -1,9 +1,10 @@
 ---
 type: bug
-status: doing
+status: done
 priority: high
 created: 2026-12-22
 picked: B
+closed: 2026-12-22
 ---
 # XWZ041 Each item in a list gets its own design
 
@@ -64,6 +65,7 @@ Try the words on a few live calls first, then `bun run test:record` (a few cents
 - **Before a prompt rewrite:** the live trial compares items' designs too, on 3 apps and 3 models, not only the row of links.
 
 ## Thread
+- 2026-12-22 Claude: resolved. live since 2026-12-22, 17:02, and checked on app.uxwoz.com.
 - 2026-12-22 Claude: built, checked and merged; goes live with the next push. Haiku 5.5 still links a second item now and then (4 of 40 Homes).
 - 2026-12-22 Zel: no re-recording of the examples in this issue; it gets its own, XWZ042.
 - 2026-12-22 Zel: picked B, and it should also stop the same screen branching, as *Log watering* does.

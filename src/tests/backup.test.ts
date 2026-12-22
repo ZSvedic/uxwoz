@@ -1,7 +1,7 @@
 // src/scripts/backup.sh on a folder of its own with a fake host: it saves a copy, and copies older than 53 days go only
 // when .env.local says so.
 import { afterAll, beforeEach, expect, test } from 'bun:test'
-import { chmodSync, copyFileSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 
@@ -64,7 +64,7 @@ test('a failed backup with no newer copy deletes nothing: the old ones are all t
 
 /** A stand-in for ssh: the database's server, whose pg_dump prints `dump` and whose pg_restore reads it back or not. */
 function fakeDb(dump: string, readsBack = true) {
-  writeFileSync(join(root, 'ssh'), `#!/bin/bash\ncase "\${@: -1}" in pg_dump*) printf '%s' '${dump}';; pg_restore*) cat > /dev/null; exit ${readsBack ? 0 : 1};; esac\n`)
+  writeFileSync(join(root, 'ssh'), `#!/bin/bash\ncase "\${@: -1}" in pg_dump*) printf '%s' '${dump}';; pg_restore*) cat > /dev/null; exit ${readsBack ? 0 : 1};; psql*) printf '%s' "\${@: -1}" > "$HOME/psql";; esac\n`)
   chmodSync(join(root, 'ssh'), 0o755)
 }
 const DB = 'UXWOZ_BACKUP_UMAMI=db-1\n'
@@ -76,6 +76,7 @@ test("Umami's database is saved beside the app's copy, and its own old copies go
   expect(r.code).toBe(0)
   expect(r.files.filter(f => f.startsWith('umami-'))).toEqual([expect.stringContaining(`umami-${dayAgo(0)}-`)])
   expect(r.files.filter(f => f.startsWith(`screen-cache-${dayAgo(0)}-`))).toHaveLength(1)
+  expect(readFileSync(join(root, 'psql'), 'utf8')).toContain("delete from website_event where created_at < now() - interval '2 years'")
 })
 
 test("a copy of Umami's database that is cut or cannot be read back is not kept, and the app's copy still is", async () => {
@@ -85,6 +86,7 @@ test("a copy of Umami's database that is cut or cannot be read back is not kept,
     expect(r.code).toBe(1)
     expect(r.out).toContain('backup saved')
     expect(r.files.filter(f => f.startsWith('umami-'))).toEqual([])
+    expect(existsSync(join(root, 'psql'))).toBe(false)
   }
 })
 

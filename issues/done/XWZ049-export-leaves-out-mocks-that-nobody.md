@@ -1,9 +1,10 @@
 ---
 type: decision
-status: doing
+status: done
 priority: mid
 created: 2026-12-22
 picked: C
+closed: 2026-12-22
 ---
 # XWZ049 Export leaves out mocks that nobody opened
 
@@ -59,6 +60,7 @@ No question, no waiting, no cost. What you give up: the agent decides how those 
 - *Export* in `spec/behavior.md` rewritten. It can reuse the way *Redraw old mocks* works through a list.
 
 ## Thread
+- 2026-12-22 Claude: resolved. live since 2026-12-22, 17:02, and checked on app.uxwoz.com.
 - 2026-12-22 Claude: built, checked and merged; goes live with the next push.
 - 2026-12-22 Zel: picked C.
 - 2026-12-22 Claude: agreed, C is now the recommendation, not A. It lacked only a word to the person.

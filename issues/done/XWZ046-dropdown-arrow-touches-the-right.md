@@ -1,8 +1,9 @@
 ---
 type: bug
-status: doing
+status: done
 priority: low
 created: 2026-12-22
+closed: 2026-12-22
 ---
 # XWZ046 Dropdown arrow touches the right border
 
@@ -31,5 +32,6 @@ There are two kinds of dropdown. New project's have our own arrow with room arou
 Looked at on a laptop and a phone: the four dropdowns have the same arrow with the same room, and Share and Feedback show no *Recent*.
 
 ## Thread
+- 2026-12-22 Claude: resolved. live since 2026-12-22, 17:02, and checked on app.uxwoz.com.
 - 2026-12-22 Claude: built, checked and merged; goes live with the next push.
 - 2026-12-22 Claude: filed at Zel's request; Theme and *Recent* found while looking. The arrow's fix was tried in the page only.
