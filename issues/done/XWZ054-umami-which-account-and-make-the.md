@@ -1,9 +1,10 @@
 ---
 type: decision
-status: doing
+status: done
 priority: mid
 picked: B
 created: 2026-12-22
+closed: 2026-12-22
 ---
 # XWZ054 Umami: run our own on Railway
 
@@ -60,6 +61,7 @@ If that is more than you want to own, pick A: Umami's team does all of it.
 5. [x] Zel says whether the numbers are public, as TamedTable's are. I would: the privacy page can link to them.
 
 ## Thread
+- 2026-12-22 Claude: resolved. Umami runs at stats.uxwoz.com, with a weekly backup and public numbers: https://stats.uxwoz.com/share/1ygVUYLTf83efXTx
 - 2026-12-22 Zel: yes, the numbers are public.
 - 2026-12-22 Claude: stats.uxwoz.com is up and its database is in the weekly backup; a copy was restored as a test. Left: Zel says whether the numbers are public.
 - 2026-12-22 Claude: Umami 3.5.1 and its database run as the Railway project `umami`, in the EU, 0.5 GB each, updates between 02:00 and 06:00 UTC, an email at $5. Zel changed the password. Left: the DNS record, the backup.

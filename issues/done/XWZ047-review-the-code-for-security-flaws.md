@@ -1,8 +1,9 @@
 ---
 type: bug
-status: doing
+status: done
 priority: high
 created: 2026-12-22
+closed: 2026-12-22
 ---
 # XWZ047 Review the code for security flaws
 
@@ -23,6 +24,7 @@ A strong model, the whole `src/` tree, with `spec/public.md` and `spec/code-cont
 **This repo is public, so no finding goes into an issue, a commit or a push before its fix is live.** The table goes to `temp/security-review.md`, which Git ignores. Here goes only how many were found, by severity.
 
 ## Thread
+- 2026-12-22 Claude: resolved. The review found 0 critical, 2 high, 3 medium and 7 low. Both high ones and four others are fixed and live; Zel chose to leave the other six.
 - 2026-12-22 Claude: reviewed. Zel picked which findings to fix; the fixes are being built.
 - 2026-12-22 Claude: corrected: findings stay out of the public repo until they are fixed.
 - 2026-12-22 Zel: split off as the code-review half; it can run now, so it goes to Todo.

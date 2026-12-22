@@ -1,8 +1,9 @@
 ---
 type: feature
-status: todo
+status: done
 priority: mid
 created: 2026-12-22
+closed: 2026-12-22
 ---
 # XWZ055 Umami: add the tracker and count visits
 
@@ -55,5 +56,6 @@ If we run Umami ourselves (B in [XWZ054](XWZ054-umami-which-account-and-make-the
 - The privacy page goes live in the same push. Specs and the code map updated.
 
 ## Thread
+- 2026-12-22 Claude: resolved. Live 2026-12-22, the privacy page in the same push. Looked at on the live site and in Umami: the tour, a project, a share link and the privacy page send only a short address and the title UXWoz.
 - 2026-12-22 Claude: our Umami runs at Railway; the website *UXWoz* is added, its ID is above.
 - 2026-12-22 Claude: filed, from TamedTable's code and Umami's docs.
