@@ -70,14 +70,15 @@ describe('the box holds only what the person typed', () => {
     expect([r.box.value, r.p.opening(null)]).toEqual(['', false])
   })
 
-  test('a failed Start over leaves a draft alone', () => {
-    const r = rig()
-    r.box.value = 'A dog app'
-    r.p.failed('A cat app', false)
-    expect([r.box.value, r.p.panel]).toEqual(['A dog app', 'examples'])
-    r.box.value = ''
-    r.p.emptied()
-    expect(r.box.value).toBe('')
+  test('a failed Start over brings its sentence back, its project being gone; a draft waits, never joined', () => {
+    for (const next of ['emptied', 'drawn'] as const) {
+      const r = rig()
+      r.box.value = 'A dog app'
+      r.p.failed('A cat app', false)
+      expect([r.box.value, r.p.panel]).toEqual(['A cat app', 'own'])
+      if (next === 'emptied') { r.box.value = ''; r.p.emptied() } else { r.p.send(); r.p.drawn('A cat app') }
+      expect(r.box.value).toBe('A dog app')
+    }
   })
 
   test('failed examples open the examples and leave the box alone, one or two in a row', () => {

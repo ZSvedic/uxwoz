@@ -138,12 +138,12 @@ shows what was open before. It is the same for everyone, with projects or withou
   then; nothing heard later arrives. Once its project is drawn the sentence is gone for good, also
   when the project is deleted later. A sentence whose draw was left for another project comes back
   to the box.
-- **A first draw that fails or is refused** opens *Describe your own* with the sentence. Other words
-  typed meanwhile wait, and come back when the box is emptied or the sentence is drawn; two texts
-  are never joined. A failed example opens the examples, where its sentence is, and a failed Start
-  over opens New project as it was: neither touches the box. A panel opened by a failure stays the
-  open one when New project is closed and opened again, until its text is drawn or the person opens
-  the other panel; a reload forgets it.
+- **A first draw that fails or is refused** opens *Describe your own* with the sentence, also after
+  a Start over, whose project is gone. Other words in the box wait, and come back when the box is
+  emptied or the sentence is drawn; two texts are never joined. Only a failed example leaves the box
+  alone: it opens the examples, where its sentence is. A panel opened by a failure stays the open
+  one when New project is closed and opened again, until its text is drawn or the person opens the
+  other panel; a reload forgets it.
 - **The examples** (*Try an example*): a list of seven, each with its name and the whole sentence it
   was made from, which shows what to write. The list scrolls inside the panel and is as tall as the
   window allows, so the panel over the canvas does not scroll, but in a very low window; while there

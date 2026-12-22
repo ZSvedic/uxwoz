@@ -59,10 +59,11 @@ export class NewProject {
     this.refill()
   }
 
-  /** The first draw of `text` failed or was refused. An example (`example`) and a Start over never touch the box. */
+  /** The first draw of `text` failed or was refused: it is in the box, also after a Start over, whose project is gone.
+   *  Only an example (`example`) leaves the box alone: its sentence is in the list. */
   failed(text: string, example: boolean) {
-    if (!this.drawing.delete(text)) {
-      if (example) this.failure = { panel: 'examples', text }
+    if (!this.drawing.delete(text) && example) {
+      this.failure = { panel: 'examples', text }
       return
     }
     this.failure = { panel: 'own', text }
