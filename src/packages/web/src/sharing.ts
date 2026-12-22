@@ -3,6 +3,7 @@
 // on one project: every API call then carries its token.
 
 import type { Feedback, Share, Trip } from '@uxwoz/core'
+import { EVENTS, count, oneOf } from './analytics.ts'
 import { button, el } from './boxes.ts'
 import { jump, relocate } from './comments.ts'
 import { setCurrent } from './nav.ts'
@@ -190,6 +191,8 @@ function showOnMock(key: string, id: string) {
 async function makeLink(role: string, cap: number) {
   const res = await post('/api/share', { app: state.app, role, cap, theme: state.theme }).catch(() => null)
   if (!res?.ok) return showError(`Could not make the link: ${(await res?.json().catch(() => null))?.error ?? 'no answer'}`)
+  const made = oneOf(EVENTS['make-link'].role, role)
+  if (made) count('make-link', { role: made })
   // No share sheet here: after the wait for the server a phone refuses it. The clipboard if allowed; else the new
   // link's field, once its row is drawn, is selected to copy by hand.
   const url = (await res.json()).url

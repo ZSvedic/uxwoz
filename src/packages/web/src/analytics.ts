@@ -1,8 +1,12 @@
-// Counts of visits, sent to our own Umami (spec/behavior.md, Visit counts; spec/public.md, What the counts send).
+// Counts of visits and of what people do, sent to our own Umami (spec/behavior.md, Visit counts; spec/public.md, What the counts send).
 // Our addresses and titles are private (a share link's token, a project's ID, a mock's name), so what is sent is built
 // by `clean` from the lists in this file: nothing the page holds is passed on, and what is on no list is not sent. Umami's
 // own automatic counting is off, and `clean` runs a second time inside its script. Counting never breaks the page:
-// blocked, slow or failing, nothing is thrown and nothing changes. No imports, no DOM until it is called (tested).
+// blocked, slow or failing, nothing is thrown and nothing changes. Only types are imported, no DOM until it is called
+// (tested).
+
+import type { ModelId } from '@uxwoz/core'
+import type { Device } from '@uxwoz/core/frame'
 
 /** Our website in Umami, and where the counts go. Neither is a secret: every visitor's browser sees both. */
 export const WEBSITE_ID = '701b6c2e-fb66-4461-9cb7-9bb883e849ed'
@@ -28,6 +32,57 @@ export function pageOf(path: string): string | null {
   return null
 }
 
+const KIND = ['example', 'own'] as const, YES_NO = ['yes', 'no'] as const, ON = ['mock', 'rules'] as const
+const SIZES = ['small-phone', 'large-phone', 'laptop', 'monitor', 'phone', 'desktop'] as const satisfies readonly Device[]
+const MODEL_IDS = ['gpt-6.1-terra-screens', 'gpt-6.2-sol', 'gemini-4-hydrogen', 'claude-sonnet-5.5', 'claude-haiku-5.5', 'deepseek-v4.1-flash'] as const satisfies readonly ModelId[]
+/**
+ * Every event, and for each of its words every value it may have: never a person's own words. A name or a value stays
+ * as it is once live, or the history breaks. `example` alone may be missing (an own sentence has none).
+ */
+export const EVENTS = {
+  'tour-end': {},
+  'new-project': { from: ['tour', 'menu'] },
+  'draw-home': { kind: KIND, example: ['plants', 'bill', 'recipes', 'clinic', 'invoices', 'podcast', 'words'], size: SIZES, model: MODEL_IDS },
+  'draw-mock': { kind: KIND },
+  'draw-failed': { what: ['home', 'mock', 'change'], why: ['too slow', 'cut off', 'refused', 'other'] },
+  another: {},
+  'edit-mock': { by: ['typing', 'voice'] },
+  'redraw-old': {},
+  undo: { on: ON },
+  redo: { on: ON },
+  'change-rule': { how: ['add', 'change', 'delete'] },
+  'make-link': { role: ['view', 'comment', 'edit'] },
+  export: { 'all drawn': YES_NO },
+  'review-comment': {},
+  'review-done': {},
+  'limit-hit': { who: ['visitor', 'user'] },
+  'ask-code': {},
+  'signed-in': { new: YES_NO },
+  'ask-more': {},
+} as const satisfies Record<string, Record<string, readonly string[]>>
+export type EventName = keyof typeof EVENTS
+type Lists<E extends EventName> = (typeof EVENTS)[E]
+type Value<L, K extends keyof L> = L[K] extends readonly (infer V)[] ? V : never
+/** An event's words: each needed but `example`. */
+export type Words<E extends EventName> = { [K in Exclude<keyof Lists<E>, 'example'>]: Value<Lists<E>, K> } & { [K in Extract<keyof Lists<E>, 'example'>]?: Value<Lists<E>, K> }
+export type FailedWhy = Words<'draw-failed'>['why']
+
+/** `v` when it is on the list, typed as one of its words. */
+export const oneOf = <T extends string>(list: readonly T[], v: unknown): T | undefined => list.find((x) => x === v)
+
+/** Why a design failed, from the words the page shows (drawing.ts's `plainOf`), which are not sent. */
+export const whyOf = (message: string, refused: boolean): FailedWhy =>
+  refused || /^Live designs are paused/.test(message) ? 'refused' : /took too long/.test(message) ? 'too slow' : /came back unfinished/.test(message) ? 'cut off' : 'other'
+
+/** An event's name and words when all of it is on the lists, else null. */
+function eventOf(name: unknown, data: unknown): { name: EventName; data?: Record<string, string> } | null {
+  if (typeof name !== 'string' || !Object.hasOwn(EVENTS, name)) return null
+  const lists: Record<string, readonly string[]> = EVENTS[name as EventName], given = Object.entries(data ?? {})
+  if (given.some(([k, v]) => !Object.hasOwn(lists, k) || !oneOf(lists[k]!, v))) return null
+  if (Object.keys(lists).some((k) => k !== 'example' && !given.some(([g]) => g === k))) return null
+  return { name: name as EventName, ...(given.length && { data: Object.fromEntries(given) as Record<string, string> }) }
+}
+
 /** Another site's name from the page before, as an address with nothing after the name; none for our own pages. */
 function siteOf(referrer: unknown): string | undefined {
   const u = typeof referrer === 'string' && referrer ? URL.parse(referrer) : null
@@ -45,6 +100,9 @@ export interface Sent {
   screen?: string
   /** `https://<another site>/`, on the first view only. */
   referrer?: string
+  /** An event's name and words, from EVENTS; none for a view. */
+  name?: EventName
+  data?: Record<string, string>
 }
 
 /** What is sent for what the page (or Umami's script) holds; null, and nothing is sent, when it is not all known. */
@@ -56,7 +114,9 @@ export function clean(raw: unknown): Sent | null {
     if (!url) return null
     const screen = typeof p.screen === 'string' && /^\d{1,5}x\d{1,5}$/.test(p.screen) ? p.screen : undefined
     const referrer = siteOf(p.referrer)
-    return { website: WEBSITE_ID, hostname: HOST, url, title: 'UXWoz', ...(screen && { screen }), ...(referrer && { referrer }) }
+    const event = p.name === undefined && p.data === undefined ? {} : eventOf(p.name, p.data)
+    if (!event) return null
+    return { website: WEBSITE_ID, hostname: HOST, url, title: 'UXWoz', ...(screen && { screen }), ...(referrer && { referrer }), ...event }
   } catch { return null }
 }
 
@@ -118,7 +178,9 @@ export function counting(w: Page) {
       send(shown === null ? { referrer: w.document.referrer } : {})
       shown = page
     }),
+    /** Something a person did, once it worked. */
+    count: <E extends EventName>(name: E, ...words: keyof Lists<E> extends never ? [] : [Words<E>]) => quietly(() => send({ name, data: words[0] })),
   }
 }
 
-export const { isRole, askRole, viewed } = counting(globalThis as unknown as Page)
+export const { isRole, askRole, viewed, count } = counting(globalThis as unknown as Page)

@@ -109,7 +109,8 @@ src/packages/web/src/        the page
   comments.ts    the owner's comments: pins on the canvas, the list in Info, the jump to one
   pins.ts        anchors, pin numbers, the pin layer and where pins sit, the player's frame size and theme files, trail,
                  tab title and when it scrolls to a card; how Copy hands a link over and says Copied (no DOM, tested)
-  analytics.ts   visit counts to our own Umami: `clean` builds all that is sent from lists; who counts (imports nothing, tested)
+  analytics.ts   counts to our own Umami, visits and `EVENTS`: `clean` builds all that is sent from lists; who counts
+                 (imports nothing, tested)
   player.html, player.ts       the player at /s/<token>
   admin.html, admin-page.ts    the admin's page
   index.html, privacy.html     the app's page, the privacy page (its script: privacy-page.ts)

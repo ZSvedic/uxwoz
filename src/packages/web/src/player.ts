@@ -6,7 +6,7 @@
 import type { Feedback } from '@uxwoz/core'
 import { FRAME_SANDBOX, framePage, type Device } from '@uxwoz/core/frame'
 import { linkTarget } from '@uxwoz/core/keys'
-import { askRole, viewed } from './analytics.ts'
+import { askRole, count, viewed } from './analytics.ts'
 import { el } from './boxes.ts'
 import { anchorOf, numbered, partLabel, pinLayer, playerFit, playerThemeFiles, sideOf, scrollToCard, tabTitle, trailOf, visit, type Spot } from './pins.ts'
 
@@ -279,6 +279,7 @@ $('composer').addEventListener('submit', async (e) => {
   const f = { kind: d.kind, screen: s.key, title: s.title, text, ...d.label && { label: d.label }, ...d.part && { about: d.part.text, tag: d.part.tag, nth: d.part.nth } }
   const id = await send(f)
   if (id == null) return
+  count(d.kind === 'done' ? 'review-done' : 'review-comment')
   mine.push({ id, at: new Date().toISOString(), visitor, name: nameNow(), ...f, ...sentN != null && { n: sentN } } as Feedback)
   toast('Thanks, sent.')
   if (draft === d) closeDraft()
@@ -308,6 +309,7 @@ for (const [id, up] of [['up', true], ['down', false]] as const) $(id).addEventL
   if (!s) return
   const got = await send({ kind: 'thumb', screen: s.key, up })
   if (got == null) return
+  count('review-comment')
   mine = mine.filter((f) => !(f.kind === 'thumb' && f.screen === s.key))
   mine.push({ id: got, at: new Date().toISOString(), visitor, name: nameNow(), screen: s.key, title: s.title, kind: 'thumb', up })
   showThumbs()

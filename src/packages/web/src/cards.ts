@@ -6,6 +6,7 @@
 import { screenKey } from '@uxwoz/core/keys'
 import { isOld } from '@uxwoz/core/tree'
 import { modelLabel } from '@uxwoz/core/models'
+import { count } from './analytics.ts'
 import { addEmpty, button, el, markBox, watchEdges, type Box, type BoxOp } from './boxes.ts'
 import { canvas, side } from './app.ts'
 import { hint, post, showError } from './net.ts'
@@ -34,7 +35,11 @@ export async function boxOp(o: BoxOp | { op: 'seen'; box: Box; ids: string[] }):
   const res = await post('/api/box', { app, ...o }).catch(() => null)
   const body = await res?.json().catch(() => null)
   if (body?.entries && app === state.app) applyMap(body)
-  if (res?.ok && !body?.error) return true
+  if (res?.ok && !body?.error) {
+    if (o.op === 'undo-box') count('undo', { on: 'rules' })
+    else if (o.op !== 'seen') count('change-rule', { how: o.op === 'set' ? 'change' : o.op })
+    return true
+  }
   if (res && refused(res.status, body)) { draw(); return false }
   showError(`Could not change the box: ${body?.error ?? 'no answer'}`)
   draw()
@@ -70,18 +75,20 @@ export function seenSoon(box: Box) {
 /** True while Redraw old mocks runs. */
 let redrawing = false
 /** Redraw old mocks: Home first when it is old, then up to five old mocks, nearest Home first, one at a time, each an
- *  Edit with REDRAW. A failure, or another project opened, stops it; what is still old stays counted under Rules. */
-export async function redrawOld() {
+ *  Edit with REDRAW. A failure, or another project opened, stops it; what is still old stays counted under Rules.
+ *  `pressed`: by the person, not sent again after a sign-up. */
+export async function redrawOld(pressed = true) {
   if (state.tour) return hint('Off in the tour.')
   if (state.busy || redrawing) return hint()
   const app = state.app
   if (!app) return
   redrawing = true
+  if (pressed) count('redraw-old')
   try {
     for (const round of [0, 1]) {
       const keys = redrawNext(all(), state.boxes?.rev ?? 0, round > 0)
       // Refused by the meter: after a sign-up the whole run starts again, not this one mock.
-      for (const key of keys) if (state.app !== app || !(await revise(key, null, undefined, true, redrawOld))) return
+      for (const key of keys) if (state.app !== app || !(await revise(key, null, undefined, true, () => redrawOld(false)))) return
       // Home went alone: the mocks follow, drawn from its new version.
       if (round || !keys.length || keys[0] !== screenKey(app, null)) return
     }
@@ -164,6 +171,8 @@ function onBoxTool(box: Box, tool: string) {
 let shown: { host: HTMLElement; sig: string; el: HTMLElement; stop: () => void } | null = null
 /** What was typed in an Edit or Describe field, by target, kept while the card flips back and forth. */
 const drafts = new Map<string, string>()
+/** The drafts with words from Hold to talk in them, for the counts. */
+const spoken = new Set<string>()
 
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
@@ -242,11 +251,15 @@ function build(t: Target, tool: Tool): Node[] {
 
 /** A field, then its button and 🎙️ Hold to talk right of it, in a form: Enter sends, Shift+Enter adds a line. Sent
  *  empty, it says `empty`. What was typed stays for the card until `send` says it was done, so a failed draw keeps it. */
-function fieldForm(t: Target, label: string, text: string, go: string, send: (text: string) => Promise<boolean>, placeholder = '', empty = 'Say what should change first.') {
+function fieldForm(t: Target, label: string, text: string, go: string, send: (text: string, by: 'typing' | 'voice') => Promise<boolean>, placeholder = '', empty = 'Say what should change first.') {
   const id = `${idOf(t)}|${state.flip}`
   const field = el('textarea')
   Object.assign(field, { rows: 4, maxLength: state.flip === 'describe' ? 500 : 1000, placeholder, value: drafts.get(id) ?? text })
-  field.addEventListener('input', () => drafts.set(id, field.value))
+  field.addEventListener('input', (e) => {
+    drafts.set(id, field.value)
+    if (!field.value.trim()) spoken.delete(id)
+    else if (!e.isTrusted) spoken.add(id) // written by voice.ts, not by a key
+  })
   const make = el('button', 'primary', go)
   make.type = 'submit'
   const form = el('form', 'pane', el('label', '', label), field, el('div', 'row', make, ...[talkButton(field, showError)].filter((b) => b != null)))
@@ -256,7 +269,7 @@ function fieldForm(t: Target, label: string, text: string, go: string, send: (te
     if (!v) { hint(empty); return field.focus() }
     if (make.disabled) return hint()
     drafts.set(id, field.value)
-    send(v).then((done) => { if (done && drafts.get(id) === field.value) drafts.delete(id) })
+    send(v, spoken.has(id) ? 'voice' : 'typing').then((done) => { if (done && drafts.get(id) === field.value) { drafts.delete(id); spoken.delete(id) } })
   })
   enterSubmits(field, form)
   return form
@@ -264,9 +277,9 @@ function fieldForm(t: Target, label: string, text: string, go: string, send: (te
 
 function editCard(t: Target): Node[] {
   const e = entryOf(t)!
-  const form = fieldForm(t, 'What should change?', '', 'Make the change', (text) => {
+  const form = fieldForm(t, 'What should change?', '', 'Make the change', (text, by) => {
     closeCard()
-    return revise(e.key, text).then((d) => !!d)
+    return revise(e.key, text, undefined, false, undefined, by).then((d) => !!d)
   }, 'e.g. Make the main button bigger')
   // Delete at the bottom, asked in the card; Home has none (the project's is in the menu), nor an edit link's Home.
   const home = !!state.app && e.key === screenKey(state.app, null)

@@ -743,6 +743,12 @@ Privacy), the kind of device and browser, the country and city, and the site the
 says which project, mock or link it was, nor anything a person typed or made. Walking from mock to mock in a
 project is one view. The owner is never counted, nor is a local copy or anybody else's copy. When the
 counting is blocked, slow or down, the person notices nothing.
+
+It also counts what people do, once it worked: the tour finished, New project opened, a Home or a mock drawn or
+failed, Another, an Edit (typed or spoken), Redraw old mocks, Undo and Redo, a rule changed, a link made,
+the zip exported, a reviewer's comment and Done, the free credit used up, and sign-up. Each is a fixed
+name with a word or two from a fixed list, for example `draw-home` with *example, plants, laptop* and the model.
+
 What is sent: [public.md](public.md#what-the-counts-send).
 
 ## Colours

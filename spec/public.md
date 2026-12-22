@@ -257,6 +257,8 @@ POST https://stats.uxwoz.com/api/send
   another site's name alone, on the first view only; our own pages are left out. The browser's language is not sent.
 - **Views**: Umami's automatic ones are off (`data-auto-track="false"`). The page sends one when the address to send
   changes, once the page has opened what its address names.
+- **Events**: `count(name, words)` takes only what the list `EVENTS` holds, so a typo does not compile, and `clean`
+  checks it again. An event is sent when the thing worked; names and words stay as they are once live.
 - **Who**: only on the host `app.uxwoz.com`, and only once `/api/me` says `visitor`, `user` or `new`; the script loads
   after that. The app reads `/api/me` anyway; the player and the privacy page ask it for this. An `owner`, or no
   answer, means nothing is sent. The admin's page and `/design` have no counting code.
@@ -264,6 +266,27 @@ POST https://stats.uxwoz.com/api/send
   change what runs on our pages. Each page has the referrer policy `strict-origin-when-cross-origin`, so the
   request's own `Referer` header names the site only.
 - **Failing** is silent: at most 50 counts wait for the script, and a script that does not load drops them.
+
+| Event | When | Words |
+|---|---|---|
+| `tour-end` | the tour's last mock came into view, once in a browser | |
+| `new-project` | New project opens because a person asked, not after a failure | `from`: tour (its last mock's button), menu |
+| `draw-home` | a Home is finished | `kind`: example, own · `example`: its ID, none for an own sentence · `size` · `model` |
+| `draw-mock` | a new mock is finished, from a click or the name's dropdown | `kind`: example, own (the project's) |
+| `draw-failed` | a design failed | `what`: home, mock (also Another and Draw again), change (an Edit, a Redraw) · `why`: too slow, cut off, refused (by our server: credit, budget, one at a time), other |
+| `another` | Another, or its Draw again with new words, is finished | |
+| `edit-mock` | an Edit is finished | `by`: typing, voice (some of its words were spoken) |
+| `redraw-old` | Redraw old mocks starts | |
+| `undo`, `redo` | in History, a tap on an older or a newer version too; Rules have no Redo | `on`: mock, rules |
+| `change-rule` | a rule is saved | `how`: add, change, delete |
+| `make-link` | a share link is made | `role`: view, comment, edit |
+| `export` | the zip is there | `all drawn`: yes, no |
+| `review-comment` | a reviewer's comment or thumb is stored | |
+| `review-done` | a reviewer's answer after Done is stored | |
+| `limit-hit` | a design is refused because the person's own free credit is used up | `who`: visitor, user |
+| `ask-code` | a sign-in code is sent, a new one too | |
+| `signed-in` | the code is right | `new`: yes (a new account), no |
+| `ask-more` | more credit is asked for | |
 
 ## Recordings
 

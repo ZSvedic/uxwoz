@@ -4,7 +4,7 @@
 import { normalizePrompt } from '@uxwoz/core/keys'
 import type { CacheEntry } from '@uxwoz/core'
 import type { Box } from './boxes.ts'
-import { viewed } from './analytics.ts'
+import { count, viewed } from './analytics.ts'
 import { addStep as addStepTo, addressOf, addressStep, landing, readAddress, restoreTrail, stepTo, type Trail } from './address.ts'
 import { canvas, openLast, openTour, side, start } from './app.ts'
 import { focusBox, lookAt, seenSoon } from './cards.ts'
@@ -121,6 +121,7 @@ function toured() {
   const last = mocks.reduce<CacheEntry | undefined>((a, e) => (!a || level(e) >= level(a) ? e : a), undefined)
   if (state.current !== last?.key || store.get('uxwoz:toured')) return
   store.set('uxwoz:toured', '1')
+  count('tour-end')
   post('/api/step', { step: 'toured' }).catch(() => {})
 }
 

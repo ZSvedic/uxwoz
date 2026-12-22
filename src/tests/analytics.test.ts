@@ -3,8 +3,10 @@
 import { describe, expect, test } from 'bun:test'
 import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
-import { ScreenCache } from '@uxwoz/core'
-import { COUNTS_URL, HOST, PAGES, SCRIPT_URL, TOUR_MOCKS, WEBSITE_ID, clean, counting, pageOf, type Page } from '../packages/web/src/analytics.ts'
+import { DEVICES, MODELS, ProviderError, STARTERS, ScreenCache } from '@uxwoz/core'
+import { COUNTS_URL, EVENTS, HOST, PAGES, SCRIPT_URL, TOUR_MOCKS, WEBSITE_ID, clean, counting, pageOf, whyOf, type EventName, type Page } from '../packages/web/src/analytics.ts'
+import { Refusal, plainOf } from '../packages/web/src/drawing.ts'
+import { REASONS } from '../packages/web/src/public.ts'
 import { createServer } from '@uxwoz/web/src/server.ts'
 
 const SCRIPT = readFileSync(join(import.meta.dir, '../packages/web/umami/script-3.5.1.js'), 'utf8')
@@ -185,6 +187,86 @@ describe('it never breaks the page', () => {
   test('a window that throws at everything', () => {
     const c = counting(new Proxy({}, { get() { throw new Error('no') } }) as Page)
     c.viewed(); c.isRole('visitor'); c.askRole()
+  })
+})
+
+/** Every way an event can be said: each value of each word, the other words at their first. */
+type Said = readonly [EventName, Record<string, string> | undefined]
+const said = (Object.entries(EVENTS) as [EventName, Record<string, readonly string[]>][]).flatMap(([name, lists]): Said[] => {
+  const first = Object.fromEntries(Object.entries(lists).map(([k, v]) => [k, v[0]!]))
+  return Object.keys(lists).length ? Object.entries(lists).flatMap(([k, vs]) => vs.map((v): Said => [name, { ...first, [k]: v }])) : [[name, undefined]]
+})
+
+describe('events', () => {
+  test('every event with every word, from every kind of address: the whole object sent', async () => {
+    for (const [path, page] of ADDRESSES) {
+      const b = browser(path, { referrer: `https://example.com/${TOKEN}` })
+      const half = said.length >> 1
+      const put = ([name, data]: Said) => (b.count.count as (n: string, d?: object) => void)(name, data)
+      said.slice(0, half).forEach(put) // before the script is there
+      b.count.isRole('visitor')
+      await tick()
+      said.slice(half).forEach(put)
+      await tick()
+      expect(b.bodies()).toEqual(page ? said.map(([name, data]) => ({ type: 'event', payload: { ...BASE, url: page, name, ...(data && { data }) } })) : [])
+      noSecrets(b.sent)
+    }
+    expect(new Set(said.map(([n]) => n)).size).toBe(Object.keys(EVENTS).length)
+  })
+
+  test('no event takes free text: an unknown name, word or value, or a missing word, and nothing is sent', async () => {
+    const b = browser('/')
+    b.count.isRole('visitor')
+    await tick()
+    const put = b.count.count as (n: string, d?: unknown) => void
+    for (const [name, lists] of Object.entries(EVENTS)) {
+      const first = Object.fromEntries(Object.entries(lists).map(([k, v]) => [k, v[0]]))
+      for (const k of Object.keys(lists)) for (const v of ['Ana', '', 3, null, undefined, {}, ['example']]) put(name, { ...first, [k]: v })
+      put(name, { ...first, note: 'Ana' })
+      if (Object.keys(lists).length) put(name)
+    }
+    for (const name of ['Ana', '', 'constructor', '__proto__']) put(name)
+    put('undo', { on: 'mock', constructor: 'Ana' })
+    await b.w.umami.track('Ana', { note: 'hunter2' })
+    await b.w.umami.track({ ...BASE, url: '/', data: { note: 'Ana' } })
+    await tick()
+    expect(b.sent).toEqual([])
+  })
+
+  test('a typo does not compile', () => {
+    const { count } = browser('/').count
+    // @ts-expect-error no such event
+    count('draw-hom')
+    // @ts-expect-error no such value
+    count('undo', { on: 'mocks' })
+    // @ts-expect-error a word is missing
+    count('draw-home', { kind: 'own', model: 'gpt-6.2-sol' })
+    // @ts-expect-error the words are missing
+    count('draw-mock')
+    // @ts-expect-error it takes no words
+    count('another', { on: 'mock' })
+    // @ts-expect-error a person's own words
+    count('edit-mock', { by: String('typing') })
+    count('draw-home', { kind: 'own', size: 'laptop', model: 'gpt-6.2-sol' })
+    count('another')
+  })
+
+  test('the examples, sizes and models are the app\'s', () => {
+    const w = EVENTS['draw-home']
+    expect([...w.example] as string[]).toEqual(STARTERS.map((s) => s.id))
+    expect([...w.size].sort() as string[]).toEqual(Object.keys(DEVICES).sort())
+    expect([...w.model].sort() as string[]).toEqual(Object.keys(MODELS).sort())
+  })
+
+  test('why a design failed, from the words the server sends', () => {
+    const why = (e: unknown) => whyOf(plainOf(e), false)
+    expect(why(new ProviderError('no complete screen within 20 s'))).toBe('too slow')
+    expect(why(new ProviderError('the screen was cut off (length)'))).toBe('cut off')
+    expect(why(new ProviderError('the stream ended before the screen was complete'))).toBe('cut off')
+    expect(why(new Refusal(REASONS.paused))).toBe('refused')
+    expect(why(new Error('hunter2'))).toBe('other')
+    expect(whyOf('no answer from the server, try again', false)).toBe('other')
+    expect(whyOf('anything', true)).toBe('refused')
   })
 })
 

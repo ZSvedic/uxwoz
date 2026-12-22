@@ -2,9 +2,11 @@
 // Undo, delete.
 
 import type { Device } from '@uxwoz/core/frame'
-import { canonicalAction, isBack, nameWords, screenKey, screenRef } from '@uxwoz/core/keys'
+import { canonicalAction, isBack, nameWords, normalizePrompt, screenKey, screenRef } from '@uxwoz/core/keys'
 import { namesOf, screenTree } from '@uxwoz/core/tree'
 import type { CacheEntry, Version } from '@uxwoz/core'
+import { STARTERS } from '../../core/src/starters.ts'
+import { EVENTS, count, oneOf } from './analytics.ts'
 import { renderSide } from './boxes.ts'
 import { oldMocks } from '@uxwoz/core/tree'
 import type { ScreenView } from './canvas.ts'
@@ -92,6 +94,18 @@ export async function draw() {
 
 // ---- Mocks
 
+/** The example a project is, by its sentence. */
+const exampleOf = (app: string) => STARTERS.find((s) => normalizePrompt(s.prompt) === normalizePrompt(app))
+
+/** A new mock or a Home is finished: counted, by its kind alone. */
+function countDrawn(e: CacheEntry) {
+  const starter = exampleOf(e.app), kind = starter ? 'example' : 'own'
+  if (e.action != null) return count('draw-mock', { kind })
+  const v = e.versions.at(-1), words = EVENTS['draw-home']
+  const example = oneOf(words.example, starter?.id), size = oneOf(words.size, v?.device), model = oneOf(words.model, v?.model)
+  if (size && model) count('draw-home', { kind, ...(example && { example }), size, model })
+}
+
 /**
  * A new mock (or a project's Home, with no action): one design streams into its place, where the canvas glides to,
  * while the note says *Drawing <name>…*. One already drawn (another tab) is a cache hit: the canvas glides to it.
@@ -123,6 +137,7 @@ export async function openScreen(action: string | null, from: string | null, lab
       draw()
     } else if (ev.type === 'done') {
       keep(ev.entry)
+      if (m) countDrawn(ev.entry) // not one that was there already
       if (state.making === m) state.making = null
       if (action == null && app) drawn(app)
       loadRecent()
@@ -138,9 +153,10 @@ export async function openScreen(action: string | null, from: string | null, lab
         if (res?.ok && app === state.app) applyMap(await res.json())
       }
     }
-  }, (failed, answered) => {
+  }, (failed, answered, why) => {
     note(null)
     if (!failed) return
+    count('draw-failed', { what: action == null ? 'home' : 'mock', why })
     stopMaking()
     if (answered) refused = { app, run: () => openScreen(action, from, label, size) }
     if (action == null && !state.entries.size) {
@@ -245,8 +261,9 @@ export function another(key: string) {
 /** One new version of a mock, streamed into its own frame: an Edit with `change`, Draw again with
  *  `prompt` (new words), a Redraw of an old mock with `redraw`, else Another. The stored entry once done. `again`:
  *  what a sign-up sends again when the meter refused it (Redraw old mocks starts its run again). Home's new words are the project's new name: every
- *  key changed, so the project opens again under it (also when the request is sent again after a sign-up). */
-export async function revise(key: string, change: string | null, prompt?: string, redraw = false, again?: () => unknown): Promise<CacheEntry | null> {
+ *  key changed, so the project opens again under it (also when the request is sent again after a sign-up). `by`: how
+ *  an Edit's words came, for the counts. */
+export async function revise(key: string, change: string | null, prompt?: string, redraw = false, again?: () => unknown, by: 'typing' | 'voice' = 'typing'): Promise<CacheEntry | null> {
   const e = state.entries.get(key)
   if (!e?.versions.length || state.tour) return null
   if (state.busy) { hint(); return null }
@@ -262,12 +279,15 @@ export async function revise(key: string, change: string | null, prompt?: string
       state.revising = null
       if (ev.entry.versions.at(-1)?.costUsd !== 0) liveDesign()
     }
-  }, (failed, answered) => {
+  }, (failed, answered, why) => {
     note(null)
-    if (failed && answered) refused = { app: state.app, run: again ?? (() => revise(key, change, prompt, redraw)) }
+    if (failed) count('draw-failed', { what: change || redraw ? 'change' : 'mock', why })
+    if (failed && answered) refused = { app: state.app, run: again ?? (() => revise(key, change, prompt, redraw, undefined, by)) }
     if (state.revising?.key === key) state.revising = null
   })
   const d = done as CacheEntry | null
+  if (d && change) count('edit-mock', { by })
+  else if (d && !redraw) count('another')
   if (d && !d.action && state.app && d.app !== state.app) await start(d.app, false, { inPlace: true })
   return d
 }
@@ -276,8 +296,10 @@ export async function revise(key: string, change: string | null, prompt?: string
 export async function undo(key: string, at?: string) {
   if (state.tour) return
   if (state.busy) return hint()
+  const newer = !!at && !!state.entries.get(key)?.redo?.some((v) => v.createdAt === at)
   const res = await post('/api/undo', { key, ...(at && { at }) }).catch(() => null)
   if (!res?.ok) return showError('Nothing to undo')
+  count(newer ? 'redo' : 'undo', { on: 'mock' })
   // The whole project may come back with it, or the mock alone.
   const body = await res.json()
   if (Array.isArray(body.entries) && state.app && state.entries.has(key)) return applyMap(body)
