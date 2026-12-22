@@ -118,11 +118,9 @@ export function people(file: string, opts: { now?: () => Date } = {}) {
   db.exec(SCHEMA)
   // A database from before the codes count gets the column.
   if (!(db.query('PRAGMA table_info(addresses)').all() as { name: string }[]).some((c) => c.name === 'codes')) db.exec('ALTER TABLE addresses ADD COLUMN codes INTEGER NOT NULL DEFAULT 0')
-  // Sessions from before they kept when they were last used count as used now.
-  if (!(db.query('PRAGMA table_info(sessions)').all() as { name: string }[]).some((c) => c.name === 'seen')) db.transaction(() => {
-    db.exec('ALTER TABLE sessions ADD COLUMN seen INTEGER NOT NULL DEFAULT 0')
-    db.query('UPDATE sessions SET seen = ?').run(now())
-  })()
+  // Sessions from before they kept when they were last used, or made by an older version since, count as used now.
+  if (!(db.query('PRAGMA table_info(sessions)').all() as { name: string }[]).some((c) => c.name === 'seen')) db.exec('ALTER TABLE sessions ADD COLUMN seen INTEGER NOT NULL DEFAULT 0')
+  db.query('UPDATE sessions SET seen = ? WHERE seen = 0').run(now())
   const busy = new Set<string>()
   /** What the running live calls hold, in micros: per person, per visitor's address (its hash), for the whole public. */
   const held = { people: new Map<string, number>(), addresses: new Map<string, number>(), all: 0 }
