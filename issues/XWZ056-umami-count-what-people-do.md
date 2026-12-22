@@ -6,7 +6,7 @@ created: 2026-12-22
 ---
 # XWZ056 Umami: count what people do
 
-After [XWZ055](XWZ055-umami-add-the-tracker-and-count-visits.md). Each event is a fixed name with at most a word or two from a fixed list, never a person's own words.
+After [XWZ055](XWZ055-umami-add-the-tracker-and-count.md). Each event is a fixed name with at most a word or two from a fixed list, never a person's own words.
 
 ## The events
 

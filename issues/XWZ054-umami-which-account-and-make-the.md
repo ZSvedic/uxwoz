@@ -6,7 +6,7 @@ created: 2026-12-22
 ---
 # XWZ054 Umami: which account, and make the website
 
-First of three: this one, then [the tracker](XWZ055-umami-add-the-tracker-and-count-visits.md), then [the events](XWZ056-umami-count-what-people-do.md).
+First of three: this one, then [the tracker](XWZ055-umami-add-the-tracker-and-count.md), then [the events](XWZ056-umami-count-what-people-do.md).
 
 UX Woz needs its own website in Umami, with its own ID. Umami's [free plan](https://umami.is/pricing) now covers **one** website, and TamedTable already uses one.
 
