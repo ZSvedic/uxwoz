@@ -6,7 +6,7 @@ created: 2026-12-22
 ---
 # XWZ052 Privacy page: no name or email of the owner, and shown on a local copy too
 
-The page protects its visitors but not its owner: it shows Zel's name and an email address. And on a local copy the *Privacy* link opens *Not found*.
+The page showed Zel's name and an email address. **Since 2026-12-22 the live page shows the GitHub profile and GitHub Issues instead** (two settings at Railway, as plain text, not links). The rest of the new text is still to build. And on a local copy the *Privacy* link opens *Not found*.
 
 ## The new text (to approve)
 
@@ -57,7 +57,6 @@ The page protects its visitors but not its owner: it shows Zel's name and an ema
 
 ## Good to know
 
-- **The address on the live page looks wrong**: the part before the plus sign is not Zel's account, so the mail may reach someone else. Zel has the details.
 - **The law may ask for more.** In the EU a site that keeps emails usually has to say who runs it and give a contact, and a GitHub profile may not be enough. This is not legal advice. A forwarding address such as `privacy@uxwoz.com` would cover the contact without showing the real one; the domain receives no mail today, so it would have to be set up.
 
 ## Done means
@@ -67,6 +66,7 @@ The page protects its visitors but not its owner: it shows Zel's name and an ema
 - Old backups: ask Zel before the first deletion.
 
 ## Thread
+- 2026-12-22 Claude: at Zel's word, changed `UXWOZ_OPERATOR` and `UXWOZ_CONTACT` at Railway and checked the live page: no name, no email. A blocked person is now sent to GitHub Issues too.
 - 2026-12-22 Zel: show the page on a local copy too. It gives my name and email to spammers: link to my GitHub profile and to GitHub Issues or Discussions instead, and propose a new text.
 - 2026-12-22 Zel: why does a local copy have no privacy page?
 - 2026-12-22 Claude: checked on the demo: the link shows, the page is a 404. The server adds the page only in public mode (`publicRoutes` in `server.ts`).
