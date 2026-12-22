@@ -240,6 +240,56 @@ routes and the check are `web/src/account.ts`. The links in every email start wi
 | `RESEND_API_KEY`, `UXWOZ_MAIL_FROM`, `UXWOZ_ADMIN_EMAIL` | mail: the key, the sender (default `UXWoz <hello@mail.uxwoz.com>`), the owner's address |
 | `UXWOZ_URL` | the app's address in emails, default `https://app.uxwoz.com/` |
 
+## What the counts send
+
+`web/src/analytics.ts` counts visits in our own Umami (3.5.1, `https://stats.uxwoz.com`). Example, for a view of
+`/s/<token>` opened from a link on another site:
+
+```
+POST https://stats.uxwoz.com/api/send
+{"type": "event", "payload": {"website": "701b6c2e-…", "hostname": "app.uxwoz.com", "url": "/review",
+  "title": "UXWoz", "screen": "1512x982", "referrer": "https://news.ycombinator.com/"}}
+```
+
+- **Built, not cleaned.** Our addresses hold keys (`/s/<token>`, `/m/<project>/<mock>`) and titles hold names, so
+  `clean` builds what is sent from lists. A field on no list is left out, and an address or a word on no list means
+  nothing is sent. It runs before a count waits for the script, and again inside the script (`data-before-send`).
+- **The address** is one of `/`, `/tour/<mock>` (the names in `tour/`), `/tour/rules`, `/project`, `/project/rules`,
+  `/review` (every share link, an edit link too) and `/privacy`. The title is always *UXWoz*. The page before is
+  another site's name alone, on the first view only; our own pages are left out. The browser's language is not sent.
+- **Views**: Umami's automatic ones are off (`data-auto-track="false"`). The page sends one when the address to send
+  changes, once the page has opened what its address names.
+- **Events**: `count(name, words)` takes only what the list `EVENTS` holds, so a typo does not compile, and `clean`
+  checks it again. An event is sent when the thing worked; names and words stay as they are once live.
+- **Who**: only on the host `app.uxwoz.com`, and only once `/api/me` says `visitor`, `user` or `new`; the script loads
+  after that. The app reads `/api/me` anyway; the player and the privacy page ask it for this. An `owner`, or no
+  answer, means nothing is sent. The admin's page and `/design` have no counting code.
+- **The script** is our copy, `web/umami/script-3.5.1.js`, served at `/umami.js`, so nobody who gets into Umami can
+  change what runs on our pages. Each page has the referrer policy `strict-origin-when-cross-origin`, so the
+  request's own `Referer` header names the site only.
+- **Failing** is silent: at most 50 counts wait for the script, and a script that does not load drops them.
+
+| Event | When | Words |
+|---|---|---|
+| `tour-end` | the tour's last mock came into view, once in a browser | |
+| `new-project` | New project opens because a person asked, not after a failure | `from`: tour (its last mock's button), menu |
+| `draw-home` | a Home is finished | `kind`: example, own · `example`: its ID, none for an own sentence · `size` · `model` |
+| `draw-mock` | a new mock is finished, from a click or the name's dropdown | `kind`: example, own (the project's) |
+| `draw-failed` | a design failed | `what`: home, mock (also Another and Draw again), change (an Edit, a Redraw) · `why`: too slow, cut off, refused (by our server: credit, budget, one at a time), other |
+| `another` | Another, or its Draw again with new words, is finished | |
+| `edit-mock` | an Edit is finished | `by`: typing, voice (some of its words were spoken) |
+| `redraw-old` | Redraw old mocks starts | |
+| `undo`, `redo` | in History, a tap on an older or a newer version too; Rules have no Redo | `on`: mock, rules |
+| `change-rule` | a rule is saved | `how`: add, change, delete |
+| `make-link` | a share link is made | `role`: view, comment, edit |
+| `export` | the zip is there | `all drawn`: yes, no |
+| `review-comment` | a reviewer's comment or thumb is stored | |
+| `review-done` | a reviewer's answer after Done is stored | |
+| `limit-hit` | a design is refused because the person's own free credit is used up | `who`: visitor, user |
+| `ask-code` | a sign-in code is sent, a new one too | |
+| `signed-in` | the code is right | `new`: yes (a new account), no |
+| `ask-more` | more credit is asked for | |
+
 ## Recordings
 
 A recording is what the models said for one example at one size, with its timing; it is replayed

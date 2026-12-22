@@ -1,6 +1,7 @@
 // Talking to the server: fetches, the NDJSON screen streams, a streaming frame, and the red pill and the hint.
 
 import { REBUILD_MS, extractFragment, finishedParts, hasVisibleText, inert } from '@uxwoz/core/frame'
+import { whyOf, type FailedWhy } from './analytics.ts'
 import type { DrawEvent as ScreenEvent } from './server.ts'
 import { canvas } from './app.ts'
 import { draw } from './screens.ts'
@@ -119,13 +120,16 @@ addEventListener('keydown', endHint, true)
 /** A refusal the account card or the red pill already answered (account-ui.ts): no "Could not" pill on top. */
 class Answered extends Error {}
 /** The server's own words for a failure (drawing.ts's `plainOf`, a refusal's `error`): shown as they are. */
-class Said extends Error {}
+class Said extends Error {
+  /** The server did not start it (a limit, a budget, one at a time), rather than fail at it. */
+  constructor(message: string, readonly refused = false) { super(message) }
+}
 
 async function* readEvents(res: Response): AsyncGenerator<ScreenEvent> {
   if (!res.ok || !res.body) {
     const b = await res.json().catch(() => ({}))
     if (refused(res.status, b)) throw new Answered()
-    throw new Said(typeof b.error === 'string' ? b.error : 'the server could not do it, try again')
+    throw new Said(typeof b.error === 'string' ? b.error : 'the server could not do it, try again', res.status < 500)
   }
   const decoder = new TextDecoder()
   let buf = ''
@@ -146,15 +150,16 @@ export const post = (url: string, body: object, signal?: AbortSignal) =>
 
 /**
  * Stream a screen request as the one busy job: each event to `on` (with the theme's CSS), an error or
- * a stream that ends early to the red pill as "Could not `what`", then `after(failed)`.
+ * a stream that ends early to the red pill as "Could not `what`", then `after(failed, answered, why)`,
+ * `why` for the counts.
  */
-export async function stream(url: string, body: object, what: string, on: (ev: ScreenEvent, css: string) => unknown, after: (failed: boolean, answered: boolean) => void) {
+export async function stream(url: string, body: object, what: string, on: (ev: ScreenEvent, css: string) => unknown, after: (failed: boolean, answered: boolean, why: FailedWhy) => void) {
   showError(null)
   state.busy?.abort()
   const ctrl = new AbortController()
   state.busy = ctrl
   draw() // the buttons and the cards wait while busy
-  let failed = false, answered = false
+  let failed = false, answered = false, why: FailedWhy = 'other'
   try {
     const css = await themeCss(state.theme)
     let finished = false
@@ -172,10 +177,11 @@ export async function stream(url: string, body: object, what: string, on: (ev: S
     // Both sides refused by the meter: the account card, as for a refusal at the door.
     const act = failed && !(err instanceof Answered) ? sideAct(msg) : undefined
     answered = failed && (err instanceof Answered || !!act)
+    why = whyOf(msg, answered || (err instanceof Said && err.refused))
     if (act) act.run()
     else if (failed && !answered) showError(`Could not ${what}: ${msg}`)
   } finally {
-    after(failed, answered)
+    after(failed, answered, why)
     if (state.busy === ctrl) state.busy = null
     // An example's sentence, shown while its Home drew: it goes now, or once it has been up 5 s.
     if (hintUntilDrawn) { clearTimeout(hintTimer); hintTimer = setTimeout(endHintNow, Math.max(0, hintAt + HINT_READ_MS - Date.now())) }

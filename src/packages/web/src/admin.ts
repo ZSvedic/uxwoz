@@ -1,6 +1,6 @@
 // The admin's page and the privacy page (spec/public.md, Routes; spec/behavior.md, The public): GET and POST
-// /api/admin, GET /admin, GET /privacy. The server registers the first three in public mode only, behind the
-// owner's gate, and /privacy always.
+// /api/admin, GET /admin, GET /privacy and its script. The server registers the first three in public mode only,
+// behind the owner's gate, and the privacy page always.
 
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -138,4 +138,12 @@ export function privacyRoute(): Response {
     ['tokens.css', 'base.css', 'admin.css'].map((f) => readFileSync(join(import.meta.dir, 'design', f), 'utf8'))
       .join('\n').replace(/@font-face\s*{[^}]*}/g, '')}</style>`)
   return new Response(privacy, { headers: { 'Content-Type': 'text/html; charset=utf-8' } })
+}
+
+let script: Promise<string> | null = null
+/** GET /privacy.js: privacy-page.ts, built once. */
+export async function privacyScript(): Promise<Response> {
+  script ??= Bun.build({ entrypoints: [join(import.meta.dir, 'privacy-page.ts')], target: 'browser' }).then((b) => b.outputs[0]!.text())
+  script.catch(() => { script = null })
+  return new Response(await script, { headers: { 'Content-Type': 'text/javascript; charset=utf-8' } })
 }

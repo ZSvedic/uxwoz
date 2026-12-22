@@ -1,7 +1,9 @@
 // The public's account (spec/behavior.md, The public): a line in the menu, and the account card over the dimmed
 // canvas. What the line and the card show follows from `me` (GET /api/me)
 // and why the card opened, in functions with no DOM (bun test runs them). The page hands in what it needs from the
-// other modules at `initAccount`, so nothing here imports them; the DOM is touched only inside functions.
+// other modules at `initAccount`, so nothing here imports them (only analytics.ts, which imports nothing); the DOM is touched only inside functions.
+
+import { count, isRole } from './analytics.ts'
 
 /** GET /api/me (spec/public.md, Routes). */
 export interface Me {
@@ -264,6 +266,7 @@ function renderLocks() {
 
 function setMe(m: Me) {
   me = m
+  isRole(m.role)
   renderModels()
   renderAccountLine()
   renderLocks()
@@ -320,10 +323,13 @@ function deleteAccount() {
   })
 }
 
+/** This person's own free credit is used up (not the network's, nor the guests' day). */
+const limitHit = () => count('limit-hit', { who: me?.role === 'user' ? 'user' : 'visitor' })
+
 /** The button under a side the meter refused (`sideOf`), if any. */
 export function sideAct(message: string): { text: string; run: () => void } | undefined {
   const s = isPublic ? sideOf(message, me) : null
-  return s ? { text: s.text, run: () => openCard(s.why) } : undefined
+  return s ? { text: s.text, run: () => { if (/^Your free credit/.test(message)) limitHit(); openCard(s.why) } } : undefined
 }
 
 /** A thing that needs an account: true (and the card opens) when this person may not do it yet; `then` runs once they
@@ -346,7 +352,10 @@ export function refused(status: number, body: { error?: string; reason?: string 
   if (!r) return false
   loadMe()
   if ('pill' in r) deps!.showError(r.pill)
-  else openCard(r.card)
+  else {
+    if (r.card === 'allowance') limitHit()
+    openCard(r.card)
+  }
   return true
 }
 
@@ -436,7 +445,7 @@ async function call(url: string, body: object, ok: (res: Response) => unknown | 
 function signIn() {
   if (wrong('signin')) return
   const email = card.email.trim()
-  return call('/api/signin', { email }, () => { card.step = 'code'; card.code = '' })
+  return call('/api/signin', { email }, () => { card.step = 'code'; card.code = ''; count('ask-code') })
 }
 
 function verify() {
@@ -444,6 +453,7 @@ function verify() {
   return call('/api/verify', { email: card.email.trim(), code: card.code.trim() }, async (res) => {
     const { me: m, created } = await res.json() as { me: Me; created?: true }
     card.code = ''
+    count('signed-in', { new: created ? 'yes' : 'no' })
     // A new account has its credit at once and says so; one that existed takes the visitor's mockups.
     card.step = created ? 'thanks' : 'email'
     keep()
@@ -469,5 +479,5 @@ function verify() {
 
 function ask() {
   if (wrong('ask')) return
-  return call('/api/ask', { note: card.note.trim() }, () => { card.step = 'asked'; card.note = ''; return loadMe() })
+  return call('/api/ask', { note: card.note.trim() }, () => { card.step = 'asked'; card.note = ''; count('ask-more'); return loadMe() })
 }

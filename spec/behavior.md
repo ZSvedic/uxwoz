@@ -730,10 +730,26 @@ page before it, so the app teaches itself. Shapes and limits: [public.md](public
   address as the server sees it*; and whether the examples were recorded with today's prompt.
 - **Privacy** (`/privacy`, everyone, on a local copy too): a short page about the public site: who runs
   it (a link to the owner's GitHub profile), what is stored (the email, prompts, projects and comments, a
-  scrambled network address for one day, counts of steps, one cookie), who else handles it (Railway the
+  scrambled network address for one day, counts of steps, one cookie, counts of visits and features with a link to the public numbers), who else handles it (Railway the
   host, Resend the mail service, OpenRouter and the company whose model draws, the browser's maker for
   Hold to talk), how long (a visitor's projects 30 days after the last visit, an account's until it is
-  deleted, backup copies 60 days), and where to ask: GitHub Issues. No name and no email of the owner.
+  deleted, backup copies 60 days, visit counts 2 years), and where to ask: GitHub Issues. No name and no email of the owner.
+
+### Visit counts
+
+The public site, app.uxwoz.com, counts its visits in our own Umami at stats.uxwoz.com. Nothing shows
+on the page. A visit says which kind of page was open (the tour's mock, a project, Rules, a share link,
+Privacy), the kind of device and browser, the country and city, and the site the person came from. It never
+says which project, mock or link it was, nor anything a person typed or made. Walking from mock to mock in a
+project is one view. The owner is never counted, nor is a local copy or anybody else's copy. When the
+counting is blocked, slow or down, the person notices nothing.
+
+It also counts what people do, once it worked: the tour finished, New project opened, a Home or a mock drawn or
+failed, Another, an Edit (typed or spoken), Redraw old mocks, Undo and Redo, a rule changed, a link made,
+the zip exported, a reviewer's comment and Done, the free credit used up, and sign-up. Each is a fixed
+name with a word or two from a fixed list, for example `draw-home` with *example, plants, laptop* and the model.
+
+What is sent: [public.md](public.md#what-the-counts-send).
 
 ## Colours
 

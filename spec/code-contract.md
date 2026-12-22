@@ -212,6 +212,8 @@ scheme from `X-Forwarded-Proto` (its first value) when present, else the request
   `pico.css` followed by `mockup.css`.
 - `GET /themes/comic-neue-{400,700}.woff2`: Mockup's font, to any origin
   (`Access-Control-Allow-Origin: *`), `Cache-Control: public, max-age=31536000, immutable`.
+- `GET /umami.js`: our copy of Umami's tracker, `web/umami/script-3.5.1.js`, byte for byte, open to everyone; `GET /privacy.js`: the
+  privacy page's script (`privacy-page.ts`, built once). Both serve the visit counts ([public.md](public.md#what-the-counts-send)).
 
 ## Frame messages
 

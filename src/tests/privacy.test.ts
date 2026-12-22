@@ -28,6 +28,12 @@ test('/privacy links to GitHub, names who handles the data, and holds no email',
   expect(html).toContain('<a href="https://github.com/ZSvedic/uxwoz/issues">Open an issue on GitHub</a>')
   for (const who of ['Railway', 'Resend', 'OpenRouter', 'OpenAI', 'Anthropic', 'speech recognition']) expect(html).toContain(who)
   expect(html).toContain('Backup copies are deleted after 60 days.')
+  // The counts (analytics.ts), in the owner's approved words, each the last line of its list.
+  expect(html).toContain(`<li>One cookie that keeps you signed in. No ads, and nothing that follows you to other sites.</li>
+    <li>Counts of visits and of the features used: the kind of device and browser, the country and city, and the site you came from. Never what you type or make. <a href="https://stats.uxwoz.com/share/1ygVUYLTf83efXTx">See the numbers.</a></li>
+  </ul>`)
+  expect(html).toContain('<li>Visit counts are kept for 2 years.</li>\n  </ul>')
+  expect(html).not.toMatch(/umami\.is|No tracking/)
   expect(html).not.toContain('@')
   expect(html).not.toContain('mailto:')
   expect(html).not.toMatch(/{{|<!--/) // no blank left unfilled

@@ -76,7 +76,7 @@ src/packages/web/src/        the server
                  public's three models and what a mock is taken to cost with each
   people.ts      people and money over bun:sqlite: sessions, the meter, codes, caps, steps, share index; no routes
   account.ts     /api/signin, verify, signout, delete-account, ask; the owner's mail of requests
-  admin.ts       /api/admin, /admin, /privacy
+  admin.ts       /api/admin, /admin, /privacy and its script
   mail.ts        mail through Resend and the emails' texts
   share.ts       share links per role, the player's map and theme, feedback and trips, an edit link's scope and budget,
                  the owner's gate; `guard` wraps every route
@@ -109,12 +109,15 @@ src/packages/web/src/        the page
   comments.ts    the owner's comments: pins on the canvas, the list in Info, the jump to one
   pins.ts        anchors, pin numbers, the pin layer and where pins sit, the player's frame size and theme files, trail,
                  tab title and when it scrolls to a card; how Copy hands a link over and says Copied (no DOM, tested)
+  analytics.ts   counts to our own Umami, visits and `EVENTS`: `clean` builds all that is sent from lists; who counts
+                 (imports nothing, tested)
   player.html, player.ts       the player at /s/<token>
   admin.html, admin-page.ts    the admin's page
-  index.html, privacy.html     the app's page, the privacy page
+  index.html, privacy.html     the app's page, the privacy page (its script: privacy-page.ts)
   design/        the look: tokens.css (every colour), base.css, one file per part, motion.css, index.css;
                  fx.ts (sound); player.css and admin.css apart; sheet.html and sheet.ts (/design); brand/ (logo, icons)
 src/packages/web/themes/     pico.css (vendored), mockup.css (the sketch theme), its font Comic Neue (woff2, OFL)
+src/packages/web/umami/      our copy of Umami's script (vendored; its version in its name)
 src/tests/                   bun tests; cassette.ts replays cassettes/, no-network.ts blocks the rest;
                              fixtures/demo-cache.json is the demo project
 src/scripts/                 demo.ts (`bun run demo`), make-demo-cache.ts, record-starters.ts
@@ -130,7 +133,7 @@ tour/                        the tour's five mocks and its rules, edited by hand
 
 ## Do not read (large or generated)
 
-`cassettes/*.json`, `recordings/*.json`, `src/packages/web/themes/pico.css`, `src/bun.lock`, `temp/`,
+`cassettes/*.json`, `recordings/*.json`, `src/packages/web/themes/pico.css`, `src/packages/web/umami/*.js`, `src/bun.lock`, `temp/`,
 `backups/`, `process/plans/` (finished plans), and `process/journal/` beyond its latest file. Search
 them with grep if you must.
 

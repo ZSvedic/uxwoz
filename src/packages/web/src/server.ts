@@ -7,7 +7,7 @@ import {
   screenKey, screenRef, STARTERS, startersCurrent, zip, type Io,
 } from '@uxwoz/core'
 import { accountRoutes, startAsks } from './account.ts'
-import { adminRoutes, privacyRoute } from './admin.ts'
+import { adminRoutes, privacyRoute, privacyScript } from './admin.ts'
 import { BODY_MAX, bodyOf, bounded } from './body.ts'
 import { desks } from './desks.ts'
 import { drawing, ndjson } from './drawing.ts'
@@ -26,6 +26,10 @@ const THEMES = { mockup: 'Mockup (sketch)', clean: 'Clean (Pico)' } as const
 const THEME_FILES = new Set(['pico', 'mockup'])
 /** Comic Neue, Mockup's font (latin, regular and bold), which mockup.css loads from /themes/. */
 const FONT_FILES = new Set(['comic-neue-400.woff2', 'comic-neue-700.woff2'])
+
+/** Umami's tracker, version 3.5.1, from https://stats.uxwoz.com/script.js on 2026-12-22. When our Umami moves to another
+ *  major version: read the new script, save it under its version, and run the analytics test. */
+const UMAMI_SCRIPT = resolve(import.meta.dir, '../umami/script-3.5.1.js')
 
 /** One line of a /api/screen or /api/revise stream: one design. */
 export type { ScreenEvent as DrawEvent, Revise } from './drawing.ts'
@@ -187,6 +191,9 @@ export function createServer(opts: ServerOptions = {}) {
       '/design': sheet,
       // Open to everyone, on a local copy too.
       '/privacy': privacyRoute,
+      '/privacy.js': privacyScript,
+      // Our copy of the script that counts visits (analytics.ts), byte for byte as our Umami serves it.
+      '/umami.js': () => new Response(Bun.file(UMAMI_SCRIPT), { headers: { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'public, max-age=86400' } }),
       ...publicRoutes,
       // For the host's health check: open with the owner's gate on, touches nothing.
       '/healthz': () => new Response('ok', { headers: { 'Content-Type': 'text/plain; charset=utf-8' } }),

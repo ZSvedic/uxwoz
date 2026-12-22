@@ -125,7 +125,8 @@ blocked person gets (`CLOSED` in `account.ts`).
 
 ## Licence
 
-[MIT](LICENSE). Three vendored pieces keep their own: the Fredoka font
+[MIT](LICENSE). Four vendored pieces keep their own: the Fredoka font
 ([OFL](src/packages/web/src/design/brand/LICENSE-fredoka.md)), the Comic Neue font of the Mockup
-theme ([OFL](src/packages/web/themes/LICENSE-comic-neue.txt)) and Pico CSS
-([MIT](src/packages/web/themes/LICENSE-pico.md)).
+theme ([OFL](src/packages/web/themes/LICENSE-comic-neue.txt)), Pico CSS
+([MIT](src/packages/web/themes/LICENSE-pico.md)) and Umami's script
+([MIT](src/packages/web/umami/LICENSE-umami.txt)).

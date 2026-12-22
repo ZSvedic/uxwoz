@@ -5,6 +5,7 @@
 import type { Device } from '@uxwoz/core/frame'
 import { normalizePrompt } from '@uxwoz/core/keys'
 import { STARTERS } from '../../core/src/starters.ts'
+import { count } from './analytics.ts'
 import { el } from './boxes.ts'
 import { openLast, openTour, start } from './app.ts'
 import { closeMenus, projectLabel, sizeFor } from './bar.ts'
@@ -37,7 +38,7 @@ export const closeMenu = () => { panel.hidden = true }
 const EDIT_HIDES = ['menuNew', 'menuRecentHead', 'menuRecent', 'menuTour', 'accountLine']
 
 $('menuClose').addEventListener('click', closeMenus)
-$('menuNew').addEventListener('click', () => { closeMenus(); openGenerate() })
+$('menuNew').addEventListener('click', () => { closeMenus(); openGenerate('menu') })
 $('menuTour').addEventListener('click', () => { closeMenus(); openTour().catch((e) => showError(String(e))) })
 
 /** This project only with a project open (not the tour, not by an edit link); the sound's word. */
@@ -164,6 +165,7 @@ function exportProject(thanks = '') {
     setTimeout(() => URL.revokeObjectURL(a.href), 1000)
     // The zip's own counts: another project may be open by now, or this one changed in another tab.
     const drawn = Number(res.headers.get('X-UXWoz-Drawn')), missing = Number(res.headers.get('X-UXWoz-Missing'))
+    count('export', { 'all drawn': missing ? 'no' : 'yes' })
     hint(`${thanks ? `${thanks} ` : ''}${exportHint(a.download, drawn, missing)}`, { ms: missing ? 14000 : 8000, wrap: true })
   }).catch((e) => showError(`Could not export: ${e.message}`))
 }
@@ -189,7 +191,7 @@ enterSubmits(promptInput, generate)
 // 🎙️ Hold to talk under the prompt box, first in its row, where the browser can turn speech into text.
 $('promptTalk').prepend(...[talkButton(promptInput, (m) => showError(m))].filter((b) => b != null))
 $('genClose').addEventListener('click', closeGenerate)
-document.addEventListener('uxwoz:new-project', () => openGenerate())
+document.addEventListener('uxwoz:new-project', () => openGenerate(state.tour ? 'tour' : undefined))
 
 /** Open a project from here: one that exists already is as good as drawn. */
 function openFrom(app: string, failed = () => {}, at: Parameters<typeof start>[2] = {}) {
@@ -267,14 +269,15 @@ sizes.observe($('starters'))
 sizes.observe(generate.parentElement!)
 
 /** New project over what is open; Esc or ✕ closes it and shows what was open before. What was typed
- *  is still there. */
-export function openGenerate() {
+ *  is still there. `from`: where a person opened it, for the counts. */
+export function openGenerate(from?: 'tour' | 'menu') {
   closeMenus()
   if (shareToken) return // an edit link has no New project
   if (generate.classList.contains('open')) return focusPanel()
   sizeHere()
   openPanel(project.panel)
   generate.classList.add('open')
+  if (from) count('new-project', { from })
   draw()
   cutList()
   focusPanel()
