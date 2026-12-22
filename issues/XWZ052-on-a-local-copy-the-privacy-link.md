@@ -1,6 +1,6 @@
 ---
 type: decision
-status: needs-human
+status: todo
 priority: high
 created: 2026-12-22
 ---
@@ -8,11 +8,11 @@ created: 2026-12-22
 
 The page showed Zel's name and an email address. **Since 2026-12-22 the live page shows the GitHub profile and GitHub Issues instead** (two settings at Railway, as plain text, not links). The rest of the new text is still to build. And on a local copy the *Privacy* link opens *Not found*.
 
-## The new text (to approve)
+## The new text (approved by Zel, 2026-12-22)
 
 > # Privacy
 >
-> This page is about the public site, app.uxwoz.com: what it keeps about you, who else sees it, and for how long. The site is run by [ZSvedic](https://github.com/ZSvedic) on GitHub. If you run your own copy of UXWoz, everything stays on your computer, except what is sent to draw a mock.
+> This page is about the public site, app.uxwoz.com: what it keeps about you, who else sees it, and for how long. The site is run by [ZSvedic](https://github.com/ZSvedic) on GitHub. If you run your own copy of UXWoz, everything stays on your computer, except what is sent to models that draw a mock.
 >
 > ## What is stored
 >
@@ -66,6 +66,7 @@ The page showed Zel's name and an email address. **Since 2026-12-22 the live pag
 - Old backups: ask Zel before the first deletion.
 
 ## Thread
+- 2026-12-22 Zel: approved the text, with *to models that draw* in the first paragraph.
 - 2026-12-22 Claude: at Zel's word, changed `UXWOZ_OPERATOR` and `UXWOZ_CONTACT` at Railway and checked the live page: no name, no email. A blocked person is now sent to GitHub Issues too.
 - 2026-12-22 Zel: show the page on a local copy too. It gives my name and email to spammers: link to my GitHub profile and to GitHub Issues or Discussions instead, and propose a new text.
 - 2026-12-22 Zel: why does a local copy have no privacy page?
