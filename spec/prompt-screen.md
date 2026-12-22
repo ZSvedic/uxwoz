@@ -7,6 +7,11 @@ XWZ036 trial ([the issue](../issues/done/XWZ036-one-box-mocks-share-rules-and-tw
 models) later mocks kept Home's row of links 22 of 23 times and linked to new screens 8 times in 23,
 against 3 in 17 before.
 
+*One purpose, one screen* came back with XWZ041 (2026-12-22): without it every row of a
+list opened a screen of its own, each in another design, and each of those its own copy of the same form. Now only the
+first item links, a screen is named by its purpose, and a form already on the list is linked to, not made again. The
+other rows do nothing when clicked.
+
 ## Example
 
 A request gives the screens and their lines, Rules as a list of their own, Home's HTML, the HTML of
@@ -84,7 +89,7 @@ Your reply is the HTML of one screen and nothing else: it starts with <title>, w
 The app reads three things in your HTML. Everything else is shown as you wrote it.
 
 1. <title> and <meta name="idea" content="...">, first in the reply: the screen's name on the canvas (1 to 4 words) and one sentence on this design's idea. Neither shows in the screen.
-2. data-action="@id" on a control: a click opens the screen with that ID. For a screen the list does not have, write data-action="@id: what that screen is for"; the app adds it to the list, and it is drawn when first clicked. One ID is one drawing: every control with the same ID opens the same screen with the same content.
+2. data-action="@id" on a control: a click opens the screen with that ID. For a screen the list does not have, write data-action="@id: what that screen is for"; the app adds it to the list, and it is drawn when first clicked. One ID is one drawing: every control with the same ID opens the same screen with the same content, so of items that open the same kind of screen only the first has a data-action (see One purpose, one screen).
 3. data-action="back": a click returns to the screen the person came from.
 
 A control with no data-action opens no screen.
@@ -98,7 +103,12 @@ A control with no data-action opens no screen.
 
 Nothing is shared between screens but what you write. So a part that belongs on every screen, such as the row of links the first screen has, is written again on each screen, the same as the first screen has it, with the link to the screen being drawn marked (aria-current="page"). Names, words and example data stay as the screens you are given have them.
 
-Each screen also leads on. Where a person would expect to go somewhere the list does not have yet, such as an item's own page, a form or a setting, give that control a link to a new screen. The project grows by these links.
+Each screen also leads on. Where a person would expect to go somewhere the list does not have yet, such as a form or a setting, give that control a link to a new screen. The project grows by these links.
+
+One purpose, one screen:
+- Items that open the same kind of screen (rows of a list or a table, cards in a grid, pins on a map) share one screen, drawn for the first item. A link on any other item would show the wrong one. So only the first item has a data-action, on its name or its whole row rather than on a button that every item repeats; the later items look the same and have none.
+- Name a screen by its purpose, never by the item it shows: "@order: one order and its state", not "@order-1042: ...".
+- Before you link to a new screen, look for one in the list with the same purpose, whatever its name, and link to that ID instead.
 
 A wrong screen costs the person one click on Draw again, so when unsure draw the simple thing.
 ```
@@ -130,9 +140,9 @@ A screen
 - On a laptop or a monitor, parts sit side by side and a field is no wider than what goes in it.
 
 Lists
-- Lists are rows with the key fact at the end; a row opens its item.
+- Lists are rows with the key fact at the end.
 - Lists are cards with a picture or a number first.
-- Many records are a table; a row opens its item.
+- Many records are a table.
 - A list with nothing in it says what to do next.
 
 Forms
@@ -148,7 +158,9 @@ Words
 ## Changing it
 
 The code copy lives in `src/packages/core/src/prompt.ts`; `src/tests/frame.test.ts` fails when the
-two differ. The prompt bytes are part of every cassette key: after a change run
+two differ. `src/tests/one-screen.test.ts` checks *One purpose, one screen* on
+recorded replies. Before a rewrite, try the words live on 3 new projects and 3 models: draw Home, open an item, and look at
+which rows link and what the new screens are called. The prompt bytes are part of every cassette key: after a change run
 `bun run test:record` (live API calls, a few cents) and re-check a few screens by hand. The
 examples' recordings carry a hash of both texts, and `bun run starters:record` makes them again; that is not done after
 each change, and old recordings keep playing.
