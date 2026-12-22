@@ -1,0 +1,55 @@
+---
+type: feature
+status: todo
+priority: mid
+created: 2026-12-22
+---
+# XWZ055 Umami: add the tracker and count visits
+
+Waits for the website ID from [XWZ054](XWZ054-umami-which-account-and-make-the-website.md).
+
+The live site loads Umami's script and counts visits. TamedTable has the pattern in one small file, `src/packages/web/src/analytics.ts`: copy it, with one big difference below.
+
+## The big difference: our addresses are private
+
+TamedTable has one page. In UX Woz the address and the tab's title say who and what:
+
+| Address | What it holds |
+|---|---|
+| `/s/<token>` | a share link's key: whoever has it can open the project |
+| `/m/<project>/<mock>` | the project's ID |
+| the title on a share link | the names of the mock and the project |
+
+Umami sends the address, the title and the page before with **every** visit and every event. So all of it is cleaned before it leaves the browser (Umami's `beforeSend`):
+
+- The address becomes one of `/`, `/tour/<mock>`, `/project`, `/project/rules`, `/review`, `/privacy`. The tour's names are ours, so they stay.
+- The title is always *UXWoz*.
+- The page before keeps only another site's name (*news.ycombinator.com*); our own pages are left out.
+- Umami's automatic page views are off. The app sends one when the cleaned address changes, so walking from mock to mock is not twenty visits.
+
+## Rules
+
+- **Only on app.uxwoz.com.** Not on a local copy, nor on somebody else's copy of the repo.
+- **Not for the owner.** The page knows from `/api/me`, so the script loads only after that.
+- **Never break the app.** Blocked, offline or slow, nothing changes for the person.
+- **Never send what a person typed or made.** No user ID, no recording of the screen, no error texts (they can hold a person's words).
+
+## The privacy page
+
+Added to the text approved in [XWZ052](XWZ052-on-a-local-copy-the-privacy-link.md), to approve when this is built:
+
+- *What is stored*, the last line becomes: *One cookie that keeps you signed in. No ads, and nothing that follows you to other sites.*
+- *What is stored*, new: *Counts of visits and of the features used: the kind of device and browser, the country, and the site you came from. Never what you type or make.*
+- *Who else handles it*, new: *[Umami](https://umami.is/privacy), which keeps those counts. It uses no cookies.* With the link to our numbers, if they are public.
+- *How long*, new: *Visit counts are kept for 6 months* (2 years on the Pro plan).
+
+*No tracking* has to go: to a visitor, this is tracking, even a gentle one.
+
+## Done means
+
+- Tests: for each kind of address, nothing sent holds a token, a project's ID or a title; nothing loads on another host or for the owner; a missing or failing script changes nothing.
+- On the live site, looked at what the browser really sends, on a share link too, and seen in Umami.
+- The privacy page goes live in the same push. Specs and the code map updated.
+
+## Thread
+- 2026-12-22 Claude: filed, from TamedTable's code and Umami's docs.
