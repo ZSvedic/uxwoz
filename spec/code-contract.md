@@ -186,12 +186,16 @@ scheme from `X-Forwarded-Proto` (its first value) when present, else the request
   link. A mockup keeps 500 of each: comments, thumbs, answers (Done, and the old dead controls), trips.
   The two POSTs save the file at most once a second. `POST /api/feedback {app, id, resolved}` (the
   owner only: 403 through an edit link) sets or clears a comment's `resolved` → `{ok}`; 404 for an
-  unknown id. Every request body is at most 64 KB (`maxRequestBodySize`).
+  unknown id. Every request body is at most 64 KB, its length stated or not (`BODY_MAX` in
+  `body.ts`), else 413. On every route an `app` over 2,000
+  characters, a `key` or `from` over 31,000, an `action` over 500, or an `app`, `key` or `from` that is not a string is
+  400, and so is a new mockup's `app` over 30,000 once normalized (`CHARS` in `keys.ts`; an edit link gets 403 for one that is not a string).
 - **An edit link**: its page sends `x-uxwoz-share: <token>` on every `/api` call. It may use
   `/api/config`, `/api/apps` (its mockup only), `/api/map`, `/api/screen`,
-  `/api/revise`, `/api/undo`, `/api/box` and `/api/delete`, each for its own mockup only: the mockup
-  is a GET's `?app=`, or a POST body's `app` or the first part of its `key`; a POST whose `app` or
-  `key` is not a string, or whose `?app=` names another mockup than its body, is 403. It may not use
+  `/api/revise`, `/api/undo`, `/api/box` and `/api/delete`, each for its own mockup only, and `/api/export`
+  of it: everything a request names (`?app=`, and a POST body's `app`, `key` and `from`) is checked on its own, and
+  one that is outside the link's mockup, or is not a string, is 403. So is a request without the one its route works
+  on: `?app=` for map and export, `app` for screen and box, `key` for revise, undo and delete. It may not use
   `/api/share`, `/api/shares`, `/api/share-theme`, `/api/unshare`, `/api/feedback`, `/api/delete-app`, `/api/backup`, `/api/admin`, or `/api/delete` of
   its first screen (all 403). Its budget (`cap`) counts each call that makes a model work: a new
   screen that is not a cache hit and `/api/revise`. A unit is taken before the call and given back when the call is refused; past the cap,

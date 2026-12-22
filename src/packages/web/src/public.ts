@@ -6,6 +6,7 @@
 
 import { DEFAULT_MODEL, STARTERS, canonicalAction, isModelId, isRetired, normalizePrompt, type Io, type ModelId } from '@uxwoz/core'
 import { SCREEN_USD, type People, type Person, type Reason, type Step } from './people.ts'
+import { bodyOf } from './body.ts'
 import { CLOSED, meOf, moreOf } from './account.ts'
 import type { Desk, Desks } from './desks.ts'
 import { Refusal } from './drawing.ts'
@@ -202,7 +203,7 @@ export function gate(o: GateOptions) {
     all.bind(req, desk)
     const answer = (res: Response, after: (() => void) | null = null) => finish(res, cookie, after)
 
-    const b = post ? await req.clone().json().catch(() => null) : null
+    const b = post ? await bodyOf(req) ?? null : null
     if (OWNERS.has(path)) return answer(fail('Only the owner can do this.', 403))
     if (path === '/api/share' && b?.role === 'edit') return answer(fail('Edit links are the owner\'s only.', 403))
     if (REGISTER.has(path) && !person.email) return answer(fail(path === '/api/export' ? 'Register to export it.' : 'Register to share a mockup.', 403, { reason: 'register' }))

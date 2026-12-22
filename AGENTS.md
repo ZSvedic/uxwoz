@@ -67,6 +67,7 @@ src/packages/core/src/       engine; frame.ts, keys.ts, models.ts and tree.ts al
   zip.ts         a zip of stored entries, for Export project
 src/packages/web/src/        the server
   server.ts      Bun.serve and every route's entry; request checks; each route works on the request's desk
+  body.ts        a request's body, read once within its limit; `bounded` wraps every route
   drawing.ts     the work behind the routes: one design a stream (`drawnFrom` on each), Home's picked rules, Redraw,
                  replays; a failure in
                  plain words (`plainOf`)
