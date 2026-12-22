@@ -94,7 +94,8 @@ UXWOZ_BACKUP_DELETE_OLD=1
 ```
 
 The privacy page promises that backup copies are deleted after 60 days. After each good backup the script
-deletes its own older ones, by the date in their names, but only with the third line. Without that line it
+deletes its own copies older than 53 days, by the date in their names, so with a weekly run none outlives the
+60. It does so only with the third line. Without that line it
 lists what it would delete.
 
 To restore one, upload it as above, or run locally on it: `UXWOZ_CACHE_FILE=../backups/<file> bun run dev`.

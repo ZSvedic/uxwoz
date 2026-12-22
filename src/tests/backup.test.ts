@@ -1,4 +1,4 @@
-// src/scripts/backup.sh on a folder of its own with a fake host: it saves a copy, and copies older than 60 days go only
+// src/scripts/backup.sh on a folder of its own with a fake host: it saves a copy, and copies older than 53 days go only
 // when .env.local says so.
 import { afterAll, beforeEach, expect, test } from 'bun:test'
 import { copyFileSync, mkdirSync, mkdtempSync, readdirSync, writeFileSync } from 'node:fs'
@@ -10,8 +10,8 @@ const host = Bun.serve({ port: 0, hostname: '127.0.0.1', fetch: () => new Respon
 afterAll(() => { host.stop(true) })
 
 const dayAgo = (n: number) => { const d = new Date(); d.setDate(d.getDate() - n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
-const OLD = [`screen-cache-${dayAgo(61)}-1000.zip`, `screen-cache-${dayAgo(200)}-1000.json`]
-const KEPT = [`screen-cache-${dayAgo(59)}-1000.zip`, 'backup.log', 'screen-cache-2020-01-01-1000.zip.keep', 'my-screen-cache-2020-01-01-1000.zip', 'screen-cache-2020-01-01.zip', 'database-2020-01-01-1000.zip']
+const OLD = [`screen-cache-${dayAgo(54)}-1000.zip`, `screen-cache-${dayAgo(200)}-1000.json`]
+const KEPT = [`screen-cache-${dayAgo(53)}-1000.zip`, 'backup.log', 'screen-cache-2020-01-01-1000.zip.keep', 'my-screen-cache-2020-01-01-1000.zip', 'screen-cache-2020-01-01.zip', 'database-2020-01-01-1000.zip']
 let root: string
 beforeEach(() => {
   body = '{"screens":[]}'
@@ -39,7 +39,7 @@ test('without the line in .env.local it saves, says what it would delete, and de
   expect(r.files).toHaveLength(OLD.length + KEPT.length + 1)
 })
 
-test('with UXWOZ_BACKUP_DELETE_OLD=1 only its own copies older than 60 days by their name go', async () => {
+test('with UXWOZ_BACKUP_DELETE_OLD=1 only its own copies older than 53 days by their name go', async () => {
   const r = await run('UXWOZ_BACKUP_DELETE_OLD=1\n')
   expect(r.code).toBe(0)
   for (const f of OLD) expect(r.files).not.toContain(f)

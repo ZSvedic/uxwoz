@@ -3,7 +3,7 @@
 # mode (UXWOZ_PUBLIC=1) a zip of the screen cache, the people's database and every person's cache file.
 # Run by hand from anywhere: src/scripts/backup.sh. On the owner's Mac a launchd job runs it on Mondays at 10:00
 # (~/Library/LaunchAgents/com.uxwoz.backup.plist; its output goes to backups/backup.log).
-# After a good backup, copies older than 60 days go, as /privacy promises: only with the third line below; without
+# After a good backup, copies older than 53 days go, so none outlives the 60 days /privacy promises: only with the third line below; without
 # it the script says what it would delete and deletes nothing.
 # It reads these lines from the repo root's .env.local (git-ignored, read by nothing else):
 #   UXWOZ_BACKUP_URL=https://<the host's address>
@@ -20,7 +20,8 @@ url="${UXWOZ_BACKUP_URL:-$(line UXWOZ_BACKUP_URL)}"
 owner="${UXWOZ_BACKUP_OWNER:-$(line UXWOZ_BACKUP_OWNER)}"
 [ -n "$url" ] && [ -n "$owner" ] || { echo "backup: put UXWOZ_BACKUP_URL and UXWOZ_BACKUP_OWNER in $conf" >&2; exit 1; }
 
-KEEP_DAYS=60
+# 53, not 60: the script runs weekly, so a copy kept at 53 days goes at 60 at the latest, as /privacy promises.
+KEEP_DAYS=53
 # delete_old <name> <endings>: the copies backups/<name>-YYYY-MM-DD-HHMM.<ending> older than KEEP_DAYS by the date in
 # their name. Any other file stays. A new kind of backup calls it with its own name: delete_old database 'sql|dump'.
 delete_old() {
