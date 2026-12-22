@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { existsSync } from 'node:fs'
 import { ScreenCache, screenKey, type Version } from '@uxwoz/core'
 import { SCREEN_CSS } from '@uxwoz/core/frame'
-import { CHROME, HANGS, TRIES, Timeout, WIDE_PX, brokenWhy, checker, drawWhole, dropNewest, measureTwice, type Measured } from '../scripts/mock-check.ts'
+import { CHROME, Chrome, HANGS, TRIES, Timeout, WIDE_PX, brokenWhy, checker, drawWhole, dropNewest, hostServer, measureTwice, showMock, sleep, themeCss, type Measured } from '../scripts/mock-check.ts'
 
 test('a mock is broken by a script error at load, or by a page wider than its device by more than WIDE_PX', () => {
   expect(brokenWhy({ scriptErrors: [], overflowX: 0 })).toBeNull()
@@ -116,3 +116,25 @@ describe.skipIf(!existsSync(CHROME))('text over a control, in headless Chrome', 
     expect(await c.check(`<title>S</title>${rows}<nav style="position:fixed;bottom:0;left:0;right:0"><button>Home</button></nav>`, 'small-phone')).toBeNull()
   }, 30_000)
 })
+
+test.skipIf(!existsSync(CHROME))('a mock\'s page runs its script and shows the theme\'s font and a data: image, and reaches no other address', async () => {
+  const hits: string[] = []
+  const other = Bun.serve({ port: 0, hostname: '127.0.0.1', fetch(req) {
+    hits.push(new URL(req.url).pathname)
+    return new Response('x', { headers: { 'Access-Control-Allow-Origin': '*' } })
+  } })
+  const host = hostServer(), chrome = await Chrome.start(), at = `http://127.0.0.1:${other.port}`
+  try {
+    const { m, inFrame } = await showMock(await chrome.tab(host.url), `<title>S</title><h1>S</h1>
+      <img id="dot" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7">
+      <img src="${at}/img"><link rel="stylesheet" href="${at}/css"><script src="${at}/js"></script><div style="background:url(${at}/bg)">a</div>
+      <form action="${at}/form"><input name="a"></form>
+      <script>document.querySelector('h1').textContent = 'ran'
+      fetch('${at}/fetch').catch(() => {}); navigator.sendBeacon('${at}/beacon')
+      setTimeout(() => document.querySelector('form').submit(), 100)</script>`, 'laptop', themeCss())
+    await sleep(500)
+    expect(await inFrame(`document.querySelector('h1').textContent + document.querySelector('#dot').naturalWidth`)).toBe('ran1')
+    expect(m.font).toBe(true)
+    expect(hits).toEqual([])
+  } finally { chrome.kill(); host.stop(); other.stop(true) }
+}, 30_000)

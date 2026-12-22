@@ -247,7 +247,8 @@ export async function showMock(tab: Tab, html: string, device: Device, css: stri
   const { width, height } = DEVICES[device]
   tab.errors.length = 0
   await tab.call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: scale, mobile: false })
-  const srcdoc = framePage(html, css, true)
+  const origin = (await tab.call('Runtime.evaluate', { expression: 'location.origin', returnByValue: true })).result.value
+  const srcdoc = framePage(html, css, true, '', origin)
   await tab.call('Runtime.evaluate', { expression: `show(${JSON.stringify(srcdoc)}, ${width}, ${height}, ${JSON.stringify(FRAME_SANDBOX)})`, awaitPromise: true })
   const frameId = (await tab.call('Page.getFrameTree')).frameTree.childFrames[0].frame.id
   const { executionContextId: contextId } = await tab.call('Page.createIsolatedWorld', { frameId, worldName: 'measure' })

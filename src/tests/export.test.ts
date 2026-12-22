@@ -4,6 +4,7 @@ import { mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { DEFAULT_MODEL, ScreenCache, crc32, zip, type Version } from '@uxwoz/core'
+import { contentPolicy } from '@uxwoz/core/frame'
 import { createServer } from '@uxwoz/web/src/server.ts'
 import { exportHint } from '../packages/web/src/export-hint.ts'
 import { screenPage, slugOf } from '../packages/web/src/export.ts'
@@ -95,6 +96,11 @@ describe('export project', () => {
     expect(files['README.md']).toMatch(/## Not drawn yet[\s\S]*`@alarm`: Set an alarm/)
     expect(files['rules.md']).toContain('- calm: Use calm colors.')
     expect(files['HANDOFF.md']).toContain('## Prompt to paste')
+  })
+
+  test('an exported page carries the content policy, before anything it could load', () => {
+    const home = new ScreenCache().addScreen('Recipes', null, ver('<h1>Hi</h1>'))!
+    expect(screenPage(home, '', { home: 'home.html' }, null)).toStartWith(`<!doctype html><html data-theme="light"><head><meta charset="utf-8">${contentPolicy()}`)
   })
 
   test('a button to a mock not drawn names it, in the exported page (XWZ049)', () => {

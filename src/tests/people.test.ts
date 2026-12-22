@@ -3,7 +3,7 @@ import { describe, expect, test } from 'bun:test'
 import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { ASK_USD, CAPS, CODE_AGAIN_MS, CODE_MS, CODES_PER_ADDRESS, UNKNOWN_USD, network, people, type People, type Person } from '../packages/web/src/people.ts'
+import { ASK_USD, CAPS, CODE_AGAIN_MS, CODE_MS, CODES_PER_ADDRESS, SESSION_DAYS, UNKNOWN_USD, network, people, type People, type Person } from '../packages/web/src/people.ts'
 import { DEFAULT_MODEL } from '@uxwoz/core'
 
 const IP = '203.0.113.7'
@@ -45,6 +45,37 @@ describe('people and sessions', () => {
     expect(s.byToken('not a token')).toBeNull()
     s.signOut(v.token)
     expect(s.byToken(v.token)).toBeNull()
+  })
+
+  test('a session not used for 90 days no longer signs in; each use starts the 90 days again, for that session alone', async () => {
+    const { s, later } = store()
+    const DAYS = SESSION_DAYS * 86_400_000
+    const v = s.makeVisitor(IP)!
+    later(DAYS)
+    expect(s.byToken(v.token)!.id).toBe(v.person.id)
+    later(DAYS)
+    expect(s.byToken(v.token)!.id).toBe(v.person.id)
+    // Signed in on a second browser: using that one does not keep the first.
+    const second = (await signUp(s, 'ana@example.com', v.person.id)).token
+    later(DAYS)
+    expect(s.byToken(second)!.id).toBe(v.person.id)
+    later(1)
+    expect(s.byToken(v.token)).toBeNull()
+    expect(s.byToken(second)!.id).toBe(v.person.id)
+  })
+
+  test('a database from before sessions kept their last use: every session still signs in', () => {
+    const file = join(mkdtempSync(join(tmpdir(), 'uxwoz-old-')), 'old.db')
+    const old = people(file, { now: () => new Date('2026-01-01T00:00:00Z') })
+    const v = old.makeVisitor(IP)!
+    old.db.exec('ALTER TABLE sessions DROP COLUMN seen')
+    old.close()
+    let t = Date.parse('2026-12-22T00:00:00Z')
+    const s = people(file, { now: () => new Date(t) })
+    expect(s.byToken(v.token)!.id).toBe(v.person.id)
+    t += SESSION_DAYS * 86_400_000 + 1
+    expect(s.byToken(v.token)).toBeNull()
+    s.close()
   })
 
   test('20 new visitors a day per address, then none until the next UTC day', () => {

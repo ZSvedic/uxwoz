@@ -31,7 +31,8 @@ the address, the cookie, and the gate below; `createServer` takes `public`, `own
 
 - The owner's cookie → `owner`: the owner's cache, every model, no meter.
 - Cookie `uxwoz_who=<token>` (32 hex; `HttpOnly; SameSite=Lax; Max-Age` a year; `Secure` on https) → the
-  person whose session it is. The database keeps a SHA-256 of the token, never the token.
+  person whose session it is. The database keeps a SHA-256 of the token, never the token. A session not used
+  for 90 days (`SESSION_DAYS`) is no session.
 - No cookie, or one that is no session → `new`: may load the page, `/api/config`, `/api/me`,
   `/api/step`, `/api/signin`, `/api/verify` and `/api/signout` (a second browser signs in with no person); `GET /api/map`
   answers an empty mockup (the page reads the map before it draws the first screen) and `GET /api/shares`
@@ -52,7 +53,7 @@ store's methods take and give USD. Times are milliseconds since 1970, days and m
 | Table | Holds |
 |---|---|
 | `people` | id, email (unique or null), created, seen (each request), allowance, spent, blocked, steps done |
-| `sessions` | token hash, person, created |
+| `sessions` | token hash, person, created, seen (each request) |
 | `codes` | email, code hash, the person who asked, expires, wrong tries |
 | `calls` | one row per model call: at, person, usd, model. A deleted person's rows stay, with no person, so the day's and the month's sums hold |
 | `addresses` | per day and hashed address: usd spent by visitors, visitors made, accounts made, `arrived` counted. A new salt deletes the days before |
@@ -69,7 +70,8 @@ store's methods take and give USD. Times are milliseconds since 1970, days and m
   sent, never for a replay. If it throws, the call ends with that error and costs nothing.
 - `Io.spent?: (usd: number | null, model: ModelId) => void`: `streamModel` calls it once per call that
   was sent, when the call ends, however it ends. `null` means the cost never arrived; the server
-  charges $0.005 for it (`UNKNOWN_USD`). `0` when the provider refused the call with an HTTP error
+  charges what a mock is taken to cost with that model (`mockUsd`), or $0.005 (`UNKNOWN_USD`) for a model
+  without that figure. `0` when the provider refused the call with an HTTP error
   before it ran (a 429, a 503: nothing was billed), so a draw that failed so costs nothing. A replay, a
   call `allow` refused and a call that failed before it was sent (no key) never call it.
 - **Every live call is checked when it starts**, whatever route or race started it. A person's `Io` has an `allow` that

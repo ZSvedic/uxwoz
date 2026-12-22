@@ -56,6 +56,27 @@ test('a design that finishes after its mockup or its screen was deleted is not s
   }
 })
 
+test('a delete by request reaches the cache for a mock it holds or one being drawn, and for no other key', async () => {
+  const cache = new ScreenCache(), { fetch, open } = gated()
+  const server = createServer({ port: 0, cache, fetch, env, log: () => {} })
+  const post = (path: string, body: object) => globalThis.fetch(new URL(path, server.url), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+  try {
+    const before = cache.now()
+    expect((await post('/api/delete', { key: 'nothing here' })).status).toBe(404)
+    expect(cache.now()).toBe(before)
+    const evs = lines(await post('/api/screen', { app: 'Shop' }))
+    await evs.next()
+    expect((await post('/api/delete', { key: 'shop' })).status).toBe(404)
+    open()
+    let last: DrawEvent | undefined
+    for await (const ev of evs) last = ev
+    expect(last).toMatchObject({ type: 'error', message: 'this screen was deleted while it was being made' })
+    expect(cache.get('shop')).toBeUndefined()
+  } finally {
+    server.stop(true)
+  }
+})
+
 test('a second request for a screen being drawn gets 409: one model call, one design stored', async () => {
   const cache = new ScreenCache()
   const { fetch, open } = gated()

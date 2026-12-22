@@ -301,8 +301,10 @@ export function createServer(opts: ServerOptions = {}) {
       // Returns the whole mockup: a delete can give other screens new parents.
       '/api/delete': {
         POST: api(async (b, req) => {
-          const { cache, mapOf } = at(req)
+          const { cache, mapOf, drawingNow } = at(req)
           const key = String(b?.key ?? ''), app = cache.get(key)?.app
+          // The cache remembers a deleted key, so only one it holds or one being drawn reaches it.
+          if (!app && !drawingNow(key)) return fail('no such screen', 404)
           const gone = app && key === normalizePrompt(app) ? tokensOf(cache, app) : []
           const removed = cache.delete(key)
           if (removed) pub?.unshared(gone)
