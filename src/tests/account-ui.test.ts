@@ -96,12 +96,12 @@ describe('the account card', () => {
 
 describe('a refused request', () => {
   test('402 allowance, address or guests, and 403 register, open the card; paused and blocked are the red pill in the server\'s words', () => {
-    expect(refusalOf(402, { error: 'Your free mocks are used up.', reason: 'allowance' })).toEqual({ card: 'allowance' })
+    expect(refusalOf(402, { error: 'Your free credit is used up.', reason: 'allowance' })).toEqual({ card: 'allowance' })
     expect(refusalOf(402, { error: 'x', reason: 'address' })).toEqual({ card: 'address' })
     expect(refusalOf(402, { error: 'Live designs are paused for now. The starters still work.', reason: 'paused' })).toEqual({ pill: 'Live designs are paused for now. The starters still work.' })
     expect(refusalOf(402, { error: 'This account is closed.', reason: 'blocked' })).toEqual({ pill: 'This account is closed.' })
     expect(refusalOf(403, { error: 'Register first.', reason: 'register' })).toEqual({ card: 'register' })
-    expect(refusalOf(402, { error: 'Today\'s free mocks for guests are used up. Register to carry on.', reason: 'guests' })).toEqual({ card: 'guests' })
+    expect(refusalOf(402, { error: 'Today\'s free credit for guests is used up. Register to carry on.', reason: 'guests' })).toEqual({ card: 'guests' })
   })
 
   test('a side the meter refused offers Register to a visitor, Ask for more to a user, nothing to the owner', () => {
@@ -109,9 +109,8 @@ describe('a refused request', () => {
     expect(sideOf('Today\'s free credit for guests is used up. Register to carry on.', fresh)).toEqual({ text: 'Register', why: 'guests' })
     expect(sideOf('This network has used today\'s free credit. Register to carry on.', visitor)).toEqual({ text: 'Register', why: 'address' })
     expect(sideOf('Your free credit is used up.', user)).toEqual({ text: 'Ask for more', why: 'ask' })
-    expect(sideOf('Your free mocks are used up.', user)).toEqual({ text: 'Ask for more', why: 'ask' })
     expect(sideOf('the model timed out', visitor)).toBeNull()
-    expect(sideOf('Your free mocks are used up.', { role: 'owner' })).toBeNull()
+    expect(sideOf('Your free credit is used up.', { role: 'owner' })).toBeNull()
   })
 
   test('any other refusal opens no account card', () => {

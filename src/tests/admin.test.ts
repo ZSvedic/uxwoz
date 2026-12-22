@@ -174,10 +174,7 @@ test('/privacy names the operator escaped, hides the contact from scrapers, and 
   expect(html).not.toContain('mailto:')
   expect(html).toContain('data-u="ycavirp" data-d="moc.elpmaxe"')
   expect(html).toContain('privacy at example dot com')
-  expect(html).toContain('<style>')
-  expect(html).toContain('.sheet')
-  expect(html).not.toContain('{{')
-  expect(html).not.toContain('@font-face')
+  expect(html).not.toContain('{{') // no blank left unfilled
   expect(html).toContain('30 days')
   for (const who of ['Railway', 'Resend', 'OpenRouter', 'OpenAI']) expect(html).toContain(who)
 })

@@ -121,7 +121,7 @@ export function refusalOf(status: number, body: { error?: string; reason?: strin
  * for a visitor or Ask for more for a registered user, and why the card opens.
  */
 export function sideOf(message: string, me: Me | null): { text: string; why: Why } | null {
-  if (!me || me.role === 'owner' || !/free (screens|mocks|credit)/i.test(message)) return null
+  if (!me || me.role === 'owner' || !/free credit/i.test(message)) return null
   if (me.role === 'user') return { text: 'Ask for more', why: 'ask' }
   return { text: 'Register', why: /guests/i.test(message) ? 'guests' : /network/i.test(message) ? 'address' : 'allowance' }
 }

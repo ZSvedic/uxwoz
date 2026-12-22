@@ -1,8 +1,9 @@
 ---
 type: feature
-status: needs-human
+status: done
 priority: mid
 created: 2026-12-21
+closed: 2026-12-22
 ---
 # XWZ039 Every test earns its place
 
@@ -40,11 +41,13 @@ Done means: a table in this issue's thread per area (kept, merged, deleted, with
 
 The builder kept them because they guard money or access and their reason is unclear. Tick one to cut it.
 
-- [ ] mail: exact subjects and "no dash" in the mails, wording no spec promises.
-- [ ] admin `/privacy`: also checks how the page is built (inline style, `.sheet`, no `{{`).
-- [ ] share: the player source tests (XWZ022, XWZ015) search `player.ts` and `player.css` for strings instead of running the page.
-- [ ] share *the player's words say mock*: a rule from AGENTS.md, not the spec.
-- [ ] account-ui: `sideOf` still accepts the old text *Your free mocks are used up.*, for a tab left open across a release.
+Decided 2026-12-22 (389 → 387 tests):
+
+- [x] mail: exact subjects and "no dash" cut.
+- [x] admin `/privacy`: how the page is built cut; the check for an unfilled `{{` stays.
+- [x] share: the player source tests cut. No test now covers *Not designed yet* in the player or its scroll on Comment.
+- [ ] share *the player's words say mock*: kept.
+- [x] account-ui: the old text cut, and `sideOf` no longer accepts it.
 
 ## Result, per area (516 → 389 tests, with XWZ038's cuts)
 
@@ -92,5 +95,6 @@ Merged: three cache-hit tests into one; the two deleted-while-drawing races; CRC
 Cut checks of removed things: /api/pick 404, clean.css 404, map.links, the prompt's old sections, data.md in the export.
 
 ## Thread
+- 2026-12-22 Claude: resolved. Zel agreed: four of the five cut, the player's mock wording test kept. 387 tests, check green.
 - 2026-12-21 Claude: done in four parallel builders by area, two critics. 516 → 389 tests; `bun run check` green, touch:check PASS. Critics restored six checks that had lost their last test (a parse error's plain words end to end, the player reports no size, a mock scrolls inside its frame, a fresh visitor paused in `starters`, a real click free on an edit link, the phone's side margin). Five tests kept for you to decide, above.
 - 2026-12-21 Claude: filed at Zel's request, with the breakdown of the 516 tests.
