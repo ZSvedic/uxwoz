@@ -6,6 +6,7 @@
 import type { Feedback } from '@uxwoz/core'
 import { FRAME_SANDBOX, framePage, type Device } from '@uxwoz/core/frame'
 import { linkTarget } from '@uxwoz/core/keys'
+import { askRole, viewed } from './analytics.ts'
 import { el } from './boxes.ts'
 import { anchorOf, numbered, partLabel, pinLayer, playerFit, playerThemeFiles, sideOf, scrollToCard, tabTitle, trailOf, visit, type Spot } from './pins.ts'
 
@@ -380,6 +381,8 @@ async function init() {
   map = await res.json()
   for (const s of map.screens) { byKey.set(s.key, s); byName.set(s.name, s) }
   if (!byKey.has(map.root)) return note('Nothing to show yet.')
+  viewed()
+  askRole()
   css = (await Promise.all(playerThemeFiles(map.theme).map((t) => fetch(`/themes/${t}.css`).then((r) => r.text())))).join('\n')
   if (map.role === 'comment') {
     const got = await fetch(`/api/s/${token}/feedback?visitor=${visitor}`).then((r) => r.json()).catch(() => null)

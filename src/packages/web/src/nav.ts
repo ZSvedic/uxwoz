@@ -4,6 +4,7 @@
 import { normalizePrompt } from '@uxwoz/core/keys'
 import type { CacheEntry } from '@uxwoz/core'
 import type { Box } from './boxes.ts'
+import { viewed } from './analytics.ts'
 import { addStep as addStepTo, addressOf, addressStep, landing, readAddress, restoreTrail, stepTo, type Trail } from './address.ts'
 import { canvas, openLast, openTour, side, start } from './app.ts'
 import { focusBox, lookAt, seenSoon } from './cards.ts'
@@ -139,12 +140,15 @@ export function applyMap(map: { entries: CacheEntry[]; boxes?: typeof state.boxe
 export const address = { hold: 1 }
 
 /** Write the address of what shows: a new step whenever the mock or box shown changes, or in place of this one (a
- * reload, Back and Forward); a redraw of the same mock writes nothing. */
+ * reload, Back and Forward); a redraw of the same mock writes nothing. What shows is counted (analytics.ts). */
 export function syncAddress(inPlace = false) {
-  if (shareToken || address.hold) return
-  const want = addressOf(state.app, state.entries, state.current, state.box, state.tour)
-  const how = addressStep(location.pathname, want, inPlace)
-  if (how) history[how === 'push' ? 'pushState' : 'replaceState'](null, '', want)
+  if (address.hold) return
+  if (!shareToken) {
+    const want = addressOf(state.app, state.entries, state.current, state.box, state.tour)
+    const how = addressStep(location.pathname, want, inPlace)
+    if (how) history[how === 'push' ? 'pushState' : 'replaceState'](null, '', want)
+  }
+  viewed()
 }
 
 /** An address that names nothing here (deleted, or another person's): `/`, a word why, and what `/` opens. */

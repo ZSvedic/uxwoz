@@ -735,6 +735,16 @@ page before it, so the app teaches itself. Shapes and limits: [public.md](public
   Hold to talk), how long (a visitor's projects 30 days after the last visit, an account's until it is
   deleted, backup copies 60 days), and where to ask: GitHub Issues. No name and no email of the owner.
 
+### Visit counts
+
+The public site, app.uxwoz.com, counts its visits in our own Umami at stats.uxwoz.com. Nothing shows
+on the page. A visit says which kind of page was open (the tour's mock, a project, Rules, a share link,
+Privacy), the kind of device and browser, the country and city, and the site the person came from. It never
+says which project, mock or link it was, nor anything a person typed or made. Walking from mock to mock in a
+project is one view. The owner is never counted, nor is a local copy or anybody else's copy. When the
+counting is blocked, slow or down, the person notices nothing.
+What is sent: [public.md](public.md#what-the-counts-send).
+
 ## Colours
 
 Black and white is the mock, and blue is a control in a mock that opens another mock, in both

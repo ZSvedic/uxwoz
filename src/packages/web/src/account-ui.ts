@@ -1,7 +1,9 @@
 // The public's account (spec/behavior.md, The public): a line in the menu, and the account card over the dimmed
 // canvas. What the line and the card show follows from `me` (GET /api/me)
 // and why the card opened, in functions with no DOM (bun test runs them). The page hands in what it needs from the
-// other modules at `initAccount`, so nothing here imports them; the DOM is touched only inside functions.
+// other modules at `initAccount`, so nothing here imports them (only analytics.ts, which imports nothing); the DOM is touched only inside functions.
+
+import { isRole } from './analytics.ts'
 
 /** GET /api/me (spec/public.md, Routes). */
 export interface Me {
@@ -264,6 +266,7 @@ function renderLocks() {
 
 function setMe(m: Me) {
   me = m
+  isRole(m.role)
   renderModels()
   renderAccountLine()
   renderLocks()

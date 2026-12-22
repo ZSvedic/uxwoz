@@ -238,6 +238,33 @@ routes and the check are `web/src/account.ts`. The links in every email start wi
 | `RESEND_API_KEY`, `UXWOZ_MAIL_FROM`, `UXWOZ_ADMIN_EMAIL` | mail: the key, the sender (default `UXWoz <hello@mail.uxwoz.com>`), the owner's address |
 | `UXWOZ_URL` | the app's address in emails, default `https://app.uxwoz.com/` |
 
+## What the counts send
+
+`web/src/analytics.ts` counts visits in our own Umami (3.5.1, `https://stats.uxwoz.com`). Example, for a view of
+`/s/<token>` opened from a link on another site:
+
+```
+POST https://stats.uxwoz.com/api/send
+{"type": "event", "payload": {"website": "701b6c2e-…", "hostname": "app.uxwoz.com", "url": "/review",
+  "title": "UXWoz", "screen": "1512x982", "referrer": "https://news.ycombinator.com/"}}
+```
+
+- **Built, not cleaned.** Our addresses hold keys (`/s/<token>`, `/m/<project>/<mock>`) and titles hold names, so
+  `clean` builds what is sent from lists. A field on no list is left out, and an address or a word on no list means
+  nothing is sent. It runs before a count waits for the script, and again inside the script (`data-before-send`).
+- **The address** is one of `/`, `/tour/<mock>` (the names in `tour/`), `/tour/rules`, `/project`, `/project/rules`,
+  `/review` (every share link, an edit link too) and `/privacy`. The title is always *UXWoz*. The page before is
+  another site's name alone, on the first view only; our own pages are left out. The browser's language is not sent.
+- **Views**: Umami's automatic ones are off (`data-auto-track="false"`). The page sends one when the address to send
+  changes, once the page has opened what its address names.
+- **Who**: only on the host `app.uxwoz.com`, and only once `/api/me` says `visitor`, `user` or `new`; the script loads
+  after that. The app reads `/api/me` anyway; the player and the privacy page ask it for this. An `owner`, or no
+  answer, means nothing is sent. The admin's page and `/design` have no counting code.
+- **The script** is our copy, `web/umami/script-3.5.1.js`, served at `/umami.js`, so nobody who gets into Umami can
+  change what runs on our pages. Each page has the referrer policy `strict-origin-when-cross-origin`, so the
+  request's own `Referer` header names the site only.
+- **Failing** is silent: at most 50 counts wait for the script, and a script that does not load drops them.
+
 ## Recordings
 
 A recording is what the models said for one example at one size, with its timing; it is replayed
