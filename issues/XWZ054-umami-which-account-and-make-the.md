@@ -1,12 +1,13 @@
 ---
 type: decision
-status: needs-human
+status: todo
 priority: mid
+picked: B
 created: 2026-12-22
 ---
-# XWZ054 Umami: which account, and make the website
+# XWZ054 Umami: run our own on Railway
 
-First of three: this one, then [the tracker](XWZ055-umami-add-the-tracker-and-count.md), then [the events](XWZ056-umami-count-what-people-do.md).
+First of four: this one, then [the tracker](XWZ055-umami-add-the-tracker-and-count.md), then [the events](XWZ056-umami-count-what-people-do.md). Last, [TamedTable moves in](XWZ057-tamedtable-move-to-our-own-umami.md).
 
 UX Woz needs its own website in Umami, with its own ID. Umami's [free plan](https://umami.is/pricing) now covers **one** website, and TamedTable already uses one.
 
@@ -26,10 +27,10 @@ $20 a month, $240 a year. 20 websites, 2 years of data. Nothing to run.
 ### B: Our own Umami on Railway (recommended)
 Umami is open source, and Railway has a [ready template](https://docs.umami.is/docs/guides/running-on-railway).
 
-- **Cost: probably nothing extra.** The Hobby plan includes $5 of use a month, and we use about $1. Umami with its database should take about $4 (an estimate: 0.4 GB of memory at $10 a GB). A spending limit at Railway keeps it from surprising us.
+- **Cost: probably nothing extra.** The Hobby plan includes $5 of use a month, and we use about $1. Umami with its database should take about $4 (an estimate: 0.4 GB of memory at $10 a GB). An email from Railway warns us before it costs more.
 - **Better for privacy.** The counts stay on our server; no new company gets them.
 - **More complete.** At our own address, `stats.uxwoz.com`, fewer ad blockers stop it.
-- **No limits** on websites, events or months. TamedTable could move in later.
+- **No limits** on websites, events or months. TamedTable moves in later.
 - **The price is upkeep**: a second server that needs updates, security ones above all, and a backup.
 
 ### C: A second free account
@@ -50,13 +51,17 @@ If that is more than you want to own, pick A: Umami's team does all of it.
 
 ## How B is set up
 
-1. Claude adds Umami and its database as a project of its own at Railway, so it never restarts the app, and sets a spending limit agreed with Zel.
+1. Claude adds Umami and its database as a project of its own at Railway, so it never restarts the app.
+   - An email alert when the month's use reaches $5. **No hard limit**: it [turns off everything](https://docs.railway.com/pricing/cost-control) on the account, UX Woz too.
+   - A memory cap on Umami and on its database, so neither can grow without end.
 2. [ ] Zel signs in first and changes the starting password, which is the same for every new Umami.
 3. [ ] Zel adds one record at the domain's DNS for `stats.uxwoz.com`; Claude gives the exact text.
 4. Claude adds the website *UXWoz*, takes its ID into [XWZ055](XWZ055-umami-add-the-tracker-and-count.md), and adds the database to the weekly backup.
 5. [ ] Zel says whether the numbers are public, as TamedTable's are. I would: the privacy page can link to them.
 
 ## Thread
+- 2026-12-22 Claude: corrected: a hard spending limit would also stop UX Woz, so an email alert instead.
+- 2026-12-22 Zel: picked B, as a separate Railway project; TamedTable moves to it too.
 - 2026-12-22 Zel: do we also host the database, and how is it updated? Answered above.
 - 2026-12-22 Claude: read the prices and the terms; B is now the recommendation, not A.
 - 2026-12-22 Zel: tried to add the website: *Website limit reached.*
