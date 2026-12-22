@@ -248,7 +248,7 @@ routes and the check are `web/src/account.ts`. The links in every email start wi
 ```
 POST https://stats.uxwoz.com/api/send
 {"type": "event", "payload": {"website": "701b6c2e-…", "hostname": "app.uxwoz.com", "url": "/review",
-  "title": "UXWoz", "screen": "1512x982", "referrer": "https://news.ycombinator.com/"}}
+  "title": "UXWoz", "screen": "1440x900", "referrer": "https://news.ycombinator.com/"}}
 ```
 
 - **Built, not cleaned.** Our addresses hold keys (`/s/<token>`, `/m/<project>/<mock>`) and titles hold names, so
@@ -256,7 +256,9 @@ POST https://stats.uxwoz.com/api/send
   nothing is sent. It runs before a count waits for the script, and again inside the script (`data-before-send`).
 - **The address** is one of `/`, `/tour/<mock>` (the names in `tour/`), `/tour/rules`, `/project`, `/project/rules`,
   `/review` (every share link, an edit link too) and `/privacy`. The title is always *UXWoz*. The page before is
-  another site's name alone, on the first view only; our own pages are left out. The browser's language is not sent.
+  another site's name alone, on the first view only; our own pages, IP addresses and
+  names inside a private network are left out. The screen is one of four sizes, for the kind of device; its real size and
+  the browser's language are not sent.
 - **Views**: Umami's automatic ones are off (`data-auto-track="false"`). The page sends one when the address to send
   changes, once the page has opened what its address names.
 - **Events**: `count(name, words)` takes only what the list `EVENTS` holds, so a typo does not compile, and `clean`

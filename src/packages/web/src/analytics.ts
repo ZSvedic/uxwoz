@@ -86,8 +86,16 @@ function eventOf(name: unknown, data: unknown): { name: EventName; data?: Record
 /** Another site's name from the page before, as an address with nothing after the name; none for our own pages. */
 function siteOf(referrer: unknown): string | undefined {
   const u = typeof referrer === 'string' && referrer ? URL.parse(referrer) : null
-  if (!u || !/^https?:$/.test(u.protocol) || !u.hostname || /(^|\.)uxwoz\.com$/.test(u.hostname)) return undefined
+  // A public site only: no IP address, no name inside somebody's own network.
+  if (!u || !/^https?:$/.test(u.protocol) || !/\.[a-z][a-z0-9-]*$/.test(u.hostname) || /\.(local|localhost|internal|intranet|lan|home|corp|private|test|arpa)$/.test(u.hostname) || /(^|\.)uxwoz\.com$/.test(u.hostname)) return undefined
   return `https://${u.hostname}/`
+}
+
+/** A phone's, a tablet's, a laptop's and a desktop's screen: Umami tells the kind of device by it, the exact size stays here. */
+const SCREENS = [[480, '390x844'], [1024, '820x1180'], [1920, '1440x900'], [Infinity, '1920x1080']] as const
+const screenOf = (size: unknown) => {
+  const width = typeof size === 'string' && /^\d{1,5}x\d{1,5}$/.test(size) ? parseInt(size) : null
+  return width === null ? undefined : SCREENS.find(([under]) => width < under)![1]
 }
 
 /** Everything that is ever sent: no other field, and each from a list or a fixed shape. */
@@ -96,7 +104,7 @@ export interface Sent {
   hostname: string
   url: string
   title: string
-  /** The screen's size (*1512x982*): Umami tells a phone from a laptop by it. */
+  /** One of SCREENS, for the kind of device. */
   screen?: string
   /** `https://<another site>/`, on the first view only. */
   referrer?: string
@@ -112,7 +120,7 @@ export function clean(raw: unknown): Sent | null {
     const u = new URL(String(p.url), `https://${HOST}`)
     const url = u.hostname === HOST ? pageOf(u.pathname) : null
     if (!url) return null
-    const screen = typeof p.screen === 'string' && /^\d{1,5}x\d{1,5}$/.test(p.screen) ? p.screen : undefined
+    const screen = screenOf(p.screen)
     const referrer = siteOf(p.referrer)
     const event = p.name === undefined && p.data === undefined ? {} : eventOf(p.name, p.data)
     if (!event) return null

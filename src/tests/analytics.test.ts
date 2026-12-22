@@ -12,7 +12,7 @@ import { createServer } from '@uxwoz/web/src/server.ts'
 const SCRIPT = readFileSync(join(import.meta.dir, '../packages/web/umami/script-3.5.1.js'), 'utf8')
 const TOKEN = 'a3f0c1d2e3f4a5b6c7d8e9f0a1b2c3d4', PROJECT = 'k3v9x2ab', MOCK = 'q7w8e9'
 const SECRETS = [TOKEN, PROJECT, MOCK, 'Ana', 'divorce', 'utm', 'hunter2']
-const BASE = { website: WEBSITE_ID, hostname: HOST, title: 'UXWoz', screen: '1512x982' }
+const BASE = { website: WEBSITE_ID, hostname: HOST, title: 'UXWoz', screen: '1440x900' }
 const tick = () => new Promise((r) => setTimeout(r, 0))
 
 type Load = 'ok' | 'blocked' | 'never' | 'empty'
@@ -77,6 +77,7 @@ describe('what leaves the browser', () => {
 
   test('the page before: another site\'s name only, never ours, on the first view only', async () => {
     for (const [referrer, want] of [
+      ['https://192.168.7.7/x', undefined], ['https://[fe80::1]/x', undefined], ['https://intranet-acme/x', undefined], ['https://wiki.acme.internal/x', undefined],
       ['https://ana:hunter2@example.com:8443/divorce?q=Ana#x', 'https://example.com/'], ['http://example.org', 'https://example.org/'],
       [`https://${HOST}/s/${TOKEN}`, undefined], [`https://stats.uxwoz.com/x`, undefined], ['https://uxwoz.com/', undefined],
       ['android-app://com.ana.mail/', undefined], ['hunter2', undefined], ['', undefined],
@@ -280,4 +281,10 @@ test('our server serves our copy of the script, and the privacy page\'s, to anyo
     expect(page.headers.get('content-type')).toContain('javascript')
     expect(await page.text()).toContain('/api/me')
   } finally { server.stop(true) }
+})
+
+test('the screen is sent as a kind of device, never its exact size', () => {
+  const of = (screen: string) => clean({ url: '/', screen })?.screen
+  expect(['375x812', '768x1024', '1512x982', '2560x1440'].map(of)).toEqual(['390x844', '820x1180', '1440x900', '1920x1080'])
+  for (const kind of ['390x844', '820x1180', '1440x900', '1920x1080']) expect(of(kind)).toBe(kind)
 })
