@@ -66,6 +66,7 @@ The brief:
 - `bun run starters:check` prints PASS and `bun run check` is green.
 
 ## Thread
+- 2026-12-22 Claude: XWZ058 was fixed first, as Zel chose, and Plant care on a small phone recorded again: the days agree everywhere and there are no twins. Two mocks to draw again: *Add a plant*, design 2 (the label is under its field) and *Schedule*, design 1 (each day is written twice). Waits for Zel's yes. ![Plant care, second recording](pics/XWZ042-b.png)
 - 2026-12-22 Claude: Plant care on a small phone is recorded ($0.03) and reviewed; it waits for Zel's yes. No twins. One real FAIL, the days on the second first screen: XWZ058. ![Plant care](pics/XWZ042-a.png)
 - 2026-12-22 Claude: Zel said go. Plant care on a small phone first, then Zel looks.
 - 2026-12-22 Claude: tried the review on the broken shopping list; it was caught. Pictures are now full length.
