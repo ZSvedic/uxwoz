@@ -195,7 +195,7 @@ the index.
 - `GET /api/admin` (owner) → `{spent: {today, month}, drawn: {today, month}, caps, mode, steps: {day, …counts}[] (30 days),
   people: {id, name, email, created, seen, allowance, spent, drawn, mockups, blocked}[], requests[],
   address, mailToday, startersCurrent, screenUsd}`. `address` is the caller's as the server sees it;
-  `drawn` counts the mocks drawn, one for each model call that cost something. `name` is the email, or *visitor* and
+  `drawn` counts the mocks drawn, one for each model call that cost something. A call that was paid for but stopped or failed counts too. `name` is the email, or *visitor* and
   the first 6 characters of the id. `screenUsd` is `SCREEN_USD`, so the page says about how many mocks an amount not
   yet spent would make.
 - `POST /api/admin {op, …}` (owner): `mode`, `caps`, `give {id, usd}`, `block {id, blocked}`,
