@@ -4,7 +4,8 @@
 // What the cards say is worked out in flip.ts (no DOM).
 
 import { screenKey } from '@uxwoz/core/keys'
-import { isOld } from '@uxwoz/core/tree'
+import { isOld, plannedScreens } from '@uxwoz/core/tree'
+import type { CacheEntry } from '@uxwoz/core'
 import { modelLabel } from '@uxwoz/core/models'
 import { count } from './analytics.ts'
 import { addEmpty, button, el, markBox, watchEdges, type Box, type BoxOp } from './boxes.ts'
@@ -24,8 +25,9 @@ import {
 
 // ---- The boxes' changes
 
-/** A change to the boxes, or its Undo; the server answers with the whole project. True when it was done. */
-export async function boxOp(o: BoxOp | { op: 'seen'; box: Box; ids: string[] }): Promise<boolean> {
+/** A change to the boxes, or its Undo; the server answers with the whole project. True when it was done, else
+ *  `refusedOp` keeps the words typed (boxes.ts) before the box is drawn again. */
+export async function boxOp(o: BoxOp | { op: 'seen'; box: Box; ids: string[] }, refusedOp?: () => void): Promise<boolean> {
   const app = state.app
   if (!app) return false
   // The tour is read-only: nothing is sent that would change it.
@@ -40,8 +42,10 @@ export async function boxOp(o: BoxOp | { op: 'seen'; box: Box; ids: string[] }):
     else if (o.op !== 'seen') count('change-rule', { how: o.op === 'set' ? 'change' : o.op })
     return true
   }
+  refusedOp?.()
   if (res && refused(res.status, body)) { draw(); return false }
-  showError(`Could not change the box: ${body?.error ?? 'no answer'}`)
+  // A 400 is the server's own sentence about the rule.
+  showError(res?.status === 400 && body?.error ? body.error : `Could not change Rules: ${body?.error ?? 'no answer from the server, try again'}`)
   draw()
   return false
 }
@@ -132,6 +136,23 @@ function flip(tool: Tool | null) {
 }
 export const closeCard = () => flip(null)
 
+/** The card to open again once the account card that came over it closes. */
+let waiting: (() => void) | null = null
+/** The account card closed: what it refused opens again. */
+export function accountClosed() {
+  const w = waiting
+  waiting = null
+  w?.()
+}
+
+/** A draw from a card failed: the card opens again with its words, after the account card if that opened, unless the
+ *  person went on to another mock or opened a card, a menu or a panel meanwhile; the words then wait in it. */
+function reopen(t: Target, tool: Tool) {
+  if (document.querySelector('.account-card:not([hidden])')) { waiting = () => reopen(t, tool); return }
+  const open = document.querySelector('.side-menu:not([hidden]), .menu:not([hidden]), .generate.open')
+  if (!open && !state.flip && idOf(current()) === idOf(t)) flip(tool)
+}
+
 /** A mock made current and flipped to a card at once (a pin, a comment in Feedback). */
 export function flipTo(key: string, tool: Tool) {
   if (state.current !== key || state.box) setCurrent(key)
@@ -142,16 +163,18 @@ export function flipTo(key: string, tool: Tool) {
  *  another design or, after two, flips to Describe it differently. All grey in the tour; only Info while a design is drawn. */
 export function onTool(key: string, tool: string) {
   if (state.tour) return hint('Off in the tour.')
-  const e = state.entries.get(key)
-  if (!e?.versions.length) return
-  if (state.current !== key || state.box) setCurrent(key)
+  const e = state.entries.get(key), making = state.making?.key === key
+  if (making ? tool !== 'info' : !e?.versions.length) return
+  if (!making && (state.current !== key || state.box)) setCurrent(key)
+  // A new mock is not stored yet, so it is no step: only a current box gives way to it.
+  if (making && state.box) { state.box = null; draw() }
   const want: Tool = tool === 'another' ? 'describe' : tool as Tool
   if (state.flip === want) return closeCard()
   if (tool !== 'info' && (state.busy || state.revising?.key === key)) return hint()
   if (tool !== 'another') return flip(want)
   // After two designs from the same words 🎲 asks for new words (screens.ts calls the hook); else one more design.
   hooks.describe = (k) => flipTo(k, 'describe')
-  if (anotherAsks(e)) return flip('describe')
+  if (anotherAsks(e!)) return flip('describe')
   if (state.flip) closeCard()
   another(key)
 }
@@ -180,9 +203,18 @@ const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 /** Lay the card for what is current, take away one that no longer fits, and put the buttons under the current box.
  *  Called on every draw. */
 export function renderCards() {
-  renderBoxButtons()
   const t = current()
-  if (state.flip && (idOf(t) !== flippedOn || !t || (t.kind !== 'box' && !state.entries.get(t.key)?.versions.length))) { state.flip = null; flippedOn = '' }
+  if (state.flip && (idOf(t) !== flippedOn || !t || (t.kind !== 'box' && !entryOf(t)))) {
+    state.flip = null
+    flippedOn = ''
+    canvas.render(views(), !!state.busy) // no button stays dark for the card that went
+  }
+  renderBoxButtons()
+  canvas.cardLaid(layCard(t))
+}
+
+/** Lay the card, or take it away; true when it is one just opened. */
+function layCard(t: Target | null): boolean {
   const host = !state.flip || !t ? null : t.kind === 'mock' ? canvas.face(t.key)?.screen ?? null : side.sections[t.box]
   if (!host || !t || !state.flip) return drop()
   const sig = `${idOf(t)}|${state.flip}|${signature(t, state.flip)}`
@@ -204,23 +236,34 @@ export function renderCards() {
   update(t)
   if (state.flip === 'info') showRing(card)
   if (fresh) card.querySelector<HTMLTextAreaElement>('textarea')?.focus({ preventScroll: true })
+  return fresh
 }
 
 function drop() {
-  if (!shown) return
+  if (!shown) return false
   shown.host.closest('.card, .box')?.classList.remove('flipped')
   shown.stop()
   shown.el.remove()
   shown = null
+  return false
 }
 
 /** The buttons that wait: Make the change and Draw again while a design is drawn. */
 function update(t: Target) {
   const wait = t.kind === 'mock' && !!state.busy
   for (const b of shown?.el.querySelectorAll<HTMLButtonElement>('button.primary') ?? []) b.disabled = wait
+  return false
 }
 
-const entryOf = (t: Target) => (t.kind === 'box' ? undefined : state.entries.get(t.key))
+/** A mock as its card reads it. One being drawn for the first time has no versions yet, only what its link says. */
+function entryOf(t: Target): CacheEntry | undefined {
+  if (t.kind === 'box') return
+  const e = state.entries.get(t.key)
+  if (e?.versions.length) return e
+  if (state.making?.key !== t.key) return
+  if (t.key === screenKey(state.app!, null)) return { key: t.key, app: state.app!, action: null, parent: null, versions: [] }
+  return plannedScreens(all()).find((p) => p.key === t.key)
+}
 
 /** What a card shows, as a string: Edit and Describe hold a field, so only their target counts. */
 function signature(t: Target, tool: Tool): string {
@@ -237,9 +280,11 @@ function fieldsOf(t: Target): Fields {
   if (t.kind === 'box') return boxFields(t.box, state.boxes!, pastOf(t.box))
   const e = entryOf(t)!
   const node = state.tree.get(e.key), parent = node?.parent ? state.entries.get(node.parent) : undefined
+  // While it is drawn the tree knows its first link only: the one pressed is the click's.
+  const m = state.making, label = m?.key === e.key && m.parent === node?.parent && m.label || node?.label
   const home = state.app ? state.entries.get(screenKey(state.app, null)) : undefined
   const old = isOld(e, home, state.boxes?.rev ?? 0)
-  return [...mockFields(e, parent ? { name: labelOf(parent), label: node!.label } : null, modelLabel, old), ...shareToken ? [] : screenFeedback(e.key)]
+  return [...mockFields(e, parent ? { name: labelOf(parent), label: label ?? '' } : null, modelLabel, old), ...shareToken ? [] : screenFeedback(e.key)]
 }
 
 const nameOf = (t: Target) => (t.kind === 'box' ? BOX_TITLE : labelOf(entryOf(t)!))
@@ -251,11 +296,12 @@ function build(t: Target, tool: Tool): Node[] {
 }
 
 /** A field, then its button and 🎙️ Hold to talk right of it, in a form: Enter sends, Shift+Enter adds a line. Sent
- *  empty, it says `empty`. What was typed stays for the card until `send` says it was done, so a failed draw keeps it. */
-function fieldForm(t: Target, label: string, text: string, go: string, send: (text: string, by: 'typing' | 'voice') => Promise<boolean>, placeholder = '', empty = 'Say what should change first.') {
-  const id = `${idOf(t)}|${state.flip}`
+ *  empty, it says `empty`. What was typed stays for the card until `send` says it was done, so a failed draw keeps it
+ *  and opens the card again (`reopen`); `again` is the same try, for after a sign-up. */
+function fieldForm(t: Target, label: string, text: string, go: string, send: (text: string, by: 'typing' | 'voice', again: () => unknown) => Promise<boolean>, placeholder = '', empty = 'Say what should change first.') {
+  const tool = state.flip!, id = `${idOf(t)}|${tool}`
   const field = el('textarea')
-  Object.assign(field, { rows: 4, maxLength: state.flip === 'describe' ? 500 : 1000, placeholder, value: drafts.get(id) ?? text })
+  Object.assign(field, { rows: 4, maxLength: tool === 'describe' ? 500 : 1000, placeholder, value: drafts.get(id) ?? text })
   field.addEventListener('input', (e) => {
     drafts.set(id, field.value)
     if (!field.value.trim()) spoken.delete(id)
@@ -270,7 +316,15 @@ function fieldForm(t: Target, label: string, text: string, go: string, send: (te
     if (!v) { hint(empty); return field.focus() }
     if (make.disabled) return hint()
     drafts.set(id, field.value)
-    send(v, spoken.has(id) ? 'voice' : 'typing').then((done) => { if (done && drafts.get(id) === field.value) { drafts.delete(id); spoken.delete(id) } })
+    const by = spoken.has(id) ? 'voice' : 'typing'
+    const go = (): Promise<void> => {
+      waiting = null
+      return send(v, by, go).then((done) => {
+        if (!done) return reopen(t, tool)
+        if (drafts.get(id) === field.value) { drafts.delete(id); spoken.delete(id) }
+      })
+    }
+    go()
   })
   enterSubmits(field, form)
   return form
@@ -278,9 +332,9 @@ function fieldForm(t: Target, label: string, text: string, go: string, send: (te
 
 function editCard(t: Target): Node[] {
   const e = entryOf(t)!
-  const form = fieldForm(t, 'What should change?', '', 'Make the change', (text, by) => {
+  const form = fieldForm(t, 'What should change?', '', 'Make the change', (text, by, again) => {
     closeCard()
-    return revise(e.key, text, undefined, false, undefined, by).then((d) => !!d)
+    return revise(e.key, text, undefined, false, again, by).then((d) => !!d)
   }, 'e.g. Make the main button bigger')
   // Delete at the bottom, asked in the card; Home has none (the project's is in the menu), nor an edit link's Home.
   const home = !!state.app && e.key === screenKey(state.app, null)
@@ -296,9 +350,9 @@ function editCard(t: Target): Node[] {
 function describeCard(t: Target): Node[] {
   const e = entryOf(t)!
   const v = e.versions.at(-1)
-  return [el('p', '', 'Neither design fits? Say what this mock should be.'), fieldForm(t, 'The mock\'s words', v?.prompt ?? e.action ?? e.app, 'Draw again', (words) => {
+  return [el('p', '', 'Neither design fits? Say what this mock should be.'), fieldForm(t, 'The mock\'s words', v?.prompt ?? e.action ?? e.app, 'Draw again', (words, _by, again) => {
     closeCard()
-    return revise(e.key, null, words).then((d) => !!d)
+    return revise(e.key, null, words, false, again).then((d) => !!d)
   }, '', 'Say what this mock should be first.')]
 }
 

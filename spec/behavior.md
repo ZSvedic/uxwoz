@@ -244,7 +244,8 @@ when the user branches.
   and its ropes showing, as large as the canvas allows, at most 1.5 times the mock's real size.
   Where that would show it below half its real size (a laptop mock on a phone), 100% is its real
   size instead, from its top left corner, with its buttons always in view: under the part seen, and
-  at the view's bottom over the mock while its bottom is below. The person pans, or pinches out to
+  at the view's bottom over the mock while its bottom is below. While a card is open they never lie
+  over its words, field or buttons: there they wait under it. The person pans, or pinches out to
   see all of it. The note at the bottom of the canvas never covers the buttons.
   Opening a project, choosing a mock and a tap on a link all show the current mock this way, at
   the zoom the user has. The zoom goes from 10% to 200%. On a phone 100% fits the part of the
@@ -337,7 +338,9 @@ zoom with the mock. No other mock shows any.
 
 Edit, History and Info **flip** the mock: it turns over in place to a card of the same size, with
 one clean edge and ✕ in its corner, on a dark disc a finger can hit (about 40 px). A card that
-scrolls has the same scroll corners as a mock. On an Info card each label (*Asked for*, *Model*) is bold ink
+scrolls has the same scroll corners as a mock. A card wider than the window keeps its words, its
+buttons and ✕ in the part the window shows. A card that opens comes into view with its title and
+its field, at any zoom. On an Info card each label (*Asked for*, *Model*) is bold ink
 over its value. The pressed button is dark. ✕, Esc or the same
 button again flips back to the mock; another button turns the card to that one. Choosing another
 mock flips back first.
@@ -354,7 +357,9 @@ mock flips back first.
   **Make the change** (or Enter) and 🎙️ **Hold to talk**. Sent empty, it says *Say what should
   change first.* The card flips back, the mock's note says *Making the change…*, and the model
   returns the same mock with only that change, as a new version in place. If the draw fails, the
-  card opens again with the words still in it (so does **Describe it differently**). At the card's bottom, **Delete
+  card opens again with the words still in it (so does **Describe it differently**), unless the person
+  has gone to another mock or opened something else: the words then wait in the card. Where the free
+  credit was the reason, it opens once the account card is closed. At the card's bottom, **Delete
   this mock…** asks, then deletes the mock and the mocks only it leads to. A mock that a link in
   another mock also reaches stays, under that mock. Home's card has no Delete: the project's is in
   the menu.
@@ -425,7 +430,8 @@ rule of the current box edits it, and Enter edits one already focused. Its butto
 
 What it holds: one rule a line, the ID and one sentence. In the current box, tap the sentence to
 change it; Enter or a tap elsewhere saves, Esc puts it back, an empty sentence deletes it. ✕ beside
-a rule deletes it. **Add rule** adds an empty rule at the end with the cursor in it; its sentence's
+a rule deletes it; a finger has the rule's height for it, to the
+paper's edge. **Add rule** adds an empty rule at the end with the cursor in it; its sentence's
 first words make its ID, and left empty it goes. Rules come from Home's first reply, which keeps no
 copy of them, and from the user; after Home only the user changes them, and a change shows in a
 mock once it is drawn again.
@@ -438,7 +444,10 @@ mock once it is drawn again.
   next press goes on. Its button waits while a mock is drawn. The tour shows no line.
 
 - **Limits**, as the manual says: 20 rules of at most 120 characters. A full box takes nothing new;
-  a refused edit says why in the red pill. An ID is 1 to 4 lowercase words joined by dashes, unique
+  a refused edit says why in the red pill (*A rule is at most 120 characters: this one has 147.*). A
+  rule refused, or not saved for lack of a connection, keeps its field open with the words and the
+  cursor in it: Enter sends it again; Esc, or emptying the field, puts back what is stored (a new rule
+  goes). The words also go with their rule or project, and when Undo changes that rule. An ID is 1 to 4 lowercase words joined by dashes, unique
   in its box, and never used again.
 - **New** marks a rule Home added since the user last looked at Rules.
 

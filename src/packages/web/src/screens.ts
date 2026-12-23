@@ -56,7 +56,7 @@ export function views(): ScreenView[] {
     const view = { key: e.key, device: v.device, current: current === e.key, streaming: changing, changing, tour: state.tour }
     out.push({ ...view, parent: treeParent(e.key), name: labelOf(e), pressed: view.current ? pressed : null, comments: view.current ? commentCount(e.key) : 0 })
   }
-  if (m && !state.entries.has(m.key)) out.push({ key: m.key, parent: makingParent(m), name: m.version?.name || m.name, device: m.device, current: current === m.key, streaming: !m.version, tour: state.tour })
+  if (m && !state.entries.has(m.key)) out.push({ key: m.key, parent: makingParent(m), name: m.version?.name || m.name, device: m.device, current: current === m.key, streaming: !m.version, tour: state.tour, pressed: current === m.key ? pressed : null })
   return out
 }
 
@@ -74,7 +74,7 @@ export async function draw() {
   syncAddress()
   state.tree = screenTree(all())
   side.el.hidden = !state.app || !state.entries.size || !state.boxes
-  if (state.boxes) renderSide(side, { boxes: state.boxes, current: state.box, tour: state.tour, old: oldMocks(all(), state.boxes.rev ?? 0).length, busy: !!state.busy, redraw: redrawOld }, boxOp)
+  if (state.boxes) renderSide(side, { project: state.entries.get(screenKey(state.app ?? '', null))?.mid ?? '', boxes: state.boxes, current: state.box, tour: state.tour, old: oldMocks(all(), state.boxes.rev ?? 0).length, busy: !!state.busy, redraw: redrawOld }, boxOp)
   canvas.render(views(), !!state.busy)
   generate.hidden = !!state.app && !generate.classList.contains('open')
   renderCards()
@@ -147,7 +147,7 @@ export async function openScreen(action: string | null, from: string | null, lab
   refused = null
   await stream('/api/screen', { app: state.app!, action, model: modelSelect.value, ...(!home && { device }), from, label }, 'draw this mock', async (ev, css) => {
     if (ev.type === 'meta' && !ev.cached) {
-      m = { key: ev.key, left: left(), parent: from, device, name: wordsOf(action ? screenRef(action)?.name : null), version: null, stream: streamInto(ev.key, css) }
+      m = { key: ev.key, left: left(), parent: from, label, device, name: wordsOf(action ? screenRef(action)?.name : null), version: null, stream: streamInto(ev.key, css) }
       state.making = m
       if (!m.left) addStep()
       note(`Drawing ${m.name}…`)

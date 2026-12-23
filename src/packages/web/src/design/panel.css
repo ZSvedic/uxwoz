@@ -57,7 +57,7 @@ select.pick.long { max-width: 100%; }
 .workspace:has(> .generate.account-card:not([hidden]))::after { z-index: 16; }
 .generate.account-card { z-index: 17; top: 16vh; max-height: calc(100% - 16vh - 12px); width: min(460px, calc(100% - 32px)); gap: 10px; }
 .generate p { margin: 0; }
-.account-card .lead { font-size: 16px; }
+.account-card .lead { font-size: 16px; overflow-wrap: anywhere; }
 .account-card input { width: 100%; padding: 10px 12px; border: 2px solid var(--border); border-radius: 10px; background: var(--field); font-size: 15px; }
 .account-card label, .account-card small, .account-card .again { color: var(--muted); }
 .account-card .again { align-self: flex-start; padding: 0; border: 0; background: none; text-decoration: underline; }
