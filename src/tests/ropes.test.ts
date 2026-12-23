@@ -1,6 +1,6 @@
 // The canvas worked out with no page: rows of equal height, the 100% scale, where a glide ends, and the ropes.
 import { describe, expect, test } from 'bun:test'
-import { BOX_MAX_W, BUTTONS_H, buttonsAt, fitted, NAME_H, READABLE, ROPE_SHOW, boxHundred, boxWidth, curve, edges, fingersAt, frameOf, glideAt, glideZoom, headH, holdPoint, hundred, keepShown, landing, pinchPoint, placeTree, rope, sizeOf, slackCap, touchStep, wheelZoom } from '../packages/web/src/canvas.ts'
+import { BOX_MAX_W, BUTTONS_H, buttonsAt, fitted, NAME_H, READABLE, ROPE_SHOW, STRIP, backInView, boxHundred, boxWidth, curve, edges, fingersAt, frameOf, glideAt, glideZoom, headH, holdPoint, hundred, keepShown, landing, pinchPoint, placeTree, rope, sizeOf, slackCap, touchStep, wheelZoom } from '../packages/web/src/canvas.ts'
 
 describe('two fingers over a mock (pinchPoint)', () => {
   test('the first step is put on the window by the frame; later steps by the screen, whatever the frame did since', () => {
@@ -284,6 +284,22 @@ describe('the glide', () => {
     expect(keepShown(300, 400, 300, 1, 800, 24)).toBe(300) // in it: nothing moves
     expect(keepShown(600, 400, 900, 1, 800, 24)).toBe(376) // too tall: its start
     expect(keepShown(0, 10, 300, 1, 800, 24)).toBe(0) // never before the canvas
+  })
+
+  test('some of a mock or box always stays in view: the view goes the shortest way back to a strip of one', () => {
+    const a = { x: 100, y: 100, w: 300, h: 500 }, b = { x: 1000, y: 800, w: 300, h: 500 }, view = { left: 0, top: 0, w: 400, h: 700 }
+    expect(backInView(view, [a, b])).toEqual({ dx: 0, dy: 0 })
+    expect(backInView({ ...view, left: 600 }, [a])).toEqual({ dx: 400 - STRIP - 600, dy: 0 })
+    // Sky inside a wide tree: to the nearer of the two.
+    expect(backInView({ ...view, left: 1400 }, [a, b])).toEqual({ dx: 1300 - STRIP - 1400, dy: 800 + STRIP - 700 })
+    // A gap wider than the view (300 px here, a small window): on to the one straight ahead, not back to the nearer.
+    const c = { x: 700, y: 100, w: 300, h: 500 }, gap = { left: 340, top: 0, w: 200, h: 700 }
+    expect(backInView(gap, [a, c])).toEqual({ dx: 400 - STRIP - 340, dy: 0 })
+    expect(backInView(gap, [a, c], { x: 20, y: 3 })).toEqual({ dx: 700 + STRIP - 200 - 340, dy: 0 })
+    expect(backInView({ ...gap, top: 600 - STRIP + .4 }, [a, c], { x: 20, y: 0 }).dx).toBe(700 + STRIP - 200 - 340)
+    expect(backInView(gap, [a, c], { x: -20, y: 0 })).toEqual({ dx: 400 - STRIP - 340, dy: 0 })
+    // One smaller than a strip shows whole.
+    expect(backInView({ ...view, left: 500 }, [{ x: 100, y: 0, w: 20, h: 20 }])).toEqual({ dx: -400, dy: 0 })
   })
 
   test('XWZ048: the rows keep their places down to about 25%', () => {

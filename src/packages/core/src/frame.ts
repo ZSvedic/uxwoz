@@ -341,9 +341,15 @@ const bootstrap = (final: boolean, key: string) => `(() => {
   // beyond the top or bottom edge (at most once a frame).
   const page = () => document.scrollingElement || document.documentElement
   let edges = '', queued = false
+  // A bar or a button the mock pins at an edge (30 px in, where the fade is) must stay readable: that edge does not fade.
+  const pinned = (y) => [.08, .3, .5, .7, .92].some((x) => {
+    for (let el = document.elementFromPoint && document.elementFromPoint(innerWidth * x, y); el && el !== document.body; el = el.parentElement)
+      if (/fixed|sticky/.test(getComputedStyle(el).position)) return el.getBoundingClientRect().height < innerHeight / 2
+    return false
+  })
   const edgesNow = () => {
     queued = false
-    const p = page(), above = p.scrollTop > 1, below = p.scrollTop + p.clientHeight < p.scrollHeight - 1
+    const p = page(), above = p.scrollTop > 1 && !pinned(30), below = p.scrollTop + p.clientHeight < p.scrollHeight - 1 && !pinned(innerHeight - 30)
     const key = above + ',' + below + ',' + Math.round(p.scrollTop) + ',' + p.scrollHeight
     if (key !== edges) { edges = key; parent.postMessage({ uxwoz: 'scroll', above, below, top: Math.round(p.scrollTop) }, '*') }
   }

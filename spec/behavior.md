@@ -131,7 +131,8 @@ older versions.
 - `screens/<name>.html`: each drawn mock as a page of its own, the version showing, the Mockup
   theme inside it, as wide as its size (from disk its font cannot load, so it
   shows in a handwriting font the system has, else sans-serif). It opens from disk: a control that names
-  a drawn mock opens that page, `back` goes back, one that names a mock not drawn says so for 3 s
+  a drawn mock opens that page, `back` goes to the page the person came from (a page opened by itself: to
+  the mock it hangs under; Home then stays), one that names a mock not drawn says so for 3 s
   (*Planner is not drawn yet*), any other control does nothing. Home is
   `home.html`.
 
@@ -282,7 +283,7 @@ when the user branches.
   finger does: a press on a row, a link or a button too, then a move of a few px, scrolls it, and
   that press clicks nothing. Never from a field, a chooser, a slider, a scrollbar or selected text. Pinch or Ctrl/Cmd + scroll zooms
   around the pointer, also over a mock. A notch of a mouse wheel is about one step of the zoom menu. The zoom menu, **+**, **−** and the keys zoom around the
-  current mock or box, and keep its name in view. The stars zoom with the canvas: they and the
+  current mock or box, and keep its name in view; in and out again by the same steps ends where it began. The stars zoom with the canvas: they and the
   mocks are printed on one sheet, so a mock keeps its place on the stars at every zoom. Only far
   out (mocks under about a quarter of their real size) do the rows move apart, to make room for the
   names, which keep their size on screen.
@@ -300,6 +301,9 @@ when the user branches.
   much as it needs, and gives the room back as a pan leaves it, or little by little as the zoom
   comes down to 100%, with no jump. Right of and below the tree there is room for any mock to come
   to the middle, and more while a zoom over a mock needs it. The canvas always fills the window.
+  Some of a mock or box, 64 px at least, always stays in view: the wheel and a drag stop there, and after a
+  swipe into the empty sky the canvas glides back that far. With another mock straight ahead across a wide gap
+  (*Reminders* and *History* on a phone) it glides on to that one instead.
 - **The window**: when its size really changes (or it moves to another display), the canvas shows
   the current mock or box at 100% again, unless the user zoomed or panned by hand since (a tap is neither; a phone turned over fits it again after a pan too). When the
   current mock or box moves in the tree (a new mock finds its place, a box grows), the view moves
@@ -333,6 +337,7 @@ A mock is a frame of fixed size, like a real device, drawn as a white card with 
   right edge, unless it is made to scroll sideways (a card rail).
 - **Scroll corners**: an edge with more content beyond it has flat corners and fades into the sky.
   At the top of a long mock the bottom is flat and fades; at its end the top is; in the middle both.
+  An edge where the mock pins a bar or a button does not, so that stays readable.
 - **It works**: controls that open another mock are blue, in both themes; everything else keeps
   the theme's own ink. Filters and inputs work inside the mock. Only a real click or tap opens a
   mock (a paid draw): the mock's own script cannot do it alone. For a second after a real press on a
@@ -501,8 +506,13 @@ click opens a mock.
   links to a mock on the paper with `@` and its ID alone, back with `back`, and to a new mock with
   an ID and its one line. A link by ID alone with no mock and no plan behind it makes a mock from
   the ID and the button's words.
-- **Back** never makes a mock: a control with the action `back` goes to the mock this one hangs
-  under (Home, if it has none). What a control says never decides where it goes.
+- **Back** never makes a mock: a control with the action `back` goes to the mock the person came
+  from, the one whose link they clicked to get here. It is the same step as the browser's Back and **←**, so Back
+  again goes further back, never to and fro; a mock deleted since is skipped, and a reload keeps the way. Nobody
+  came from anywhere when the mock was opened by its address, the tree, a tap or a box: then Back goes to the
+  mock this one hangs under (Home, if it has none). What a control says never decides where it goes.
+- **A mock keeps what was done in it** (a filter, an emptied basket) while the project is open: Back,
+  **←**, **→** and a tap show it as it was left. A link followed into it shows it fresh, as it was drawn.
 - **A mock shows as it was stored**: the app adds nothing to it and marks nothing in it. A control
   that opens the mock it sits on (a tab bar's own tab) leads nowhere new: a click on it stays.
 - **A link to a full web address** (`<a href="https://…">`) opens in a new tab.
@@ -537,13 +547,15 @@ project, or the tour when there is none.
   once its first design is stored, but it is a step from the start of its draw: Back meanwhile goes
   to the mock clicked in, and the draw goes on. A draw that fails, or that a reload or another project
   stops, leaves no step, but the steps ahead went when it began. A mock that merely redraws keeps its
-  address. While a new project's Home is drawn the address stays what it was, and the project's own
-  is written when its ID arrives.
+  address. A new project's Home is a step from the start of its draw too: the address stays what it was until the
+  project's own ID arrives, and Back meanwhile opens the project that was open before, which stops the draw.
 - **Back and Forward** of the browser walk the mocks and boxes that became current, each one a
   step, the same steps as ← and →. A reload and Back and Forward themselves change the address in
-  place, so Back always returns to what showed before.
+  place, so Back always returns to what showed before. An address typed or pasted starts the
+  steps anew: ← and a mock's own Back never lead to another site.
 - **Not here**: an address of a project this person does not have (deleted, or another person's)
-  opens `/` with the brief hint *That project is not here.* Sign out and Delete my account start
+  opens `/` with the brief hint *That project is not here.* When the server cannot say (an error, no
+  answer), the address stays and the red pill says *Could not open the project: …* with **Try again**. Sign out and Delete my account start
   again at `/`.
 - **Not a share link**: an address works only for the person whose project it is, through the same
   gate as `/`. An edit link keeps its own address (`/s/<token>`): its page writes none and follows
@@ -645,7 +657,7 @@ the browser and says what they think. Nothing is real-time and nobody signs in: 
   link revoked or never made opens a page in the same look that says *This link does not work any
   more.*, with **Go to UXWoz**, and nothing else. The mock scrolls inside its
   frame as in the app. It plays no sounds and no animation. A click on a control opens the mock it
-  names; `back` goes to the mock it hangs under; a control whose action names no mock leads
+  names; `back` does what **← Back** does, to the mock the visitor came from; a control whose action names no mock leads
   nowhere, as in the app. A mock wider than the window shrinks to fit.
 - **A name first, once** (comment links): the first press of **Comment**, a thumb or **Done**, or a
   dead control, asks *Your name, so the owner knows who said it* in a card beside the mock, with

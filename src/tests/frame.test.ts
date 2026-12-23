@@ -231,7 +231,7 @@ class El {
     return null
   }
 }
-function fakeFrame(opts: { final?: boolean; page?: Partial<El>; parts?: El[]; active?: boolean; key?: string; navigator?: object } = {}) {
+function fakeFrame(opts: { final?: boolean; page?: Partial<El>; parts?: El[]; active?: boolean; key?: string; navigator?: object; at?: (y: number) => El | null } = {}) {
   const script = framePage('', '', opts.final ?? true, opts.key).match(/<script>([\s\S]*?)<\/script>/)![1]!
   const sent: Msg[] = [], on: Record<string, ((e: object) => void)[]> = {}
   const add = (n: string, f: (e: object) => void) => { (on[n] ??= []).push(f) }
@@ -242,12 +242,12 @@ function fakeFrame(opts: { final?: boolean; page?: Partial<El>; parts?: El[]; ac
   const theme = new El('STYLE')
   const document = {
     scrollingElement: page, documentElement: html, body, addEventListener: add,
-    querySelector: (sel: string) => (sel === 'style' ? theme : null),
+    querySelector: (sel: string) => (sel === 'style' ? theme : null), elementFromPoint: (_x: number, y: number) => opts.at?.(y) ?? null,
     getElementById: (id: string) => parts.find((p) => p.attrs.id === id) ?? null,
     querySelectorAll: (sel: string) => parts.filter((p) => sel.includes(',') || p.tagName.toLowerCase() === sel),
   }
   class Target { addEventListener(_type: string, _f: () => void) {} }
-  const style = (e: El) => ({ overflowX: e.style.overflowX ?? 'visible', overflowY: e.style.overflowY ?? 'visible', cursor: e.style.cursor })
+  const style = (e: El) => ({ overflowX: e.style.overflowX ?? 'visible', overflowY: e.style.overflowY ?? 'visible', cursor: e.style.cursor, position: e.style.position ?? 'static' })
   const later: (() => void)[] = [], watching = new Set<(l: object[]) => void>()
   class Observer { constructor(public f: (l: object[]) => void) {} observe() { watching.add(this.f) } disconnect() { watching.delete(this.f) } }
   new Function('addEventListener', 'window', 'document', 'parent', 'navigator', 'getComputedStyle', 'requestAnimationFrame', 'ResizeObserver', 'innerWidth', 'innerHeight', 'Element', 'EventTarget', 'MutationObserver', 'setTimeout', script)(
@@ -269,6 +269,13 @@ describe('a mock scrolls inside its frame', () => {
     expect(doc).not.toContain('overflow: hidden')
     expect(doc).toContain('body > main { min-height: 100vh; }')
     for (const gone of ["uxwoz: 'size'", "'pan'"]) expect(doc).not.toContain(gone)
+  })
+
+  test('an edge with a bar pinned to it does not fade: the bar stays readable; a tall pinned part does not count', () => {
+    const bar = (height: number) => Object.assign(new El('NAV'), { style: { position: 'fixed' }, getBoundingClientRect: () => ({ height }) }) as unknown as El
+    const at = (el: El) => { const f = fakeFrame({ page: { scrollHeight: 1200, clientHeight: 500, scrollTop: 100 }, at: (y) => (y > 250 ? el : null) }); f.fire('load'); return f.of('scroll') }
+    expect(at(bar(60))).toEqual([{ uxwoz: 'scroll', above: true, below: false, top: 100 }])
+    expect(at(bar(500))).toEqual([{ uxwoz: 'scroll', above: true, below: true, top: 100 }])
   })
 
   test('scroll says, at load and as it scrolls, whether content lies above or below the frame', () => {

@@ -15,7 +15,7 @@ import { boxOp, redrawOld, renderCards } from './cards.ts'
 import { pressedOf } from './flip.ts'
 import { commentCount } from './comments.ts'
 import { endHint, failed, liveDesign, mapOf, showLasting, post, showError, hint, note, say, stream, streamInto, themeCss } from './net.ts'
-import { addStep, applyMap, saveCurrent, setCurrent, syncAddress, undrawn } from './nav.ts'
+import { addStep, applyMap, saveCurrent, setCurrent, syncAddress, undrawn, walkBack } from './nav.ts'
 import { renderToolbar } from './bar.ts'
 import { toMock } from './focus.ts'
 import { drawn, giveBack, loadRecent, settled } from './menu.ts'
@@ -134,9 +134,9 @@ async function keepAsking(app: string) {
  * while the note says *Drawing <name>…*. One already drawn (another tab) is a cache hit: the canvas glides to it.
  * A design that fails is not kept: the red pill says why, and the canvas glides back to where the click came from;
  * a first Home that failed opens New project with the sentence still in it. A mock or box chosen meanwhile stays: the
- * new one is then just there in the tree.
+ * new one is then just there in the tree. `link`: a click in the mock `from` asks for it.
  */
-export async function openScreen(action: string | null, from: string | null, label: string | null, size?: Device) {
+export async function openScreen(action: string | null, from: string | null, label: string | null, size?: Device, link = false) {
   if (state.tour) return
   // A project keeps the size its Home was drawn at; the size picked (or the one Start over keeps) counts for a first Home only.
   const app = state.app, home = app ? state.entries.get(screenKey(app, null)) : undefined
@@ -152,7 +152,7 @@ export async function openScreen(action: string | null, from: string | null, lab
     if (ev.type === 'meta' && !ev.cached) {
       m = { key: ev.key, left: left(), parent: from, label, device, name, version: null, stream: streamInto(ev.key, css) }
       state.making = m
-      if (!m.left) { state.box = null; addStep() }
+      if (!m.left) { state.box = null; addStep(link) }
       const first = !state.entries.size
       await draw()
       if (first) canvas.fit(ev.key)
@@ -176,7 +176,7 @@ export async function openScreen(action: string | null, from: string | null, lab
       if (!away) {
         state.current = ev.entry.key
         state.box = null
-        saveCurrent()
+        saveCurrent(link)
       }
       await draw()
       if (!m && !away) { canvas.reveal(ev.entry.key); toMock() }
@@ -189,8 +189,8 @@ export async function openScreen(action: string | null, from: string | null, lab
     count('draw-failed', { what: action == null ? 'home' : 'mock', why })
     const away = left()
     stopMaking()
-    if (m) undrawn(m.key)
-    if (answered) refused = { app, run: () => openScreen(action, from, label, size) }
+    if (m && state.entries.size) undrawn(m.key) // a first Home's step gets the address of what shows instead
+    if (answered) refused = { app, run: () => openScreen(action, from, label, size, link) }
     if (action == null && !state.entries.size) {
       // A first Home: New project opens (after the account card, if that opened), a typed sentence back in its box.
       if (answered && !$('account').hidden) refusedFirst = app
@@ -241,7 +241,7 @@ function keep(e: CacheEntry) {
   state.entries.set(e.key, e)
 }
 
-/** Where a click leads: back to the tree parent, `@name` to that mock (made if missing); words with no `@` nowhere. */
+/** Where a click leads: back, with no click that led here, to the tree parent; `@name` to that mock (made if missing); words with no `@` nowhere. */
 function target(app: string, from: string, prompt: string): { to: string; prompt: string } {
   if (isBack(prompt)) {
     // The mock it hangs under on the canvas; else the one whose click made it.
@@ -254,7 +254,8 @@ function target(app: string, from: string, prompt: string): { to: string; prompt
 }
 
 /**
- * A click in a drawn mock: `new` opens New project (the event `uxwoz:new-project`); a drawn mock becomes current and
+ * A click in a drawn mock: `new` opens New project (the event `uxwoz:new-project`); `back` goes to the mock whose click
+ * led here, else up the tree; a drawn mock becomes current and
  * the canvas glides to it; a new one is drawn. No action: a link with no address, which the tour does not mention.
  */
 export function onAction(from: string, action: string, label: string) {
@@ -267,11 +268,14 @@ export function onAction(from: string, action: string, label: string) {
   if (!action && state.tour) return
   const { to, prompt } = action ? target(app, from, action) : { to: from, prompt: '' }
   setCurrent(from)
+  if (isBack(action) && walkBack(from)) return void (clicked = performance.now())
   if (to === from) return void (screenRef(action) || isBack(action) || hint('This control leads nowhere yet.'))
   clicked = performance.now()
   const there = state.entries.get(to)
   if (there?.versions.length) {
-    setCurrent(to)
+    setCurrent(to, !isBack(action))
+    // Followed into, it starts as it was drawn; Back, ← and a tap leave it as the person left it.
+    if (!isBack(action)) canvas.fresh(to)
     canvas.moved = performance.now()
     canvas.reveal(to)
     return
@@ -281,7 +285,7 @@ export function onAction(from: string, action: string, label: string) {
   // A second click on the link being drawn (a double click) is no news: the note says so already.
   if (state.busy || state.making) return void (to === asked || to === state.making?.key || hint())
   asked = to
-  openScreen(prompt, from, label).finally(() => { if (asked === to) asked = null })
+  openScreen(prompt, from, label, undefined, true).finally(() => { if (asked === to) asked = null })
 }
 /** When a click in a mock last opened another. A press in any mock or box while the canvas glides there (0.6 s) is the
  *  second half of a double click (the glide brings others under the pointer): it chooses nothing, else it would leave the mock just opened. */

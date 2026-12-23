@@ -107,7 +107,7 @@ describe('export project', () => {
     const cache = new ScreenCache()
     const home = cache.addScreen('Recipes', null, { ...ver('<button data-action="@meal-planner: Plan">Go</button>'), name: '</title></script><b>Home' })!
     expect(screenPage({ ...home, versions: [{ ...home.versions.at(-1)!, html: '<h1>\u05e9\u05dc\u05d5\u05dd</h1>' }] }, '', { home: 'home.html' }, null)).toContain('<body><main dir="rtl"><h1>')
-    const page = screenPage(home, '', { home: 'home.html', '</script>': 'x.html' }, null)
+    const page = screenPage(home, '', { home: 'home.html', '</script>': 'x.html' }, null).replace('me = "home"', 'me = "stats"')
     const script = page.match(/<script>([\s\S]*?)<\/script>/)![1]!
     // Run on a document that only keeps its listeners and what is put in it.
     const on: Record<string, (e: any) => void> = {}, shown: any[] = [], location = { href: '' }
@@ -130,10 +130,28 @@ describe('export project', () => {
     expect(shown.map((e) => e.textContent)).toEqual(['Constructor is not drawn yet'])
     expect(location.href).toBe('')
     click('@home')
-    expect(location.href).toBe('home.html')
+    expect(location.href).toBe('home.html#from-stats')
     // A mock's name cannot end the title or the script.
     expect(page).toContain('<title>&lt;/title&gt;&lt;/script&gt;&lt;b&gt;Home</title>')
     expect(page.match(/<\/script>/g)).toHaveLength(1)
+  })
+
+  test('XWZ083: back is the browser\'s when a page of ours led here, else the tree parent; nothing on Home', () => {
+    const cache = new ScreenCache()
+    const home = cache.addScreen('Recipes', null, ver('<h1>Hi</h1>'))!
+    const run = (hash: string, back: string | null, length = 2) => {
+      const on: Record<string, (e: any) => void> = {}, location = { href: '', hash }, went: string[] = []
+      class Element { closest() { return this }; matches() { return false }; getAttribute() { return 'back' } }
+      const script = screenPage(home, '', { home: 'home.html' }, back).match(/<script>([\s\S]*?)<\/script>/)![1]!
+      new Function('document', 'location', 'history', 'Element', script)({ addEventListener: (t: string, f: any) => { on[t] = f } }, location, { length, back: () => went.push('back') }, Element)
+      on.click!({ target: new Element(), preventDefault() {} })
+      return went[0] ?? location.href
+    }
+    expect(run('#from-orders', 'home.html')).toBe('back')
+    expect(run('', 'home.html')).toBe('home.html')
+    expect(run('#from-orders', 'home.html', 1)).toBe('home.html') // its address opened in a new tab
+    expect(run('#from-orders', null)).toBe('back')
+    expect(run('', null)).toBe('')
   })
 
   test('the hint counts the mocks drawn and missing, and says nothing of missing ones when there are none', () => {

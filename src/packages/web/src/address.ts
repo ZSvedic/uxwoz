@@ -58,14 +58,23 @@ export function landing(app: string, entries: Entries, at: string | null, tour =
 // ---- ← and →: every mock or box that became current is a step (`box:<name>` for a box). Each step wrote one entry
 // of the browser's history, so ← and → move through that history by as many entries as steps.
 
-export interface Trail { steps: string[]; at: number }
+/** `links`: which steps a click in the mock one step before led to; a mock's own Back goes that way back (`cameFrom`). */
+export interface Trail { steps: string[]; at: number; links?: number[] }
 
 /** Reaching a step any way but ← and →: the steps after the one showing go, as a browser's history does; the same
  *  step again adds none. */
-export function addStep(t: Trail, s: string): Trail {
+export function addStep(t: Trail, s: string, link = false): Trail {
   if (t.steps[t.at] === s) return t
-  const steps = [...t.steps.slice(0, t.at + 1), s]
-  return { steps, at: steps.length - 1 }
+  const steps = [...t.steps.slice(0, t.at + 1), s], at = steps.length - 1
+  const links = [...(t.links ?? []).filter((i) => i < at), ...(link && at ? [at] : [])]
+  return { steps, at, ...(links.length ? { links } : {}) }
+}
+
+/** Where a mock's own Back goes: the index of the step whose click led to the one showing, past any deleted since;
+ *  null when no click did (an address, the tree, a tap): then it goes up the tree. */
+export function cameFrom(t: Trail, there: (s: string) => boolean): number | null {
+  for (let i = t.at; t.links?.includes(i); ) if (t.steps[--i] !== t.steps[t.at] && there(t.steps[i]!)) return i
+  return null
 }
 
 /** The steps after a mock that was begun was not made: each of its steps is the one before it again. */
@@ -99,7 +108,8 @@ export function restoreTrail(saved: string | null, now: string | null, restore =
     if (Array.isArray(t.steps) && t.steps.every((s) => typeof s === 'string') && Number.isInteger(t.at) && now) {
       let at = t.at
       while (at > 0 && t.steps[at] != null && !there(t.steps[at]!)) at--
-      if (t.steps[at] === now) return { steps: t.steps.slice(-200), at: at - Math.max(0, t.steps.length - 200) }
+      const cut = Math.max(0, t.steps.length - 200), links = Array.isArray(t.links) ? t.links.map((i) => i - cut).filter((i) => i > 0) : []
+      if (t.steps[at] === now) return { steps: t.steps.slice(-200), at: at - cut, ...(links.length ? { links } : {}) }
     }
   } catch { /* none, or not ours */ }
   return { steps: now ? [now] : [], at: now ? 0 : -1 }
