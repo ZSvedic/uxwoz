@@ -120,24 +120,30 @@ const bootstrap = (final: boolean, key: string) => `(() => {
   const ua = navigator.userActivation, uaActive = ua && Object.getOwnPropertyDescriptor(Object.getPrototypeOf(ua), 'isActive')?.get
   const clicked = (e) => !!e.isTrusted && (!ua || (uaActive ? apply(uaActive, ua, []) : !!ua.isActive))
   const tell = (m) => host.postMessage(key ? { ...m, key } : m, '*')
-  // A form's press: a real press on one of its own submit controls, or Enter in one of its fields. For a second after
-  // it the form's submit, or the mock's own script (it checked the form, then clicks a control with an action or
-  // submits), may open one mock; then the press is used up. A script's click with no such press opens nothing, and a
-  // script's requestSubmit() makes a trusted submit event too, so that word is not enough. The DOM's own lookups and
-  // the clock are kept here, before the mock's script could replace them.
+  // A form's press: a real press on one of its own submit controls (inside it, or tied to it by \`form\`), or Enter in
+  // one of its fields. For a second after it the form's submit, or the mock's own script (it checked the form, then
+  // clicks a control with an action or submits), may open one mock; then the press is used up. A script's click with no
+  // such press opens nothing, and a script's requestSubmit() makes a trusted submit event too, so that word is not
+  // enough. The DOM's own lookups and the clock are kept here, before the mock's script could replace them.
   const closest = Element.prototype.closest, matches = Element.prototype.matches, clock = performance, time = clock.now
   const up = (el, sel) => el instanceof Element ? apply(closest, el, [sel]) : null
   const nowMs = () => apply(time, clock, [])
-  let press = null
+  let press = null, entered = false
+  // Enter in a field makes the browser click the form's button too: the same press, perhaps used up by now.
+  const again = (e) => entered && !e.detail
   const arm = (e, form, by) => { if (e.isTrusted && form) press = { by, at: nowMs() } }
   addEventListener('click', (e) => {
     const c = up(e.target, 'button,input')
-    if (c && apply(matches, c, ['button:not([type=button]):not([type=reset]),input[type=submit],input[type=image]'])) arm(e, up(c, 'form'), c)
+    if (!c || !apply(matches, c, ['button:not([type=button]):not([type=reset]),input[type=submit],input[type=image]'])) return
+    if (again(e)) { if (press) press.by = c } else arm(e, c.form, c)
   }, true)
   addEventListener('keydown', (e) => {
-    const form = e.key === 'Enter' && !e.isComposing && up(e.target, 'input') && up(e.target, 'form')
-    if (form) arm(e, form, form.querySelector('button,[type=submit]') || e.target)
+    if (!e.isTrusted) return
+    const form = e.key === 'Enter' && !e.isComposing && up(e.target, 'input')?.form
+    entered = !!form
+    if (form && !e.repeat) arm(e, form, form.querySelector('button,[type=submit]') || e.target)
   }, true)
+  addEventListener('keyup', (e) => { if (e.isTrusted) entered = false }, true)
   // The control pressed within the last second, once; else null.
   const pressed = () => { const p = press; press = null; return p && nowMs() - p.at < 1000 ? p.by : null }
   // The sandbox gives a frame no storage: reading localStorage or sessionStorage throws, and a mock's script would
@@ -272,7 +278,7 @@ const bootstrap = (final: boolean, key: string) => `(() => {
     if (!prompt) return
     e.preventDefault()
     // A script's click counts as the form's button the person pressed, whose words and place it gets.
-    const by = clicked(e) ? el : pressed()
+    const by = clicked(e) && !again(e) ? el : pressed()
     if (by) go(prompt, labelOf(by), describe(by))
   }, true)
   // A followed link would show another page in the frame. A link to a full web address asks the app to open it

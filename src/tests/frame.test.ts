@@ -193,6 +193,9 @@ class El {
   constructor(public tagName: string, public attrs: Record<string, string> = {}, public textContent = '', public rect = { left: 0, top: 0, width: 50, height: 20 }) {}
   getAttribute(n: string) { return this.attrs[n] ?? null }
   hasAttribute(n: string) { return n in this.attrs }
+  /** A control's form: around it, or one it is tied to from outside. */
+  tied: El | null = null
+  get form(): El | null { return this.tied ?? this.closest('form') }
   getBoundingClientRect() { const r = this.rect; return { ...r, right: r.left + r.width, bottom: r.top + r.height } }
   /** The selectors the frame's script asks for: a[href], [data-action], tag lists, and its submit controls. */
   matches(sel: string): boolean {
@@ -442,9 +445,22 @@ describe('a mock scrolls inside its frame', () => {
       f.fire('click', { target: go })
       now += 1001
       expect(script()).toBe(2)
+      // The click the browser makes on the form's button for that Enter is no second press, nor is Enter held down.
+      f.fire('keydown', { target: field, key: 'Enter' })
+      expect(script()).toBe(3)
+      f.fire('click', { target: go, detail: 0 })
+      f.fire('keydown', { target: field, key: 'Enter', repeat: true })
+      f.fire('click', { target: go, detail: 0 })
+      f.fire('click', { target: own, detail: 0 })
+      expect(script()).toBe(3)
+      f.fire('keyup', { target: field, key: 'Enter' })
+      // A button outside its form, tied to it, is its own too.
+      const outside = Object.assign(new El('BUTTON', { form: 'f' }, 'Continue'), { tied: form })
+      f.fire('click', { target: outside, detail: 0 })
+      expect(script()).toBe(4)
       // A press that opened a mock itself is used up, and a mock still being drawn opens none.
       f.fire('click', { target: own })
-      expect(script()).toBe(3)
+      expect(script()).toBe(5)
       const streaming = fakeFrame({ final: false })
       streaming.fire('click', { target: go })
       streaming.fire('click', { target: next, isTrusted: false })
