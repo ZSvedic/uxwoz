@@ -1,5 +1,9 @@
 /* The admin's page and the privacy page: a parchment sheet on the night sky, plain tables, the app's buttons.
-   Loaded after base.css, whose body is the app's fixed workspace: here the page scrolls. */
+   After base.css, whose body is the app's fixed workspace: here the page scrolls. Imported here, since the dev server
+   put it last when the page linked it. The privacy page gets the three inlined. */
+@import "./tokens.css";
+@import "./base.css";
+
 body { height: auto; min-height: 100vh; display: block; overflow: visible; padding: 16px; }
 .sheet { max-width: 1040px; margin: 0 auto; padding: 8px 24px 20px; background: var(--surface); border: 2px solid var(--border);
   border-radius: 14px; box-shadow: var(--lift); }

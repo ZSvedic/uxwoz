@@ -217,6 +217,8 @@ export function people(file: string, opts: { now?: () => Date } = {}) {
   })()
 
   const spent = () => ({ today: usd(spentSince(dayStart())), month: usd(spentSince(monthStart())) })
+  /** Mocks drawn, a call each; one the provider refused cost nothing and drew nothing. */
+  const drawnSince = (ms: number) => (db.query('SELECT COUNT(*) AS n FROM calls WHERE at >= ? AND usd > 0').get(ms) as { n: number }).n
   /** An email's day: its codes asked, wrong tries and when it last asked. The email itself is kept only as a hash. */
   const emailHash = (e: string) => sha(`email:${normalEmail(e)}`)
   type EmailDay = { codes: number; wrong: number; asked: number }
@@ -504,8 +506,10 @@ export function people(file: string, opts: { now?: () => Date } = {}) {
     /** What /api/admin shows from the database; the caller adds each person's mockups, the address and startersCurrent. */
     summary() {
       return {
-        spent: spent(), caps: caps(), mode: mode(), steps: steps(), mailToday: mailToday(),
-        people: (db.query('SELECT * FROM people ORDER BY seen DESC').all() as Row[]).map(toPerson),
+        spent: spent(), drawn: { today: drawnSince(dayStart()), month: drawnSince(monthStart()) }, caps: caps(), mode: mode(), steps: steps(), mailToday: mailToday(),
+        people: (db.query(`SELECT p.*, COALESCE(c.n, 0) AS drawn FROM people p
+          LEFT JOIN (SELECT person, COUNT(*) AS n FROM calls WHERE usd > 0 GROUP BY person) c ON c.person = p.id ORDER BY p.seen DESC`).all() as (Row & { drawn: number })[])
+          .map((r) => ({ ...toPerson(r), drawn: r.drawn })),
         requests: (db.query('SELECT r.*, p.email FROM requests r LEFT JOIN people p ON p.id = r.person ORDER BY r.answer IS NOT NULL, r.id DESC LIMIT 200').all()).map(requestOf),
       }
     },

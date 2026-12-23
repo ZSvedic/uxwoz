@@ -22,6 +22,14 @@ test('/privacy opens on a local copy, on a private server and in public mode, th
   expect(await page({ public: true, owner: 'sesame', people: people(':memory:') })).toBe(local)
 })
 
+test('/privacy holds its whole look: the shared styles stand before its own, and no @import is left to fetch', async () => {
+  const style = (await page({ public: false, owner: '' })).match(/<style>([\s\S]*?)<\/style>/)![1]!
+  expect(style).not.toMatch(/@import|@font-face/)
+  const at = ['--sky1:', 'overflow: hidden; padding-top: var(--bar-h)', 'overflow: visible; padding: 16px'].map((s) => style.indexOf(s))
+  expect(at[0]).toBeGreaterThan(-1)
+  expect(at).toEqual([...at].sort((a, b) => a - b))
+})
+
 test('/privacy links to GitHub, names who handles the data, and holds no email', async () => {
   const html = (await page({ public: true, owner: 'sesame', people: people(':memory:') })).replace(/<style>[\s\S]*?<\/style>/g, '')
   expect(html).toContain('run by <a href="https://github.com/ZSvedic">ZSvedic</a> on GitHub.')

@@ -5,7 +5,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Io } from '@uxwoz/core'
-import { CAPS, SCREEN_USD, type Caps, type People } from './people.ts'
+import { CAPS, SCREEN_USD, type Caps, type People, type Person } from './people.ts'
 import { bodyOf } from './body.ts'
 import { answerMail, send, type Mail } from './mail.ts'
 import adminPage from './admin.html'
@@ -41,6 +41,9 @@ const isId = (v: unknown): v is string => typeof v === 'string' && /^[a-f0-9]{1,
 const dollars = (usd: number) => `$${usd.toFixed(Math.round(usd * 1000) % 10 ? 3 : 2)}`
 const isUsd = (v: unknown, min: number): v is number => typeof v === 'number' && Number.isFinite(v) && v >= min && v <= MAX_USD
 
+/** What the page calls a person: their email, or *visitor* and the start of their id, the same on every load. */
+const nameOf = (p: Pick<Person, 'id' | 'email'>) => p.email ?? `visitor ${p.id.slice(0, 6)}`
+
 const GONE = 'This person is gone: reload the page.'
 
 export function adminRoutes(store: People, extras: AdminExtras) {
@@ -50,7 +53,7 @@ export function adminRoutes(store: People, extras: AdminExtras) {
     const s = store.summary()
     return {
       ...s,
-      people: s.people.map(({ steps: _, ...p }) => ({ ...p, mockups: extras.mockups(p.id) })),
+      people: s.people.map(({ steps: _, ...p }) => ({ ...p, name: nameOf(p), mockups: extras.mockups(p.id) })),
       address: extras.address(req),
       startersCurrent: extras.startersCurrent(),
       screenUsd: SCREEN_USD,
@@ -104,7 +107,7 @@ export function adminRoutes(store: People, extras: AdminExtras) {
       if (!p) return fail(404, GONE)
       await extras.deleteFile(b.id)
       store.deletePerson(b.id)
-      return { said: `Deleted ${p.email ?? 'the visitor'}.` }
+      return { said: `Deleted ${nameOf(p)}.` }
     },
     answer: async (b, req) => {
       if (typeof b.request !== 'number' || !Number.isSafeInteger(b.request) || b.request < 1) return fail(400, 'request must be a request\'s id')
@@ -140,12 +143,12 @@ export function adminRoutes(store: People, extras: AdminExtras) {
   }
 }
 
+const design = (file: string) => readFileSync(join(import.meta.dir, 'design', file), 'utf8')
 let privacy: string | null = null
 /** GET /privacy, with public mode on or off: the same text for everyone, its styles inlined. */
 export function privacyRoute(): Response {
   privacy ??= readFileSync(join(import.meta.dir, 'privacy.html'), 'utf8').replace('<!--style-->', () => `<style>${
-    ['tokens.css', 'base.css', 'admin.css'].map((f) => readFileSync(join(import.meta.dir, 'design', f), 'utf8'))
-      .join('\n').replace(/@font-face\s*{[^}]*}/g, '')}</style>`)
+    design('admin.css').replace(/@import "\.\/([\w-]+\.css)";/g, (_, f) => design(f)).replace(/@font-face\s*{[^}]*}/g, '')}</style>`)
   return new Response(privacy, { headers: { 'Content-Type': 'text/html; charset=utf-8' } })
 }
 
