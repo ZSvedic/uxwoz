@@ -74,7 +74,7 @@ export async function draw() {
   syncAddress()
   state.tree = screenTree(all())
   side.el.hidden = !state.app || !state.entries.size || !state.boxes
-  if (state.boxes) renderSide(side, { app: state.app, boxes: state.boxes, current: state.box, tour: state.tour, old: oldMocks(all(), state.boxes.rev ?? 0).length, busy: !!state.busy, redraw: redrawOld }, boxOp)
+  if (state.boxes) renderSide(side, { project: state.entries.get(screenKey(state.app ?? '', null))?.mid ?? '', boxes: state.boxes, current: state.box, tour: state.tour, old: oldMocks(all(), state.boxes.rev ?? 0).length, busy: !!state.busy, redraw: redrawOld }, boxOp)
   canvas.render(views(), !!state.busy)
   generate.hidden = !!state.app && !generate.classList.contains('open')
   renderCards()

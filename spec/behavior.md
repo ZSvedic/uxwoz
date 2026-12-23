@@ -355,7 +355,8 @@ mock flips back first.
   change first.* The card flips back, the mock's note says *Making the change…*, and the model
   returns the same mock with only that change, as a new version in place. If the draw fails, the
   card opens again with the words still in it (so does **Describe it differently**), unless the person
-  has gone to another mock or opened something else: the words then wait in the card. At the card's bottom, **Delete
+  has gone to another mock or opened something else: the words then wait in the card. Where the free
+  credit was the reason, it opens once the account card is closed. At the card's bottom, **Delete
   this mock…** asks, then deletes the mock and the mocks only it leads to. A mock that a link in
   another mock also reaches stays, under that mock. Home's card has no Delete: the project's is in
   the menu.
@@ -442,7 +443,8 @@ mock once it is drawn again.
 - **Limits**, as the manual says: 20 rules of at most 120 characters. A full box takes nothing new;
   a refused edit says why in the red pill (*A rule is at most 120 characters: this one has 147.*). A
   rule refused, or not saved for lack of a connection, keeps its field open with the words and the
-  cursor in it: Enter sends it again, Esc puts it back. An ID is 1 to 4 lowercase words joined by dashes, unique
+  cursor in it: Enter sends it again; Esc, or emptying the field, puts back what is stored (a new rule
+  goes). The words also go with their rule or project, and when Undo changes that rule. An ID is 1 to 4 lowercase words joined by dashes, unique
   in its box, and never used again.
 - **New** marks a rule Home added since the user last looked at Rules.
 

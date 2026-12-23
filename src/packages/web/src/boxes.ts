@@ -38,18 +38,32 @@ const changes = <T,>(kids: T[]): T[] => (readOnly ? [] : kids)
 /** A change to the box; `refused` runs when it was not made, before the box is drawn again. */
 type Op = (o: BoxOp, refused?: () => void) => unknown
 
-/** The open project, and the words of its rules that were not taken (too long, no connection), by project and rule
- *  (`+1`, `+2`… for new ones): they stay in their fields until saved or put back with Esc. `back`: the cursor goes
- *  back in when the box is next drawn. */
-let app = ''
-const kept = new Map<string, { text: string; back: boolean }>()
+/** The words of rules that were not taken (too long, no connection), by project (its ID, so one drawn again starts
+ *  clean) and rule (`+1`, `+2`… for new ones): they stay in their fields until saved or put back. `was`: the stored
+ *  sentence they would replace. `back`: the cursor goes back in when the box is next drawn. */
+export class Kept {
+  private words = new Map<string, { text: string; was: string; back: boolean }>()
+  put(project: string, id: string, text: string, was: string) { this.words.set(`${project}|${id}`, { text, was, back: true }) }
+  get(project: string, id: string) { return this.words.get(`${project}|${id}`) }
+  drop(project: string, id: string) { this.words.delete(`${project}|${id}`) }
+  /** A project's rules as they are stored now: words whose rule went or reads otherwise (✕, Undo, another tab) go. The
+   *  new rules' places are what is left without a rule. */
+  news(project: string, rules: { id: string; text: string }[]): string[] {
+    const ids = [...this.words.keys()].filter((k) => k.startsWith(`${project}|`)).map((k) => k.slice(project.length + 1))
+    for (const id of ids) if (!id.startsWith('+') && rules.find((r) => r.id === id)?.text !== this.get(project, id)!.was) this.drop(project, id)
+    return ids.filter((id) => id.startsWith('+'))
+  }
+}
+const kept = new Kept()
+let project = ''
 let added = 0
 
 /** Text the user types in place (`.field`): Enter or leaving the field saves it, Esc puts it back. Plain text in the
  *  tour. It takes typing only once a press on the current box opens it (`openField`), or at once when `open`; leaving
  *  it closes it again, so a press that only makes a box current never starts an edit. From the keyboard, Tab to it in
  *  the current box opens it, and Enter opens one reached while its box was not current. Words that were refused (`kept`,
- *  by the rule's `id`) stay in it: Enter sends them again, leaving them as they are does not. */
+ *  by the rule's `id`) stay in it: Enter sends them again, leaving them as they are does not, and emptied the field
+ *  shows what is stored again (a phone has no Esc). */
 function editable<E extends HTMLElement>(e: E, id: string, save: (text: string, refused: () => void) => void, open = false): E {
   if (readOnly) return e
   e.classList.add('field')
@@ -58,7 +72,7 @@ function editable<E extends HTMLElement>(e: E, id: string, save: (text: string, 
   e.spellcheck = false
   const was = () => e.dataset.was ?? ''
   e.dataset.was = e.textContent ?? ''
-  const key = `${app}|${id}`, held = kept.get(key)
+  const of = project, held = kept.get(of, id)
   if (held) { e.textContent = held.text; e.classList.add('kept') }
   let entered = false
   const fromKeys = () => {
@@ -81,10 +95,12 @@ function editable<E extends HTMLElement>(e: E, id: string, save: (text: string, 
     const t = (e.textContent ?? '').replace(/\s+/g, ' ').trim()
     const again = entered
     entered = false
-    if (!again && t === kept.get(key)?.text) return
-    kept.delete(key)
+    const held = kept.get(of, id)
+    if (!again && t === held?.text) return
+    kept.drop(of, id)
     e.classList.remove('kept')
-    if (t !== was().trim()) save(t, () => { if (t) kept.set(key, { text: t, back: true }) })
+    if (held && !t) return void (e.textContent = was())
+    if (t !== was().trim()) save(t, () => { if (t) kept.put(of, id, t, was()) })
   })
   return e
 }
@@ -164,9 +180,9 @@ export const markBox = (side: ReturnType<typeof createSide>, current: Box | null
 /** Draw the box's header and the rules, and under Rules the old mocks' line (`old` of them; its button waits while
  *  `busy`). A box the user is typing in is left alone. Words that were refused are drawn in their fields, the cursor
  *  back in them unless the person went on to something else. */
-export function renderSide(side: ReturnType<typeof createSide>, v: { app: string | null; boxes: Pick<Boxes, 'rules'>; current: Box | null; tour?: boolean; old?: number; busy?: boolean; redraw?: () => void }, op: Op) {
+export function renderSide(side: ReturnType<typeof createSide>, v: { project: string; boxes: Pick<Boxes, 'rules'>; current: Box | null; tour?: boolean; old?: number; busy?: boolean; redraw?: () => void }, op: Op) {
   readOnly = !!v.tour
-  app = v.app ?? ''
+  project = v.project
   markBox(side, v.current)
   const s = side.sections.rules, count = v.boxes.rules.length
   // Rebuilt only when it says something new.
@@ -180,16 +196,16 @@ export function renderSide(side: ReturnType<typeof createSide>, v: { app: string
   old.querySelector('button')!.disabled = !!v.busy
   const rules = side.sections.rules.querySelector<HTMLElement>('.box-body')!
   if (typing(rules)) return
-  const news = [...kept.keys()].filter((k) => k.startsWith(`${app}|+`)).map((k) => k.slice(app.length + 1))
+  const news = kept.news(project, v.boxes.rules)
   s.querySelector<HTMLElement>('.box-hint:not(.box-old)')!.hidden = count + news.length > 0
   rules.replaceChildren(...v.boxes.rules.map((r) => el('div', `rule${fresh(r)}`, el('b', '', `${r.id}:`), ' ',
     editable(el('span', 'rule-text', r.text), r.id, (t, refused) => op(t ? { op: 'set', box: 'rules', id: r.id, text: t } : { op: 'delete', box: 'rules', id: r.id }, refused)),
     ...changes([button('✕', `Delete rule ${r.id}`, () => op({ op: 'delete', box: 'rules', id: r.id }))]))),
   ...news.map((id) => newRow(s, op, id).row))
   // The cursor goes back into the words just refused, when nothing else has it.
-  const ids = [...v.boxes.rules.map((r) => r.id), ...news], at = ids.findIndex((id) => kept.get(`${app}|${id}`)?.back)
+  const ids = [...v.boxes.rules.map((r) => r.id), ...news], at = ids.findIndex((id) => kept.get(project, id)?.back)
   if (at < 0) return
-  for (const id of ids) { const k = kept.get(`${app}|${id}`); if (k) k.back = false }
+  for (const id of ids) { const k = kept.get(project, id); if (k) k.back = false }
   const field = rules.children[at]!.querySelector<HTMLElement>('.field')!
   if (!v.current || (document.activeElement && document.activeElement !== document.body)) return
   field.contentEditable = 'plaintext-only'

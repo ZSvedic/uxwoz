@@ -9,7 +9,7 @@ import type { CacheEntry } from '@uxwoz/core'
 import type { Device } from '@uxwoz/core/frame'
 import { createSide, openField, type Box } from './boxes.ts'
 import { Canvas } from './canvas.ts'
-import { focusBox, onTool, unseen } from './cards.ts'
+import { accountClosed, focusBox, onTool, unseen } from './cards.ts'
 import { hint, mapOf, post, showError, themeCss } from './net.ts'
 import { landing, readAddress } from './address.ts'
 import { address, applyMap, boxShown, currentKey, followAddress, goTo, notHere, resetTrail, setCurrent, showBox, syncAddress, tourNext, trailStep, walkTrail } from './nav.ts'
@@ -183,7 +183,7 @@ async function init() {
     closeMenu,
   })
   initMenu(cfg)
-  initAccount({ post, showError, loadRecent, closeMenus, signedUp: again, dismissed: cardClosed, say: (t) => hint(t) }, cfg)
+  initAccount({ post, showError, loadRecent, closeMenus, signedUp: again, dismissed: () => { cardClosed(); accountClosed() }, say: (t) => hint(t) }, cfg)
   state.themes = cfg.themes
   const theme = store.get('uxwoz:theme')
   state.theme = state.themes.some((t) => t.id === theme) ? theme! : cfg.defaultTheme

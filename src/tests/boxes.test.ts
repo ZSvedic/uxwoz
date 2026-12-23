@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { DEFAULT_MODEL, MODELS, LIMITS, REDRAW, REDRAW_HOME, SEED_RULES, isOld, oldMocks, ScreenCache, type Fetch, type Version } from '@uxwoz/core'
 import { createServer } from '@uxwoz/web/src/server.ts'
+import { Kept } from '../packages/web/src/boxes.ts'
 
 const ver = (html: string): Version => ({
   html, model: DEFAULT_MODEL, servedModel: null, createdAt: '2026-11-07T00:00:00Z',
@@ -235,5 +236,37 @@ describe('old mocks and Redraw (XWZ036)', () => {
       expect([v.redraw, v.feedback, cache.get('cafe » @cart')!.draws]).toEqual([true, undefined, 1])
       for (const bad of [{ redraw: 'yes' }, { redraw: true, change: 'x' }, { redraw: true, prompt: 'x' }]) expect((await post('/api/revise', { key: 'cafe', ...bad })).status).toBe(400)
     } finally { server.stop(true) }
+  })
+})
+
+describe('A rule\'s words that were not taken', () => {
+  const rules = [{ id: 'nav', text: 'One bar.' }, { id: 'title', text: 'A title.' }]
+  const held = () => {
+    const k = new Kept()
+    k.put('p1', 'nav', 'Too long', 'One bar.')
+    k.put('p1', '+1', 'A new one, too long', '')
+    return k
+  }
+
+  test('stay while the rule they would replace is stored as it was', () => {
+    const k = held()
+    expect(k.news('p1', rules)).toEqual(['+1'])
+    expect(k.get('p1', 'nav')?.text).toBe('Too long')
+  })
+
+  test('go when that rule was deleted, also for an Undo that brings it back, or reads otherwise now', () => {
+    const k = held()
+    k.news('p1', rules.slice(1))
+    k.news('p1', rules)
+    expect(k.get('p1', 'nav')).toBeUndefined()
+    const other = held()
+    other.news('p1', [{ id: 'nav', text: 'Two bars.' }])
+    expect(other.get('p1', 'nav')).toBeUndefined()
+  })
+
+  test('are not in a project drawn again from the same sentence, which has its own ID', () => {
+    const k = held()
+    expect(k.news('p2', rules)).toEqual([])
+    expect(k.get('p2', 'nav')).toBeUndefined()
   })
 })

@@ -173,7 +173,7 @@ export interface AccountDeps {
   closeMenus: () => void
   /** A code verified: what the meter refused may be drawn now. */
   signedUp: () => void
-  /** The card closed by Esc, a press outside or Cancel, with no sign-up. */
+  /** The card closed by Esc, a press outside or Cancel, or the thanks that left by itself. */
   dismissed: () => void
   /** A brief hint (net.ts). */
   say: (text: string) => void
@@ -471,7 +471,7 @@ function verify() {
       return next(thanks)
     }
     if (card.step === 'email') closeCard()
-    else setTimeout(() => { if (card.step === 'thanks' && !$('account').hidden) closeCard() }, THANKS_MS)
+    else setTimeout(() => { if (card.step === 'thanks' && !$('account').hidden) dismiss() }, THANKS_MS)
     deps!.loadRecent()
     deps!.signedUp()
   })

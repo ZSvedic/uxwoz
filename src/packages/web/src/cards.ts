@@ -135,10 +135,20 @@ function flip(tool: Tool | null) {
 }
 export const closeCard = () => flip(null)
 
-/** A draw from a card failed: the card opens again with its words, unless the person went on to another mock or opened
- *  a card, a menu or a panel meanwhile; the words then wait in it. */
+/** The card to open again once the account card that came over it closes. */
+let waiting: (() => void) | null = null
+/** The account card closed: what it refused opens again. */
+export function accountClosed() {
+  const w = waiting
+  waiting = null
+  w?.()
+}
+
+/** A draw from a card failed: the card opens again with its words, after the account card if that opened, unless the
+ *  person went on to another mock or opened a card, a menu or a panel meanwhile; the words then wait in it. */
 function reopen(t: Target, tool: Tool) {
-  const open = document.querySelector('.side-menu:not([hidden]), .menu:not([hidden]), .generate.open, .account-card:not([hidden])')
+  if (document.querySelector('.account-card:not([hidden])')) { waiting = () => reopen(t, tool); return }
+  const open = document.querySelector('.side-menu:not([hidden]), .menu:not([hidden]), .generate.open')
   if (!open && !state.flip && idOf(current()) === idOf(t)) flip(tool)
 }
 
@@ -284,8 +294,8 @@ function build(t: Target, tool: Tool): Node[] {
 
 /** A field, then its button and 🎙️ Hold to talk right of it, in a form: Enter sends, Shift+Enter adds a line. Sent
  *  empty, it says `empty`. What was typed stays for the card until `send` says it was done, so a failed draw keeps it
- *  and opens the card again (`reopen`). */
-function fieldForm(t: Target, label: string, text: string, go: string, send: (text: string, by: 'typing' | 'voice') => Promise<boolean>, placeholder = '', empty = 'Say what should change first.') {
+ *  and opens the card again (`reopen`); `again` is the same try, for after a sign-up. */
+function fieldForm(t: Target, label: string, text: string, go: string, send: (text: string, by: 'typing' | 'voice', again: () => unknown) => Promise<boolean>, placeholder = '', empty = 'Say what should change first.') {
   const tool = state.flip!, id = `${idOf(t)}|${tool}`
   const field = el('textarea')
   Object.assign(field, { rows: 4, maxLength: tool === 'describe' ? 500 : 1000, placeholder, value: drafts.get(id) ?? text })
@@ -303,10 +313,15 @@ function fieldForm(t: Target, label: string, text: string, go: string, send: (te
     if (!v) { hint(empty); return field.focus() }
     if (make.disabled) return hint()
     drafts.set(id, field.value)
-    send(v, spoken.has(id) ? 'voice' : 'typing').then((done) => {
-      if (!done) return reopen(t, tool)
-      if (drafts.get(id) === field.value) { drafts.delete(id); spoken.delete(id) }
-    })
+    const by = spoken.has(id) ? 'voice' : 'typing'
+    const go = (): Promise<void> => {
+      waiting = null
+      return send(v, by, go).then((done) => {
+        if (!done) return reopen(t, tool)
+        if (drafts.get(id) === field.value) { drafts.delete(id); spoken.delete(id) }
+      })
+    }
+    go()
   })
   enterSubmits(field, form)
   return form
@@ -314,9 +329,9 @@ function fieldForm(t: Target, label: string, text: string, go: string, send: (te
 
 function editCard(t: Target): Node[] {
   const e = entryOf(t)!
-  const form = fieldForm(t, 'What should change?', '', 'Make the change', (text, by) => {
+  const form = fieldForm(t, 'What should change?', '', 'Make the change', (text, by, again) => {
     closeCard()
-    return revise(e.key, text, undefined, false, undefined, by).then((d) => !!d)
+    return revise(e.key, text, undefined, false, again, by).then((d) => !!d)
   }, 'e.g. Make the main button bigger')
   // Delete at the bottom, asked in the card; Home has none (the project's is in the menu), nor an edit link's Home.
   const home = !!state.app && e.key === screenKey(state.app, null)
@@ -332,9 +347,9 @@ function editCard(t: Target): Node[] {
 function describeCard(t: Target): Node[] {
   const e = entryOf(t)!
   const v = e.versions.at(-1)
-  return [el('p', '', 'Neither design fits? Say what this mock should be.'), fieldForm(t, 'The mock\'s words', v?.prompt ?? e.action ?? e.app, 'Draw again', (words) => {
+  return [el('p', '', 'Neither design fits? Say what this mock should be.'), fieldForm(t, 'The mock\'s words', v?.prompt ?? e.action ?? e.app, 'Draw again', (words, _by, again) => {
     closeCard()
-    return revise(e.key, null, words).then((d) => !!d)
+    return revise(e.key, null, words, false, again).then((d) => !!d)
   }, '', 'Say what this mock should be first.')]
 }
 
