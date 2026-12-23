@@ -6,8 +6,12 @@ export class Said extends Error {
   constructor(message: string, readonly refused = false) { super(message) }
 }
 
+const NO_ANSWER = 'no answer from the server, try again'
 /** What the red pill says: ours as written; a fetch that failed or a reply that did not parse never in its own text. */
-export const couldNot = (what: string, err?: unknown) => `Could not ${what}: ${err instanceof Said ? err.message : 'no answer from the server, try again'}`
+export const couldNot = (what: string, err?: unknown) => `Could not ${what}: ${err instanceof Said ? err.message : NO_ANSWER}`
+/** Why a request was not done: the words in the server's reply (`body`, null when it has none), else ours. */
+export const whyNot = (res: object | null | undefined, body: { error?: unknown } | null | undefined) =>
+  typeof body?.error === 'string' ? body.error : res ? 'the server had a problem, try again' : NO_ANSWER
 
 /** The pill's distance from the canvas's bottom, and the least it has there, in px. */
 export const PILL_BOTTOM = 14, PILL_LEAST = 4

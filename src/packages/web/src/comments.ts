@@ -10,6 +10,7 @@ import { canvas } from './app.ts'
 import { pinHook } from './canvas.ts'
 import { flipTo, renderCards } from './cards.ts'
 import { post, showError } from './net.ts'
+import { whyNot } from './plain.ts'
 import { setCurrent } from './nav.ts'
 import { anchorOf, commentRows, openCount, pinLayer, sideOf, type Spot } from './pins.ts'
 import { feedbackOf, loadShared, shareToken } from './sharing.ts'
@@ -120,6 +121,7 @@ export function showRing(card: HTMLElement) {
 
 async function resolve(f: Feedback, resolved: boolean) {
   const res = await post('/api/feedback', { app: state.app, id: f.id, resolved }).catch(() => null)
-  if (!res?.ok) return showError(`Could not change the comment: ${(await res?.json().catch(() => null))?.error ?? 'no answer'}`)
+  if (!res?.ok) return showError(`Could not change the comment: ${whyNot(res, await res?.json().catch(() => null))}`)
+  showError(null)
   await loadShared() // the count on ℹ️ follows (sharing.ts draws)
 }

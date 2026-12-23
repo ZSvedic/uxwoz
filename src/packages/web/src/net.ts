@@ -6,7 +6,7 @@ import type { DrawEvent as ScreenEvent } from './server.ts'
 import { canvas } from './app.ts'
 import { draw } from './screens.ts'
 import { LIVE_HINT, isPublicMe, liveHint, loadMe, refused, sideAct } from './account-ui.ts'
-import { PILL_BOTTOM, Said, couldNot, pillBottom } from './plain.ts'
+import { PILL_BOTTOM, Said, couldNot, pillBottom, whyNot } from './plain.ts'
 import { $, generate, state, store } from './state.ts'
 
 async function fetchText(url: string): Promise<string> {
@@ -51,6 +51,7 @@ export type StreamRenderer = ReturnType<typeof streamInto>
 export function showError(msg: string | null) {
   $('errorText').textContent = msg ?? ''
   $('error').hidden = !msg
+  above = !!msg && !!panelOpen()
   if (msg) endHintNow()
   else showLasting()
 }
@@ -76,6 +77,7 @@ export function hint(text = 'One mock at a time: wait until this one is drawn.',
   h.hidden = false
   $('error').hidden = true
   h.classList.remove('press')
+  above = !!panelOpen()
   hintUntilDrawn = !!o.untilDrawn
   hintAt = Date.now()
   clearTimeout(hintTimer)
@@ -89,19 +91,27 @@ export function endHintNow() {
   showLasting()
 }
 
+/** The panel over the dimmed canvas, if any. */
+const panelOpen = () => [$('account'), generate, $('menuPanel')].find((c) => !c.hidden)
+/** The brief hint or the red pill shown was raised with a panel open, or opened it (`lift`): it stands over it. An older
+ *  one stays under the dim, so it covers nothing of the panel. */
+let above = false
+export function lift() { above = true; place() }
+
 let settling: ReturnType<typeof setTimeout> | undefined
 /**
  * Where the pill shown stands: at the canvas's bottom, but never over the buttons under a mock: closer to the edge, or
- * above them where they leave no room below. With a panel open, a brief hint or the red pill is over the dimmed canvas,
- * right under the panel, or at the window's bottom (above a phone's keyboard) where that has no room.
+ * above them where they leave no room below. One raised with a panel open (`above`) is over the dimmed canvas, right
+ * under the panel, or at the window's bottom (above a phone's keyboard) where that has no room.
  */
 function place() {
   clearTimeout(settling)
   const bad = !$('error').hidden, p = bad ? $('error') : $('hint')
   if (p.hidden) return
   const area = p.parentElement!.getBoundingClientRect(), h = p.offsetHeight, me = p.getBoundingClientRect()
-  const card = [$('account'), generate].find((c) => !c.hidden)
-  const over = (bad || !!hintTimer) && (!!card || !$('menuPanel').hidden)
+  const open = panelOpen(), card = open === $('menuPanel') ? undefined : open
+  above &&= !!open
+  const over = above && (bad || !!hintTimer)
   let bottom = PILL_BOTTOM
   if (over) {
     const v = visualViewport, end = Math.min(area.bottom, v ? v.offsetTop + v.height : area.bottom) - PILL_BOTTOM
@@ -114,8 +124,8 @@ function place() {
   p.classList.toggle('over', over)
   p.style.bottom = `${bottom}px`
 }
-/** Again once the canvas stands still: the buttons moved. */
-const settle = () => { clearTimeout(settling); settling = setTimeout(place, 100) }
+/** Again once the canvas stands still, scrolled or zoomed: the buttons moved. */
+export const settle = () => { clearTimeout(settling); settling = setTimeout(place, 100) }
 $('stage').addEventListener('scroll', settle, { passive: true })
 addEventListener('resize', settle)
 visualViewport?.addEventListener('resize', settle)
@@ -166,7 +176,7 @@ async function* readEvents(res: Response): AsyncGenerator<ScreenEvent> {
   if (!res.ok || !res.body) {
     const b = await res.json().catch(() => ({}))
     if (refused(res.status, b)) throw new Answered()
-    throw new Said(typeof b.error === 'string' ? b.error : 'the server could not do it, try again', res.status < 500)
+    throw new Said(whyNot(res, b), res.status < 500)
   }
   const decoder = new TextDecoder()
   let buf = ''

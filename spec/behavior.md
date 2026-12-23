@@ -290,11 +290,11 @@ when the user branches.
   with it. A
   keyboard that opens on a phone moves nothing. Nothing makes the page wider than the window.
 - **Errors** show in a red pill at the bottom of the canvas until closed, or until something newer
-  is said or done: a hint, the next mock or change, an Undo. They say what could not be done and why in plain
-  words (*Could not open the project: no answer from the server, try again*), never a browser's own error.
+  is said or done: a hint, the next mock or change, an Undo, another theme. They say what could not be done and why in plain
+  words (*Could not open the project: no answer from the server, try again*), never a browser's own error; so do the account card and the player.
 - **Hints, notes and errors** wrap and are never cut. Raised while New project, the account card or
   the menu is open, a hint or an error shows over the dimmed canvas, under the panel or at the
-  window's bottom.
+  window's bottom. An older error stays under the dim, so it covers nothing of the panel.
 
 ## A mock
 

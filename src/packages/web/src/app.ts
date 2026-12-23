@@ -10,7 +10,7 @@ import type { Device } from '@uxwoz/core/frame'
 import { createSide, openField, type Box } from './boxes.ts'
 import { Canvas } from './canvas.ts'
 import { focusBox, onTool, unseen } from './cards.ts'
-import { failed, hint, mapOf, post, showError, themeCss } from './net.ts'
+import { failed, hint, mapOf, post, settle, showError, showLasting, themeCss } from './net.ts'
 import { landing, readAddress } from './address.ts'
 import { address, applyMap, boxShown, currentKey, followAddress, goTo, notHere, resetTrail, setCurrent, showBox, syncAddress, tourNext, trailStep, walkTrail } from './nav.ts'
 import { again, all, cardClosed, draw, labelOf, onAction, openScreen, stopMaking, treeParent } from './screens.ts'
@@ -35,7 +35,7 @@ export const canvas = new Canvas($('stage'), {
   action: onAction,
   focus: setCurrent,
   tool: onTool,
-  zoomed: (z) => { $('zoomPct').textContent = `${Math.round(z * 100)}%` },
+  zoomed: (z) => { $('zoomPct').textContent = `${Math.round(z * 100)}%`; settle() },
 }, side.el)
 
 // ---- Projects
@@ -184,7 +184,7 @@ async function init() {
     closeMenu,
   })
   initMenu(cfg)
-  initAccount({ post, showError, loadRecent, closeMenus, signedUp: again, dismissed: cardClosed, say: (t) => hint(t) }, cfg)
+  initAccount({ post, showError, loadRecent, closeMenus, signedUp: again, dismissed: () => { cardClosed(); showLasting() }, say: (t) => hint(t) }, cfg)
   state.themes = cfg.themes
   const theme = store.get('uxwoz:theme')
   state.theme = state.themes.some((t) => t.id === theme) ? theme! : cfg.defaultTheme

@@ -12,11 +12,11 @@ import { closeMenus, recentLabels, sizeFor } from './bar.ts'
 import { closeCard } from './cards.ts'
 import { TAKEN, talkButton } from './voice.ts'
 import { shareToken, showPage } from './sharing.ts'
-import { beginHint, endHintNow, failed, hint, showError, themeCss } from './net.ts'
+import { beginHint, endHintNow, failed, hint, lift, showError, showLasting, themeCss } from './net.ts'
 import { draw, refusedFirst } from './screens.ts'
 import { NewProject, cutHeight, examplesLine, type Panel } from './new-project.ts'
 import { exportHint } from './export-hint.ts'
-import { Said } from './plain.ts'
+import { Said, whyNot } from './plain.ts'
 import { MODELS_HEAD, fieldWords, needsAccount, ownBefore, renderAccountLine, type ModelOption } from './account-ui.ts'
 import { $, deviceSelect, enterSubmits, generate, modelSelect, promptInput, state, store } from './state.ts'
 
@@ -34,7 +34,7 @@ export function openMenu() {
   panel.hidden = false
   panel.querySelector<HTMLElement>('.item')?.focus({ preventScroll: true })
 }
-export const closeMenu = () => { panel.hidden = true }
+export const closeMenu = () => { panel.hidden = true; showLasting() }
 /** What an edit link's menu leaves out, with the whole of This project (`renderMenu`). */
 const EDIT_HIDES = ['menuNew', 'menuRecentHead', 'menuRecent', 'menuTour', 'accountLine']
 
@@ -115,7 +115,7 @@ $('themeSelect').addEventListener('change', (e) => {
   const id = (e.target as HTMLSelectElement).value
   state.theme = id
   store.set('uxwoz:theme', id)
-  themeCss(id).then(draw).catch((err) => failed('load the theme', err))
+  themeCss(id).then(draw).then(() => showError(null)).catch((err) => failed('load the theme', err))
 })
 
 modelSelect.addEventListener('change', () => store.set('uxwoz:model', modelSelect.value))
@@ -160,7 +160,7 @@ $('exportProject').addEventListener('click', () => {
 function exportProject(thanks = '') {
   if (!state.app || state.tour) return
   fetch(`/api/export?app=${encodeURIComponent(state.app)}`).then(async (res) => {
-    if (!res.ok) throw new Said(((await res.json().catch(() => null)) as { error?: string } | null)?.error ?? 'the server could not do it, try again')
+    if (!res.ok) throw new Said(whyNot(res, await res.json().catch(() => null)))
     const a = el('a')
     a.download = res.headers.get('Content-Disposition')?.match(/filename="([^"]+)"/)?.[1] ?? 'project.zip'
     a.href = URL.createObjectURL(await res.blob())
@@ -317,6 +317,7 @@ export function openGenerate(from?: 'tour' | 'menu') {
 export function giveBack(app: string) {
   project.failed(app, STARTERS.some((s) => s.prompt === app))
   openGenerate()
+  lift() // the red pill that says why
   openPanel(project.panel)
   cutList()
   focusPanel()

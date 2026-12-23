@@ -1,10 +1,11 @@
 // The public's account (spec/behavior.md, The public): a line in the menu, and the account card over the dimmed
 // canvas. What the line and the card show follows from `me` (GET /api/me)
 // and why the card opened, in functions with no DOM (bun test runs them). The page hands in what it needs from the
-// other modules at `initAccount`, so nothing here imports them (only analytics.ts, which imports nothing); the DOM is touched only inside functions.
+// other modules at `initAccount`, so nothing here imports them (only analytics.ts and plain.ts, which import nothing); the DOM is touched only inside functions.
 
 import { normalizePrompt } from '@uxwoz/core/keys'
 import { count, isRole } from './analytics.ts'
+import { whyNot } from './plain.ts'
 
 /** GET /api/me (spec/public.md, Routes). */
 export interface Me {
@@ -310,7 +311,7 @@ export function renderAccountLine() {
 /** Sign out: then the page starts again with no mockup open. */
 async function leave(url: string, body: object) {
   const res = await deps!.post(url, body).catch(() => null)
-  if (!res?.ok) return deps!.showError((await res?.json().catch(() => null))?.error ?? 'No answer: try again.')
+  if (!res?.ok) return deps!.showError(await words(res))
   try { for (const k of ['uxwoz:app', 'uxwoz:first']) localStorage.setItem(k, ''); sessionStorage.removeItem(KEPT) } catch { /* private mode */ }
   location.replace('/') // the start page, not a mockup's address the next person does not have
 }
@@ -433,8 +434,11 @@ function send() {
   if (k === 'confirm') return deleteAccount()
 }
 
-/** The server's words for a refusal, else its status. */
-const words = async (res: Response | null) => (await res?.json().catch(() => null))?.error ?? (res ? `HTTP ${res.status}` : 'No answer: try again.')
+/** The server's words for a refusal, else ours. */
+async function words(res: Response | null): Promise<string> {
+  const b = await res?.json().catch(() => null)
+  return b?.error ?? `Could not do this: ${whyNot(res, b)}.`
+}
 
 async function call(url: string, body: object, ok: (res: Response) => unknown | Promise<unknown>) {
   const s = $<HTMLButtonElement>('accountSend')

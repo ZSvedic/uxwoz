@@ -55,12 +55,12 @@ async function load(res: Promise<Response>) {
   try {
     const r = await res
     const body = await r.json()
-    if (!r.ok) { err.textContent = body.error ?? `Error ${r.status}`; err.hidden = false; return }
+    if (!r.ok) { err.textContent = body.error ?? 'The server had a problem, try again.'; err.hidden = false; return }
     err.hidden = !(body.mailed === false)
     if (body.mailed === false) err.textContent = 'Done, but the email did not go out.'
     draw(body as Admin)
-  } catch (e) {
-    err.textContent = `Could not reach the server: ${(e as Error).message}`
+  } catch {
+    err.textContent = 'No answer from the server, try again.'
     err.hidden = false
   }
 }
