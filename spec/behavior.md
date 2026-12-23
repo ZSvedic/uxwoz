@@ -143,11 +143,13 @@ shows what was open before. It is the same for everyone, with projects or withou
   emptied or the sentence is drawn; two texts are never joined. Only a failed example leaves the box
   alone: it opens the examples, where its sentence is. A panel opened by a failure stays the open
   one when New project is closed and opened again, until its text is drawn or the person opens the
-  other panel; a reload forgets it.
-- **A page reloaded or closed during a first draw** loses no words: when its project is not there at
-  the next visit, New project opens the same way, with the sentence and the hint *Your project was
-  not drawn: the page closed first. Your sentence is back here.*, once. Another tab leaves the
-  sentence alone while this one is open.
+  other panel; a reload forgets it, but for the sentence below.
+- **The sentence sent is kept in this browser until its project is there**, so a page reloaded or
+  closed loses no words. On the next visit it is in the box before anyone can type, and with no
+  project of it in Recent, New project opens on it with the hint *Your project was not drawn, so your
+  sentence is back here.*; not over something begun meanwhile. Once the person closed New project on
+  it, later visits put it in the box without a word. Changed, the change is kept; emptied, nothing.
+  A tab that has it keeps it while it is open: another tab leaves it alone.
 - **The examples** (*Try an example*): a list of seven, each with its name and the whole sentence it
   was made from, which shows what to write. The list scrolls inside the panel and is as tall as the
   window allows, so the panel over the canvas does not scroll, but in a very low window; while there

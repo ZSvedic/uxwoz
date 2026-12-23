@@ -189,21 +189,49 @@ describe('the box holds only what the person typed', () => {
     expect(box.value).toBe('a dog')
   })
 
-  test('the sentence being drawn outlives its page, until it is drawn, back in the box, or another one is', () => {
-    const r = rig()
-    expect(r.p.kept).toBeNull()
-    for (const end of ['drawn', 'failed', 'left'] as const) {
+  test('a sentence whose project is not there outlives its page: reloaded in a draw or after one failed, and again', () => {
+    for (const failed of [false, true]) {
+      let r = rig()
       sendIt(r, 'A cat app')
-      const next = rig(r.store) // the page reloaded
-      expect([next.p.kept, next.box.value]).toEqual(['A cat app', ''])
-      r.p[end]('A cat app', false)
-      expect(rig(r.store).p.kept).toBeNull()
+      if (failed) { r.p.failed('A cat app', false); r.p.left('A cat app') } // `left` is the end of the same draw
+      for (let i = 0; i < 2; i++) {
+        r = rig(r.store)
+        r.p.back(r.p.kept!)
+        expect([r.box.value, r.p.panel, r.p.mine?.seen]).toEqual(['A cat app', 'own', false])
+      }
       r.p.drawn('A cat app')
+      expect([r.box.value, r.p.kept]).toEqual(['', null])
     }
+  })
+
+  test('a draw left for another project keeps nothing, nor does one that another took over from end the newer one', () => {
+    const r = rig()
+    sendIt(r, 'A cat app')
+    r.p.left('A cat app')
+    expect(r.p.kept).toBeNull()
     sendIt(r, 'A cat app')
     sendIt(r, 'A dog app')
-    r.p.left('A cat app') // taken over by the dog's
-    expect(rig(r.store).p.kept).toBe('A dog app')
+    r.p.left('A cat app')
+    expect(r.p.kept?.text).toBe('A dog app')
+  })
+
+  test('back in the box, it is what the person makes of it, or gone with it; closed on it, it is quiet; not another tab\'s', () => {
+    const r = rig()
+    sendIt(r, 'A cat app')
+    const other = rig(r.store)
+    other.box.value = 'A bee app'
+    other.p.edited()
+    other.p.closed()
+    r.p.closed() // while it draws
+    expect([r.p.kept?.text, r.p.kept?.seen, other.p.mine]).toEqual(['A cat app', false, null])
+    r.p.failed('A cat app', false)
+    r.box.value = 'A cat app, in blue'
+    r.p.edited()
+    r.p.closed()
+    expect([r.p.kept?.text, r.p.kept?.seen]).toEqual(['A cat app, in blue', true])
+    r.box.value = ''
+    r.p.edited()
+    expect(r.p.kept).toBeNull()
   })
 
   test('a sentence over 2,000 characters is not sent, and the box takes it whole: no limit of its own cuts a paste', () => {

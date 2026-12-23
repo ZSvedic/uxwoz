@@ -15,7 +15,7 @@ import { landing, readAddress } from './address.ts'
 import { address, applyMap, boxShown, currentKey, followAddress, goTo, notHere, resetTrail, setCurrent, showBox, syncAddress, tourNext, trailStep, walkTrail } from './nav.ts'
 import { again, all, cardClosed, draw, labelOf, onAction, openScreen, stopMaking, treeParent } from './screens.ts'
 import { closeMenus, initBar } from './bar.ts'
-import { bringBack, closeMenu, drawAgain, initMenu, loadRecent, openMenu, recent } from './menu.ts'
+import { bringBack, closeMenu, drawAgain, initMenu, loadRecent, openMenu, recent, tellBack } from './menu.ts'
 import { editLinkApp, loadShared, shareToken } from './sharing.ts'
 import { initAccount } from './account-ui.ts'
 import { $, generate, state, store } from './state.ts'
@@ -163,6 +163,7 @@ async function deleteApp(again: boolean) {
 
 
 async function init() {
+  bringBack()
   const cfg = await (await fetch('/api/config')).json()
   if (cfg.warning) showError(cfg.warning)
   initBar({
@@ -201,7 +202,7 @@ async function init() {
     }
     else return await openLast(true)
     draw()
-  } finally { address.hold--; syncAddress(true); bringBack() }
+  } finally { address.hold--; syncAddress(true); tellBack() }
 }
 
 init().catch((e) => failed('open UXWoz', e))

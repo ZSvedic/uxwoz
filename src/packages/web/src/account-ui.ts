@@ -311,7 +311,7 @@ export function renderAccountLine() {
 async function leave(url: string, body: object) {
   const res = await deps!.post(url, body).catch(() => null)
   if (!res?.ok) return deps!.showError((await res?.json().catch(() => null))?.error ?? 'No answer: try again.')
-  try { localStorage.setItem('uxwoz:app', ''); sessionStorage.removeItem(KEPT) } catch { /* private mode */ }
+  try { for (const k of ['uxwoz:app', 'uxwoz:first']) localStorage.setItem(k, ''); sessionStorage.removeItem(KEPT) } catch { /* private mode */ }
   location.replace('/') // the start page, not a mockup's address the next person does not have
 }
 

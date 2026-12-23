@@ -177,7 +177,10 @@ function exportProject(thanks = '') {
 
 /** What the box holds and which panel is open (new-project.ts). */
 const project = new NewProject(promptInput, store, () => promptInput.dispatchEvent(new Event(TAKEN)))
-promptInput.addEventListener('input', (e) => { if (e.isTrusted) project.emptied() }) // a person's, not a voice's
+promptInput.addEventListener('input', (e) => {
+  project.edited()
+  if (e.isTrusted) project.emptied() // a person's, not a voice's
+})
 
 // The browser's own check would stop an empty box without a word we choose: ours says it.
 generate.noValidate = true
@@ -211,19 +214,26 @@ export function drawAgain(app: string, device?: Device) {
   openFrom(app, () => { if (project.sent(app)) giveBack(app) }, { inPlace: true, device })
 }
 
-/** From its first draw on, this tab holds a lock for as long as it is open: another tab leaves the kept sentence alone. */
-const drawsHere = () => { navigator.locks?.request('uxwoz:first', { mode: 'shared' }, () => new Promise(() => {})) }
+/** From its first draw on, this tab holds a lock of its own for as long as it is open: the kept sentence is this tab's. */
+const lockOf = (tab: string) => `uxwoz:tab:${tab}`
+const drawsHere = () => { navigator.locks?.request(lockOf(project.tab), { ifAvailable: true }, (l) => l && new Promise(() => {})) }
 
-/** The page starts: a first Home the last page was drawing when it closed is there by now, or its sentence comes back
- *  as after a draw that failed, with a word why. */
+/** The page starts: a sentence kept by a tab that is gone goes back into the box, before anyone can type there. */
 export async function bringBack() {
-  const text = project.kept
-  if (!text || shareToken || (await navigator.locks?.query())?.held?.some((l) => l.name === 'uxwoz:first')) return
-  if (!await loadRecent()) return
-  if (recentApps.some((a) => normalizePrompt(a.app) === normalizePrompt(text))) return drawn(text)
-  project.again(text)
-  giveBack(text)
-  hint('Your project was not drawn: the page closed first. Your sentence is back here.', { ms: 8000 })
+  const k = project.kept
+  if (!k || shareToken || (await navigator.locks?.query())?.held?.some((l) => l.name === lockOf(k.tab))) return
+  project.back(k)
+  drawsHere()
+}
+/** Then, with a project open: the sentence's own is there by now, or New project opens on it with a word why; but not
+ *  over what the person has begun since, nor once they closed New project on it. */
+export async function tellBack() {
+  const k = project.mine
+  if (!k || !await loadRecent()) return
+  if (recentApps.some((a) => normalizePrompt(a.app) === normalizePrompt(k.text))) return drawn(k.text)
+  if (k.seen || state.busy || promptInput.value.trim() !== k.text) return
+  giveBack(k.text)
+  hint('Your project was not drawn, so your sentence is back here.', { ms: 8000 })
 }
 
 /** A project's Home is there: its sentence leaves New project for good. */
@@ -243,6 +253,7 @@ $('starters').replaceChildren(...STARTERS.map((s) => {
   // Its sentence shows while it draws, so the example says what was asked for.
   b.addEventListener('click', () => {
     hint(`“${s.prompt}”`, { ms: 15_000, untilDrawn: true })
+    project.closed()
     openFrom(s.prompt)
   })
   return b
@@ -317,6 +328,7 @@ const focusPanel = () => (openNow === 'own' && matchMedia('(hover: hover)').matc
 
 /** Closed with nothing open under it: what `/` opens. */
 export function closeGenerate() {
+  project.closed()
   generate.classList.remove('open')
   if (!state.app) return void openLast(true).catch((e) => failed('open your last project', e))
   draw()
