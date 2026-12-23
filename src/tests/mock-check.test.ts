@@ -78,6 +78,18 @@ describe.skipIf(!existsSync(CHROME))('text over a control, in headless Chrome', 
   // Where Pico puts a <small> after an input: on its own line, pulled up.
   const PULLED = '<small style="display:block;width:100%;margin-top:-.75rem">· 2</small>'
 
+  test('a mock fills its frame; a limit the model gives its own part stays (XWZ066)', async () => {
+    const host = hostServer(), chrome = await Chrome.start()
+    try {
+      const tab = await chrome.tab(host.url)
+      for (const device of ['laptop', 'monitor'] as const) {
+        const { inFrame } = await showMock(tab, '<main id="own" style="max-width:1000px;margin:auto"><h1>Clinic</h1></main>', device, themeCss())
+        expect(await inFrame('innerWidth - document.querySelector("body > main").offsetWidth')).toBe(0)
+        expect(await inFrame('document.querySelector("#own").offsetWidth')).toBe(1000)
+      }
+    } finally { chrome.kill(); host.stop() }
+  }, 30_000)
+
   test('what a checkbox\'s label puts at its right edge gets there, and a list with no bullets has none (XWZ059)', async () => {
     const host = hostServer(), chrome = await Chrome.start()
     try {

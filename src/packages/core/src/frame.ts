@@ -430,7 +430,8 @@ main a:is(${GO}) { text-decoration-line: none !important; }
 main a:is(${GO}):hover { text-decoration-line: underline !important; }
 main [aria-current="page"] { font-weight: 700 !important; text-decoration-line: underline !important; text-underline-offset: .25em; }`
 
-// Our layout rules, after the theme. Pico grows its text with the window; a fixed 16 px keeps
+// Our layout rules, after the theme. A mock is as wide as its frame: Pico stops a page at 1200 or 1450 px (a main the
+// model wrote inside keeps the limit it gave it). Pico grows its text with the window; a fixed 16 px keeps
 // screens in scale with the app around them. Pico paints its background on the page only, so a part with its own
 // data-theme gets it painted too (Mockup keeps it paper). A wrapper that is a screen's own look (a themed main, div or
 // section, or a main with a background) reaches the screen's sides, and its top or bottom when nothing shows above or
@@ -439,7 +440,7 @@ main [aria-current="page"] { font-weight: 700 !important; text-decoration-line: 
 // rule that uses :has() stands alone: a browser without it drops that rule only. The export uses them too.
 const OWN_LOOK = 'body > main > :is(:is(main, div, section)[data-theme], main[style*="background"])'
 const SHOWN = ':not(title, meta, script, style)'
-export const SCREEN_CSS = `body > main { --pad-y: 20px; --pad-x: 24px; width: 100%; margin: 0; padding: var(--pad-y) var(--pad-x); box-sizing: border-box; }
+export const SCREEN_CSS = `body > main { --pad-y: 20px; --pad-x: 24px; width: 100%; max-width: none; margin: 0; padding: var(--pad-y) var(--pad-x); box-sizing: border-box; }
 @media (max-width: 600px) { body > main { --pad-y: 16px; --pad-x: 16px; } }
 main [data-theme] { background-color: var(--pico-background-color); color: var(--pico-color); }
 ${OWN_LOOK} { margin-inline: calc(-1 * var(--pad-x)); padding-inline: var(--pad-x); }

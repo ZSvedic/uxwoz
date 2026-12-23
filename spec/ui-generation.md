@@ -69,6 +69,8 @@ every theme.
   show, and the server reads them into Rules (`readReply` in reader.ts). While streaming nothing shows until
   that start is found, and it never moves back. A reply with no start is an empty screen, an error. Never patch the code.
 - **Our layout rules** (`SCREEN_CSS`, in the frame and the export), beyond the 16 px:
+  - A mock fills its frame's width. Pico stops a page at 1200 or 1450 px; a limit the model gives a part
+    of its own stays.
   - A part with its own `data-theme` gets its background painted (Pico paints only the page's), in
     Clean. Mockup keeps such a part paper and ink: the sketch has one look.
   - A wrapper that is a screen's own look (a `main`, `div` or `section` with `data-theme`, or a
