@@ -4,6 +4,7 @@ import { REBUILD_MS, extractFragment, finishedParts, hasVisibleText, inert } fro
 import { whyOf, type FailedWhy } from './analytics.ts'
 import type { DrawEvent as ScreenEvent } from './server.ts'
 import { canvas } from './app.ts'
+import { el } from './boxes.ts'
 import { draw } from './screens.ts'
 import { LIVE_HINT, isPublicMe, liveHint, loadMe, refused, sideAct } from './account-ui.ts'
 import { PILL_BOTTOM, Said, couldNot, pillBottom, whyNot } from './plain.ts'
@@ -63,6 +64,13 @@ export function failed(what: string, err?: unknown) {
 
 $('errorClose').addEventListener('click', () => showError(null))
 
+/** Said once to a screen reader, by the page's one polite live region; what shows (the hint, the note) says nothing itself. */
+export function say(text: string) {
+  const p = el('p', '', text)
+  $('said').append(p)
+  setTimeout(() => p.remove(), 10_000)
+}
+
 let hintTimer: ReturnType<typeof setTimeout> | undefined
 /** The hint shown ends when the design being drawn does (`untilDrawn`), but stays 5 s at least, to be read. */
 let hintUntilDrawn = false, hintAt = 0
@@ -73,6 +81,7 @@ const HINT_READ_MS = 5000
  */
 export function hint(text = 'One mock at a time: wait until this one is drawn.', o: { ms?: number; untilDrawn?: boolean } = {}) {
   const h = $('hint')
+  say(text)
   h.textContent = text
   h.hidden = false
   $('error').hidden = true
@@ -139,6 +148,7 @@ function liveEvent(event: 'live' | 'act' | 'veteran') {
   const now = liveHint(store.get('uxwoz:hint'), event)
   if (now) store.set('uxwoz:hint', now)
   liveOn = now === 'due' && (event === 'live' || liveOn)
+  if (liveOn && event === 'live') say(LIVE_HINT)
   showLasting()
 }
 /** A model drew a mock's design (it cost more than 0): the hint is the public's only (a visitor or a user). */
@@ -164,6 +174,7 @@ function lasting() {
 let noteText = ''
 export function note(text: string | null) {
   noteText = text ?? ''
+  if (text) say(text)
   showLasting()
 }
 addEventListener('pointerdown', endHint, true)

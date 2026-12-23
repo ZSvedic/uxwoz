@@ -1,10 +1,11 @@
 // The public's account (spec/behavior.md, The public): a line in the menu, and the account card over the dimmed
 // canvas. What the line and the card show follows from `me` (GET /api/me)
 // and why the card opened, in functions with no DOM (bun test runs them). The page hands in what it needs from the
-// other modules at `initAccount`, so nothing here imports them (only analytics.ts and plain.ts, which import nothing); the DOM is touched only inside functions.
+// other modules at `initAccount`, so nothing here imports them (only analytics.ts, focus.ts and plain.ts, which import nothing); the DOM is touched only inside functions.
 
 import { normalizePrompt } from '@uxwoz/core/keys'
 import { count, isRole } from './analytics.ts'
+import { keepPlace, put } from './focus.ts'
 import { whyNot } from './plain.ts'
 
 /** GET /api/me (spec/public.md, Routes). */
@@ -331,12 +332,12 @@ export function renderAccountLine() {
     signout: () => leave('/api/signout', {}),
     delete: () => { card.confirm = ''; openCard('ask', 'delete') },
   }
-  box.replaceChildren(...lineOf(me!, chosen()?.mockUsd).map((r) => {
+  keepPlace(() => box, () => box.replaceChildren(...lineOf(me!, chosen()?.mockUsd).map((r) => {
     if (!run[r.kind]) return Object.assign(document.createElement('p'), { textContent: r.text, title: r.text, className: `line ${r.kind}` })
     const b = Object.assign(document.createElement('button'), { className: 'item', type: 'button', textContent: r.text })
     b.addEventListener('click', () => { deps!.closeMenus(); run[r.kind]!() })
     return b
-  }))
+  })))
 }
 
 /** Sign out: then the page starts again with no mockup open. */
@@ -441,6 +442,7 @@ function renderCard() {
     const k = v.field.kind
     Object.assign(f, { type: k === 'email' || k === 'confirm' ? 'email' : 'text', placeholder: v.field.placeholder, value: card[k], maxLength: k === 'note' ? 500 : 200 })
     f.inputMode = k === 'code' ? 'numeric' : k === 'email' || k === 'confirm' ? 'email' : 'text'
+    f.setAttribute('aria-label', v.field.label ?? (k === 'code' ? 'The six-digit code' : 'Your email'))
     f.autocomplete = k === 'email' ? 'email' : k === 'code' ? 'one-time-code' : 'off'
   }
   const s = $<HTMLButtonElement>('accountSend')
@@ -453,6 +455,7 @@ function renderCard() {
   $('accountError').textContent = card.error
   $('accountError').hidden = !card.error
   if (v.field) f.focus()
+  else put($('accountClose'))
   keep()
 }
 

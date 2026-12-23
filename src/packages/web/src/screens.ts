@@ -14,9 +14,10 @@ import { canvas, closeMockup, side, start } from './app.ts'
 import { boxOp, redrawOld, renderCards } from './cards.ts'
 import { pressedOf } from './flip.ts'
 import { commentCount } from './comments.ts'
-import { endHint, failed, liveDesign, mapOf, showLasting, post, showError, hint, note, stream, streamInto, themeCss } from './net.ts'
+import { endHint, failed, liveDesign, mapOf, showLasting, post, showError, hint, note, say, stream, streamInto, themeCss } from './net.ts'
 import { addStep, applyMap, saveCurrent, setCurrent, syncAddress, undrawn } from './nav.ts'
 import { renderToolbar } from './bar.ts'
+import { toMock } from './focus.ts'
 import { drawn, giveBack, loadRecent, settled } from './menu.ts'
 import { $, deviceSelect, drawing, generate, modelSelect, state, type Making } from './state.ts'
 
@@ -155,6 +156,7 @@ export async function openScreen(action: string | null, from: string | null, lab
       await draw()
       if (first) canvas.fit(ev.key)
       else if (!m.left) canvas.reveal(ev.key)
+      if (!m.left) toMock()
     } else if (ev.type === 'chunk') m?.stream?.push(ev.text)
     else if (ev.type === 'version' && m) {
       m.stream?.cancel()
@@ -176,7 +178,8 @@ export async function openScreen(action: string | null, from: string | null, lab
         saveCurrent()
       }
       await draw()
-      if (!m && !away) canvas.reveal(ev.entry.key)
+      if (!m && !away) { canvas.reveal(ev.entry.key); toMock() }
+      if (m) say(`${labelOf(ev.entry)} is ready`)
       // A first Home picked the project's rules: Rules shows them.
       if (ev.rules && app && app === state.app && !await bringRules(app)) void keepAsking(app)
     }
@@ -311,6 +314,7 @@ export async function revise(key: string, change: string | null, prompt?: string
       keep(ev.entry)
       done = ev.entry
       state.revising = null
+      say(`${labelOf(ev.entry)} is ready`)
       if (ev.entry.versions.at(-1)?.costUsd !== 0) liveDesign()
     }
   }, (failed, answered, why) => {

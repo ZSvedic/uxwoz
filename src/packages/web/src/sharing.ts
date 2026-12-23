@@ -13,6 +13,7 @@ import { draw, labelOf } from './screens.ts'
 import { closeMenus } from './bar.ts'
 import { mayShareEdit, needsAccount } from './account-ui.ts'
 import { openMenu } from './menu.ts'
+import { keepPlace, put } from './focus.ts'
 import { $, state } from './state.ts'
 import { copyWay, dayOf, flash, SHARE_REFRESH_MS, whileOpen } from './pins.ts'
 
@@ -83,14 +84,15 @@ let page: Page | null = null
 
 /** Turn the panel to a page; null turns it back to the menu. */
 export function showPage(p: Page | null) {
+  const was = page
   page = p
   panel.classList.toggle('paged', !!p)
   $('menuPage').hidden = !p
-  if (!p) return panel.querySelector<HTMLElement>('.item')?.focus({ preventScroll: true })
+  if (!p) return put(was ? $(`${was}Menu`) : panel.querySelector('.item'))
   $('menuPageTitle').textContent = p === 'share' ? 'Share' : 'Feedback'
   renderPage()
   loadShared()
-  $('menuPageBack').focus({ preventScroll: true })
+  put($('menuPageBack'))
 }
 $('menuPageBack').addEventListener('click', () => showPage(null))
 const pageOpen = () => !!page && !panel.hidden
@@ -124,13 +126,14 @@ export const tripLine = (t: Trip) => `${t.name}: ${t.screens.join(' → ') || 'n
 /** The open page, drawn from what is known now. */
 export function renderPage() {
   if (!page) return
-  $('menuPageBody').replaceChildren(...page === 'share' ? sharePage() : feedbackPage())
+  keepPlace(() => $('menuPageBody'), () => $('menuPageBody').replaceChildren(...page === 'share' ? sharePage() : feedbackPage()))
 }
 
 /** Share: make a link, then the links. */
 function sharePage(): HTMLElement[] {
   const s = mine()
   const role = el('select', 'pick')
+  role.setAttribute('aria-label', 'What the link allows')
   // The role's word in the picker, what it lets the reviewer do under it: the whole of it fits a phone.
   for (const [id, label] of Object.entries(ROLE_NAMES)) if (id !== 'edit' || mayShareEdit()) role.add(new Option(label.split(':')[0]!, id))
   role.value = making.role
@@ -148,6 +151,7 @@ function sharePage(): HTMLElement[] {
   const sheet = way() === 'share'
   const links = (s?.shares ?? []).map((x) => {
     const field = el('input', 'share-url')
+    field.setAttribute('aria-label', `The ${x.role} link`)
     const give: HTMLButtonElement = button(sheet ? 'Share' : 'Copy', sheet ? 'Send the link' : 'Copy the link', () => copy(x.url, give, field))
     return el('li', 'share-link', el('b', '', x.role), ` · made ${dayOf(x.createdAt)} · opened ${x.opens}×${x.cap ? ` · ${x.used} of ${x.cap} used` : ''}`,
       field, give, button('Revoke', 'This link stops working', () => revoke(x.token)))

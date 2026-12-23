@@ -2,7 +2,7 @@ import { describe, expect, test, spyOn } from 'bun:test'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { fromClick } from '../packages/web/src/canvas.ts'
-import { FRAME_SANDBOX, SEED_RULES, SYSTEM_PROMPT, extractFragment, finishedParts, framePage, growInto, hasVisibleText, inert, scrollsFirst, swipeStep, type Swipe } from '@uxwoz/core'
+import { FRAME_SANDBOX, NAV_CSS, SCREEN_CSS, SEED_RULES, SYSTEM_PROMPT, extractFragment, finishedParts, framePage, growInto, hasVisibleText, inert, scrollsFirst, swipeStep, type Swipe } from '@uxwoz/core'
 
 describe('the wheel over a screen', () => {
   const rail = { overflowX: 'auto', overflowY: 'hidden', scrollLeft: 0, scrollTop: 0, scrollWidth: 900, scrollHeight: 200, clientWidth: 340, clientHeight: 200 }
@@ -140,6 +140,15 @@ describe('frame page', () => {
     expect(framePage('<h1>Hi</h1>', '', true)).toContain('const final = true')
     expect(FRAME_SANDBOX).toBe('allow-scripts allow-forms')
   })
+
+  test("the keyboard's ring is the frame's own: after the theme, not on text fields, not in the export (XWZ079)", () => {
+    const page = framePage('<h1>Hi</h1>', 'main{color:red}', true), at = page.indexOf('main :focus-visible')
+    expect(at).toBeGreaterThan(page.indexOf('main{color:red}'))
+    const rule = page.slice(at, page.indexOf('{', at))
+    expect(rule).toContain('textarea')
+    expect(rule).toContain('[data-pressed] select') // a select pressed with a mouse or a finger has none
+    expect(SCREEN_CSS + NAV_CSS).not.toContain(':focus-visible')
+  })
 })
 
 test('spec/prompt-screen.md holds the exact system prompt the app sends', () => {
@@ -193,6 +202,8 @@ class El {
   constructor(public tagName: string, public attrs: Record<string, string> = {}, public textContent = '', public rect = { left: 0, top: 0, width: 50, height: 20 }) {}
   getAttribute(n: string) { return this.attrs[n] ?? null }
   hasAttribute(n: string) { return n in this.attrs }
+  setAttribute(n: string, v: string) { this.attrs[n] = v }
+  removeAttribute(n: string) { delete this.attrs[n] }
   /** A control's form: around it, or one it is tied to from outside. */
   tied: El | null = null
   get form(): El | null { return this.tied ?? this.closest('form') }
@@ -520,6 +531,16 @@ describe('a mock scrolls inside its frame', () => {
     cell.parentElement = wrow
     expect(sides([wrow, cell], [{ id: 1, text: 'Water Details', tag: 'li', nth: 0 }, { id: 2, text: 'Water', tag: 'a', nth: 0 }]))
       .toEqual({ 1: 'tl', 2: 'tr' })
+  })
+
+  test('a press marks the page until the next key, so a pressed select has no ring (XWZ079)', () => {
+    const f = fakeFrame()
+    for (const key of ['keydown', 'keyup']) {
+      f.fire('pointerdown', { target: f.page })
+      expect(f.page.hasAttribute('data-pressed')).toBe(true)
+      f.fire(key, { key: 'Tab', target: f.page })
+      expect(f.page.hasAttribute('data-pressed')).toBe(false)
+    }
   })
 
   test('the keys passed on: zoom keys, Esc and ⇧1, not ⇧2 or ⇧3', () => {

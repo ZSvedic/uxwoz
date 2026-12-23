@@ -103,6 +103,8 @@ src/packages/web/src/        the page
   flip.ts        what the cards say, the old mocks' line and what a Redraw press redraws (no DOM, tested)
   boxes.ts       Rules, the one box: its rules, editing in place (a field opens on a press on the current box), the
                  old mocks' line and Redraw old mocks; `el`, `button`, scroll corners (`watchEdges`)
+  focus.ts       the keyboard's place: back when what had it closes, kept in a list drawn again, into the current mock,
+                 inside an open panel; whether the person goes by keys (imports nothing)
   voice.ts       hold to talk: `Talk` (no DOM, tested), the speech recognition, the 🎙️ button
   net.ts         fetches and NDJSON streams, theme CSS, the red pill, hints, the note while drawing, where they stand
   plain.ts       a failure in plain words (`Said`, `couldNot`); how high a pill stands (no DOM, tested)

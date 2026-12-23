@@ -84,15 +84,16 @@
   <div id="accountLine" class="account-line" hidden></div>
   <a class="item" href="/privacy" target="_blank">Privacy</a>
   <section id="menuPage" class="menu-page share-pane" hidden>
-    <div class="page-head"><button id="menuPageBack" class="item back" title="Back to the menu">←</button><h2 id="menuPageTitle"></h2></div>
+    <div class="page-head"><button id="menuPageBack" class="item back" title="Back to the menu" aria-label="Back to the menu">←</button><h2 id="menuPageTitle"></h2></div>
     <div id="menuPageBody" class="page-body"></div>
   </section>
 </aside>
 <div class="workspace">
   <div class="canvas-area">
   <main id="stage" class="stage"></main>
-  <div id="hint" class="hint-pill" role="status" hidden>One screen at a time: wait until this one is made.</div>
-  <div id="error" class="error-pill" role="alert" hidden><span id="errorText"></span><button id="errorClose" title="Close">✕</button></div>
+  <div id="hint" class="hint-pill" hidden>One screen at a time: wait until this one is made.</div>
+  <div id="error" class="error-pill" role="alert" hidden><span id="errorText"></span><button id="errorClose" title="Close" aria-label="Close">✕</button></div>
+  <div id="said" class="said" aria-live="polite"></div>
   </div>
   <form id="generate" class="generate" aria-labelledby="genTitle">
     <div class="gen-head"><h2 id="genTitle">What should we mock up?</h2><button type="button" id="genClose" class="close" title="Close (Esc)" aria-label="Close">✕</button></div>
@@ -117,7 +118,7 @@
       </div>
     </section>
   </form>
-  <form id="account" class="generate account-card" hidden>
+  <form id="account" class="generate account-card" aria-labelledby="accountLead" hidden>
     <div class="gen-head"><p id="accountLead" class="lead"></p><button type="button" id="accountClose" class="close" title="Close (Esc)" aria-label="Close">✕</button></div>
     <label for="accountField" id="accountLabel" hidden></label>
     <input id="accountField" required>
