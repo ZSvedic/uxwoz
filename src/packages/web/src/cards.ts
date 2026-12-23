@@ -24,8 +24,9 @@ import {
 
 // ---- The boxes' changes
 
-/** A change to the boxes, or its Undo; the server answers with the whole project. True when it was done. */
-export async function boxOp(o: BoxOp | { op: 'seen'; box: Box; ids: string[] }): Promise<boolean> {
+/** A change to the boxes, or its Undo; the server answers with the whole project. True when it was done, else
+ *  `refusedOp` keeps the words typed (boxes.ts) before the box is drawn again. */
+export async function boxOp(o: BoxOp | { op: 'seen'; box: Box; ids: string[] }, refusedOp?: () => void): Promise<boolean> {
   const app = state.app
   if (!app) return false
   // The tour is read-only: nothing is sent that would change it.
@@ -40,8 +41,10 @@ export async function boxOp(o: BoxOp | { op: 'seen'; box: Box; ids: string[] }):
     else if (o.op !== 'seen') count('change-rule', { how: o.op === 'set' ? 'change' : o.op })
     return true
   }
+  refusedOp?.()
   if (res && refused(res.status, body)) { draw(); return false }
-  showError(`Could not change the box: ${body?.error ?? 'no answer'}`)
+  // A 400 is the server's own sentence about the rule.
+  showError(res?.status === 400 && body?.error ? body.error : `Could not change Rules: ${body?.error ?? 'no answer from the server, try again'}`)
   draw()
   return false
 }
@@ -130,6 +133,13 @@ function flip(tool: Tool | null) {
   renderCards()
 }
 export const closeCard = () => flip(null)
+
+/** A draw from a card failed: the card opens again with its words, unless the person went on to another mock or opened
+ *  a card, a menu or a panel meanwhile; the words then wait in it. */
+function reopen(t: Target, tool: Tool) {
+  const open = document.querySelector('.side-menu:not([hidden]), .menu:not([hidden]), .generate.open, .account-card:not([hidden])')
+  if (!open && !state.flip && idOf(current()) === idOf(t)) flip(tool)
+}
 
 /** A mock made current and flipped to a card at once (a pin, a comment in Feedback). */
 export function flipTo(key: string, tool: Tool) {
@@ -250,11 +260,12 @@ function build(t: Target, tool: Tool): Node[] {
 }
 
 /** A field, then its button and 🎙️ Hold to talk right of it, in a form: Enter sends, Shift+Enter adds a line. Sent
- *  empty, it says `empty`. What was typed stays for the card until `send` says it was done, so a failed draw keeps it. */
+ *  empty, it says `empty`. What was typed stays for the card until `send` says it was done, so a failed draw keeps it
+ *  and opens the card again (`reopen`). */
 function fieldForm(t: Target, label: string, text: string, go: string, send: (text: string, by: 'typing' | 'voice') => Promise<boolean>, placeholder = '', empty = 'Say what should change first.') {
-  const id = `${idOf(t)}|${state.flip}`
+  const tool = state.flip!, id = `${idOf(t)}|${tool}`
   const field = el('textarea')
-  Object.assign(field, { rows: 4, maxLength: state.flip === 'describe' ? 500 : 1000, placeholder, value: drafts.get(id) ?? text })
+  Object.assign(field, { rows: 4, maxLength: tool === 'describe' ? 500 : 1000, placeholder, value: drafts.get(id) ?? text })
   field.addEventListener('input', (e) => {
     drafts.set(id, field.value)
     if (!field.value.trim()) spoken.delete(id)
@@ -269,7 +280,10 @@ function fieldForm(t: Target, label: string, text: string, go: string, send: (te
     if (!v) { hint(empty); return field.focus() }
     if (make.disabled) return hint()
     drafts.set(id, field.value)
-    send(v, spoken.has(id) ? 'voice' : 'typing').then((done) => { if (done && drafts.get(id) === field.value) { drafts.delete(id); spoken.delete(id) } })
+    send(v, spoken.has(id) ? 'voice' : 'typing').then((done) => {
+      if (!done) return reopen(t, tool)
+      if (drafts.get(id) === field.value) { drafts.delete(id); spoken.delete(id) }
+    })
   })
   enterSubmits(field, form)
   return form

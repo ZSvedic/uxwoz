@@ -35,11 +35,22 @@ const fresh = (x: { seen?: boolean }) => (readOnly || x.seen ? '' : ' fresh')
 /** Buttons that change a box (✕): none in the tour. */
 const changes = <T,>(kids: T[]): T[] => (readOnly ? [] : kids)
 
+/** A change to the box; `refused` runs when it was not made, before the box is drawn again. */
+type Op = (o: BoxOp, refused?: () => void) => unknown
+
+/** The open project, and the words of its rules that were not taken (too long, no connection), by project and rule
+ *  (`+1`, `+2`… for new ones): they stay in their fields until saved or put back with Esc. `back`: the cursor goes
+ *  back in when the box is next drawn. */
+let app = ''
+const kept = new Map<string, { text: string; back: boolean }>()
+let added = 0
+
 /** Text the user types in place (`.field`): Enter or leaving the field saves it, Esc puts it back. Plain text in the
  *  tour. It takes typing only once a press on the current box opens it (`openField`), or at once when `open`; leaving
  *  it closes it again, so a press that only makes a box current never starts an edit. From the keyboard, Tab to it in
- *  the current box opens it, and Enter opens one reached while its box was not current. */
-function editable<E extends HTMLElement>(e: E, save: (text: string) => void, open = false): E {
+ *  the current box opens it, and Enter opens one reached while its box was not current. Words that were refused (`kept`,
+ *  by the rule's `id`) stay in it: Enter sends them again, leaving them as they are does not. */
+function editable<E extends HTMLElement>(e: E, id: string, save: (text: string, refused: () => void) => void, open = false): E {
   if (readOnly) return e
   e.classList.add('field')
   e.tabIndex = 0
@@ -47,6 +58,9 @@ function editable<E extends HTMLElement>(e: E, save: (text: string) => void, ope
   e.spellcheck = false
   const was = () => e.dataset.was ?? ''
   e.dataset.was = e.textContent ?? ''
+  const key = `${app}|${id}`, held = kept.get(key)
+  if (held) { e.textContent = held.text; e.classList.add('kept') }
+  let entered = false
   const fromKeys = () => {
     if (e.isContentEditable || !e.closest('.box.current')) return false
     e.contentEditable = 'plaintext-only'
@@ -57,7 +71,7 @@ function editable<E extends HTMLElement>(e: E, save: (text: string) => void, ope
   e.addEventListener('focus', () => { if (e.matches(':focus-visible')) fromKeys() })
   e.addEventListener('keydown', (k) => {
     if (!e.isContentEditable) { if (k.key === 'Enter' && fromKeys()) k.preventDefault(); return }
-    if (k.key === 'Enter') { k.preventDefault(); e.blur() }
+    if (k.key === 'Enter') { k.preventDefault(); entered = true; e.blur() }
     // Select all selects the field's text, not the page's: typing then replaces it (some browsers did nothing).
     if ((k.metaKey || k.ctrlKey) && !k.altKey && k.key.toLowerCase() === 'a') { k.preventDefault(); getSelection()?.selectAllChildren(e) }
     if (k.key === 'Escape') { e.textContent = was(); e.blur(); k.stopPropagation() }
@@ -65,7 +79,12 @@ function editable<E extends HTMLElement>(e: E, save: (text: string) => void, ope
   e.addEventListener('blur', () => {
     e.removeAttribute('contenteditable')
     const t = (e.textContent ?? '').replace(/\s+/g, ' ').trim()
-    if (t !== was().trim()) save(t)
+    const again = entered
+    entered = false
+    if (!again && t === kept.get(key)?.text) return
+    kept.delete(key)
+    e.classList.remove('kept')
+    if (t !== was().trim()) save(t, () => { if (t) kept.set(key, { text: t, back: true }) })
   })
   return e
 }
@@ -106,16 +125,25 @@ export function createSide() {
   return { el: el('div', 'boxes', s), sections: { rules: s } }
 }
 
-/** Add rule: an empty rule in place with the cursor in it; left empty, it goes. */
-export function addEmpty(box: HTMLElement, op: (o: BoxOp) => void) {
-  const body = box.querySelector<HTMLElement>('.box-body')!
-  const text = editable(el('span', 'rule-text'), (t) => op({ op: 'add', box: 'rules', text: t }), true)
+/** A rule not saved yet, `id` its place in `kept`; left empty, it goes. */
+function newRow(box: HTMLElement, op: Op, id: string, open = false) {
+  const text = editable(el('span', 'rule-text'), id, (t, refused) => op({ op: 'add', box: 'rules', text: t }, refused), open)
   text.dataset.placeholder = 'A new rule, one sentence'
   const row = el('div', 'rule', el('b', '', 'new:'), ' ', text)
-  const hint = box.querySelector<HTMLElement>('.box-hint:not(.box-old)')!
-  text.addEventListener('blur', () => { if (!text.textContent?.trim()) { row.remove(); hint.hidden = body.children.length > 0 } })
+  text.addEventListener('blur', () => {
+    if (text.textContent?.trim()) return
+    row.remove()
+    box.querySelector<HTMLElement>('.box-hint:not(.box-old)')!.hidden = box.querySelector('.box-body')!.children.length > 0
+  })
+  return { row, text }
+}
+
+/** Add rule: an empty rule in place with the cursor in it. */
+export function addEmpty(box: HTMLElement, op: Op) {
+  const body = box.querySelector<HTMLElement>('.box-body')!
+  const { row, text } = newRow(box, op, `+${++added}`, true)
   body.append(row)
-  hint.hidden = true
+  box.querySelector<HTMLElement>('.box-hint:not(.box-old)')!.hidden = true
   body.scrollTop = body.scrollHeight
   text.focus()
 }
@@ -134,23 +162,38 @@ export const markBox = (side: ReturnType<typeof createSide>, current: Box | null
 }
 
 /** Draw the box's header and the rules, and under Rules the old mocks' line (`old` of them; its button waits while
- *  `busy`). A box the user is typing in is left alone. */
-export function renderSide(side: ReturnType<typeof createSide>, v: { boxes: Pick<Boxes, 'rules'>; current: Box | null; tour?: boolean; old?: number; busy?: boolean; redraw?: () => void }, op: (o: BoxOp) => void) {
+ *  `busy`). A box the user is typing in is left alone. Words that were refused are drawn in their fields, the cursor
+ *  back in them unless the person went on to something else. */
+export function renderSide(side: ReturnType<typeof createSide>, v: { app: string | null; boxes: Pick<Boxes, 'rules'>; current: Box | null; tour?: boolean; old?: number; busy?: boolean; redraw?: () => void }, op: Op) {
   readOnly = !!v.tour
+  app = v.app ?? ''
   markBox(side, v.current)
   const s = side.sections.rules, count = v.boxes.rules.length
   // Rebuilt only when it says something new.
   const h3 = s.querySelector('h3')!, said = countLabel(count)
   if (h3.dataset.said !== said) h3.replaceChildren(BOX_TITLE, el('small', '', ` ${said}`))
   h3.dataset.said = said
-  if (!typing(s)) s.querySelector<HTMLElement>('.box-hint:not(.box-old)')!.hidden = count > 0
   const old = side.sections.rules.querySelector<HTMLElement>('.box-old')!, n = readOnly ? 0 : v.old ?? 0
   old.hidden = !n
   if (old.dataset.said !== oldLine(n)) old.replaceChildren(oldLine(n), ' ', button(REDRAW_BUTTON, 'Draws Home again if it is old, then up to five old mocks', () => v.redraw?.()))
   old.dataset.said = oldLine(n)
   old.querySelector('button')!.disabled = !!v.busy
   const rules = side.sections.rules.querySelector<HTMLElement>('.box-body')!
-  if (!typing(rules)) rules.replaceChildren(...v.boxes.rules.map((r) => el('div', `rule${fresh(r)}`, el('b', '', `${r.id}:`), ' ',
-    editable(el('span', 'rule-text', r.text), (t) => op(t ? { op: 'set', box: 'rules', id: r.id, text: t } : { op: 'delete', box: 'rules', id: r.id })),
-    ...changes([button('✕', `Delete rule ${r.id}`, () => op({ op: 'delete', box: 'rules', id: r.id }))]))))
+  if (typing(rules)) return
+  const news = [...kept.keys()].filter((k) => k.startsWith(`${app}|+`)).map((k) => k.slice(app.length + 1))
+  s.querySelector<HTMLElement>('.box-hint:not(.box-old)')!.hidden = count + news.length > 0
+  rules.replaceChildren(...v.boxes.rules.map((r) => el('div', `rule${fresh(r)}`, el('b', '', `${r.id}:`), ' ',
+    editable(el('span', 'rule-text', r.text), r.id, (t, refused) => op(t ? { op: 'set', box: 'rules', id: r.id, text: t } : { op: 'delete', box: 'rules', id: r.id }, refused)),
+    ...changes([button('✕', `Delete rule ${r.id}`, () => op({ op: 'delete', box: 'rules', id: r.id }))]))),
+  ...news.map((id) => newRow(s, op, id).row))
+  // The cursor goes back into the words just refused, when nothing else has it.
+  const ids = [...v.boxes.rules.map((r) => r.id), ...news], at = ids.findIndex((id) => kept.get(`${app}|${id}`)?.back)
+  if (at < 0) return
+  for (const id of ids) { const k = kept.get(`${app}|${id}`); if (k) k.back = false }
+  const field = rules.children[at]!.querySelector<HTMLElement>('.field')!
+  if (!v.current || (document.activeElement && document.activeElement !== document.body)) return
+  field.contentEditable = 'plaintext-only'
+  field.focus()
+  getSelection()?.selectAllChildren(field)
+  getSelection()?.collapseToEnd()
 }

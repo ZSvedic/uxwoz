@@ -18,13 +18,13 @@ describe('Rules in the cache', () => {
     cache.addScreen('Snore', null, ver('<h1>x</h1>'))
     cache.setBox('Snore', 'add', 'rules', { id: 'calm', text: 'Calm.' }, 'user')
     cache.setBox('Snore', 'delete', 'rules', { id: 'calm' }, 'user')
-    expect(cache.setBox('Snore', 'add', 'rules', { id: 'calm', text: 'Calm.' }, 'user')).toBe('rules already has or had calm')
+    expect(cache.setBox('Snore', 'add', 'rules', { id: 'calm', text: 'Calm.' }, 'user')).toBe('Rules already has or had calm.')
     expect(cache.freeId('Snore', 'rules', 'Calm screens, always and everywhere')).toBe('calm-screens-always')
     expect(cache.freeId('Snore', 'rules', 'Calm')).toBe('calm-2')
     expect(cache.setBox('Snore', 'add', 'rules', { id: 'Two words', text: 'x' }, 'user')).toContain('is no ID')
-    expect(cache.setBox('Snore', 'add', 'rules', { id: 'long', text: 'x'.repeat(LIMITS.line + 1) }, 'user')).toBe('a line must be at most 120 characters')
+    expect(cache.setBox('Snore', 'add', 'rules', { id: 'long', text: 'x'.repeat(LIMITS.line + 1) }, 'user')).toBe('A rule is at most 120 characters: this one has 121.')
     for (let i = 0; i < LIMITS.rules; i++) cache.setBox('Snore', 'add', 'rules', { id: `r-${i}`, text: `Rule ${i}.` }, 'user')
-    expect(cache.setBox('Snore', 'add', 'rules', { id: 'one-more', text: 'More.' }, 'user')).toBe('rules is full (20)')
+    expect(cache.setBox('Snore', 'add', 'rules', { id: 'one-more', text: 'More.' }, 'user')).toBe('Rules is full: it holds 20 rules.')
   })
 
   test('Undo puts Rules back one change at a time, each named; an ID it drops stays used', () => {
@@ -37,7 +37,7 @@ describe('Rules in the cache', () => {
     expect(cache.boxesOf('Snore').rules.map((r) => r.text)).toEqual(['Calm.'])
     expect(cache.undoBox('Snore', 'rules')).toBeNull()
     expect(cache.boxesOf('Snore')).toMatchObject({ rules: [], gone: { rules: ['calm'] } })
-    expect(cache.undoBox('Snore', 'rules')).toBe('nothing to undo')
+    expect(cache.undoBox('Snore', 'rules')).toBe('Nothing to undo.')
   })
 
   test('Rules, who wrote each rule and whether it was seen survive a restart, and go with their project', () => {

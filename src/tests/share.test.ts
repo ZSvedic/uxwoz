@@ -382,7 +382,7 @@ describe('sharing', () => {
     expect((await post('/api/box', { app: `  ${APP}  `, box: 'rules', op: 'seen' }, h)).status).toBe(200)
     expect((await fetch(url(`/api/map?app=${'a'.repeat(2000)}`))).status).toBe(200)
     // A rule far too long is refused as any long rule is.
-    expect((await (await post('/api/box', { app: APP, box: 'rules', op: 'add', text: 'a' + '\u0301\u0323'.repeat(14_000) }, h)).json()).error).toBe('a line must be at most 120 characters')
+    expect((await (await post('/api/box', { app: APP, box: 'rules', op: 'add', text: 'a' + '\u0301\u0323'.repeat(14_000) }, h)).json()).error).toBe('A rule is at most 120 characters: this one has 28001.')
   })
 
   test('a click\'s from must be a mock of the same project: an edit link gets 403, the owner\'s click hangs under none', async () => {

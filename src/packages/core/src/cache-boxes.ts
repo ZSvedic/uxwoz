@@ -74,7 +74,7 @@ export class ScreenCache extends ScreenCacheBase {
   /** Put a box back as it was before its last change; an ID it drops stays used. Why not, or null. */
   undoBox(app: string, box: BoxName): string | null {
     const st = this.states.get(normalizePrompt(app))?.[box]?.pop()
-    if (!st) return 'nothing to undo'
+    if (!st) return 'Nothing to undo.'
     const b = this.own(app), then = new Set(st.list.map(idOf)), gone = new Set([...st.gone, ...b.gone[box]])
     for (const x of this.list(app, box)) if (!then.has(idOf(x))) gone.add(idOf(x))
     b[box] = st.list
@@ -112,15 +112,15 @@ export class ScreenCache extends ScreenCacheBase {
   private refuseNew(app: string, box: BoxName, id: string): string | null {
     const have = this.list(app, box).map(idOf)
     if (!isId(id)) return `"${id}" is no ID (1 to 4 lowercase words joined by dashes)`
-    if (have.includes(id) || this.boxesOf(app).gone[box].includes(id)) return `${box} already has or had ${id}`
-    return have.length >= LIMITS[box] ? `${box} is full (${LIMITS[box]})` : null
+    if (have.includes(id) || this.boxesOf(app).gone[box].includes(id)) return `Rules already has or had ${id}.`
+    return have.length >= LIMITS[box] ? `Rules is full: it holds ${LIMITS[box]} rules.` : null
   }
 
   /** Add, change or delete a rule within the limits. Returns why not, or null. */
   setBox(app: string, op: 'add' | 'set' | 'delete', box: BoxName, entry: EntryBody, by: Mark['by']): string | null {
     const b = this.own(app), list = b[box]
     const i = list.findIndex((x) => x.id === entry.id)
-    const why = op === 'add' ? this.refuseNew(app, box, entry.id) : i < 0 ? `${box} has no ${entry.id}` : null
+    const why = op === 'add' ? this.refuseNew(app, box, entry.id) : i < 0 ? `Rules has no ${entry.id}.` : null
     const body = op === 'delete' ? null : ruleBody(entry.text)
     if (why || typeof body === 'string') return why ?? (body as string)
     this.keep(app, box, `${by === 'user' ? 'You' : 'Home'} ${op === 'add' ? 'added' : op === 'set' ? 'changed' : 'deleted'} ${entry.id}`)
@@ -144,10 +144,11 @@ export class ScreenCache extends ScreenCacheBase {
 
 const mark = (by: Mark['by']): Mark => ({ by, at: new Date().toISOString(), seen: by === 'user' })
 
-/** Why a line (a rule) cannot be stored, or null. */
+/** Why a rule's words cannot be stored, in the words the person reads, or null. */
 export function refuseLine(text: unknown): string | null {
-  if (typeof text !== 'string' || !text.trim() || /\n/.test(text.trim())) return 'a line must be one line of text'
-  return text.trim().length > LIMITS.line ? `a line must be at most ${LIMITS.line} characters` : null
+  if (typeof text !== 'string' || !text.trim() || /\n/.test(text.trim())) return 'A rule is one line of text.'
+  const n = text.trim().length
+  return n > LIMITS.line ? `A rule is at most ${LIMITS.line} characters: this one has ${n}.` : null
 }
 
 const ruleBody = (text: unknown) => refuseLine(text) ?? { text: (text as string).trim() }
