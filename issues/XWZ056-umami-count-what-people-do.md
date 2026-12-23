@@ -72,10 +72,11 @@ After [XWZ055](XWZ055-umami-add-the-tracker-and-count.md). Each event is a fixed
 
 The owner is not counted, and an account needs a real email, so only you can do these. In a private window, as a visitor:
 
-- [ ] Register with a second email of yours (`ask-code`, `signed-in`).
-- [ ] Make a share link (`make-link`), and export the project (`export`).
-- [ ] Ask for more credit, in the account card (`ask-more`).
+- [x] Register with a second email of yours (`ask-code`, `signed-in`).
+- [x] Make a share link (`make-link`), and export the project (`export`).
+- [ ] Ask for more credit (`ask-more`). The button shows only when the credit no longer pays for a mock, so not on a new account.
 
 ## Thread
+- 2026-12-23 Claude: Zel registered a test account; `ask-code`, `signed-in`, `make-link` and `export` are each seen once in Umami. 15 of the 19 are now seen live. Left: `ask-more`.
 - 2026-12-22 Claude: live. 11 of the 19 events were done on the live site and seen in Umami. Five need an account (above). `draw-failed`, `limit-hit` and `redraw-old` were seen only on a local copy: they come when something fails, runs out or is old. Umami has two funnels, *Visit to share link* and *Visit to export*, because a step cannot be one or the other.
 - 2026-12-22 Claude: filed. The list is a proposal: strike what you do not care about.
