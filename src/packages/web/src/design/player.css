@@ -7,7 +7,7 @@
 /* The page scrolls (the app's body does not); the sky and its stars stay put behind it and do not zoom. */
 /* A card scrolled or focused into view stays clear of the strip at the top and the dock with its toast. */
 html { scroll-padding: 72px 0 128px; }
-body { height: auto; min-height: 100vh; display: block; overflow: visible; padding: 0; }
+body { height: auto; min-height: 100vh; display: flow-root; overflow: visible; padding: 0; }
 body::before { content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
   background: url("./brand/stars-1.svg") 0 0 / 547px 547px, url("./brand/stars-2.svg") 131px 71px / 443px 443px,
     url("./brand/stars-3.svg") 257px 193px / 389px 389px, radial-gradient(40% 40% at 85% 5%, var(--violet-glow), transparent),
