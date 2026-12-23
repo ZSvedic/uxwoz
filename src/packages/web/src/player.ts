@@ -129,6 +129,8 @@ function go(action: string, label: string, part: Part | null) {
   const s = current()
   if (!s) return
   const t = linkTarget(action)
+  // Back is the page's own ← Back: to the mock the visitor came from.
+  if (t && 'back' in t && history.length > 1) return back()
   const to = !t ? undefined : 'back' in t ? byKey.get(s.parent ?? map.root) : t.name === 'home' ? byKey.get(map.root) : byName.get(t.name)
   if (to && to.key === s.key) return
   // A mock's own script can post an action without a click: it never drops what the visitor is typing.
@@ -167,11 +169,12 @@ addEventListener('message', (e) => {
   else if (d.uxwoz === 'key' && d.key === 'Escape' && picking) setPicking(false)
 })
 
-$('back').addEventListener('click', () => {
+function back() {
   if (history.length < 2 || !leave()) return
   history.pop()
   show(history.at(-1)!, false)
-})
+}
+$('back').addEventListener('click', back)
 
 // ---- Feedback (comment links only)
 

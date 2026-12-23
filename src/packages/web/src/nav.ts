@@ -5,16 +5,18 @@ import { normalizePrompt } from '@uxwoz/core/keys'
 import type { CacheEntry } from '@uxwoz/core'
 import type { Box } from './boxes.ts'
 import { count, viewed } from './analytics.ts'
-import { addStep as addStepTo, addressOf, addressStep, landing, readAddress, restoreTrail, stepOf, stepTo, undrawnStep, type Trail } from './address.ts'
+import { addStep as addStepTo, addressOf, cameFrom, addressStep, landing, readAddress, restoreTrail, stepOf, stepTo, undrawnStep, type Trail } from './address.ts'
 import { canvas, openLast, openTour, side, start } from './app.ts'
 import { focusBox, lookAt, seenSoon } from './cards.ts'
 import { failed, hint, post } from './net.ts'
+import { Said, whyNot } from './plain.ts'
 import { shareToken } from './sharing.ts'
 import { all, draw } from './screens.ts'
 import { renderToolbar } from './bar.ts'
 import { drawing, state, store } from './state.ts'
 
-export function setCurrent(key: string | null) {
+/** `link`: a click in the mock shown before led here. */
+export function setCurrent(key: string | null, link = false) {
   const m = state.making
   if (m ? stepNow() === key : state.current === key && !state.box) return
   if (m) m.left = key !== m.key
@@ -23,31 +25,31 @@ export function setCurrent(key: string | null) {
   else {
     state.current = key
     state.box = null
-    saveCurrent()
+    saveCurrent(link)
   }
   draw()
   toured()
 }
 
 export const currentKey = (app: string) => `uxwoz:current:${normalizePrompt(app)}`
-export function saveCurrent() {
+export function saveCurrent(link = false) {
   if (!state.app || !state.current) return
   store.set(currentKey(state.app), state.current)
-  addStep()
+  addStep(link)
 }
 
 // ---- ← and →: every mock or box that became current is a step (address.ts), and an entry of the browser's history
 
 let trail: Trail = { steps: [], at: -1 }
 /** A step is being taken by ← →, Back or Forward: it adds none. `pending`: the step ← or → went to, until the
- *  address of it arrives. */
-const walk = { moving: false, pending: null as number | null }
+ *  address of it arrives; `click`: a mock's own Back goes there, which keeps the zoom as any click in a mock. */
+const walk = { moving: false, pending: null as number | null, click: false }
 const stepNow = () => drawing()?.key ?? (state.box ? `box:${state.box}` : state.current)
 
 /** Reaching a mock or box any way but ← and → ends the steps here, as a browser's history does. */
-export function addStep() {
+export function addStep(link = false) {
   const s = stepNow()
-  if (s && !walk.moving) setTrail(addStepTo(trail, s))
+  if (s && !walk.moving) setTrail(addStepTo(trail, s, link))
 }
 
 /** The steps, kept for this tab and project so a reload keeps them (`restoreTrail`). */
@@ -65,6 +67,7 @@ export function resetTrail(restore = false) {
   try { saved = state.app ? sessionStorage.getItem(trailKey()) : null } catch { /* private mode */ }
   setTrail(restoreTrail(saved, stepNow(), restore, there))
   walk.pending = null
+  walk.click = false
 }
 
 /** A step still there: a mock drawn or being drawn, or a box shown (a tab's steps from before may name a box that went). */
@@ -84,14 +87,25 @@ export function tourNext(): string | null {
  *  stay the same steps (an edit link writes no address, so it goes there at once). */
 export function walkTrail(dir: 1 | -1) {
   const i = trailStep(dir)
-  if (i == null) return
+  if (i != null) walkTo(i)
+}
+
+/** A mock's own Back: to the mock whose click led to it, the same step as the browser's Back; false when no click did. */
+export function walkBack(from: string): boolean {
+  const i = trail.steps[trail.at] === from ? cameFrom(trail, there) : null
+  if (i != null) walkTo(i, true)
+  return i != null
+}
+
+function walkTo(i: number, click = false) {
   if (!shareToken && !address.hold) {
     walk.pending = i
+    walk.click = click
     return history.go(i - trail.at)
   }
   setTrail({ ...trail, at: i })
   walk.moving = true
-  try { goTo(trail.steps[i]!) } finally { walk.moving = false }
+  try { goTo(trail.steps[i]!, click) } finally { walk.moving = false }
 }
 
 /** A box became current (the bar, the dropdown, a press in it, ← →): a step, and its address. */
@@ -110,13 +124,14 @@ export function showBox(box: Box) {
 }
 
 /** Make a mock current and glide to it, or a box (`box:<name>`): the dropdown, ← →, Back and Forward, so the glide
- *  ends at 75% of the target's 100% at least. */
-export function goTo(step: string) {
+ *  ends at 75% of the target's 100% at least; `click`: from a click in a mock, which keeps the zoom. */
+export function goTo(step: string, click = false) {
   if (step.startsWith('box:')) return showBox(step.slice(4) as Box)
   if (!there(step)) return
   canvas.moved = performance.now()
   setCurrent(step)
-  canvas.navigate(() => canvas.reveal(step))
+  if (click) canvas.reveal(step)
+  else canvas.navigate(() => canvas.reveal(step))
 }
 
 /** The tour's last mock (the deepest) came into view: counted once in this browser. */
@@ -143,8 +158,9 @@ export function applyMap(map: { entries: CacheEntry[]; boxes?: typeof state.boxe
 // ---- The address: `/m/<project>/<mock>`, `/m/<project>/box-rules`, `/tour/<mock>` (an edit link keeps its own)
 
 /** Counts projects being opened, whose draws are half done, and the page's own opening (from 1, until init has
- * opened what the address names: that never adds a step). */
-export const address = { hold: 1 }
+ * opened what the address names: that never adds a step). `lost`: what the address names could not be loaded, and nothing
+ * is open: it stays as it is, to be tried again. */
+export const address = { hold: 1, lost: false }
 
 /** Write the address of what shows: a new step whenever the mock or box shown changes, or in place of this one (a
  * reload, Back and Forward); a redraw of the same mock writes nothing. What shows is counted (analytics.ts).
@@ -152,16 +168,18 @@ export const address = { hold: 1 }
  * entry keeps that mock's address and names it in its state (`mock`), and gets its own once it is stored. A project
  * opened meanwhile stops the draw and takes its entry. Each entry's state has the index of its step (`at`). */
 export function syncAddress(inPlace = false) {
-  if (address.hold) return
+  if (state.app) address.lost = false
+  if (address.hold || address.lost) return
   if (!shareToken) {
     const now = stepNow(), begun = history.state?.mock
     if (drawing()) {
-      if (begun !== now) history.pushState({ at: trail.at, mock: now }, '')
+      // A Home begun in the place of another one's draw takes its entry.
+      if (begun !== now) history[begun && !there(begun) ? 'replaceState' : 'pushState']({ at: trail.at, mock: now }, '')
     } else {
       const want = addressOf(state.app, state.entries, state.current, state.box, state.tour)
       const stopped = !!begun && !there(begun)
       const how = addressStep(begun && begun !== now ? '' : location.pathname, want, inPlace || begun === now || stopped)
-      if (stopped && !inPlace && want === location.pathname) undrawn(begun) // the same mock again: its own entry is the one before
+      if (stopped && !inPlace && state.app && want === location.pathname) undrawn(begun) // the same mock again: its own entry is the one before
       else if (how) history[how === 'push' ? 'pushState' : 'replaceState']({ at: trail.at }, '', want)
     }
   }
@@ -184,8 +202,17 @@ export async function notHere() {
   await openLast(true)
 }
 
+/** Open what the address names; when it could not be loaded, the red pill says so and offers to try again. */
+export async function follow(path = location.pathname) {
+  if (location.pathname !== path) history.pushState(null, '', path)
+  try { await followAddress() } catch (e) {
+    address.lost = !state.app
+    failed('open the project', e, () => follow(path))
+  }
+}
+
 /** Open what the address names (a reload, a pasted address, Back and Forward): a project or the tour at a mock or box, or what `/` opens. */
-export async function followAddress() {
+async function followAddress() {
   let at = readAddress(location.pathname)
   if (!at) return openLast(true)
   const tour = at.mid === null
@@ -204,23 +231,26 @@ export async function followAddress() {
     if (l?.why) { history.replaceState(history.state, '', addressOf(state.app, state.entries, l.entry.key, null, tour) ?? '/'); hint(l.why) }
     const s = history.state?.mock ?? step ?? l!.entry.key
     // Along the steps when it is on them (the one ← or → went to first), so ← and → still lead where they did.
-    const p = walk.pending
+    const p = walk.pending, click = walk.click
     walk.pending = null
+    walk.click = false
     const i = stepOf(trail, s, [p, history.state?.at])
     if (i >= 0) setTrail({ ...trail, at: i })
     walk.moving = i >= 0
     // One that shows already (the step before a draw that failed) stays as it is.
-    try { if (s !== stepNow() || l?.why) goTo(s) } finally { walk.moving = false }
+    try { if (s !== stepNow() || l?.why) goTo(s, click) } finally { walk.moving = false }
     renderToolbar()
     return
   }
   if (tour) return openTour({ at: at.at, box: at.box }, true)
   const res = await fetch('/api/apps').catch(() => null)
-  const apps = res?.ok ? (await res.json() as { apps: { app: string; id?: string }[] }).apps : []
+  // 401: a visitor with no person yet has no projects. Any other failure does not say that the project is not here.
+  if (!res?.ok && res?.status !== 401) throw new Said(whyNot(res, null))
+  const apps = res!.ok ? (await res!.json() as { apps: { app: string; id?: string }[] }).apps : []
   const app = apps.find((a) => a.id === at.mid)?.app
   if (!app) return notHere()
   await start(app, false, { sid: at.at, box: at.box, inPlace: true, begun })
 }
 
 // An edit link keeps its own address, so it has nothing to follow.
-addEventListener('popstate', () => { if (!shareToken) followAddress().catch((e) => failed('open the project', e)) })
+addEventListener('popstate', () => { if (!shareToken) void follow() })

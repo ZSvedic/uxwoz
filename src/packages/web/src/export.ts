@@ -33,11 +33,12 @@ const titleOf = (e: CacheEntry) => e.versions.at(-1)?.name || screenName(e.versi
 /** JSON for a script inside a page: a `<` is escaped, so no name can end the script. */
 const inScript = (v: unknown) => JSON.stringify(v).replace(/</g, '\\u003c')
 
-// In the export a click on a control whose action names a drawn screen opens its page; `back` opens
-// the screen it hangs under (the browser's back on Home); one that names a screen not drawn says so, in a line at the
+// In the export a click on a control whose action names a drawn screen opens its page, with the page it came from in the
+// address (`#from-orders`), so `back` is the browser's back when one of ours led here; else it opens the screen this one
+// hangs under (nothing on Home). One that names a screen not drawn says so, in a line at the
 // bottom of the window; any other control, and any plain link, does nothing.
-const linkScript = (files: Record<string, string>, back: string | null) => `(() => {
-  const files = ${inScript(files)}, back = ${inScript(back)}
+const linkScript = (files: Record<string, string>, back: string | null, me: string) => `(() => {
+  const files = ${inScript(files)}, back = ${inScript(back)}, me = ${inScript(me)}
   let line, timer
   const say = (text) => {
     if (!line) {
@@ -53,12 +54,15 @@ const linkScript = (files: Record<string, string>, back: string | null) => `(() 
   }
   const go = (action) => {
     const a = String(action || '').trim()
-    if (/^back$/i.test(a)) return back ? (location.href = back) : history.back()
+    if (/^back$/i.test(a)) {
+      if (/^#from-/.test(location.hash) && history.length > 1) return history.back()
+      return void (back && (location.href = back))
+    }
     // The app's own pattern (screenRef): the name alone, or the name, a colon and what the screen shows.
     const m = a.match(/^@([a-z0-9][a-z0-9_-]*)\\s*(?::[\\s\\S]*)?$/i)
     const name = m ? m[1].toLowerCase() : /^home$/i.test(a) ? 'home' : ''
     const file = Object.hasOwn(files, name) && files[name]
-    if (file) return void (location.href = file)
+    if (file) return void (name === me || (location.href = file + '#from-' + me))
     // The name in words, as the app shows a mock not drawn yet.
     if (m) say(name.replace(/[-_]+/g, ' ').replace(/^./, (c) => c.toUpperCase()) + ' is not drawn yet')
   }
@@ -88,7 +92,7 @@ body > main { max-width: ${d ? d.width : LEGACY_WIDTH}px; margin: 0 auto; transf
   return `<!doctype html><html data-theme="light"><head><meta charset="utf-8">${contentPolicy()}`
     + `<meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(titleOf(e))}</title>`
     + `<style>${css.replace(/<\/style/gi, '<\\/style')}</style><style>${SCREEN_CSS}\n${NAV_CSS}\n${size}</style>`
-    + `<script>${linkScript(files, back)}</script></head><body><main>${html}</main></body></html>\n`
+    + `<script>${linkScript(files, back, nameOf(e))}</script></head><body><main>${html}</main></body></html>\n`
 }
 
 /** vh units in the screen's styles become pixels of the device's height, as the app's frame turns them, so the page looks the same on any window. */
@@ -180,7 +184,7 @@ export function exportFiles(app: string, entries: CacheEntry[], boxes: Boxes, cs
     { name: 'rules.md', data: ['# Rules', '', 'Every screen follows these.', '', ...boxes.rules.map((r) => `- ${r.id}: ${r.text}`), ''].join('\n') },
     ...screens.map((e) => ({ name: `screens/${nameOf(e)}.html`, data: screenPage(e, css, files, backOf(e)) })),
   ]
-  /** Where `back` leads, as in the app: the screen it hangs under in the tree, else the one whose click made it, else Home; none on Home. */
+  /** Where `back` leads when no page of ours led here, as in the app: the screen it hangs under in the tree, else the one whose click made it, else Home; none on Home. */
   function backOf(e: CacheEntry): string | null {
     if (e === root) return null
     const drawn = new Map(screens.map((s) => [s.key, s])), to = drawn.get(tree.get(e.key)?.parent ?? '') ?? drawn.get(e.parent?.key ?? '') ?? root!

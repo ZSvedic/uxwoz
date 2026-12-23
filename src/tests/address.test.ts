@@ -1,7 +1,7 @@
 // The address in the browser (spec/behavior.md, Navigation: The address), with no DOM.
 import { describe, expect, test } from 'bun:test'
 import type { CacheEntry } from '@uxwoz/core'
-import { addStep, addressOf, addressStep, entryAt, landing, readAddress, restoreTrail, stepTo, stepOf, undrawnStep } from '../packages/web/src/address.ts'
+import { addStep, addressOf, addressStep, cameFrom, entryAt, landing, readAddress, restoreTrail, stepTo, stepOf, undrawnStep } from '../packages/web/src/address.ts'
 import { DEFAULT_MODEL } from '@uxwoz/core'
 
 const v = { html: '', model: DEFAULT_MODEL, servedModel: null, createdAt: '', costUsd: 0, costEstimated: false, firstChunkMs: null, totalMs: 0, finishReason: 'stop' } as const
@@ -100,6 +100,26 @@ describe('← and →', () => {
     expect(t).toEqual({ steps: ['home', 'home', 'home', 'stats'], at: 3 })
     // ← from Stats is Home, on the nearest of its entries.
     expect(stepTo(t, -1, 'stats', () => true)).toBe(2)
+  })
+
+  test('XWZ083: a mock\'s own Back retraces the clicks that led to it, never bounces, and else leaves it to the tree', () => {
+    const all = () => true
+    let t = { steps: ['home'], at: 0 } as Parameters<typeof cameFrom>[0]
+    for (const s of ['orders', 'mia']) t = addStep(t, s, true)
+    expect(cameFrom(t, all)).toBe(1)
+    expect(cameFrom({ ...t, at: 1 }, all)).toBe(0)
+    expect(cameFrom({ ...t, at: 0 }, all)).toBeNull()
+    // Orders deleted since: Home. A step reached by the tree, a box or an address came from no click.
+    expect(cameFrom(t, (s) => s !== 'orders')).toBe(0)
+    expect(cameFrom(addStep(t, 'stats'), all)).toBeNull()
+    expect(cameFrom(addStep(addStep(t, 'box:rules'), 'mia'), all)).toBeNull()
+    // Back, then another way on: the steps ahead go, with what led to them.
+    expect(addStep({ ...t, at: 1 }, 'stats')).toEqual({ steps: ['home', 'orders', 'stats'], at: 2, links: [1] })
+    // A reload keeps it.
+    expect(restoreTrail(JSON.stringify(t), 'mia')).toEqual(t)
+    const long = Array.from({ length: 250 }, (_, i) => `m${i}`).reduce((a, s) => addStep(a, s, true), { steps: [], at: -1 } as typeof t)
+    const kept = restoreTrail(JSON.stringify(long), 'm249')
+    expect([kept.steps.length, kept.at, cameFrom(kept, all), cameFrom({ ...kept, at: 0 }, all)]).toEqual([200, 199, 198, null])
   })
 
   test('Back and Forward know which of two steps on the same mock they are on', () => {

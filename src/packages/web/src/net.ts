@@ -48,18 +48,24 @@ export type StreamRenderer = ReturnType<typeof streamInto>
 
 // ---- Errors
 
-/** A red pill at the bottom of the canvas, until closed, or until something newer is said or done. */
-export function showError(msg: string | null) {
+/** A red pill at the bottom of the canvas, until closed, or until something newer is said or done; `again`: its *Try again*. */
+export function showError(msg: string | null, again?: () => unknown) {
   $('errorText').textContent = msg ?? ''
+  if (again) {
+    const b = el('button', '', el('u', '', 'Try again'))
+    b.addEventListener('click', () => { showError(null); again() })
+    $('errorText').append(' ', b)
+  }
   $('error').hidden = !msg
   above = !!msg && !!panelOpen()
   if (msg) endHintNow()
   else showLasting()
 }
 /** Something a person asked for failed: the red pill says what and why, in plain words. */
-export function failed(what: string, err?: unknown) {
+export function failed(what: string, err?: unknown, again?: () => unknown) {
   if (err && !(err instanceof Said)) console.warn(err)
-  showError(couldNot(what, err))
+  const text = couldNot(what, err)
+  showError(again ? text.replace(/, try again$/, '') : text, again) // its button says so
 }
 
 $('errorClose').addEventListener('click', () => showError(null))

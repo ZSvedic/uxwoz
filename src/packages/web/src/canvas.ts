@@ -92,6 +92,20 @@ export function keepShown(scroll: number, lo: number, size: number, z: number, r
   return Math.max(0, end > start ? Math.min(scroll, start) : Math.min(start, Math.max(end, scroll)))
 }
 
+/** How much of a mock or a box always stays in view, in screen pixels. */
+export const STRIP = 64
+/** How far to move a view (`w` × `h` from `left`, `top`; screen pixels) so that at least STRIP of one of the `parts`
+ *  shows: none while one does, else the shortest way to one. */
+export function backInView(view: { left: number; top: number; w: number; h: number }, parts: Box[]) {
+  const axis = (at: number, room: number, lo: number, size: number) => { const s = Math.min(STRIP, size); return Math.max(lo + s - room, Math.min(lo + size - s, at)) - at }
+  let best = { dx: 0, dy: 0 }, far = Infinity
+  for (const p of parts) {
+    const dx = axis(view.left, view.w, p.x, p.w), dy = axis(view.top, view.h, p.y, p.h), d = Math.hypot(dx, dy)
+    if (d < far) { far = d; best = { dx, dy } }
+  }
+  return best
+}
+
 /**
  * The scale of 100% on a stage w × h for mocks of a size: the mock with its name above, its buttons under it and some
  * of its ropes, as large as the stage allows, at most MAX_REAL. A name keeps its size on screen below scale 1.
@@ -393,7 +407,7 @@ export class Canvas {
     this.surface.style.setProperty('--z', '1')
     addEventListener('message', (e) => this.onFrameMessage(e))
     new ResizeObserver(() => this.queue()).observe(stage)
-    stage.addEventListener('scroll', () => { this.trimSlack(); this.trimReach(); if (this.holding || this.flipped()) this.placeButtons() }, { passive: true })
+    stage.addEventListener('scroll', () => { this.trimSlack(); this.trimReach(); this.holdView(); if (this.holding || this.flipped()) this.placeButtons() }, { passive: true })
     // The window really changed size (or moved to another display): 100% again, unless the user zoomed or panned by
     // hand since. A keyboard that opens on a phone changes only the height while a field has the focus: no reason to move.
     let w0 = innerWidth, h0 = innerHeight, timer: ReturnType<typeof setTimeout> | undefined
@@ -435,7 +449,11 @@ export class Canvas {
     // A tap is no move by hand, also with a finger that shakes a little: it only stops the glide.
     let fingers: Fingers | null = null, from = { x: 0, y: 0 }
     const two = (t: TouchList) => ({ x: (t[0]!.clientX + t[1]!.clientX) / 2, y: (t[0]!.clientY + t[1]!.clientY) / 2, d: Math.hypot(t[0]!.clientX - t[1]!.clientX, t[0]!.clientY - t[1]!.clientY) })
+    const lifted = (e: TouchEvent) => { this.fingerDown = e.touches.length > 0; this.holdView(true) }
+    stage.addEventListener('touchend', lifted)
+    stage.addEventListener('touchcancel', lifted)
     stage.addEventListener('touchstart', (e) => {
+      this.fingerDown = true
       this.stopGlide()
       fingers = e.touches.length === 2 ? fingersAt(two(e.touches)) : null
       from = { x: e.touches[0]!.clientX, y: e.touches[0]!.clientY }
@@ -470,6 +488,21 @@ export class Canvas {
       stage.addEventListener('pointerup', up)
       stage.addEventListener('pointercancel', up)
     })
+  }
+
+  /** A finger is on the sky: the browser scrolls with it, so the view is held once it lifts. */
+  private fingerDown = false
+
+  /** Some of a mock or box always stays in view (`backInView`), wherever a swipe, the wheel or a drag goes: the view
+   *  stops there; after a finger lifts (`smooth`) it glides back. */
+  private holdView(smooth = false) {
+    if (this.gliding || this.fingerDown || !this.places.size) return
+    const st = this.stage, z = this.z, parts = [...this.places.values(), ...(this.side.hidden ? [] : [this.elBox(this.side)])]
+    const { dx, dy } = backInView({ left: st.scrollLeft, top: st.scrollTop, w: st.clientWidth, h: st.clientHeight }, parts.map((b) => ({ x: b.x * z, y: b.y * z, w: b.w * z, h: b.h * z })))
+    if (Math.abs(dx) + Math.abs(dy) < 1) return
+    const to = { left: st.scrollLeft + dx, top: st.scrollTop + dy }
+    if (smooth) this.glide(to, !reduced())
+    else st.scrollTo(to)
   }
 
   private setLoose(on: boolean) {
@@ -508,26 +541,51 @@ export class Canvas {
   }
 
   /** Zoom to a level (1 is 100%), around a point (x, y) on the window, a pinch's; without one (the menu, + and −,
-   *  the keys) around the current mock or box when it is in view, else the middle of the view. */
-  setZoom(level: number, x?: number, y?: number) {
-    const b = this.base()
+   *  the keys) around the current mock or box when it is in view, else the middle of the view. `stepped`: by + or −,
+   *  which back at the zoom they started from bring back the view they started from. */
+  setZoom(level: number, x?: number, y?: number, stepped = false) {
+    const b = this.base(), cur = x == null ? this.currentTarget() : undefined, was = cur && this.stepsFrom(cur)
     level = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, Math.round(level * 100) / 100))
     // 100% from the menu or ⌘0 is the starting view: the current mock or box with its name, buttons and ropes.
-    const t = x == null && level === 1 ? this.currentTarget() : undefined
-    if (t && this.frame(t)) return this.fit(t)
+    const home = !!was && Math.abs(level * b - was.z) < 0.001
+    const t = x == null && level === 1 && !(stepped && home) ? this.currentTarget() : undefined
+    if (t && this.frame(t)) { this.fit(t); if (was) was.now = stepped ? this.spot(t) : null; return }
     let keep: Target | undefined
     if (x == null || y == null) {
       const st = this.stage, r = st.getBoundingClientRect(), t = this.currentTarget(), f = t && this.frame(t)
       // Its name (a box's top) in view now stays in view.
       if (f && f.y * this.z >= st.scrollTop - 1 && f.y * this.z < st.scrollTop + st.clientHeight && this.seen(t)) keep = t
       const cx = f ? (f.x + f.w / 2) * this.z - st.scrollLeft : NaN, cy = f ? (f.y + f.h / 2) * this.z - st.scrollTop : NaN
+      if (was && !was.now) Object.assign(was, { keep: !!keep, mid: cx >= 0 && cx <= st.clientWidth && cy >= 0 && cy <= st.clientHeight ? { x: cx, y: cy } : null })
       const seen = cx >= 0 && cx <= st.clientWidth && cy >= 0 && cy <= st.clientHeight
       x = r.left + (seen ? cx : st.clientWidth / 2)
       y = r.top + (seen ? cy : st.clientHeight / 2)
     }
     this.setScale(level * b, x, y)
-    const f = keep && this.frame(keep), st = this.stage, w = st.clientWidth, m = margin(w)
-    if (f) this.scrollFar(keepShown(st.scrollLeft, f.x, f.w, this.z, w, m), keepShown(st.scrollTop, f.y, f.h, this.z, this.roomH(), m))
+    const st = this.stage, w = st.clientWidth, m = margin(w), f = cur && this.frame(cur)
+    if (!f || !was) return
+    // Worked out from where the steps started, not from the last one: what one of them moved to keep the name in view
+    // does not add up, and the way back ends where it began.
+    const z = this.z, mid = was.mid, left = mid ? (f.x + f.w / 2) * z - mid.x : st.scrollLeft, top = mid ? (f.y + f.h / 2) * z - mid.y : st.scrollTop
+    if (home) this.scrollFar(Math.max(0, f.x * z - was.x), Math.max(0, f.y * z - was.y))
+    else if (was.keep) this.scrollFar(keepShown(left, f.x, f.w, z, w, m), keepShown(top, f.y, f.h, z, this.roomH(), m))
+    else if (mid) this.scrollFar(Math.max(0, left), Math.max(0, top))
+    was.now = this.spot(cur)
+  }
+
+  /** Where the zoom's steps (the menu, + and −, the keys) started: the zoom, and where the current mock or box was on
+   *  the stage; its middle there when that was in view (`mid`), whether some of it and its name were (`keep`); `now`: where
+   *  the last step left it. A view moved since by any other way starts them anew. */
+  private steps: { t: Target; z: number; x: number; y: number; mid: { x: number; y: number } | null; keep: boolean; now: { z: number; x: number; y: number } | null } | null = null
+  private spot(t: Target) {
+    const f = this.frame(t), z = this.z
+    return f ? { z, x: f.x * z - this.stage.scrollLeft, y: f.y * z - this.stage.scrollTop } : null
+  }
+  private stepsFrom(t: Target) {
+    const s = this.steps, at = this.spot(t)
+    if (!at) return null
+    if (s?.now && s.t === t && Math.abs(s.now.z - at.z) < 0.001 && Math.hypot(s.now.x - at.x, s.now.y - at.y) < 2) return s
+    return this.steps = { t, ...at, mid: null, keep: false, now: null }
   }
 
   /** Scroll there, the canvas growing right and down when that is past its end. */
@@ -618,7 +676,7 @@ export class Canvas {
   step(dir: 1 | -1) {
     const l = this.z / this.base()
     const next = dir > 0 ? STEPS.find((s) => s > l + 0.001) : [...STEPS].reverse().find((s) => s < l - 0.001)
-    this.setZoom(next ?? l)
+    this.setZoom(next ?? l, undefined, undefined, true)
   }
 
   private applyZoom(z: number) {
@@ -807,6 +865,14 @@ export class Canvas {
       c.loaded = true
       if (c.shown && !c.shown.final) grow(c) // the parts that came while it loaded
     })
+  }
+
+  /** A stored mock's page loaded anew, as it was drawn: what the person or its script changed in it goes. */
+  fresh(id: string) {
+    const c = this.cards.get(id), s = c?.shown
+    if (!c || !s?.final) return
+    c.shown = null
+    this.show(id, s.html, true, s.css)
   }
 
   /** Lay a card's frame out at its size, the project's mock's. Whether it changed. */

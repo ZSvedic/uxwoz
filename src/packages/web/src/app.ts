@@ -12,7 +12,7 @@ import { Canvas } from './canvas.ts'
 import { accountClosed, focusBox, onTool, unseen } from './cards.ts'
 import { failed, hint, mapOf, post, settle, showError, showLasting, themeCss } from './net.ts'
 import { landing, readAddress } from './address.ts'
-import { address, applyMap, boxShown, currentKey, followAddress, goTo, notHere, resetTrail, setCurrent, showBox, syncAddress, tourNext, trailStep, undrawn, walkTrail } from './nav.ts'
+import { address, applyMap, boxShown, currentKey, follow, goTo, notHere, resetTrail, setCurrent, showBox, syncAddress, tourNext, trailStep, undrawn, walkTrail } from './nav.ts'
 import { again, all, cardClosed, draw, echo, labelOf, onAction, openScreen, stopMaking, treeParent } from './screens.ts'
 import { closeMenus, initBar } from './bar.ts'
 import { bringBack, closeMenu, drawAgain, initMenu, loadRecent, openMenu, recent, tellBack } from './menu.ts'
@@ -89,8 +89,12 @@ async function openProject(app: string, make: boolean, sid: string | null | unde
   state.current = saved && state.entries.get(saved)?.versions.length ? saved : state.entries.get(root)?.versions.length ? root : null
   resetTrail(restore)
   if (begun && !made) undrawn(begun)
-  // A first Home: the address stays as it is until Home is stored (`start` writes it then).
-  if (!state.entries.has(root)) return openScreen(null, null, null, device)
+  // A first Home: a step from the start of its draw, as any new mock, so Back leads to the project open before; the
+  // address stays that one's until Home is stored.
+  if (!state.entries.has(root)) {
+    address.hold--
+    try { return await openScreen(null, null, null, device) } finally { address.hold++ }
+  }
   await draw()
   loadShared()
   // The current mock at 100%.
@@ -200,7 +204,7 @@ async function init() {
   // An address opens its project or the tour at its mock or box; else `/` opens the project open last, the newest,
   // or the tour. An edit link keeps its own address. Until then no draw writes an address; then it replaces this one.
   try {
-    if (!shareToken && readAddress(location.pathname)) return await followAddress()
+    if (!shareToken && readAddress(location.pathname)) return await follow()
     if (shareToken) {
       // An edit link opens in the theme the owner works in.
       const last = await editLinkApp()
@@ -212,4 +216,4 @@ async function init() {
   } finally { address.hold--; syncAddress(true); tellBack() }
 }
 
-init().catch((e) => failed('open UXWoz', e))
+init().catch((e) => failed('open UXWoz', e, () => location.reload()))
