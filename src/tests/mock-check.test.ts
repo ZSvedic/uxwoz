@@ -90,6 +90,30 @@ describe.skipIf(!existsSync(CHROME))('text over a control, in headless Chrome', 
     } finally { chrome.kill(); host.stop() }
   }, 30_000)
 
+  test('a bar\'s name is level with its links, links and headings have room, a field stands under its label (XWZ067)', async () => {
+    const host = hostServer(), chrome = await Chrome.start()
+    try {
+      const tab = await chrome.tab(host.url)
+      const { inFrame } = await showMock(tab, `<nav><strong id="name">Clinic</strong><ul><li><a href="#" id="link">Today</a></li></ul></nav>
+        <main><nav id="tabs"><a href="#">Today</a><a href="#">Week</a></nav><a href="#" id="back">← Back</a><h1 id="title">Gym clothes</h1>
+        <p id="p">Words</p><a href="#">More</a><h2 id="far">Next</h2>
+        <label id="label">Email <input id="field"></label><label>Guests <input id="own" style="width:5rem"></label>
+        <div style="display:flex"><a href="#">Edit</a><h3 id="row">Row</h3></div>
+        <nav id="column" style="flex-direction:column"><a href="#" id="first">One</a><a href="#">Two, longer</a></nav></main>`, 'laptop', themeCss())
+      const box = (id: string): Promise<{ left: number; top: number; bottom: number }> => inFrame(`document.getElementById('${id}').getBoundingClientRect().toJSON()`)
+      const middle = async (id: string) => { const b = await box(id); return (b.top + b.bottom) / 2 }
+      expect(Math.abs(await middle('name') - await middle('link'))).toBeLessThan(3)
+      expect((await box('back')).top - (await box('tabs')).bottom).toBeGreaterThan(8)
+      expect((await box('title')).top - (await box('back')).bottom).toBeGreaterThan(8)
+      expect((await box('field')).top - (await box('label')).top).toBeGreaterThan(20)
+      // What stays: Pico's own, larger space; a width the model gave; its own rows and columns.
+      const top = (id: string) => inFrame(`getComputedStyle(document.getElementById('${id}')).marginTop`)
+      expect(parseFloat(await top('far'))).toBeGreaterThan(20)
+      expect([await top('row'), await inFrame('getComputedStyle(document.getElementById("own")).display')]).toEqual(['0px', 'inline-block'])
+      expect((await box('first')).left).toBe((await box('column')).left)
+    } finally { chrome.kill(); host.stop() }
+  }, 30_000)
+
   test('what a checkbox\'s label puts at its right edge gets there, and a list with no bullets has none (XWZ059)', async () => {
     const host = hostServer(), chrome = await Chrome.start()
     try {

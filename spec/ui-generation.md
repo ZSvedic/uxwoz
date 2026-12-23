@@ -85,7 +85,13 @@ every theme.
   - A list's own `list-style` reaches its items. Pico gives each item a square, which a list with no
     padding shows half cut off.
   - In a frame 900 px or wider a field or a submit button is at most 36 rem wide, so a Laptop screen
-    that stacks its fields is not a row of 1,200 px bars.
+    that stacks its fields is not a row of 1,200 px bars. A field inside its label stands under the
+    label's words, as on a phone, unless its style gives it a width.
+  - In a top bar the name stands level with the list of links.
+  - Pico leaves no room under a row of bare links (a `nav` with no list), nor between a link, a button
+    or a `div` and the heading after it, nor between a link or a button and the next block. Each gets the
+    .75 rem that stands between other parts. A small line over a heading (*Paid* over *$8,450*) stays
+    close to it, and so does what the model lays out itself (`display` in its style).
   - Each rule that uses `:has()` stands alone, so a browser without it loses that rule only.
 
 ## Themes
