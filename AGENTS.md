@@ -225,7 +225,7 @@ same time only in different parts.
 | Engine | core: `models`, `prompt`, `providers`, `generate`, `reader`, `starters`, `recordings`; scripts: `mock-check` | `generate-screen`, `one-screen`, `cut-off`, `reader`, `recordings`, `mock-check` | `prompt-screen.md`, `ui-generation.md` |
 | Cache | core: `cache`, `cache-boxes`, `keys`, `tree` | `cache`, `keys`, `boxes`, `tree`, `demo-cache` | contract: Types |
 | Server | web: `server`, `body`, `drawing`, `desks`, `public`, `export`, `export-hint`, `people`, `mail`, `admin`, `admin-page`, `account`, `tour`; core: `zip` | `server`, `body`, `races`, `export`, `desks`, `public`, `people`, `mail`, `admin`, `account`, `signin`, `privacy`, `backup`, `replay`, `journey`, `bursts`, `tour` | contract: HTTP API, `public.md` |
-| Canvas | web: `app`, `state`, `screens`, `nav`, `address`, `canvas`, `bar`, `menu`, `new-project`, `net`, `account-ui`, `analytics`, `privacy-page`; core: `frame` | `ropes`, `frame`, `bar`, `address`, `account-ui`, `new-project`, `analytics`, `old-browser` | behavior: Top bar to A mock, Navigation |
+| Canvas | web: `app`, `state`, `screens`, `nav`, `address`, `canvas`, `bar`, `menu`, `new-project`, `net`, `plain`, `mock-frame`, `account-ui`, `analytics`, `privacy-page`; core: `frame` | `ropes`, `frame`, `bar`, `address`, `account-ui`, `new-project`, `plain`, `mock-frame`, `analytics`, `old-browser` | behavior: Top bar to A mock, Navigation |
 | Boxes and cards | web: `boxes`, `cards`, `flip`, `voice` | `boxes`, `cards`, `voice` | behavior: The buttons under a mock, Voice, Boxes |
 | Sharing | web: `share`, `sharing`, `comments`, `pins`, `player.*` | `share`, `comments`, `pins` | behavior: Sharing |
 | Design | web: `design/` | `design`, `fx` | **Design** above |
