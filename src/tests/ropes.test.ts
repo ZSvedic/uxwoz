@@ -292,6 +292,12 @@ describe('the glide', () => {
     expect(backInView({ ...view, left: 600 }, [a])).toEqual({ dx: 400 - STRIP - 600, dy: 0 })
     // Sky inside a wide tree: to the nearer of the two.
     expect(backInView({ ...view, left: 1400 }, [a, b])).toEqual({ dx: 1300 - STRIP - 1400, dy: 800 + STRIP - 700 })
+    // A gap wider than the view (300 px here, a small window): on to the one straight ahead, not back to the nearer.
+    const c = { x: 700, y: 100, w: 300, h: 500 }, gap = { left: 340, top: 0, w: 200, h: 700 }
+    expect(backInView(gap, [a, c])).toEqual({ dx: 400 - STRIP - 340, dy: 0 })
+    expect(backInView(gap, [a, c], { x: 20, y: 3 })).toEqual({ dx: 700 + STRIP - 200 - 340, dy: 0 })
+    expect(backInView({ ...gap, top: 600 - STRIP + .4 }, [a, c], { x: 20, y: 0 }).dx).toBe(700 + STRIP - 200 - 340)
+    expect(backInView(gap, [a, c], { x: -20, y: 0 })).toEqual({ dx: 400 - STRIP - 340, dy: 0 })
     // One smaller than a strip shows whole.
     expect(backInView({ ...view, left: 500 }, [{ x: 100, y: 0, w: 20, h: 20 }])).toEqual({ dx: -400, dy: 0 })
   })

@@ -302,7 +302,8 @@ when the user branches.
   comes down to 100%, with no jump. Right of and below the tree there is room for any mock to come
   to the middle, and more while a zoom over a mock needs it. The canvas always fills the window.
   Some of a mock or box, 64 px at least, always stays in view: the wheel and a drag stop there, and after a
-  swipe into the empty sky the canvas glides back that far.
+  swipe into the empty sky the canvas glides back that far. With another mock straight ahead across a wide gap
+  (*Reminders* and *History* on a phone) it glides on to that one instead.
 - **The window**: when its size really changes (or it moves to another display), the canvas shows
   the current mock or box at 100% again, unless the user zoomed or panned by hand since (a tap is neither; a phone turned over fits it again after a pan too). When the
   current mock or box moves in the tree (a new mock finds its place, a box grows), the view moves
@@ -543,7 +544,8 @@ project, or the tour when there is none.
   project's own ID arrives, and Back meanwhile opens the project that was open before, which stops the draw.
 - **Back and Forward** of the browser walk the mocks and boxes that became current, each one a
   step, the same steps as ← and →. A reload and Back and Forward themselves change the address in
-  place, so Back always returns to what showed before.
+  place, so Back always returns to what showed before. An address typed or pasted starts the
+  steps anew: ← and a mock's own Back never lead to another site.
 - **Not here**: an address of a project this person does not have (deleted, or another person's)
   opens `/` with the brief hint *That project is not here.* When the server cannot say (an error, no
   answer), the address stays and the red pill says *Could not open the project: …* with **Try again**. Sign out and Delete my account start

@@ -11,6 +11,7 @@ import { createSide, openField, type Box } from './boxes.ts'
 import { Canvas } from './canvas.ts'
 import { accountClosed, focusBox, onTool, unseen } from './cards.ts'
 import { failed, hint, mapOf, post, settle, showError, showLasting, themeCss } from './net.ts'
+import { Said, whyNot } from './plain.ts'
 import { landing, readAddress } from './address.ts'
 import { address, applyMap, boxShown, currentKey, follow, goTo, notHere, resetTrail, setCurrent, showBox, syncAddress, tourNext, trailStep, undrawn, walkTrail } from './nav.ts'
 import { again, all, cardClosed, draw, echo, labelOf, onAction, openScreen, stopMaking, treeParent } from './screens.ts'
@@ -61,7 +62,7 @@ async function openProject(app: string, make: boolean, sid: string | null | unde
   const n = ++state.starts
   const res = await mapOf(app)
   // 401: a first-time visitor of the public app, who has no person (and so no projects) until the first mock.
-  if (!res.ok && res.status !== 401) throw new Error(`could not load the project: HTTP ${res.status}`)
+  if (!res.ok && res.status !== 401) throw new Said(whyNot(res, null))
   const map = res.ok ? await res.json() as { entries: CacheEntry[] } : { entries: [] }
   if (n !== state.starts) return // a newer project was opened meanwhile
   if (!make && !map.entries.length) {
@@ -110,7 +111,7 @@ export async function openTour(at: { at?: string | null; box?: Box | null } = {}
     showError(null)
     const n = ++state.starts
     const res = await fetch('/api/tour')
-    if (!res.ok) throw new Error(`could not load the tour: HTTP ${res.status}`)
+    if (!res.ok) throw new Said(whyNot(res, null))
     const map = await res.json() as { entries: CacheEntry[] }
     if (n !== state.starts) return
     const app = map.entries[0]?.app

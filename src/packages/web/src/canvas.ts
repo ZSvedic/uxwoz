@@ -95,13 +95,16 @@ export function keepShown(scroll: number, lo: number, size: number, z: number, r
 /** How much of a mock or a box always stays in view, in screen pixels. */
 export const STRIP = 64
 /** How far to move a view (`w` × `h` from `left`, `top`; screen pixels) so that at least STRIP of one of the `parts`
- *  shows: none while one does, else the shortest way to one. */
-export function backInView(view: { left: number; top: number; w: number; h: number }, parts: Box[]) {
+ *  shows: none while one does, else straight on to one that lies the way it went (`way`), so a gap wider than the
+ *  view can be crossed, else the shortest way to one. */
+export function backInView(view: { left: number; top: number; w: number; h: number }, parts: Box[], way = { x: 0, y: 0 }) {
   const axis = (at: number, room: number, lo: number, size: number) => { const s = Math.min(STRIP, size); return Math.max(lo + s - room, Math.min(lo + size - s, at)) - at }
-  let best = { dx: 0, dy: 0 }, far = Infinity
+  let best = { dx: 0, dy: 0 }, far = Infinity, on = false
   for (const p of parts) {
     const dx = axis(view.left, view.w, p.x, p.w), dy = axis(view.top, view.h, p.y, p.h), d = Math.hypot(dx, dy)
-    if (d < far) { far = d; best = { dx, dy } }
+    if (d < 1) return { dx: 0, dy: 0 }
+    const ahead = (Math.abs(dy) < 1 && dx * way.x > 0) || (Math.abs(dx) < 1 && dy * way.y > 0) // a view held at a strip is off it by a fraction
+    if (ahead === on ? d < far : ahead) { far = d; best = { dx, dy }; on = ahead }
   }
   return best
 }
@@ -492,16 +495,20 @@ export class Canvas {
 
   /** A finger is on the sky: the browser scrolls with it, so the view is held once it lifts. */
   private fingerDown = false
+  /** Where the view last was with some of a mock or box in it. */
+  private held = { left: 0, top: 0 }
 
   /** Some of a mock or box always stays in view (`backInView`), wherever a swipe, the wheel or a drag goes: the view
-   *  stops there; after a finger lifts (`smooth`) it glides back. */
+   *  stops there, or glides on across a gap to the next one; after a finger lifts (`smooth`) it glides back. */
   private holdView(smooth = false) {
-    if (this.gliding || this.fingerDown || !this.places.size) return
+    if (!this.places.size) return
     const st = this.stage, z = this.z, parts = [...this.places.values(), ...(this.side.hidden ? [] : [this.elBox(this.side)])]
-    const { dx, dy } = backInView({ left: st.scrollLeft, top: st.scrollTop, w: st.clientWidth, h: st.clientHeight }, parts.map((b) => ({ x: b.x * z, y: b.y * z, w: b.w * z, h: b.h * z })))
-    if (Math.abs(dx) + Math.abs(dy) < 1) return
+    const way = { x: st.scrollLeft - this.held.left, y: st.scrollTop - this.held.top }
+    const { dx, dy } = backInView({ left: st.scrollLeft, top: st.scrollTop, w: st.clientWidth, h: st.clientHeight }, parts.map((b) => ({ x: b.x * z, y: b.y * z, w: b.w * z, h: b.h * z })), way)
+    if (Math.abs(dx) + Math.abs(dy) < 1) return void (this.held = { left: st.scrollLeft, top: st.scrollTop })
+    if (this.gliding || this.fingerDown) return
     const to = { left: st.scrollLeft + dx, top: st.scrollTop + dy }
-    if (smooth) this.glide(to, !reduced())
+    if (smooth || dx * way.x + dy * way.y > 0) this.glide(to, !reduced())
     else st.scrollTo(to)
   }
 

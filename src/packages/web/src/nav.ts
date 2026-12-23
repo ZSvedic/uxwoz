@@ -61,8 +61,10 @@ function setTrail(t: Trail) {
 
 /** A project opened: one step, the mock showing. On a reload or the browser's Back and Forward (`restore`) its steps
  *  as this tab left them, when the mock showing is where they were; never on an open from the menu, where the
- *  browser's history behind the page is another project's. */
+ *  browser's history behind the page is another project's, nor on an address typed or pasted (no `at` in its entry's
+ *  state): the entry before it may be another site's. An edit link has no such entries. */
 export function resetTrail(restore = false) {
+  restore &&= !!shareToken || typeof history.state?.at === 'number'
   let saved: string | null = null
   try { saved = state.app ? sessionStorage.getItem(trailKey()) : null } catch { /* private mode */ }
   setTrail(restoreTrail(saved, stepNow(), restore, there))
@@ -181,6 +183,8 @@ export function syncAddress(inPlace = false) {
       const how = addressStep(begun && begun !== now ? '' : location.pathname, want, inPlace || begun === now || stopped)
       if (stopped && !inPlace && state.app && want === location.pathname) undrawn(begun) // the same mock again: its own entry is the one before
       else if (how) history[how === 'push' ? 'pushState' : 'replaceState']({ at: trail.at }, '', want)
+      // An address opened as it is: its entry says which step it is too, so a reload keeps the steps (`resetTrail`).
+      else if (inPlace && typeof history.state?.at !== 'number') history.replaceState({ at: trail.at }, '')
     }
   }
   viewed()
