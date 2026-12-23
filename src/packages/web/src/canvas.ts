@@ -8,6 +8,7 @@
 import { DEVICES, FRAME_SANDBOX, LEGACY_WIDTH, VIEWPORT_H, framePage, type Device } from '@uxwoz/core/frame'
 import { el } from './boxes.ts'
 import { MOCK_BUTTONS } from './flip.ts'
+import { showPage } from './mock-frame.ts'
 
 /** Gaps between columns and between a row's buttons and the next row's names, in canvas pixels. */
 const GAP_X = 120
@@ -291,7 +292,8 @@ type Target = string | HTMLElement
 /** The comments' pins (comments.ts): told when a mock's frame is rebuilt, when it scrolled, and its answers to `locate`. */
 export const pinHook = { rebuilt: (_key: string) => {}, size: (_key: string) => {}, located: (_key: string, _d: any) => {} }
 
-/** A card: its name tag and its mock's frame, positioned and never moved in the DOM (that reloads the frame). */
+/** A card: its name tag and its mock's frame, positioned and never moved in the DOM (that reloads the frame). Another
+ *  page is another `frame` (mock-frame.ts). */
 function newCard(key: string) {
   const name = el('b', 'name')
   const frame = el('iframe')
@@ -301,11 +303,8 @@ function newCard(key: string) {
   Object.assign(frame.style, { position: 'absolute', left: '0', top: '0', transformOrigin: '0 0' })
   const pins = el('div', 'pins')
   const screen = el('div', 'screen', frame, pins)
-  const card = { el: el('article', 'card', el('div', 'head', name), screen), name, screen, frame, pins, key, view: null as ScreenView | null,
+  return { el: el('article', 'card', el('div', 'head', name), screen), name, screen, frame, pins, key, view: null as ScreenView | null,
     w: 0, h: 0, shown: null as { html: string; final: boolean; css: string } | null, loaded: false, secret: '' }
-  // A streaming page that loaded gets the parts that came while it loaded.
-  frame.addEventListener('load', () => { card.loaded = true; if (card.shown && !card.shown.final) grow(card) })
-  return card
 }
 
 /** A streaming mock's parts so far, sent to its loaded page, which grows in place (the frame's `stream`). */
@@ -605,7 +604,7 @@ export class Canvas {
   private applyZoom(z: number) {
     this.z = z
     this.surface.style.zoom = String(z)
-    for (const c of this.cards.values()) unzoom(c.frame, z)
+    for (const c of this.cards.values()) for (const f of c.screen.getElementsByTagName('iframe')) unzoom(f, z)
     this.surface.style.setProperty('--z', String(z))
     this.surface.classList.toggle('far', z < FAR)
     this.layout(false) // names keep their size on screen zoomed out, so the room they need changes
@@ -777,7 +776,11 @@ export class Canvas {
     // flick round and flat each time a page is loaded.
     pinHook.rebuilt(c.key)
     c.secret = secret()
-    c.frame.srcdoc = framePage(html, css, final, c.secret)
+    const frame = c.frame = showPage(c.frame, framePage(html, css, final, c.secret), () => {
+      if (c.frame !== frame) return
+      c.loaded = true
+      if (c.shown && !c.shown.final) grow(c) // the parts that came while it loaded
+    })
   }
 
   /** Lay a card's frame out at its size, the project's mock's. Whether it changed. */

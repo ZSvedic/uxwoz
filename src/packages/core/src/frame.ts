@@ -154,6 +154,8 @@ const bootstrap = (final: boolean, key: string) => `(() => {
     }
   }
   stores(window)
+  // The tab's history is the app's (its Back and Forward): a mock's script adds no step to it and takes none.
+  try { history.pushState = history.replaceState; history.back = history.forward = history.go = () => {} } catch {}
   // Only a real click opens a screen: a script cannot start paid generations.
   const go = (e, prompt, label, part) => {
     if (!final || typeof prompt !== 'string' || !prompt.trim() || !clicked(e)) return

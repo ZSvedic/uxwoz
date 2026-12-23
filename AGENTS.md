@@ -89,6 +89,7 @@ src/packages/web/src/        the page
   state.ts       the shared state, local storage, elements by id
   canvas.ts      the canvas: tree layout and ropes, its edges, cards, Rules' place and size, 100% and zoom, the
                  glide, touch
+  mock-frame.ts  another page in a mock's frame, canvas and player: a fresh frame, so no step in the tab's history (tested)
   screens.ts     a mock's life: draw and stream, clicks in a mock, Another, Edit, Redraw, Undo, delete; `labelOf`
   nav.ts         the current mock or box, ← → steps, the address followed, the project's map applied
   address.ts     the address read and written (/m/…, box-rules, /tour/…), the steps and their reload (no DOM, tested)

@@ -60,6 +60,9 @@ every theme.
   (`growInto`), then the final build loads once at the end. The script runs on the final build, so
   controls work only then. Until 2026-12 every update rebuilt the srcdoc (17 to 48 loads a mock), and
   what showed jumped: a table's columns moved as each cell arrived, a pinned bar hopped.
+- **Another page is another frame:** a new `srcdoc` on a frame that has a page adds a step to the tab's history,
+  and Back does nothing once. So a fresh frame loads under the old one, which goes once the new page is painted
+  (`mock-frame.ts`, the player too). A mock's own script cannot add steps with `pushState` or walk them with `back`.
 - **Strip only a markdown fence** if a model adds one, and words in front of the HTML: a screen
   starts with a tag, so a sentence in front of it is the model talking (*Here is the variant…*, a
   refusal). After such words the HTML starts at `<title>`, or else at the first tag that begins a
