@@ -8,7 +8,7 @@ import { STARTERS } from '../../core/src/starters.ts'
 import { count } from './analytics.ts'
 import { el } from './boxes.ts'
 import { openLast, openTour, start } from './app.ts'
-import { closeMenus, projectLabel, sizeFor } from './bar.ts'
+import { closeMenus, recentLabels, sizeFor } from './bar.ts'
 import { closeCard } from './cards.ts'
 import { TAKEN, talkButton } from './voice.ts'
 import { shareToken, showPage } from './sharing.ts'
@@ -68,9 +68,10 @@ export async function loadRecent() {
 /** The last ten projects, the open one ticked. */
 function renderRecent() {
   const now = state.app && !state.tour && normalizePrompt(state.app)
-  $('menuRecent').replaceChildren(...recentApps.slice(0, 10).map((a) => {
+  const rows = recentApps.slice(0, 10), labels = recentLabels(rows)
+  $('menuRecent').replaceChildren(...rows.map((a, i) => {
     const here = normalizePrompt(a.app) === now
-    const b = item(`${here ? '✓ ' : ''}${projectLabel(a.app, a.name)}`, () => { if (!here) open(a.app) })
+    const b = item(`${here ? '✓ ' : ''}${labels[i]}`, () => { if (!here) open(a.app) })
     b.title = a.app
     b.classList.toggle('current', here)
     return b

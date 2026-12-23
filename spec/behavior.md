@@ -79,8 +79,8 @@ A tap on the logo opens a panel at the window's left edge, over the dimmed canva
 the bar has no room for. Esc, ✕ (on the same disc as a card's) or a press outside closes it.
 
 - **➕ New project** opens the New project panel (below).
-- **🕘 Recent**: the last ten projects, each by the name the model gave its Home (else its sentence),
-  the open one ticked; choosing one opens it. The list comes
+- **🕘 Recent**: the last ten projects, each by the name the model gave its Home (else its sentence, also when another of the ten has the
+  same name), the open one ticked; choosing one opens it. The list comes
   from the server, so it is the same in every browser.
 - **🎓 Tour** opens the tour at its first mock.
 - **This project**, with a project open (not in the tour):

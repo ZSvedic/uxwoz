@@ -169,6 +169,11 @@ export function renderToolbar() {
 
 /** A project's label in the dropdown and Recent: the name the model gave its Home, else the sentence typed. */
 export const projectLabel = (app: string, home?: string | null) => home?.trim() || app
+/** Recent's rows: each project's name, but its sentence where another row has the same name. */
+export function recentLabels(list: { app: string; name?: string }[]): string[] {
+  const names = list.map((a) => projectLabel(a.app, a.name)), same = names.map(normalizePrompt)
+  return names.map((n, i) => (same.indexOf(same[i]!) === same.lastIndexOf(same[i]!) ? n : list[i]!.app))
+}
 
 /** The dropdown: the sentence, then the tree, the current mock marked; a planned mock is grey and says *not made yet*. */
 function renderDrop() {
