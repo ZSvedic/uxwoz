@@ -161,7 +161,9 @@ The repo is organized by lifecycle; the tree is in [README.md](README.md#find-yo
 ## Before you commit
 
 From `src/`: `bun run check` (`bun test`, offline and quick, then the typecheck). In a fresh worktree
-run `bun install --frozen-lockfile` from `src/` first. For UI changes, also look at the running app.
+run `bun install --frozen-lockfile` from `src/` first, and for live calls link the keys: `ln -s <main folder>/.env .env` in its
+root (without them `test:record` can overwrite the cassettes with nothing). A launch entry started by name from the main folder shows the main
+folder's app and board: in a worktree, run its command by hand there, on a port of its own. For UI changes, also look at the running app.
 
 **Touch.** A change to touch, pinch, the wheel, the frame's messages or the canvas's scroll and zoom math
 also runs `bun run touch:check` with the demo on 3131 (or pass its URL): two fingers in headless Chrome over a
@@ -241,7 +243,8 @@ Facts that cost builders a search:
 - In the tour (`state.tour`) the page sends no request that changes anything.
 - To look at the public app: the launch entry `uxwoz-public` (port 3200, a temporary folder). With no
   `RESEND_API_KEY` the sign-in code is in the server's log. The owner's cookie is per host: be the
-  owner on `localhost/?owner=letmein`, visitors on `127.0.0.1` and `<any>.localhost`.
+  owner on `localhost/?owner=letmein`, visitors on `127.0.0.1` and `<any>.localhost`. All visitors count as one
+  network: for more than 3 sign-ups raise *New accounts per address* on `/admin`.
 
 ## How a request is built
 
