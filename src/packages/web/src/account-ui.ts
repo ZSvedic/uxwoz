@@ -3,6 +3,7 @@
 // and why the card opened, in functions with no DOM (bun test runs them). The page hands in what it needs from the
 // other modules at `initAccount`, so nothing here imports them (only analytics.ts, which imports nothing); the DOM is touched only inside functions.
 
+import { normalizePrompt } from '@uxwoz/core/keys'
 import { count, isRole } from './analytics.ts'
 
 /** GET /api/me (spec/public.md, Routes). */
@@ -156,13 +157,16 @@ export function fieldWords(kind: 'prompt' | 'email' | 'code' | 'note' | 'confirm
 }
 /**
  * The hint's record in this browser (`uxwoz:hint`) after `event`: a live design brings it ('due', on show) until the
- * visitor's next click or key (`act`) ends it for good ('done'); a browser first seen with mockups in Recent
- * (`veteran`) never shows it.
+ * visitor's next click or key (`act`) ends it for good ('done'); a browser first seen with a project of the person's
+ * own in Recent (`veteran`, see `ownBefore`) never shows it.
  */
 export function liveHint(was: string | null, event: 'live' | 'act' | 'veteran'): string | null {
   if (event === 'act') return was === 'due' ? 'done' : was
   return was ?? (event === 'live' ? 'due' : 'done')
 }
+
+/** Recent (`apps`, the sentences) holds more than examples: those are free, so they teach nothing about credit. */
+export const ownBefore = (apps: string[], examples: string[]) => apps.some((a) => !examples.some((e) => normalizePrompt(e) === normalizePrompt(a)))
 
 // ---- The page
 

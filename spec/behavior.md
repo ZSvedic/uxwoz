@@ -248,7 +248,8 @@ when the user branches.
   Where that would show it below half its real size (a laptop mock on a phone), 100% is its real
   size instead, from its top left corner, with its buttons always in view: under the part seen, and
   at the view's bottom over the mock while its bottom is below. The person pans, or pinches out to
-  see all of it. The note at the bottom of the canvas never covers the buttons.
+  see all of it. The note at the bottom of the canvas, a hint and the
+  red pill never cover the buttons: a long one that has no room under them stands above them.
   Opening a project, choosing a mock and a tap on a link all show the current mock this way, at
   the zoom the user has. The zoom goes from 10% to 200%. On a phone 100% fits the part of the
   window the browser's own bars leave free, so the buttons under the mock show.
@@ -286,8 +287,12 @@ when the user branches.
   current mock or box moves in the tree (a new mock finds its place, a box grows), the view moves
   with it. A
   keyboard that opens on a phone moves nothing. Nothing makes the page wider than the window.
-- **Errors** show in a red pill at the bottom of the canvas until closed, or until the next mock
-  or change starts.
+- **Errors** show in a red pill at the bottom of the canvas until closed, or until something newer
+  is said or done: a hint, the next mock or change, an Undo. They say what could not be done and why in plain
+  words (*Could not open the project: no answer from the server, try again*), never a browser's own error.
+- **Hints, notes and errors** wrap and are never cut. Raised while New project, the account card or
+  the menu is open, a hint or an error shows over the dimmed canvas, under the panel or at the
+  window's bottom.
 
 ## A mock
 
@@ -475,7 +480,8 @@ click opens a mock.
   *This control leads nowhere yet.*
 - A click that leads to a mock already drawn makes it current and glides to it, at no cost.
 - One mock is drawn at a time: while one is being drawn or changed, a click that would draw
-  another does nothing, and a note says so for a moment at the bottom of the canvas.
+  another does nothing, and a note says so for a moment at the bottom of the canvas. A second click
+  on the link being drawn (a double click) says nothing.
 
 ### The address
 
@@ -678,8 +684,9 @@ page before it, so the app teaches itself. Shapes and limits: [public.md](public
   credit. A design that fails costs nothing when the provider refused it (see the red pill, A mock).
   The first time a mock's design is made by a model (it cost more than 0), a hint at the
   bottom of the canvas says *This design was drawn fresh for you, so it used some of your free
-  credit.*, until the visitor's next click, Edit, Undo or a press on it. It is the only hint: the
-  tour teaches the rest.
+  credit.*, until the visitor's next click, Edit, Undo or a press on it. Examples opened before do
+  not matter; a browser first seen with a project of the person's own never shows it. It is the only
+  hint: the tour teaches the rest.
 - **The account** is a line in the menu, for the public only (not the owner). A visitor's reads
   *👤 $0.50 free credit · Register*: the balance in dollars, two decimals, rounded down to the cent
   (*$0.00 free credit* at none). No count of mocks left anywhere; Info on a mock keeps its exact cost.

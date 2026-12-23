@@ -10,7 +10,7 @@ import type { Device } from '@uxwoz/core/frame'
 import { createSide, openField, type Box } from './boxes.ts'
 import { Canvas } from './canvas.ts'
 import { focusBox, onTool, unseen } from './cards.ts'
-import { hint, mapOf, post, showError, themeCss } from './net.ts'
+import { failed, hint, mapOf, post, showError, themeCss } from './net.ts'
 import { landing, readAddress } from './address.ts'
 import { address, applyMap, boxShown, currentKey, followAddress, goTo, notHere, resetTrail, setCurrent, showBox, syncAddress, tourNext, trailStep, walkTrail } from './nav.ts'
 import { again, all, cardClosed, draw, labelOf, onAction, openScreen, stopMaking, treeParent } from './screens.ts'
@@ -140,8 +140,8 @@ export function closeMockup() {
   draw()
 }
 
-$('startOver').addEventListener('click', () => { closeMenus(); deleteApp(true).catch((e) => showError(String(e))) })
-$('deleteApp').addEventListener('click', () => { closeMenus(); deleteApp(false).catch((e) => showError(String(e))) })
+$('startOver').addEventListener('click', () => { closeMenus(); deleteApp(true).catch((e) => failed('start over', e)) })
+$('deleteApp').addEventListener('click', () => { closeMenus(); deleteApp(false).catch((e) => failed('open the next project', e)) })
 
 /** Delete every mock of the open project, after asking; then draw Home again, or open the newest other project, or the tour. */
 async function deleteApp(again: boolean) {
@@ -204,4 +204,4 @@ async function init() {
   } finally { address.hold--; syncAddress(true); bringBack() }
 }
 
-init().catch((e) => showError(`Could not load the app config: ${e.message}`))
+init().catch((e) => failed('open UXWoz', e))

@@ -12,11 +12,12 @@ import { closeMenus, recentLabels, sizeFor } from './bar.ts'
 import { closeCard } from './cards.ts'
 import { TAKEN, talkButton } from './voice.ts'
 import { shareToken, showPage } from './sharing.ts'
-import { beginHint, hint, showError, themeCss } from './net.ts'
+import { beginHint, endHintNow, failed, hint, showError, themeCss } from './net.ts'
 import { draw, refusedFirst } from './screens.ts'
 import { NewProject, cutHeight, examplesLine, type Panel } from './new-project.ts'
 import { exportHint } from './export-hint.ts'
-import { MODELS_HEAD, fieldWords, needsAccount, renderAccountLine, type ModelOption } from './account-ui.ts'
+import { Said } from './plain.ts'
+import { MODELS_HEAD, fieldWords, needsAccount, ownBefore, renderAccountLine, type ModelOption } from './account-ui.ts'
 import { $, deviceSelect, enterSubmits, generate, modelSelect, promptInput, state, store } from './state.ts'
 
 // ---- The panel
@@ -39,7 +40,7 @@ const EDIT_HIDES = ['menuNew', 'menuRecentHead', 'menuRecent', 'menuTour', 'acco
 
 $('menuClose').addEventListener('click', closeMenus)
 $('menuNew').addEventListener('click', () => { closeMenus(); openGenerate('menu') })
-$('menuTour').addEventListener('click', () => { closeMenus(); openTour().catch((e) => showError(String(e))) })
+$('menuTour').addEventListener('click', () => { closeMenus(); openTour().catch((e) => failed('open the tour', e)) })
 
 /** This project only with a project open (not the tour, not by an edit link); the sound's word. */
 function renderMenu() {
@@ -60,7 +61,7 @@ export async function loadRecent() {
   const res = await fetch('/api/apps').catch(() => null)
   if (!res?.ok) return false
   recentApps = (await res.json() as { apps: typeof recentApps }).apps
-  beginHint(recentApps.length > 0)
+  beginHint(ownBefore(recentApps.map((a) => a.app), STARTERS.map((s) => s.prompt)))
   renderRecent()
   return true
 }
@@ -91,7 +92,7 @@ export function item(label: string, run: () => void): HTMLButtonElement {
 
 /** Open a project by its sentence, as if typed. */
 function open(app: string) {
-  start(app, false).then(() => { if (!state.app) return openLast(true) }).catch((err) => showError(String(err)))
+  start(app, false).then(() => { if (!state.app) return openLast(true) }).catch((err) => failed('open the project', err))
 }
 
 // A press outside the panel closes it; Esc closes it, the New project panel and a flipped card.
@@ -114,7 +115,7 @@ $('themeSelect').addEventListener('change', (e) => {
   const id = (e.target as HTMLSelectElement).value
   state.theme = id
   store.set('uxwoz:theme', id)
-  themeCss(id).then(draw).catch((err) => showError(`Could not load the theme: ${err.message}`))
+  themeCss(id).then(draw).catch((err) => failed('load the theme', err))
 })
 
 modelSelect.addEventListener('change', () => store.set('uxwoz:model', modelSelect.value))
@@ -159,7 +160,7 @@ $('exportProject').addEventListener('click', () => {
 function exportProject(thanks = '') {
   if (!state.app || state.tour) return
   fetch(`/api/export?app=${encodeURIComponent(state.app)}`).then(async (res) => {
-    if (!res.ok) throw new Error(((await res.json().catch(() => null)) as { error?: string } | null)?.error ?? `HTTP ${res.status}`)
+    if (!res.ok) throw new Said(((await res.json().catch(() => null)) as { error?: string } | null)?.error ?? 'the server could not do it, try again')
     const a = el('a')
     a.download = res.headers.get('Content-Disposition')?.match(/filename="([^"]+)"/)?.[1] ?? 'project.zip'
     a.href = URL.createObjectURL(await res.blob())
@@ -168,8 +169,8 @@ function exportProject(thanks = '') {
     // The zip's own counts: another project may be open by now, or this one changed in another tab.
     const drawn = Number(res.headers.get('X-UXWoz-Drawn')), missing = Number(res.headers.get('X-UXWoz-Missing'))
     count('export', { 'all drawn': missing ? 'no' : 'yes' })
-    hint(`${thanks ? `${thanks} ` : ''}${exportHint(a.download, drawn, missing)}`, { ms: missing ? 14000 : 8000, wrap: true })
-  }).catch((e) => showError(`Could not export: ${e.message}`))
+    hint(`${thanks ? `${thanks} ` : ''}${exportHint(a.download, drawn, missing)}`, { ms: missing ? 14000 : 8000 })
+  }).catch((e) => failed('export the project', e))
 }
 
 // ---- New project
@@ -186,6 +187,7 @@ generate.addEventListener('submit', (e) => {
   if (!app && project.opening(state.app)) return // Enter pressed twice
   const wrong = fieldWords('prompt', app)
   if (wrong) { promptInput.focus(); return hint(wrong) }
+  endHintNow() // an old hint about the box
   project.send()
   drawsHere()
   openFrom(app, () => { if (project.sent(app)) giveBack(app) })
@@ -197,9 +199,9 @@ $('genClose').addEventListener('click', closeGenerate)
 document.addEventListener('uxwoz:new-project', () => openGenerate(state.tour ? 'tour' : undefined))
 
 /** Open a project from here: one that exists already is as good as drawn. */
-function openFrom(app: string, failed = () => {}, at: Parameters<typeof start>[2] = {}) {
+function openFrom(app: string, undone = () => {}, at: Parameters<typeof start>[2] = {}) {
   start(app, true, at).then(() => { if (state.app === app && state.entries.size) drawn(app); else settled(app) },
-    (err) => { failed(); showError(String(err)) })
+    (err) => { undone(); failed('open the project', err) })
 }
 
 /** Start over, its project deleted: Home is drawn again, in place of the dead address, and until it is, its sentence is
@@ -240,8 +242,7 @@ $('starters').replaceChildren(...STARTERS.map((s) => {
   b.type = 'button'
   // Its sentence shows while it draws, so the example says what was asked for.
   b.addEventListener('click', () => {
-    showError(null) // a new project starts: the pill of the last one goes, so the sentence shows
-    hint(`“${s.prompt}”`, { ms: 15_000, wrap: true, untilDrawn: true })
+    hint(`“${s.prompt}”`, { ms: 15_000, untilDrawn: true })
     openFrom(s.prompt)
   })
   return b
@@ -317,6 +318,6 @@ const focusPanel = () => (openNow === 'own' && matchMedia('(hover: hover)').matc
 /** Closed with nothing open under it: what `/` opens. */
 export function closeGenerate() {
   generate.classList.remove('open')
-  if (!state.app) return void openLast(true).catch((e) => showError(String(e)))
+  if (!state.app) return void openLast(true).catch((e) => failed('open your last project', e))
   draw()
 }

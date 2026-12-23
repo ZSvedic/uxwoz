@@ -103,7 +103,8 @@ src/packages/web/src/        the page
   boxes.ts       Rules, the one box: its rules, editing in place (a field opens on a press on the current box), the
                  old mocks' line and Redraw old mocks; `el`, `button`, scroll corners (`watchEdges`)
   voice.ts       hold to talk: `Talk` (no DOM, tested), the speech recognition, the 🎙️ button
-  net.ts         fetches and NDJSON streams, theme CSS, the red pill, hints, the note while drawing
+  net.ts         fetches and NDJSON streams, theme CSS, the red pill, hints, the note while drawing, where they stand
+  plain.ts       a failure in plain words (`Said`, `couldNot`); how high a pill stands (no DOM, tested)
   account-ui.ts  the public's account line and card in dollars, the Model select's mocks per $1, a field's words
                  when empty or wrong; what each shows as functions (no DOM, tested)
   sharing.ts     the menu's Share and Feedback pages, an edit link's token on every call, the theme the links show
