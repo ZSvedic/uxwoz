@@ -101,8 +101,8 @@ model's colours; Mockup turns them grey with a filter on each topmost part of th
 no control opening another screen. Those controls are blue in both themes (our frame CSS), and
 Pico's own blue becomes a neutral ink, so blue always means "opens a screen". Blue links have no
 underline until hovered: Pico drops it inside `<nav>` and Mockup makes it wavy elsewhere, so the
-same tab bar would look different depending on the markup. Re-check BMI screenshots after a theme change: the deterministic tests
-read text and positions, so a theme that moves elements can change the scale check.
+same tab bar would look different depending on the markup. After a theme change run
+`bun run starters:check`, which opens every recorded mock in headless Chrome, and look at a few mocks in both themes.
 
 ## Models
 
@@ -110,7 +110,8 @@ The six screen models, in the chooser's order, are the user's choice after the d
 of 2026-12-08 ([journal](../process/journal/2026-12-08-design-benchmark.md)), its round 4 on
 2026-12-09 ([journal](../process/journal/2026-12-09-sol-default.md)) and the round of open-weight
 models the same day ([journal](../process/journal/2026-12-09-open-models.md)). All six go through OpenRouter,
-the provider pinned (`provider: {order: [...], allow_fallbacks: false, require_parameters: true}`),
+the provider pinned for all but Hydrogen (`provider: {order: [...], allow_fallbacks: false, require_parameters: true}`;
+Hydrogen sends no `order`),
 with max tokens 16,000 (Haiku 8,000); OpenRouter reports the billed cost.
 
 | Model | Call (as measured) | Seconds | Cents a mock |

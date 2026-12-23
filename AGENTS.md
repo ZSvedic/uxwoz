@@ -9,7 +9,8 @@
 | The LLM prompt | [spec/prompt-screen.md](spec/prompt-screen.md) |
 | How to run, test, re-record | [README.md](README.md) |
 | How to write any markdown you add | [process/writing-style.md](process/writing-style.md) |
-| The product idea | [process/uxwoz-product-brief.md](process/uxwoz-product-brief.md) |
+| The product idea, who it is for, what Zel wants it to be | [process/uxwoz-product-brief.md](process/uxwoz-product-brief.md) |
+| Working alone for an hour or more, when Zel's prompt names it | [process/autonomous-sessions.md](process/autonomous-sessions.md) |
 | Past decisions and status reports | [process/journal/](process/journal/): read, don't rewrite |
 
 Bugs, features and decisions are issues: one file each in `issues/`, IDs `XWZ001` and up.
@@ -145,11 +146,13 @@ The repo is organized by lifecycle; the tree is in [README.md](README.md#find-yo
   all code that imports packages (app and tests) lives under it. Its root files (`package.json`,
   `bun.lock`, `bunfig.toml`, `tsconfig.json`) are permanent; versions live in `bun.lock` only.
 - **`spec/` says what, `src/` says how.** Tests read `spec/` by plain path (the prompt test does).
-- **`cassettes/` is recorded data**: the model replies the tests replay, one JSON per test file.
+- **`cassettes/` is recorded data**: the model replies the tests replay, one JSON for each of the
+  three test files that call a model.
   The prompt bytes are part of every key, so a prompt change means `bun run test:record` (live
   calls, a few cents). Never delete casually.
 - **`recordings/` is not re-recorded after a prompt change** (Zel, 2026-12-22): old recordings keep playing.
-  `bun run starters:record` ($2) runs only when Zel says so, for many changes at once, with XWZ042's review.
+  `bun run starters:record` ($2) runs only when Zel says so, for many changes at once, with XWZ042's review. An
+  [autonomous session](process/autonomous-sessions.md) may run it once, at its end.
 - **`temp/`** is git-ignored scratch; the dev server's screen cache lives there.
 - **The image takes only what `.dockerignore` lets in** (`src`, `recordings`, `tour`). A new top-level
   folder the server reads must be added there and in the `Dockerfile`, or the deploy fails, and in *Watch Paths*
@@ -174,7 +177,8 @@ edit links. Start it in the background and stop it with `kill $(lsof -ti tcp:313
 the pane. Close your tab when you are done: the pane holds about nine.
 
 - It reads no `.env` and clears the model keys, so a model call is impossible: a new mock, Edit,
-  Another and Draw again fail by design.
+  Another and Draw again
+  fail by design. The seven examples still open: they are recorded.
 - You can exercise the tree, Rules (add, change, delete, Undo), the cards (Edit, History with
   Undo and Redo on Habit detail, Info), the tour at `/tour`, Delete, Share,
   Feedback, Export, and the player (walking, thumbs, a new comment, Done).
@@ -188,7 +192,8 @@ the pane. Close your tab when you are done: the pane holds about nine.
 
 **Cloud sessions push.** A session on a cloud machine (claude.ai/code) is temporary: unpushed commits
 are lost when it ends. There, finished and checked work is pushed to `main` without asking (Zel,
-2026-12-15). "Do not push" in a request is for a session on Zel's own machine.
+2026-12-15). "Do not push" in a request is for a session on Zel's own machine. An
+[autonomous session](process/autonomous-sessions.md) pushes its own branch instead, wherever it runs.
 
 ## Design
 
@@ -215,7 +220,7 @@ same time only in different parts.
 |---|---|---|---|
 | Engine | core: `models`, `prompt`, `providers`, `generate`, `reader`, `starters`, `recordings`; scripts: `mock-check` | `generate-screen`, `one-screen`, `cut-off`, `reader`, `recordings`, `mock-check` | `prompt-screen.md`, `ui-generation.md` |
 | Cache | core: `cache`, `cache-boxes`, `keys`, `tree` | `cache`, `keys`, `boxes`, `tree`, `demo-cache` | contract: Types |
-| Server | web: `server`, `body`, `drawing`, `desks`, `public`, `export`, `people`, `mail`, `admin`, `account`, `tour`; core: `zip` | `server`, `body`, `races`, `export`, `desks`, `public`, `people`, `mail`, `admin`, `account`, `signin`, `privacy`, `backup`, `replay`, `journey`, `bursts`, `tour` | contract: HTTP API, `public.md` |
+| Server | web: `server`, `body`, `drawing`, `desks`, `public`, `export`, `export-hint`, `people`, `mail`, `admin`, `admin-page`, `account`, `tour`; core: `zip` | `server`, `body`, `races`, `export`, `desks`, `public`, `people`, `mail`, `admin`, `account`, `signin`, `privacy`, `backup`, `replay`, `journey`, `bursts`, `tour` | contract: HTTP API, `public.md` |
 | Canvas | web: `app`, `state`, `screens`, `nav`, `address`, `canvas`, `bar`, `menu`, `new-project`, `net`, `account-ui`, `analytics`, `privacy-page`; core: `frame` | `ropes`, `frame`, `bar`, `address`, `account-ui`, `new-project`, `analytics`, `old-browser` | behavior: Top bar to A mock, Navigation |
 | Boxes and cards | web: `boxes`, `cards`, `flip`, `voice` | `boxes`, `cards`, `voice` | behavior: The buttons under a mock, Voice, Boxes |
 | Sharing | web: `share`, `sharing`, `comments`, `pins`, `player.*` | `share`, `comments`, `pins` | behavior: Sharing |
@@ -232,7 +237,7 @@ Facts that cost builders a search:
 - The player's map and the paper the models get copy named fields, so a new field on an entry stays
   private until you add it there.
 - A click inside a mock's frame never reaches the page around it. The frame posts messages (see
-  Frame messages in the contract); of the keys, only Escape and the zoom keys are passed on.
+  Frame messages in the contract); of the keys, only Escape, the zoom keys and ⌘[ ⌘] (Back and Forward) are passed on.
 - In the tour (`state.tour`) the page sends no request that changes anything.
 - To look at the public app: the launch entry `uxwoz-public` (port 3200, a temporary folder). With no
   `RESEND_API_KEY` the sign-in code is in the server's log. The owner's cookie is per host: be the

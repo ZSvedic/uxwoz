@@ -40,8 +40,8 @@ is often just the truth), and starting a sentence with *and* or *but*.
 
 Some em dashes stay, and a sweep must skip them: model-facing text, whose bytes
 are hashed into every cassette key (`spec/prompt-screen.md` and its copy in
-`src/packages/core/src/prompt.ts`, the benchmark prompts); recorded data
-(`cassettes/`, `benchmarks/data/`); a lone `—` in a table cell or UI slot, which
+`src/packages/core/src/prompt.ts`); recorded data
+(`cassettes/`, `recordings/`); a lone `—` in a table cell or UI slot, which
 means *no value*; and the records above.
 
 ## Picture before details

@@ -62,10 +62,10 @@ scheme from `X-Forwarded-Proto` (its first value) when present, else the request
 - `POST /api/screen {app, action?, model?, device?, from?, label?}`: a new screen, as an NDJSON
   stream of one design: `meta`, `chunk`*, `version`, `done` with the screen, or `error`. A project's
   first screen (no `action`) is asked with the app, the device and `SEED_RULES` only (`drawRequest`'s
-  `seed`); no other call is. Every other request (`drawRequest`, `editRequest` in `prompt.ts`) gives
-  the screens and lines, Rules as a list, Home's showing HTML (`Paper.home`, its rule tags left out; left out when the
-  screen asked for is Home) and the HTML of the screen clicked from (left out when that is Home),
-  then the job: see [prompt-screen.md](prompt-screen.md). `generateScreen`'s `done` carries the rules
+  `seed`); no other call is. Every other request gives
+  the screens and lines, Rules as a list and Home's showing HTML (`Paper.home`, its rule tags left out; left out when the
+  screen asked for is Home). `drawRequest` (in `prompt.ts`) adds the HTML of the screen clicked from (left out when that is Home) and, for
+  Another, the design showing; `editRequest` adds the screen as it is now instead. Then comes the job: see [prompt-screen.md](prompt-screen.md). `generateScreen`'s `done` carries the rules
   read from the HTML's `<meta name="rule" content="<id>: <text>">` tags (`readReply` in `reader.ts`:
   the ID lowercased; a tag with no ID or no text gives none), and the version's `html` leaves every
   rule tag out, with the spaces and one line break after it (`withoutRules`; `recordedHtml` gives a
@@ -175,7 +175,7 @@ scheme from `X-Forwarded-Proto` (its first value) when present, else the request
   routes: `GET /api/s/:token/map` → `{role, app, theme, root, screens: {key, name, title, html,
   device, parent}[]}` (drawn screens' showing versions and their tree parents only; it counts an
   open in memory; a GET never writes the file), `POST /api/s/:token/feedback {visitor, name, kind,
-  screen, text?, about?, tag?, nth?, up?, label?}` → `{ok, id}` (`kind` comment, thumb or done; 400
+  screen, text?, about?, tag?, nth?, up?, label?}` → `{ok, id, n?}` (`n` is a comment's number on its mock; `kind` comment, thumb or done; 400
   *Type your name first.* without a `name`, for a text over 1,000 characters, or an empty one but a
   thumb; 404 for a screen not in the mockup; `about` is kept to 120 characters, `tag` to 20 lower case
   letters and digits, `nth` to an integer 0-999, `label` to 80; a comment with `label` is one at a dead
@@ -200,8 +200,8 @@ scheme from `X-Forwarded-Proto` (its first value) when present, else the request
   its first screen (all 403). Its budget (`cap`) counts each call that makes a model work: a new
   screen that is not a cache hit and `/api/revise`. A unit is taken before the call and given back when the call is refused; past the cap,
   429 *This link's budget is used up.*
-- **The owner**: with `UXWOZ_OWNER` set, `/`, `/m/…`, `/tour/…`, `/design`, `/admin` (public mode) and every `/api` route but `/api/s/*` need the cookie
-  `uxwoz_owner=<secret>` (401 on the API, a one-line 403 page on `/` and `/design`; `/og.png` and share links
+- **The owner**: with `UXWOZ_OWNER` set and public mode off, `/`, `/m/…`, `/tour/…`, `/design` and every `/api` route but `/api/s/*` need the cookie
+  `uxwoz_owner=<secret>`; in public mode `/design`, `/admin` and the owner's own routes do, and everyone else passes the gate in [public.md](public.md#who-a-request-is) (401 on the API, a one-line 403 page on `/` and `/design`; `/og.png` and share links
   answer everyone); `/?owner=<secret>` sets it
   (`HttpOnly; SameSite=Lax`, and `Secure` when the public origin is https) and redirects to the same path without it. The server fetches the
   pages it proxies from itself (`127.0.0.1` and its port), never from the request's Host.
@@ -303,7 +303,7 @@ Version    { html; model: ModelId | a retired id; servedModel; createdAt; costUs
              // prompt is the new words of a Draw again; redraw marks a Redraw of an old mock;
              // drawnFrom: Home's showing createdAt (none on Home's own) and Boxes.rev when it was asked for.
              // isOld (tree.ts): a mock is old when drawnFrom.rules is not Boxes.rev, or drawnFrom.home is not
-             // Home's showing createdAt; Home only by rules. None: never old (a migrated file stamps each showing version, see UXWOZ_CACHE_FILE). oldMocks lists them,
+             // Home's showing createdAt; Home only by rules. None: never old (a file converted to format 8 before the migration was removed has each showing version stamped). oldMocks lists them,
              // Home first, then by level
 Link       { action; label }
            // a control with data-action, its action ("@name: …", "back", words) and its words (aria-label, value or
@@ -329,7 +329,7 @@ Device     'small-phone' (360 × 500 px) | 'large-phone' (412 × 620) | 'laptop'
            the frame of every screen of the mockup. 'phone' (390 × 844) and 'desktop' (1024 × 768) are read
            from mockups made before, never offered
 key        normalize(app) for the first screen, normalize(app) + ' » @' + name for any other
-           (version 3 and 4 files also hold screens under normalize(app) + ' » ' + normalize(prompt));
+           (a file converted from version 3 or 4 may also hold screens under normalize(app) + ' » ' + normalize(prompt));
            normalize turns » into >; action "home" or "@home" means the first screen
 ```
 
@@ -352,5 +352,5 @@ Read from the repo-root `.env` by `bun --env-file=../.env`; the browser never se
 
 `bun test` runs `src/tests/*.test.ts`. Model calls go through `tests/cassette.ts`, which replays
 `cassettes/<test file name>.json` keyed by a hash of URL and request body; `tests/no-network.ts` makes any
-other non-localhost call throw. Two test files call models and have a cassette of the same name:
-`generate-screen.test.ts` and `server.test.ts`. The others use a fake provider.
+other non-localhost call throw. Three test files call models and have a cassette of the same name:
+`generate-screen.test.ts`, `one-screen.test.ts` and `server.test.ts`. The others use a fake provider.

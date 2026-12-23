@@ -167,8 +167,8 @@ shows what was open before. It is the same for everyone, with projects or withou
 - **Draw it** makes the project and draws Home. With the box empty it draws nothing and a hint
   says *Type what your product does first, or pick an example.*
 - **The project's rules come first.** Home's call, and no other, carries a seed list of common
-  choices (how a person moves around, a screen, lists, forms, words). The model picks four or five,
-  or writes its own, before it draws Home, and Home keeps them. They land in Rules (marked new;
+  choices (how a person moves around, a screen, lists, forms, words). The model writes four, picked from
+  the list or its own, before it draws Home, and Home follows them. They land in Rules (marked new;
   History says *Home picked the rules*; one Undo takes them all back), and every later mock reads
   them. Later mocks, Another and Edits add no rules. A rule Rules refuses (a bad ID, over 120 characters, a full box)
   is left out; Home is drawn all the same. Projects made before have no picked rules.
@@ -186,22 +186,22 @@ the last project, and the tour is in the menu.
   on ropes, the button at the foot of each leads to the next, and Rules holds three rules. No model
   is called, so it costs nothing.
 - **It is read-only.** All four buttons under a mock are grey, and a tap says *Off in the tour.*
-  The boxes cannot be changed. The dropdown, ← →, the zoom and moving the canvas work, so *Try it
+  Rules cannot be changed. The dropdown, ← →, the zoom and moving the canvas work, so *Try it
   now: pick Rules in the dropdown, then press ←* can be tried. The app does not check that it was.
 - **A tour mock never scrolls.** All of its text and its button fit a small phone (360 × 500), the
   button at the bottom of the mock, in the same place on all five, however long the text above it.
   Its name is on the tag above it, not repeated inside. Every window shows the same five mocks,
   scaled to fit.
 - **The text has a shape, not a wall.** Lines that belong together sit tight, groups have a gap
-  between them. The numbers that carry the story are bold (*Change. **10 min.*** against *Change.
+  between them. The numbers that carry the story are bold (*Change. **10 min wait.*** against *Change.
   **4 sec.***; **40h** against **4h**), a punchline is in italics with more room above it (*He still
-  doesn't like the app.*, *Bill is smart. Be like Bill.*), an aside is grey italics (*(Bill was me,
+  doesn't like the app.*, *Bill is smart. Be like Bill.*), an aside is in italics (*(Bill was me,
   by the way.)*), and *How Woz works* opens its lists with short bold lead-ins (**Under the mock:**,
   **Right of Home:**, **Get around:**).
 - **The first mock shows what UXWoz does.** Under the heading *You say it. We mock it.* a typed
   sentence (*"A plant care app with a watering schedule."*), an arrow with *5 sec*, and the little
-  mock it became, sketched in the mock's own lines. Two lines below say a click draws the next
-  screen and a change takes about 5 sec. Its button, *Why build this way?*, opens *This is
+  mock it became, sketched in the mock's own lines. Three lines below say a click draws the next
+  screen, a change takes about 5 sec, and the mocks then go to your coding agent. Its button, *Why build this way?*, opens *This is
   Bill.*, whose story then answers why. Neither names tools or services (no token counts, test
   counts or hosts), so a person who has never coded follows them.
 - **Bill**, a stick figure, stands at the right of *This is Bill.* and the last mock, a quarter of the
@@ -318,7 +318,7 @@ A mock is a frame of fixed size, like a real device, drawn as a white card with 
 - **What it is drawn from**: every draw of a mock gets Rules, the list of mocks, Home as it shows
   and the mock clicked from; Another also gets the design it replaces, and Home and Rules win where they disagree with it. A mock is **old** when Home shows another version or Rules changed
   since the version showing was drawn; Home is old when Rules changed. An Undo back to what a mock
-  was drawn from makes it current again. A project from before this (XWZ036) is taken as current when it is first opened, and its mocks turn old at the next change. Its Info
+  was drawn from makes it current again. Its Info
   says so (see the buttons under a mock), and Rules counts them (see Boxes).
 - **A design that fails** (see Streaming and timing) shows its reason in the red pill, in one plain
   sentence (*Could not draw this mock: the model is busy, try again in a minute.*), never the
@@ -363,7 +363,7 @@ mock flips back first.
   list. Everything else (links, the tree, Export, the player) reads the version showing.
 - **ℹ️ Info**: **Asked for** (the words the model was told to draw, from the link that opened the
   mock or from the user), **Drawn as** (the model's own line about what it drew), **Link ID**
-  (*@plant-page*), **Reached by** (the links that lead here: *A plant's row in Home*), **Model**
+  (*@plant-page*), **Reached by** (the link from its parent in the tree: *A plant's row in Home*), **Model**
   (*GPT-6.1 Terra in 6.2 s for $0.0031*, or *… in 3.7 s, free* for a design that cost nothing,
   as a replayed example), **Old** for an old mock (*Drawn before Home or Rules last changed. Redraw
   old mocks, under Rules, draws it again.*; Home's says *Rules* only), and for a project with share links its thumbs and **Comments** (see
@@ -532,7 +532,7 @@ a new design by itself.
 
 The cache file is format 8: Rules is the project's one box, and each version stores its links, read
 once from the model's reply. An older file is moved aside as `<file>.corrupt-<time>` with one line in
-the log, and the project starts empty. A file from a newer app is left as it is: the app says so in
+the log, and the app starts with no projects. A file from a newer app is left as it is: the app says so in
 the red pill and saves nothing.
 
 ## Choices
@@ -747,7 +747,7 @@ counting is blocked, slow or down, the person notices nothing.
 
 It also counts what people do, once it worked: the tour finished, New project opened, a Home or a mock drawn or
 failed, Another, an Edit (typed or spoken), Redraw old mocks, Undo and Redo, a rule changed, a link made,
-the zip exported, a reviewer's comment and Done, the free credit used up, and sign-up. Each is a fixed
+the zip exported, a reviewer's thumb or comment and Done, the free credit used up, Ask for more, and sign-up. Each is a fixed
 name with a word or two from a fixed list, for example `draw-home` with *example, plants, laptop* and the model.
 
 What is sent: [public.md](public.md#what-the-counts-send).
@@ -755,9 +755,9 @@ What is sent: [public.md](public.md#what-the-counts-send).
 ## Colours
 
 Black and white is the mock, and blue is a control in a mock that opens another mock, in both
-themes. UXWoz itself sits on a night sky, its bar wood, its menus, panels and cards parchment, its
-boxes paper in four light colours with a pin in the dark of each. Ember is UXWoz's actions: Draw it, Make the
-change, Draw again; it also marks what is *new*. Gold is the box counts, the comment pins, and the ring
+themes. UXWoz itself sits on a night sky, its bar wood, its menus, panels and cards parchment, Rules
+a light yellow paper with a dark amber pin. Ember is UXWoz's actions: Draw it, Make the
+change, Draw again; it also marks what is *new*. Gold is Rules' count, the comment pins, and the ring
 of the current mock or box. The sparkle of the logo is yellow. Ropes are tan with a dark twist.
 
 ## Look

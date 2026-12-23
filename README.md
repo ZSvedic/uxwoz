@@ -15,9 +15,9 @@ You need [bun](https://bun.sh). Every `bun` command runs from `src/`.
 | Look around on a made-up mockup | `bun install && bun run demo` | nothing: no keys, no model calls |
 | Make your own mockups | `bun run dev`, then http://127.0.0.1:3000 | a root `.env` with `OPENROUTER_API_KEY` |
 | Test and typecheck | `bun run check` | nothing: tests replay `cassettes/` offline |
-| Check two-finger pan and pinch | `bun run touch:check` (with `bun run demo` running) | Google Chrome; prints PASS or FAIL |
+| Check two-finger pan and pinch | `bun run touch:check` (with `PORT=3131 bun run demo` running) | Google Chrome; prints PASS or FAIL |
 | Re-record after a prompt change | `bun run test:record` | the keys, a few cents |
-| Re-record the examples (only when Zel says so, not after each prompt change: XWZ042) | `bun run starters:record` (or `… plants --device laptop` for some): each mock is checked in headless Chrome and drawn again when broken, three tries | the keys, Google Chrome, about $2 for all 28 files |
+| Re-record the examples (when Zel says so, or once at the end of an [autonomous session](process/autonomous-sessions.md); not after each prompt change) | `bun run starters:record` (or `… plants --device laptop` for some): each mock is checked in headless Chrome and drawn again when broken, three tries | the keys, Google Chrome, about $2 for all 28 files |
 | Check the recorded examples for broken mocks | `bun run starters:check`: one line a broken design, then PASS or FAIL | Google Chrome |
 
 Your mockups are saved in `temp/screen-cache.json`. `PORT=3001` picks another port. Restart `bun run dev`
@@ -32,14 +32,17 @@ after adding a frontend file: live reload cannot add one.
 | The HTTP API, types, env vars, tests | [spec/code-contract.md](spec/code-contract.md) |
 | How a screen is generated, and the prompt | [spec/ui-generation.md](spec/ui-generation.md), [spec/prompt-screen.md](spec/prompt-screen.md) |
 | Where the work stands | the latest file in [process/journal/](process/journal/) |
-| Why it exists | [process/uxwoz-product-brief.md](process/uxwoz-product-brief.md) |
+| Why it exists, and for whom | [process/uxwoz-product-brief.md](process/uxwoz-product-brief.md) |
+| To let an agent work alone for hours | [process/autonomous-sessions.md](process/autonomous-sessions.md) |
 
 ```
 spec/        what the app does
 src/         the app, a bun workspace: packages/core (engine), packages/web (server and page), tests/, scripts/
 cassettes/   recorded model replies the tests replay
 recordings/  the starters' recorded designs, replayed in place of the model
-process/     product brief, writing style, journal
+tour/        the tour's five mocks and its rules, read by the server
+issues/      bugs, features and decisions, one file each; finished ones in issues/done/
+process/     product brief, autonomous sessions, writing style, journal
 temp/        local scratch, ignored by git
 ```
 
@@ -115,7 +118,8 @@ and upload each file to the same path under `/data` (`/uxwoz.db`, `/users/<id>.j
 |---|---|
 | `UXWOZ_PUBLIC` | `1`; the server will not start without `UXWOZ_OWNER` |
 | `RESEND_API_KEY` | a sending-only key from Resend; without it sign-up answers *Sign-up is not set up yet.* |
-| `UXWOZ_ADMIN_EMAIL` | where quota requests and waiting sign-ups go |
+| `UXWOZ_MAIL_FROM` | the sender of the emails, on a domain you have at Resend; default `UXWoz <hello@mail.uxwoz.com>` |
+| `UXWOZ_ADMIN_EMAIL` | where requests for more credit go, one email an hour at most |
 | `UXWOZ_URL` | the app's address in emails, default `https://app.uxwoz.com/` |
 | `UXWOZ_ADDRESS_HEADER` | the header with a visitor's address, default `x-real-ip` |
 | `UXWOZ_DB`, `UXWOZ_USERS_DIR` | default `uxwoz.db` and `users/` beside the cache file |

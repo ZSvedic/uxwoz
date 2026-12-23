@@ -34,7 +34,7 @@ the address, the cookie, and the gate below; `createServer` takes `public`, `own
   person whose session it is. The database keeps a SHA-256 of the token, never the token. A session not used
   for 90 days (`SESSION_DAYS`) is no session.
 - No cookie, or one that is no session → `new`: may load the page, `/api/config`, `/api/me`,
-  `/api/step`, `/api/signin`, `/api/verify` and `/api/signout` (a second browser signs in with no person); `GET /api/map`
+  `/api/step`, `/api/tour`, `/api/signin`, `/api/verify` and `/api/signout` (a second browser signs in with no person); `GET /api/map`
   answers an empty mockup (the page reads the map before it draws the first screen) and `GET /api/shares`
   `{shares: [], feedback: [], trips: []}`, neither making a person; `/api/apps` answers `{apps: []}`; any other route is
   401 `{error, reason: "new"}`. The first `POST /api/screen` (from this app's page: a cross-site one is
@@ -114,7 +114,7 @@ help. The 21st new visitor from an address in a day gets 402 `address` at their 
   before a request carried Home's and the clicked-from mock's HTML (XWZ036), so a mock now costs somewhat
   more; they stay until they are measured again with the new requests. The page counts
   `floor(1 / mockUsd)` for each line of its Model select, whatever the balance. **Everywhere else the
-  balance is dollars**, two decimals, rounded down to the cent (the menu, the account card, the emails):
+  balance is dollars**, two decimals, rounded down to the cent in the menu and the account card (the emails round to the nearest cent):
   no count of mocks left anywhere, so nothing can disagree. The menu's Ask for more comes when the
   balance no longer pays for one mock with the chosen model.
 - Defaults, each changeable on the admin's page: visitor allowance $0.50, top-up $0.50 at sign-up (so a
@@ -163,7 +163,7 @@ the index.
   is 400. The other steps (`starter`, `picked`, `own`, `limit`, `asked`, `verified`) the server counts itself,
   each once per person: `starter` and `own` at a `POST /api/screen` for a Home not in the person's cache, with
   a starter's prompt or another; `picked` (the admin's page calls it *clicked on from a mock*; the stored name
-  stays) at the person's first click into a new screen (a `POST /api/screen` with `from`); `limit` at a 402 `allowance`. `arrived` is counted at most 50 times
+  stays) at the person's first click into a new screen (a `POST /api/screen` with `from`); `limit` at a 402 `allowance`. `arrived` and `toured` together are counted at most 50 times
   a day per address, and an `arrived` before the person exists counts for the day only.
 - `POST /api/signin {email}` → 204, and a code is sent: six digits, good for 15 minutes, dead after 5
   wrong tries; a new one replaces the old. 400 for a bad email, 429 *Sign-ups are full for today.*
@@ -314,7 +314,7 @@ Recorded = {events: [ms, text][], final: FinalEvent}   // ms since the call bega
 - This holds for everyone, the owner too. A replayed design costs 0, and Home's replayed rules go to
   Rules as a live Home's do. `replayed(path, body)` says whether a request to `/api/screen` or
   `/api/revise` would be answered by a recording, with no model call.
-- `bun run starters:record [id…] [--device <id>]` (live calls, about $5 for all 28) drives the real
+- `bun run starters:record [id…] [--device <id>]` (live calls, about $2 for all 28) drives the real
   server on a temporary cache, once per size: Home, Another on it, then each linked name from a Home
   design that links to it, with its Another. `promptHash` is a hash of the system prompt and Home's seed of rules;
   `startersCurrent` is false when a recording's differs from today's.

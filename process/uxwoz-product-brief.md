@@ -1,31 +1,69 @@
-# UXWOZ — Product Brief
+# UXWoz: product brief
 
-**Domain:** [uxwoz.com](https://uxwoz.com)  
-**Concept:** Infinite, AI-generated interactive UI mockups, inspired by *Wizard of Oz* prototyping and [Cached Generative Exploration (CGE)](cached-generative-exploration.md).
+UXWoz turns one sentence into a clickable mock of an app in seconds. This page says why it exists, who it
+is for and what Zel, its owner, wants it to be. What the app does in detail is in [spec/behavior.md](../spec/behavior.md);
+where the two disagree on a detail, the spec is right.
 
-## Experience
-1. User enters a product prompt or chooses an example; UXWOZ generates an initial screen.
-2. User navigates by clicking controls; each action opens the next AI-generated screen, allowing arbitrarily large mockups without building a backend.
-3. User refines a screen with text feedback, **Regenerate**, or **Generate 3 variants** and selects the preferred version.
-4. Accepted screens and their navigation paths accumulate into a mockup for handoff to a coding agent (e.g., Claude Code).
+Live at [app.uxwoz.com](https://app.uxwoz.com). The name is short for *UX Wizard of Oz*, after the
+[test method](https://en.wikipedia.org/wiki/Wizard_of_Oz_experiment) where a hidden person plays the
+machine. Here a model plays it.
 
-## Generation pipeline
-Each screen is streamed in **three ordered parts**:
-1. **Semantic, classless HTML** — render immediately, before interactivity is ready.
-2. **JavaScript** — attach handlers to buttons, dropdowns, sliders, etc.; handlers trigger mock navigation rather than real application logic.
-3. **Action prompts** — short LLM prompts mapped to handlers, used to generate destination screens.
+## Why
 
-**Styling:** Prebuilt Pico CSS-based themes, never LLM-generated CSS. Themes may mimic hand-drawn wireframes (monochrome, handwritten, wobbly lines), Material Design, or iOS.
+Coding agents build fast, and deciding what to build is now the slow part. Someone who asks an agent for an app gets a
+real one, with a server and tests, and then learns that the menu is wrong. Every change to it costs
+minutes of waiting. A mock changes in seconds, so the decisions belong there, before any code.
 
-## Cached Generative Exploration (CGE)
-UXWOZ applies **CGE** to interactive screen generation: users explore and refine a growing space of screens, while shared cached results make revisits instant and consistent.
+## Who it is for
 
-- **Key:** Screen-generation prompt plus any required context; whether parent-screen ID belongs in the key remains undecided because several paths can reach the same screen.
-- **Value:** HTML + JavaScript + action prompts.
-- **Miss:** Generate and cache a screen. **Hit:** Display the previously generated screen instantly and consistently.
-- **Feedback:** A change request extends the prompt and regenerates the screen; regeneration/variant selection creates a new candidate rather than silently overwriting the shared result.
+1. **People who build with coding agents.** They come first when two groups want opposite things.
+2. **The people they show a mock to**: a customer, a partner, a friend. They open a link and need no
+   account.
+3. **People who do not code** and have an idea for an app. They should manage. The app is not
+   simplified for them at the first group's cost: model names and prices stay in view.
 
-## Design priorities / open decisions
-- Optimize **time to first visible screen**: stream HTML before JS and prompts; ensure controls only become usable once their handlers and prompts are ready.
-- Use reusable, deterministic cached screens to minimize latency and inference cost while letting humans continuously direct the design.
-- Define cache-key context, screen identity across navigation paths, feedback/variant versioning, and the export format for coding-agent handoff.
+## How it works
+
+1. Type or say one sentence, or open an example. The first screen, Home, is drawn while you watch.
+2. Click anything in it that leads somewhere. The next screen is drawn, and kept.
+3. Change what is wrong: draw another design, or say what to change. Undo takes it back.
+4. Share a link. Others click through the mock and leave comments.
+5. Export a zip with the mocks and the rules for a coding agent.
+
+All mocks of a project lie on one canvas as a tree under Home. Beside Home is one box, **Rules**: short
+sentences every mock follows. Home writes them, and the person edits them. A new mock is drawn from the
+sentence, Rules, the list of screens, Home and the mock clicked from.
+
+The examples, and the tour (five mocks that explain UXWoz to a first visitor), are saved designs, so
+opening them costs nothing. Drawing any other mock is a live model call, paid from a small free credit.
+
+## What Zel wants it to be
+
+- **Generic, like Figma or a sheet of paper.** It works for a phone app, a dashboard, a map or a game.
+  No code and no prompt line is made for one app, one screen size or one failure. (The list of rules Home picks
+  from may name a kind of screen: it is a list to choose from.)
+- **Simple.** Few ideas, all of them visible on the canvas in plain words. The test: would a junior designer with a large
+  sheet of paper and no computer work this way?
+- **Cheap to be wrong.** Models make mistakes. Drawing again, Edit and Undo cure them; code that guesses
+  at a reply and repairs it does not belong here.
+- **Fast.** A mock appears within seconds and shows while it is drawn. A slower model must earn its wait.
+- **Sketches.** Two mocks may disagree on a number, and the hand-drawn look has almost no colour. Both are accepted.
+- **Playful.** A starry canvas, hand-drawn mocks, and Bill, the stick figure in the tour. Zel judges the look by eye.
+- **Phone first.** It must feel right under real fingers on a real phone; a larger window shows more of the same canvas.
+- **Safe in proportion.** Real holes are closed with the smallest fix. Attacks that only annoy or flood
+  the site are left alone: it is a small project.
+- **Private.** Visits are counted on our own server, with no names and nothing people typed.
+
+## What it is not
+
+- A tool for finished visual design. The mock settles what screens there are and what is on them.
+- An app builder. Buttons lead to screens, and nothing is saved behind them.
+- A live editor for several people at once. Sharing is by link and comment.
+
+## Where the idea came from
+
+The first version kept every generated screen and reused it, a pattern written up in
+[Cached Generative Exploration](cached-generative-exploration.md). It offered variants side by side to
+pick from, and later four boxes: Rules, shared parts, example data and a tidying model's notes. The variants
+and three of the boxes were dropped as too complicated.
+[The architecture review](plans/2026-12-21-architecture-review.md) says why one box is enough.
