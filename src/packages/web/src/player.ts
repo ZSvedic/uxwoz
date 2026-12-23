@@ -75,8 +75,8 @@ function layout() {
   const room = innerWidth - 32, { w, h, k } = playerFit(s.device, room)
   $('stage').classList.toggle('wide', map.role === 'comment' && room >= w + 16 + MARGIN_W)
   // On a narrow window the dock would cover *The whole screen* under the mock: there it is in the dock.
-  if ($('stage').classList.contains('wide')) $('hint').after($('whole'))
-  else $('toast').after($('whole'))
+  const before = $($('stage').classList.contains('wide') ? 'hint' : 'toast')
+  if (before.nextElementSibling !== $('whole')) before.after($('whole'))
   frame.style.height = `${h}px`
   Object.assign($('device').style, { width: `${w}px`, transform: k < 1 ? `scale(${k})` : '' })
   Object.assign($('fit').style, { width: `${w * k}px`, height: `${h * k}px` })
@@ -186,8 +186,9 @@ let picking = false
  * `sending`, its button says so and a second Send does nothing. */
 interface Draft { kind: 'comment' | 'done'; part?: Part; label?: string; sending?: boolean }
 let draft: Draft | null = null
-/** Words whose sending failed after the visitor left their mock, by its key: its card opens with them again there. */
-const unsent = new Map<string, { draft: Draft; text: string }>()
+/** Words whose sending failed after the visitor left their mock (`key`): its card opens with them again there, one at a
+ * time. */
+let unsent: { key: string; draft: Draft; text: string }[] = []
 /** What waits for the name card. */
 let pending: (() => void) | null = null
 /** The ids of this mock's comments the frame found, and where; null until it answers. */
@@ -256,12 +257,12 @@ function setPicking(on: boolean) {
 }
 addEventListener('keydown', (e: KeyboardEvent) => { if (e.key === 'Escape' && picking) setPicking(false) })
 
-/** Open the card beside the mock: the part's words and its pin to come, a question or a placeholder. */
-function openDraft(d: Draft, question: string, placeholder: string) {
+/** Open the card beside the mock: the part's words and its pin to come, a question or a placeholder; with `text`, words
+ * that were not sent. */
+function openDraft(d: Draft, question: string, placeholder: string, text = '') {
   pick(false)
-  // The card is open: *Click the part you mean* has done its work.
-  clearTimeout(toastTimer)
-  $('toast').hidden = true
+  // The card is open: *Click the part you mean* has done its work. Why the words were not sent stays.
+  if (!text) { clearTimeout(toastTimer); $('toast').hidden = true }
   draft = d
   draftFound = false
   $('composerQ').textContent = question
@@ -269,7 +270,7 @@ function openDraft(d: Draft, question: string, placeholder: string) {
   $('composerPin').textContent = String(nextNumber())
   $('composerAbout').textContent = d.part ? partLabel(d.part.text) : 'The whole screen'
   $('composer').querySelector('.head')!.toggleAttribute('hidden', d.kind === 'done')
-  Object.assign($<HTMLTextAreaElement>('composerText'), { value: '', placeholder })
+  Object.assign($<HTMLTextAreaElement>('composerText'), { value: text, placeholder })
   renderMargin()
   drawPins()
   locate()
@@ -283,12 +284,11 @@ function closeDraft() {
 }
 /** This mock's words that were not sent open in their card again, once no other card is open. */
 function bringUnsent() {
-  const key = current()?.key ?? '', u = unsent.get(key)
+  const key = current()?.key, u = unsent.find((x) => x.key === key)
   if (!u || draft || pending || picking) return
-  unsent.delete(key)
+  unsent = unsent.filter((x) => x !== u)
   const done = u.draft.kind === 'done'
-  openDraft(u.draft, done ? DONE_ASKS : '', done ? '' : 'Your comment')
-  $<HTMLTextAreaElement>('composerText').value = u.text
+  openDraft(u.draft, done ? DONE_ASKS : '', done ? '' : 'Your comment', u.text)
 }
 $('composerCancel').addEventListener('click', closeDraft)
 $('whole').addEventListener('click', () => openDraft({ kind: 'comment' }, '', 'Your comment'))
@@ -307,7 +307,7 @@ $('composer').addEventListener('submit', async (e) => {
   renderMargin()
   if (id == null) {
     // Its mock was left meanwhile: the words wait there.
-    if (draft !== d) { unsent.set(s.key, { draft: d, text }); bringUnsent() }
+    if (draft !== d) { unsent.push({ key: s.key, draft: d, text }); bringUnsent() }
     return
   }
   count(d.kind === 'done' ? 'review-done' : 'review-comment')
