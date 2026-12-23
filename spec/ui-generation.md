@@ -89,9 +89,11 @@ every theme.
     label's words, as on a phone, unless its style gives it a width.
   - In a top bar the name stands level with the list of links.
   - Pico leaves no room under a row of bare links (a `nav` with no list), nor between a link, a button
-    or a `div` and the heading after it, nor between a link or a button and the next block. Each gets the
-    .75 rem that stands between other parts. A small line over a heading (*Paid* over *$8,450*) stays
-    close to it, and so does what the model lays out itself (`display` in its style).
+    or a `div` and the heading after it, nor between a button, or a link of the page itself (*← Back*),
+    and the next block. Each gets the .75 rem that stands between other parts; a button with a `type`
+    has it from Pico already. In a list or a card the line under a link stays close to it, as under a
+    plain title. So does a small line over a heading (*Paid* over *$8,450*), and what the model lays out
+    (`display` in its style) or places (`absolute`, `fixed`) itself stays where it is.
   - Each rule that uses `:has()` stands alone, so a browser without it loses that rule only.
 
 ## Themes

@@ -459,13 +459,16 @@ main [aria-current="page"] { font-weight: 700 !important; text-decoration-line: 
 // section, or a main with a background) reaches the screen's sides, and its top or bottom when nothing shows above or
 // below it. A card in a bulleted list gets no bullet, nor does an item
 // of a list the model gave none; a checkbox's label is as wide as its place, so what it puts at the right edge gets there; on a wide screen a field is no wider than a field needs, and still stands under its label's words. In a top bar the
-// name stands level with the list of links. Pico leaves no room under a bar of bare links, nor between a link, a button
-// or a div and the block after it: both get what stands between other parts, unless the model lays that part out itself
-// (`display` in its style) or Pico gives a heading its own, larger space (after SPACED). These give way to any style of the model's. Every
+// name stands level with the list of links. Pico leaves no room under a bar of bare links, between a link, a button or a
+// div and the heading after it, nor between a button or a link of the page itself (← Back) and the next block. Each
+// gets what stands between other parts, but not where the model lays that part out or places it itself, where a button
+// with a type has that room below it already, or where Pico gives a heading its own, larger space (after SPACED). In a
+// list or a card the line under a link stays close to it, as under a plain title. These give way to any style of the model's. Every
 // rule that uses :has() stands alone: a browser without it drops that rule only. The export uses them too.
 const OWN_LOOK = 'body > main > :is(:is(main, div, section)[data-theme], main[style*="background"])'
 const SHOWN = ':not(title, meta, script, style)'
 const FLOW = ':where(:not([style*="display"], nav, hgroup))'
+const UNPLACED = ':where(:not([style*="absolute"], [style*="fixed"]))'
 const SPACED = ':where(article, address, blockquote, dl, figure, form, ol, p, pre, table, ul)'
 export const SCREEN_CSS = `body > main { --pad-y: 20px; --pad-x: 24px; width: 100%; max-width: none; margin: 0; padding: var(--pad-y) var(--pad-x); box-sizing: border-box; }
 @media (max-width: 600px) { body > main { --pad-y: 16px; --pad-x: 16px; } }
@@ -479,10 +482,10 @@ label:has([type=checkbox], [type=radio]) { width: auto; }
 [style*="list-style"] > li { list-style: inherit; }
 :where(nav:not([style*="column"])) { align-items: center; }
 :where(main > nav:not([style*="position"], :has(ul, ol))) { margin-bottom: .75rem; }
-${FLOW} > :where(a, button, div) + :is(h1, h2, h3, h4, h5, h6):not(${SPACED} ~ *) { margin-top: .75rem; }
-${FLOW} > :where(a, button) + :is(p, ul, div, section, article) { margin-top: .75rem; }
+${FLOW} > :where(a, button:not([type]), div)${UNPLACED} + :is(h1, h2, h3, h4, h5, h6):not(${SPACED} ~ *)${UNPLACED} { margin-top: .75rem; }
+${FLOW} > :where(main > a, a[role="button"], button:not([type]))${UNPLACED} + :is(p, ul, div, section, article)${UNPLACED} { margin-top: .75rem; }
 @media (min-width: 900px) { main :is(input:not([type="checkbox"], [type="radio"], [type="range"]), select, textarea, button[type="submit"]):not([role="group"] > *, [role="search"] > *) { max-width: 36rem; }
-  :where(label > :is(input:not([type="checkbox"], [type="radio"], [type="range"]), select):not([style*="width"])) { display: block; } }
+  :where(label > :is(input:not([type="checkbox"], [type="radio"], [type="range"]), select):not([style^="width"], [style*=" width"], [style*=";width"])) { display: block; } }
 :root { --pico-font-size: 100%; --pico-spacing: .75rem; --pico-typography-spacing-vertical: .75rem;
   --pico-block-spacing-vertical: .75rem; --pico-block-spacing-horizontal: 1rem;
   --pico-form-element-spacing-vertical: .5rem; --pico-form-element-spacing-horizontal: .75rem; }`

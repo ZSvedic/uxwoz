@@ -114,6 +114,24 @@ describe.skipIf(!existsSync(CHROME))('text over a control, in headless Chrome', 
     } finally { chrome.kill(); host.stop() }
   }, 30_000)
 
+  test('room is given once, and not inside a row, nor to what the model places itself (XWZ067)', async () => {
+    const host = hostServer(), chrome = await Chrome.start()
+    try {
+      const tab = await chrome.tab(host.url)
+      const { inFrame } = await showMock(tab, `<main><a href="#" id="back">← Back</a><p id="crumb">Step 1</p>
+        <ul><li><a href="#" id="linked">Anna</a><p id="linkedLine">See you</p></li><li><strong id="plain">Ben</strong><p id="plainLine">OK</p></li></ul>
+        <form><button type="submit" id="book">Book</button><p id="cancel">Cancel</p></form><form><button id="save">Save</button><p id="undo">Cancel</p></form>
+        <article style="position:relative"><button>Bell</button><div id="badge" style="position:absolute;top:0">3</div></article>
+        <label id="label">Name <input id="field" style="max-width:20rem"></label></main>`, 'laptop', themeCss())
+      const gap = (a: string, b: string) => inFrame(`Math.round(document.getElementById('${b}').getBoundingClientRect().top - document.getElementById('${a}').getBoundingClientRect().bottom)`)
+      expect(await gap('back', 'crumb')).toBeGreaterThan(8)
+      expect(await gap('linked', 'linkedLine')).toBe(await gap('plain', 'plainLine'))
+      expect([await gap('book', 'cancel'), await gap('save', 'undo')]).toEqual([12, 12])
+      expect(await inFrame('getComputedStyle(document.getElementById("badge")).marginTop')).toBe('0px')
+      expect(await inFrame('document.getElementById("field").getBoundingClientRect().top - document.getElementById("label").getBoundingClientRect().top')).toBeGreaterThan(20)
+    } finally { chrome.kill(); host.stop() }
+  }, 30_000)
+
   test('what a checkbox\'s label puts at its right edge gets there, and a list with no bullets has none (XWZ059)', async () => {
     const host = hostServer(), chrome = await Chrome.start()
     try {
