@@ -258,7 +258,7 @@ when the user branches.
   moves the mock's content first while it can, then the canvas. A mouse drags a mock's content as a
   finger does: a press on a row, a link or a button too, then a move of a few px, scrolls it, and
   that press clicks nothing. Never from a field, a chooser, a slider, a scrollbar or selected text. Pinch or Ctrl/Cmd + scroll zooms
-  around the pointer, also over a mock. The zoom menu, **+**, **−** and the keys zoom around the
+  around the pointer, also over a mock. A notch of a mouse wheel is about one step of the zoom menu. The zoom menu, **+**, **−** and the keys zoom around the
   current mock or box, and keep its name in view. The stars zoom with the canvas: they and the
   mocks are printed on one sheet, so a mock keeps its place on the stars at every zoom. Only far
   out (mocks under about a quarter of their real size) do the rows move apart, to make room for the
@@ -278,7 +278,7 @@ when the user branches.
   comes down to 100%, with no jump. Right of and below the tree there is room for any mock to come
   to the middle, and more while a zoom over a mock needs it. The canvas always fills the window.
 - **The window**: when its size really changes (or it moves to another display), the canvas shows
-  the current mock or box at 100% again, unless the user zoomed or panned by hand since. When the
+  the current mock or box at 100% again, unless the user zoomed or panned by hand since (a tap is neither). When the
   current mock or box moves in the tree (a new mock finds its place, a box grows), the view moves
   with it. A
   keyboard that opens on a phone moves nothing. Nothing makes the page wider than the window.

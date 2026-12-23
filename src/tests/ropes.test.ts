@@ -1,6 +1,6 @@
 // The canvas worked out with no page: rows of equal height, the 100% scale, where a glide ends, and the ropes.
 import { describe, expect, test } from 'bun:test'
-import { BOX_MAX_W, BUTTONS_H, buttonsAt, fitted, NAME_H, READABLE, ROPE_SHOW, boxHundred, boxWidth, curve, edges, fingersAt, frameOf, glideAt, glideZoom, headH, holdPoint, hundred, keepShown, landing, pinchPoint, placeTree, rope, sizeOf, slackCap, touchStep } from '../packages/web/src/canvas.ts'
+import { BOX_MAX_W, BUTTONS_H, buttonsAt, fitted, NAME_H, READABLE, ROPE_SHOW, boxHundred, boxWidth, curve, edges, fingersAt, frameOf, glideAt, glideZoom, headH, holdPoint, hundred, keepShown, landing, pinchPoint, placeTree, rope, sizeOf, slackCap, touchStep, wheelZoom } from '../packages/web/src/canvas.ts'
 
 describe('two fingers over a mock (pinchPoint)', () => {
   test('the first step is put on the window by the frame; later steps by the screen, whatever the frame did since', () => {
@@ -290,6 +290,14 @@ describe('the glide', () => {
 })
 
 describe('touch and the pointer', () => {
+  test('XWZ074: a notch of a mouse wheel zooms by about a step of the menu; a trackpad\'s small numbers as they are', () => {
+    for (const [dy, mode] of [[100, 0], [120, 0], [240, 0], [3, 1], [1, 2]] as const) {
+      expect(wheelZoom(-dy, mode)).toBeCloseTo(1.25)
+      expect(wheelZoom(dy, mode)).toBeCloseTo(0.8)
+    }
+    for (const dy of [0, 0.5, 2, -6, 15, -22]) expect(wheelZoom(dy)).toBeCloseTo(Math.exp(-dy * 0.01), 10)
+  })
+
   test('two fingers move the canvas with their middle; out of the dead zone they zoom by their spread', () => {
     const s = touchStep(fingersAt({ x: 100, y: 300, d: 100 }), { x: 110, y: 250, d: 100 })
     expect([s.zoom, s.dx, s.dy]).toEqual([1, -10, 50])

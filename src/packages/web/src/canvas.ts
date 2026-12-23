@@ -153,8 +153,19 @@ export function glideAt(from: { left: number; top: number }, to: { left: number;
   return { left: from.left + (to.left - from.left) * k, top: from.top + (to.top - from.top) * k }
 }
 
+/** A mouse wheel's notch (100 or 120 px, or 3 lines) zooms by this, about one step of the zoom menu. */
+const NOTCH = 1.25
+/** What Ctrl/Cmd + a wheel event of `dy` zooms by; `mode` 1 is lines, 2 pages, else pixels. A trackpad's pinch, small
+ *  numbers, is followed closely; one event never zooms by more than a notch does. */
+export function wheelZoom(dy: number, mode = 0): number {
+  const most = Math.log(NOTCH), by = -dy * 0.01 * (mode === 1 ? 100 / 3 : mode === 2 ? 800 : 1)
+  return Math.exp(Math.max(-most, Math.min(most, by)))
+}
+
 /** Two fingers on the window: their middle and spread, the spread they started with, and whether they zoom yet. */
 export interface Fingers { x: number; y: number; d: number; d0: number; zooming: boolean }
+/** A finger or a mouse that moves no more than this only taps. */
+const TAP_PX = 6
 /** Two fingers only pan until their spread has changed by more than this from where it started; then they zoom too. */
 export const SPREAD_DEAD = 0.05
 /** Two fingers that just touched down. */
@@ -402,7 +413,7 @@ export class Canvas {
       byHand()
       if (!e.ctrlKey && !e.metaKey) return
       e.preventDefault()
-      this.zoomBy(e.deltaY, e.clientX, e.clientY)
+      this.zoomBy(e.deltaY, e.clientX, e.clientY, e.deltaMode)
     }, { passive: false })
     // Safari on a Mac reports a trackpad pinch as gesture events. Where there are touch events (iOS) they come with
     // every two-finger touch too, and the touches below do the zoom: the gestures are only kept from zooming the page.
@@ -417,11 +428,16 @@ export class Canvas {
     })
     // One finger on the sky pans it as the browser scrolls; two fingers pan it too and, out of the dead zone, zoom by
     // their spread around their middle (a mock hands its two-finger touches on, see the frame).
-    let fingers: Fingers | null = null
+    // A tap is no move by hand, also with a finger that shakes a little: it only stops the glide.
+    let fingers: Fingers | null = null, from = { x: 0, y: 0 }
     const two = (t: TouchList) => ({ x: (t[0]!.clientX + t[1]!.clientX) / 2, y: (t[0]!.clientY + t[1]!.clientY) / 2, d: Math.hypot(t[0]!.clientX - t[1]!.clientX, t[0]!.clientY - t[1]!.clientY) })
-    stage.addEventListener('touchstart', (e) => { byHand(); fingers = e.touches.length === 2 ? fingersAt(two(e.touches)) : null }, { passive: true })
+    stage.addEventListener('touchstart', (e) => {
+      this.stopGlide()
+      fingers = e.touches.length === 2 ? fingersAt(two(e.touches)) : null
+      from = { x: e.touches[0]!.clientX, y: e.touches[0]!.clientY }
+    }, { passive: true })
     stage.addEventListener('touchmove', (e) => {
-      byHand()
+      if (fingers || Math.abs(e.touches[0]!.clientX - from.x) + Math.abs(e.touches[0]!.clientY - from.y) > TAP_PX) byHand()
       if (!fingers || e.touches.length !== 2) return
       e.preventDefault()
       const now = two(e.touches), s = touchStep(fingers, now)
@@ -435,7 +451,7 @@ export class Canvas {
       const x0 = e.clientX, y0 = e.clientY, l0 = stage.scrollLeft, t0 = stage.scrollTop
       let dragged = false
       const move = (m: PointerEvent) => {
-        if (Math.abs(m.clientX - x0) + Math.abs(m.clientY - y0) > 6) dragged = true
+        if (Math.abs(m.clientX - x0) + Math.abs(m.clientY - y0) > TAP_PX) dragged = true
         if (e.pointerType === 'touch' || !dragged) return
         byHand()
         stage.scrollTo(l0 - (m.clientX - x0), t0 - (m.clientY - y0))
@@ -611,8 +627,8 @@ export class Canvas {
     this.on.zoomed(z / this.base())
   }
 
-  private zoomBy(dy: number, x: number, y: number) {
-    this.setScale(this.z * Math.exp(-dy * 0.01), x, y)
+  private zoomBy(dy: number, x: number, y: number, mode = 0) {
+    this.setScale(this.z * wheelZoom(dy, mode), x, y)
   }
 
   /** A mock's place with its name, buttons and ropes, a box's with its buttons, or the whole tree's without a key. */
