@@ -12,7 +12,7 @@ Our handwriting font, Comic Neue, has no **č, š, ž, đ** (it has ć). Those l
 
 Pick a font: **D** to **H**. Each picture shows the tour's Bill mock, the Recipe box example, and one line of Croatian, Polish, Turkish and Czech, all at real size.
 
-My pick: **F**. It is your Playpen Sans, as narrow as today's font.
+My pick: **F**. It is your Playpen Sans, almost as narrow as today's font.
 
 ## Options
 
