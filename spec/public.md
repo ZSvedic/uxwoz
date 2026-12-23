@@ -54,7 +54,7 @@ store's methods take and give USD. Times are milliseconds since 1970, days and m
 |---|---|
 | `people` | id, email (unique or null), created, seen (each request), allowance, spent, blocked, steps done |
 | `sessions` | token hash, person, created, seen (each request) |
-| `codes` | email, code hash, the person who asked, expires, wrong tries |
+| `codes` | email, code hash, the person who asked, expires, wrong tries. The rows of expired codes go at each new code, at a start and daily, so an email that never registered is not kept |
 | `calls` | one row per model call: at, person, usd, model. A deleted person's rows stay, with no person, so the day's and the month's sums hold |
 | `addresses` | per day and hashed address: usd spent by visitors, visitors made, accounts made, `arrived` counted. A new salt deletes the days before |
 | `requests` | a quota request: person, note, at, answer (`approved`, `refused` or null), answeredAt, usd |
@@ -161,7 +161,7 @@ the index.
   true when a paid request would get `paused`.
 - `POST /api/step {step}` → 204 for `arrived` and `toured` (the tour's last mock came into view); another step
   is 400. The other steps (`starter`, `picked`, `own`, `limit`, `asked`, `verified`) the server counts itself,
-  each once per person: `starter` and `own` at a `POST /api/screen` for a Home not in the person's cache, with
+  each once per person (`asked` when the code is made, also for somebody who is no person yet: once a day per email then; a visitor whose code registered somebody else's account counts again with their next email): `starter` and `own` at a `POST /api/screen` for a Home not in the person's cache, with
   a starter's prompt or another; `picked` (the admin's page calls it *clicked on from a mock*; the stored name
   stays) at the person's first click into a new screen (a `POST /api/screen` with `from`); `limit` at a 402 `allowance`. `arrived` and `toured` together are counted at most 50 times
   a day per address, and an `arrived` before the person exists counts for the day only.
@@ -200,7 +200,8 @@ the index.
   `delete {id}`, `answer {request, approved, usd?}`. `block` blocks the person's
   email too (hashed, in `blocked`); a blocked person may still delete their account, and the email stays
   blocked; unblocking takes it off. `caps` takes only `CAPS`'s own keys. It answers the same body as
-  `GET /api/admin`, with `mailed: false` when the op's email did not go. A bad input is 400 (an unknown
+  `GET /api/admin`, with `said`, what it did in words for the page to show beside the button, and for `answer`
+  `mailed`, whether its email went. A bad input is 400, its `error` in plain words, with `cap` when a cap's value is bad (an unknown
   op or cap, a cap below 0 or over its ceiling, an amount over $100, `give` of 0 or below −$100, an
   `answer` amount of 0 or less), an unknown person or request 404, an answered request 409. `answer`
   emails the answer; each sent email counts toward the day's.

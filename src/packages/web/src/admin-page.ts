@@ -1,12 +1,13 @@
 // The admin's page at /admin: reads GET /api/admin, draws its tables, and sends each button's op to POST /api/admin,
-// whose answer is the page's next state. Every text from the database goes in as text, never as HTML.
+// whose answer is the page's next state and the words said beside the button. Every text from the database goes in as
+// text, never as HTML.
 
 interface Person { id: string; email: string | null; created: number; seen: number; allowance: number; spent: number; mockups: number; blocked: boolean }
 interface Req { id: number; person: string; email: string | null; note: string; at: number; answer: 'approved' | 'refused' | null; usd: number | null }
 interface Admin {
   spent: { today: number; month: number }; caps: Record<string, number>; mode: 'open' | 'starters'
   steps: ({ day: string } & Record<string, number>)[]; people: Person[]; requests: Req[]
-  address: string; mailToday: number; startersCurrent: boolean; screenUsd: number; mailed?: boolean
+  address: string; mailToday: number; startersCurrent: boolean; screenUsd: number
 }
 
 const CAP_LABELS: Record<string, string> = {
@@ -40,9 +41,19 @@ const row = (...cells: Child[]) => el('tr', {}, ...cells.map((c) => el('td', {},
 const head = (...cells: string[]) => el('tr', {}, ...cells.map((c) => el('th', {}, c)))
 const button = (text: string, onclick: () => void, cls = '') => el('button', { type: 'button', className: cls, onclick }, text)
 
+/** A field by its id: a redraw keeps the one on the page, so what is typed, selected or half typed in it stays. One
+ * with nothing typed takes the new saved value. */
+function numberField(id: string, defaultValue: string, props: Record<string, any>) {
+  const input = (document.getElementById(id) ?? el('input', { id, type: 'number', ...props })) as HTMLInputElement
+  const untouched = input.value === input.defaultValue
+  input.defaultValue = defaultValue
+  if (untouched && input.value !== defaultValue) input.value = defaultValue
+  return input
+}
+
 /** A dollar amount: `$` before it, the screens it makes after it, kept up as it is typed. */
-function amountField(value: string) {
-  const input = el('input', { type: 'number', step: '0.01', min: '-100', max: '100', value, className: 'amount', ariaLabel: 'Amount in dollars' }) as HTMLInputElement
+function amountField(id: string, defaultValue: string, min = '-100') {
+  const input = numberField(id, defaultValue, { step: '0.01', min, max: '100', className: 'amount', ariaLabel: 'Amount in dollars' })
   const hint = el('span', { className: 'muted' })
   const show = () => { hint.textContent = input.value !== '' && Number.isFinite(Number(input.value)) ? screens(Math.abs(Number(input.value))) : '' }
   input.oninput = show
@@ -50,23 +61,46 @@ function amountField(value: string) {
   return { input, field: el('span', { className: 'row' }, '$', input, hint) }
 }
 
-async function load(res: Promise<Response>) {
-  const err = $('err')
+/** GET /api/admin, or an op: the page's next state, or why not, in words. */
+async function ask(body?: Record<string, unknown>): Promise<{ state?: Admin; said?: string; error?: string }> {
   try {
-    const r = await res
-    const body = await r.json()
-    if (!r.ok) { err.textContent = body.error ?? `Error ${r.status}`; err.hidden = false; return }
-    err.hidden = !(body.mailed === false)
-    if (body.mailed === false) err.textContent = 'Done, but the email did not go out.'
-    draw(body as Admin)
-  } catch (e) {
-    err.textContent = `Could not reach the server: ${(e as Error).message}`
-    err.hidden = false
-  }
+    const r = await fetch('/api/admin', body && { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+    const b = await r.json()
+    if (r.ok) return { state: b, said: b.said }
+    // The gate's own words are for a visitor of the app.
+    if (r.status === 401 || r.status === 403) return { error: 'You are no longer signed in as the owner: open your owner link, then try again.' }
+    return { error: `${b.cap ? `${CAP_LABELS[b.cap] ?? b.cap}: ` : ''}${b.error ?? `Error ${r.status}`}` }
+  } catch { return { error: 'No answer from the server: try again.' } }
 }
-const op = (body: Record<string, unknown>) => load(fetch('/api/admin', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }))
 
+/** The last op's answer on the page, until the next press. */
+let answer: HTMLElement | null = null
+/**
+ * A button's op, its answer said in `spot`, the element that holds the button (by id: a redraw makes a new one); in the
+ * place of the button's row when that is gone (a person deleted, a request answered). `sent`: the fields the op sends;
+ * once it worked they are no longer typed and not saved. One the owner went back into meanwhile is left alone.
+ */
+async function op(spot: string, body: Record<string, unknown>, ...sent: HTMLInputElement[]) {
+  answer?.remove()
+  const line = $(spot).closest('tr'), table = line?.parentElement, at = line?.sectionRowIndex ?? 0
+  const values = sent.map((i) => i.value)
+  const { state, said, error } = await ask(body)
+  if (state) {
+    sent.forEach((i, n) => { if (i.value === values[n] && i !== document.activeElement) i.value = i.defaultValue })
+    draw(state)
+  }
+  answer?.remove()
+  const words = el('span', { className: error ? 'err' : '', role: error ? 'alert' : 'status' }, error ?? said ?? 'Done.')
+  const there = document.getElementById(spot)
+  answer = there ? words : el('tr', {}, el('td', { colSpan: 7 }, words))
+  if (there) there.append(' ', answer)
+  else table?.insertBefore(answer, table.children[at] ?? null)
+  words.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+}
+
+/** The page for a state. What was typed and not saved stays, and so does the field being typed in. */
 function draw(a: Admin) {
+  const focus = document.activeElement?.id
   screenUsd = a.screenUsd || screenUsd
   $('spend').textContent = `Today ${worth(a.spent.today)} of ${worth(a.caps.dayUsd!)}; this month ${worth(a.spent.month)} of ${worth(a.caps.monthUsd!)}.`
   $('modeOpen').className = a.mode === 'open' ? 'primary' : ''
@@ -75,7 +109,7 @@ function draw(a: Admin) {
   $('modeStarters').setAttribute('aria-pressed', String(a.mode === 'starters'))
 
   $('capRows').replaceChildren(...Object.entries(CAP_LABELS).map(([k, label]) => {
-    const input = el('input', { type: 'number', step: 'any', min: '0', name: k, value: String(a.caps[k] ?? ''), id: `cap-${k}` })
+    const input = numberField(`cap-${k}`, String(a.caps[k] ?? ''), { step: 'any', min: '0', name: k })
     return el('tr', {}, el('td', {}, el('label', { htmlFor: `cap-${k}` }, label)), el('td', {}, input),
       el('td', { className: 'muted' }, label.includes('($') ? screens(a.caps[k] ?? 0) : ''))
   }))
@@ -89,23 +123,22 @@ function draw(a: Admin) {
         const p = a.people.find((x) => x.id === r.person)
         const spent = p ? `${worth(p.spent)} of ${worth(p.allowance)}` : ''
         if (r.answer) return row(r.email ?? 'gone', r.note, spent, r.usd ? worth(r.usd) : '', r.answer === 'approved' ? 'Approved' : 'Refused')
-        const amount = amountField('0.50')
-        amount.input.min = '0.01'
-        return row(r.email ?? 'gone', r.note, spent, amount.field, el('span', { className: 'row' },
-          button('Approve', () => op({ op: 'answer', request: r.id, approved: true, usd: Number(amount.input.value) }), 'primary'),
-          button('Refuse', () => op({ op: 'answer', request: r.id, approved: false }))))
+        const amount = amountField(`answer-usd-${r.id}`, '0.50', '0.01')
+        return row(r.email ?? 'gone', r.note, spent, amount.field, el('span', { id: `answer-${r.id}`, className: 'row' },
+          button('Approve', () => op(`answer-${r.id}`, { op: 'answer', request: r.id, approved: true, usd: Number(amount.input.value) }), 'primary'),
+          button('Refuse', () => op(`answer-${r.id}`, { op: 'answer', request: r.id, approved: false }))))
       })]
     : [row('No requests.')]))
 
   $('people').replaceChildren(...(a.people.length
     ? [head('Who', 'Since', 'Last seen', 'Spent', 'Mockups', 'Give more', ''), ...a.people.map((p) => {
-        const amount = amountField('0.15')
+        const amount = amountField(`give-usd-${p.id}`, '0.15')
         const who = p.blocked ? `${p.email ?? 'visitor'} (blocked)` : p.email ?? 'visitor'
         return row(who, when(p.created), when(p.seen), `${worth(p.spent)} of ${worth(p.allowance)}`, String(p.mockups),
-          el('span', { className: 'row' }, amount.field, button('Give', () => op({ op: 'give', id: p.id, usd: Number(amount.input.value) }))),
-          el('span', { className: 'row' },
-            button(p.blocked ? 'Unblock' : 'Block', () => op({ op: 'block', id: p.id, blocked: !p.blocked })),
-            button('Delete', () => { if (confirm(`Delete ${p.email ?? 'this visitor'}, their mockups and links? This cannot be undone.`)) op({ op: 'delete', id: p.id }) }, 'danger')))
+          el('span', { id: `give-${p.id}`, className: 'row' }, amount.field, button('Give', () => op(`give-${p.id}`, { op: 'give', id: p.id, usd: Number(amount.input.value) }, amount.input))),
+          el('span', { id: `person-${p.id}`, className: 'row' },
+            button(p.blocked ? 'Unblock' : 'Block', () => op(`person-${p.id}`, { op: 'block', id: p.id, blocked: !p.blocked })),
+            button('Delete', () => { if (confirm(`Delete ${p.email ?? 'this visitor'}, their mockups and links? This cannot be undone.`)) op(`person-${p.id}`, { op: 'delete', id: p.id }) }, 'danger')))
       })]
     : [row('Nobody yet.')]))
 
@@ -113,14 +146,20 @@ function draw(a: Admin) {
   $('starters').textContent = a.startersCurrent ? 'The starters were recorded with today\'s prompt.'
     : 'The starters were recorded with an older prompt: run bun run starters:record.'
   $('mail').textContent = `Emails sent today: ${a.mailToday} of ${a.caps.mailPerDay}.`
+
+  if (focus) document.getElementById(focus)?.focus({ preventScroll: true })
 }
 
-$('modeOpen').onclick = () => op({ op: 'mode', mode: 'open' })
-$('modeStarters').onclick = () => op({ op: 'mode', mode: 'starters' })
+$('modeOpen').onclick = () => op('mode', { op: 'mode', mode: 'open' })
+$('modeStarters').onclick = () => op('mode', { op: 'mode', mode: 'starters' })
 $<HTMLFormElement>('caps').onsubmit = (e) => {
   e.preventDefault()
-  const caps: Record<string, number> = {}
-  for (const input of $('capRows').querySelectorAll('input')) if (input.value !== '') caps[input.name] = Number(input.value)
-  op({ op: 'caps', caps })
+  const inputs = [...$('capRows').querySelectorAll('input')]
+  // An emptied field is no number (null): the server says so, by its label.
+  op('capsSave', { op: 'caps', caps: Object.fromEntries(inputs.map((i) => [i.name, i.value === '' ? null : Number(i.value)])) }, ...inputs)
 }
-load(fetch('/api/admin'))
+ask().then(({ state, error }) => {
+  if (state) return draw(state)
+  $('err').textContent = error!
+  $('err').hidden = false
+})

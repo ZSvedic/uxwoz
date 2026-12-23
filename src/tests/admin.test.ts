@@ -146,6 +146,24 @@ test('answer: a bad id, flag or amount 400, an unknown request 404, and no email
   expect(store.request(r)!.answer).toBeNull()
 })
 
+test('XWZ077: every op says what it did, and a refusal says why in plain words, a cap\'s with the cap', async () => {
+  const u = user('ana@example.com')
+  const said = async (body: unknown) => { const r = await post(body), b = await r.json() as any; return b.said ?? (b.cap ? `${b.cap}: ${b.error}` : b.error) }
+  expect(await said({ op: 'give', id: u.id, usd: 0.5 })).toBe('Gave $0.50.')
+  expect(await said({ op: 'give', id: u.id, usd: -0.005 })).toBe('Took $0.005 away.')
+  expect(await said({ op: 'give', id: u.id, usd: 0 })).toBe('Give an amount from -100 to 100 dollars, not 0.')
+  expect(await said({ op: 'caps', caps: { mailPerDay: 99 } })).toBe('Saved.')
+  expect(await said({ op: 'caps', caps: { visitor: 5000 } })).toBe('visitor: Type a number from 0 to 100.')
+  expect(await said({ op: 'caps', caps: { mailPerDay: null } })).toBe('mailPerDay: Type a number from 0 to 100,000.')
+  expect(await said({ op: 'block', id: u.id, blocked: false })).toBe('Unblocked.')
+  const r = store.ask(u.id, 'More') as number
+  expect(await said({ op: 'answer', request: r, approved: true, usd: 0 })).toBe('Give an amount above 0, at most 100 dollars.')
+  expect(await said({ op: 'answer', request: r, approved: true, usd: 1 })).toBe('Gave $1.00 to ana@example.com, and the email is sent.')
+  make(undefined, { io: { fetch: async () => new Response('no', { status: 500 }), env: { RESEND_API_KEY: 're_test' }, log: () => {} } })
+  expect(await said({ op: 'answer', request: store.ask(u.id, 'More') as number, approved: false })).toBe('Refused ana@example.com, but the email did not go out.')
+  expect(await said({ op: 'delete', id: u.id })).toBe('Deleted ana@example.com.')
+})
+
 test('a body that is not JSON, no op or an unknown op (toString too) is 400', async () => {
   expect(await status('not json')).toBe(400)
   expect(await status({})).toBe(400)

@@ -21,7 +21,7 @@ export interface Me {
 /** Why the card opened: a live design refused (`allowance`, `address`, `guests`), Register, Share or Export, Ask for more. */
 export type Why = 'allowance' | 'address' | 'guests' | 'register' | 'share' | 'export' | 'ask'
 /**
- * Where the sign-in is: the email, the code sent, verified into a new account; or a request for more sent; or
+ * Where the sign-in is: the email, the code sent, verified into a new account; or a request for more seen waiting; or
  * Delete my account, asking for the email once more.
  */
 export type CardStep = 'email' | 'code' | 'thanks' | 'asked' | 'delete'
@@ -60,12 +60,17 @@ const view = (lead: string, rest: Partial<CardView> = {}): CardView => ({ lead, 
 /** The thanks after a sign-up: the balance the new account has. */
 export const thanksOf = (left: number) => `Thanks. You now have ${usd(left)}.`
 
+/** A request for more that waits for its answer. */
+const waits = (me: Me | null) => !!me?.request && !me.request.answer
+
 /** What the card shows for `me`, given why it opened and where the sign-in is. */
 export function cardOf(me: Me, why: Why, step: CardStep, email: string): CardView {
   if (step === 'delete') return view('Delete your account? Its projects and its links go at once, for good. Type your email once more.', { field: { kind: 'confirm', placeholder: 'Your email' }, send: 'Delete', cancel: true })
   if (step === 'thanks') return view(thanksOf(me.left ?? 0))
   if (me.role === 'user') {
-    if (step === 'asked' || (me.request && !me.request.answer)) return view('Asked. The answer comes by email.')
+    if (waits(me)) return view('Asked. The answer comes by email.')
+    // The answer came while the card was open: the credit there is now, or the form again.
+    if (step === 'asked' && me.request?.answer === 'approved') return view(`You now have ${usd(me.left ?? 0)}.`)
     return view('You have used your free credit.', { field: { kind: 'note', label: 'What are you building?', placeholder: 'e.g. a booking app for my dog walking business' }, send: 'Ask for more' })
   }
   // The email's hyphens are shown as non-breaking ones, so the line never breaks inside the address.
@@ -103,7 +108,7 @@ export function lineOf(me: Me, mockUsd = 0.008): Row[] {
   return [
     { kind: 'email', text: `👤 ${me.email ?? ''}` },
     { kind: 'text', text: credit },
-    ...mocksOf(left, mockUsd) === 0 && !(me.request && !me.request.answer) ? [{ kind: 'ask', text: 'Ask for more' } as Row] : [],
+    ...mocksOf(left, mockUsd) === 0 && !waits(me) ? [{ kind: 'ask', text: 'Ask for more' } as Row] : [],
     { kind: 'signout', text: 'Sign out' },
     { kind: 'delete', text: 'Delete my account…' },
   ]
@@ -265,6 +270,8 @@ function renderLocks() {
 }
 
 function setMe(m: Me) {
+  // Asked, and the card may be open: it says what came of it (`cardOf`).
+  if (waits(me) && card.step === 'email') card.step = 'asked'
   me = m
   isRole(m.role)
   renderModels()
@@ -479,5 +486,5 @@ function verify() {
 
 function ask() {
   if (wrong('ask')) return
-  return call('/api/ask', { note: card.note.trim() }, () => { card.step = 'asked'; card.note = ''; count('ask-more'); return loadMe() })
+  return call('/api/ask', { note: card.note.trim() }, () => { me!.request = { at: Date.now() }; card.note = ''; count('ask-more'); return loadMe() })
 }

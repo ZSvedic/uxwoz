@@ -7,7 +7,7 @@ import { DEFAULT_MODEL, ScreenCache, crc32, zip, type Version } from '@uxwoz/cor
 import { contentPolicy } from '@uxwoz/core/frame'
 import { createServer } from '@uxwoz/web/src/server.ts'
 import { exportHint } from '../packages/web/src/export-hint.ts'
-import { screenPage, slugOf } from '../packages/web/src/export.ts'
+import { exportFiles, screenPage, slugOf } from '../packages/web/src/export.ts'
 
 /** The entries of a zip, read from its central directory: name, size, and the stored bytes as text. */
 function unzip(z: Uint8Array): Record<string, string> {
@@ -149,6 +149,15 @@ describe('export project', () => {
     expect(slugOf('?!')).toBe('mockup')
     // A cut that would leave less than half the limit cuts the long word instead.
     expect(slugOf(`my ${'a'.repeat(45)}`)).toBe(`my-${'a'.repeat(37)}`)
+  })
+
+  test('XWZ078: the prompt to paste has the whole sentence, however long, on one line', () => {
+    const app = `A tool for small dev teams that finds stale feature flags in their GitHub repos,\n${'shows who owns each flag, '.repeat(5)}\n\`\`\`\nand opens cleanup pull requests`
+    const cache = new ScreenCache()
+    cache.addScreen(app, null, ver('<h1>Flags</h1>'))
+    const m = cache.map(app), handoff = String(exportFiles(app, m.entries, m.boxes, '')![0]!.data)
+    expect(handoff.split('## Prompt to paste')[1]).toContain(`mockup of "${app.replace(/\s+/g, ' ')}". Read`)
+    expect(handoff.match(/^```/gm)).toHaveLength(2)
   })
 
   test('a mockup with no drawn first screen is 404', async () => {

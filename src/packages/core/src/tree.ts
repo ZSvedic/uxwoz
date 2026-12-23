@@ -63,7 +63,25 @@ export function promptFromLabel(name: string, label: string): string {
   return label && normalizePrompt(label) !== words ? `The ${words} screen, opened by "${label}"` : `The ${words} screen`
 }
 
-/** The planned screens: names linked to that no screen has, as entries with no versions; the first link gives prompt and parent. */
+/** The words the newest version that has any gives a planned screen, whichever screen's and showing or not: a design
+ *  drawn later may link to it by its name alone. */
+function wordsFor(name: string, entries: CacheEntry[]): string | null {
+  let words: string | null = null, at = ''
+  for (const e of entries) for (const v of [...e.versions, ...e.redo ?? []]) {
+    if (words && v.createdAt <= at) continue
+    for (const l of v.links ?? []) {
+      const ref = screenRef(l.action)
+      if (ref?.name !== name || !ref.prompt) continue
+      words = ref.prompt
+      at = v.createdAt
+      break
+    }
+  }
+  return words
+}
+
+/** The planned screens: names linked to that no screen has, as entries with no versions; the first link gives the parent,
+ *  the first with words the prompt (else `wordsFor`, else the name and the control's words). */
 export function plannedScreens(entries: CacheEntry[]): CacheEntry[] {
   const first = entries[0]
   if (!first) return []
@@ -82,7 +100,7 @@ export function plannedScreens(entries: CacheEntry[]): CacheEntry[] {
       })
     }
   }
-  for (const p of planned.values()) if (!p.action) p.action = promptFromLabel(p.name!, p.parent!.label)
+  for (const p of planned.values()) if (!p.action) p.action = wordsFor(p.name!, entries) ?? promptFromLabel(p.name!, p.parent!.label)
   return [...planned.values()]
 }
 

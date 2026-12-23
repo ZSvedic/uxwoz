@@ -133,6 +133,7 @@ function readme(app: string, all: CacheEntry[], screens: CacheEntry[]): string {
   ].join('\n')
 }
 
+/** `app` whole, on one line, so the block to paste stays one block. */
 const HANDOFF = (app: string) => `# Handoff
 
 This folder is a clickable mockup of one app, made with UXWoz. Build the real front end from it.
@@ -160,7 +161,7 @@ Controls that lead to a screen under "Not drawn yet" in \`README.md\` only say s
 ## Prompt to paste
 
 \`\`\`text
-In this folder is a clickable mockup of "${short(app, 120)}". Read HANDOFF.md and README.md,
+In this folder is a clickable mockup of "${app.trim().replace(/\s+/g, ' ')}". Read HANDOFF.md and README.md,
 then build the real front end: follow rules.md, build the parts the screens share once, then
 every screen in screens/ from Home outward, with the same structure, labels and navigation. Use a real theme instead of the sketch look.
 \`\`\`

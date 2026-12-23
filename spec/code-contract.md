@@ -72,7 +72,8 @@ scheme from `X-Forwarded-Proto` (its first value) when present, else the request
   recorded design the same way, `recordedReply` as the model wrote it). The server adds the rules to
   Rules with `setBox(..., 'filing')` in one group named *Home picked the rules*, before it stores
   Home, so Home's `drawnFrom` names the Rules it made; a refused one is logged and left out. When
-  they changed Rules, `done` has `rules: true`, and the page fetches the map. No other screen's rule
+  they changed Rules, `done` has `rules: true`, and the page fetches the map for
+  them (when no answer comes, again: once the connection is back, or after 5 s and then ever longer). No other screen's rule
   tags are taken. Each version stores `drawnFrom`, what the request was built from: Home's showing
   `createdAt` (not on Home's own) and `Boxes.rev`, taken when the request starts. A mock is stored as drawn: a
   `data-component` attribute is an attribute like any other, and nothing is pasted. An `error`'s

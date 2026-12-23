@@ -247,6 +247,18 @@ export function people(file: string, opts: { now?: () => Date } = {}) {
     const r = db.query('SELECT r.*, p.email FROM requests r LEFT JOIN people p ON p.id = r.person WHERE r.id = ?').get(requestId)
     return r ? requestOf(r) : null
   }
+  /** A code's row holds a plain email, so it goes once the code expired: at each new code, daily and at a start. */
+  const sweepCodes = () => { db.query('DELETE FROM codes WHERE expires < ?').run(now()) }
+  sweepCodes()
+  /** Puts a step on a person's own list; false when it is there already. */
+  function mark(id: string, step: Step): boolean {
+    const done = row(id)?.steps.split(',').filter(Boolean) ?? []
+    if (done.includes(step)) return false
+    db.query('UPDATE people SET steps = ? WHERE id = ?').run([...done, step].join(','), id)
+    return true
+  }
+  const unmark = (id: string, step: Step) => db.query('UPDATE people SET steps = ? WHERE id = ? AND email IS NULL').run((row(id)?.steps ?? '').split(',').filter((s) => s !== step).join(','), id)
+  const tally = (step: Step) => db.query('INSERT INTO steps (day, step, n) VALUES (?, ?, 1) ON CONFLICT (day, step) DO UPDATE SET n = n + 1').run(day(), step)
   /** The step counts of the last `days` days, newest first; a day with none is left out. */
   function steps(days = 30): ({ day: string } & Partial<Record<Step, number>>)[] {
     const from = day(now() - (days - 1) * 86_400_000)
@@ -343,7 +355,9 @@ export function people(file: string, opts: { now?: () => Date } = {}) {
      * `codes` when this network asked for its 10 today, `locked` when this email asked for its 5 today or made its 15
      * wrong tries, `soon` when it asked less than a minute ago. The email's counts are kept apart from the code, and
      * the day's mail is counted here, before the send, and never given back. It never depends on the address's
-     * accounts or on whether the email has one: the accounts are checked at verify. */
+     * accounts or on whether the email has one: the accounts are checked at verify. It counts `asked`: once per person
+     * (the email's account, else the asker) and once a day per email, so somebody who is no person yet counts too.
+     * `verify` keeps it from falling below `verified`. */
     makeCode(email: string, asker: string | null, address: string): { code: string } | 'email' | 'mail' | 'codes' | 'locked' | 'soon' {
       if (!validEmail(email)) return 'email'
       const e = normalEmail(email)
@@ -354,6 +368,9 @@ export function people(file: string, opts: { now?: () => Date } = {}) {
         const m = emailDay(e)
         if (m.codes >= CODES_PER_EMAIL || m.wrong >= WRONG_PER_EMAIL) return 'locked'
         if (m.asked && now() < m.asked + CODE_AGAIN_MS) return 'soon'
+        sweepCodes()
+        const who = byEmail(e)?.id ?? (asker && row(asker) ? asker : null)
+        if ((!who || mark(who, 'asked')) && !m.codes) tally('asked')
         bump(a.hash, 'codes')
         db.query('UPDATE emails SET codes = codes + 1, asked = ? WHERE day = ? AND hash = ?').run(now(), day(), m.hash)
         put('mail', `${day()}:${mailToday() + 1}`)
@@ -363,6 +380,7 @@ export function people(file: string, opts: { now?: () => Date } = {}) {
       })()
     },
     checkCode: (email: string, code: string) => checkCode(email, code),
+    sweepCodes,
     /** A code whose mail did not go: it can never be used. */
     dropCode(email: string) { db.query('DELETE FROM codes WHERE email = ?').run(normalEmail(email)) },
     /** Sign in by code, with a new session. A new email takes over the visitor (or makes a person) and its
@@ -380,6 +398,7 @@ export function people(file: string, opts: { now?: () => Date } = {}) {
         if (isBlocked(e) || account?.blocked) { db.query('DELETE FROM codes WHERE email = ?').run(e); return 'blocked' }
         const a = addr(address)
         if (!account && a.accounts >= caps().addressAccounts) return 'address'
+        const asker = (db.query('SELECT person FROM codes WHERE email = ?').get(e) as { person: string | null }).person
         db.query('DELETE FROM codes WHERE email = ?').run(e)
         const v = visitor ? row(visitor) : null
         const fromVisitor = v && v.email === null ? v.id : null
@@ -391,6 +410,8 @@ export function people(file: string, opts: { now?: () => Date } = {}) {
         let id = fromVisitor
         if (id) db.query('UPDATE people SET email = ?, allowance = allowance + ? WHERE id = ?').run(e, micros(caps().topup), id)
         else id = insertPerson(e)
+        // A visitor's code that made somebody else's account: that ask is theirs now, and the visitor's next one counts.
+        if (asker === id) { if (mark(id, 'asked')) tally('asked') } else if (asker) unmark(asker, 'asked')
         return { person: byId(id)!, token: session(id), merged: null }
       })()
     },
@@ -446,15 +467,16 @@ export function people(file: string, opts: { now?: () => Date } = {}) {
         if (person && !p) return false
         const sent = step === 'arrived' || step === 'toured'
         if (!sent && !p) return false
-        const done = p?.steps ? p.steps.split(',') : []
-        if (done.includes(step)) return false
+        if (p?.steps.split(',').includes(step)) return false
         if (sent) {
           const a = addr(address)
           if (a.arrived >= ARRIVED_PER_ADDRESS) return false
           bump(a.hash, 'arrived')
         }
-        if (p) db.query('UPDATE people SET steps = ? WHERE id = ?').run([...done, step].join(','), p.id)
-        db.query('INSERT INTO steps (day, step, n) VALUES (?, ?, 1) ON CONFLICT (day, step) DO UPDATE SET n = n + 1').run(day(), step)
+        // Their ask was counted when the code was made (`makeCode`), maybe before there was this person.
+        if (p && step === 'verified') mark(p.id, 'asked')
+        if (p) mark(p.id, step)
+        tally(step)
         return true
       })()
     },
