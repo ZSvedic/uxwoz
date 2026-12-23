@@ -1,7 +1,7 @@
 // The public's account button, menu and card (spec/behavior.md, The public): what each shows, given `me` and why
 // the card opened, and what a refused request leads to. No DOM.
 import { describe, expect, test } from 'bun:test'
-import { LIVE_HINT, MODELS_HEAD, cardOf, fieldWords, sendWords, forget, liveHint, lineOf, modelLineOf, mocksOf, refusalOf, shows, sideOf, thanksOf, usd, type Me } from '../packages/web/src/account-ui.ts'
+import { LIVE_HINT, MODELS_HEAD, cardOf, codeOf, fieldWords, sendWords, forget, liveHint, lineOf, modelLineOf, mocksOf, offersEdit, refusalOf, shows, sideOf, thanksOf, usd, type Me } from '../packages/web/src/account-ui.ts'
 
 const fresh: Me = { role: 'new', left: 0.5, allowance: 0.5, more: 0.5 }
 const visitor: Me = { role: 'visitor', left: 0.4984, allowance: 0.5, more: 0.5, may: { share: false, exportZip: false } }
@@ -125,6 +125,12 @@ describe('a refused request', () => {
   })
 })
 
+test('Share offers Edit to the owner and on a private app, to nobody else (XWZ073)', () => {
+  expect([user, visitor, fresh, null].map((m) => offersEdit(m, true))).toEqual([false, false, false, false])
+  expect(offersEdit({ role: 'owner' }, true)).toBe(true)
+  expect(offersEdit(null, false)).toBe(true)
+})
+
 describe('a field left empty or not right says so (XWZ020)', () => {
   test('New project\'s box, the email, the code, the note', () => {
     expect(fieldWords('prompt', '  ')).toBe('Type what your product does first, or pick an example.')
@@ -138,6 +144,16 @@ describe('a field left empty or not right says so (XWZ020)', () => {
     expect(fieldWords('code', '12a')).toBe('The code is six digits.')
     expect(fieldWords('code', '123456')).toBe('')
     expect(fieldWords('note', ' ')).toBe('Say in a line what you are building.')
+  })
+
+  test('a code pasted or typed with spaces or dashes keeps its six digits, and never more than six (XWZ073)', () => {
+    for (const typed of ['001361', ' 001361', '001 361 ', '001-361', '001\u2013361\n', '0013617']) expect(codeOf(typed).code).toBe('001361')
+  })
+  test('a full code takes no more keys, and one mended in the middle keeps the caret there (XWZ073)', () => {
+    expect(codeOf('1283456', 3)).toEqual({ code: '123456', caret: 2 })
+    expect(codeOf('12-3456', 3)).toEqual({ code: '123456', caret: 2 })
+    expect(codeOf('123456', 4)).toEqual({ code: '123456', caret: 4 })
+    expect(codeOf('1 2 3 456', 5)).toEqual({ code: '123456', caret: 3 })
   })
 
   test('each send checks what it sends, whatever field shows: Send a new one on the code step checks the email, not the code', () => {

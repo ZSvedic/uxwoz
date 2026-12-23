@@ -30,6 +30,11 @@ describe('design/', () => {
     for (const [file, text] of Object.entries(css)) expect([file, lineCount(text) <= 130]).toEqual([file, true])
   })
 
+  test('the card\'s own head is styled as its child: a comment\'s head in Info is inside the card too (XWZ073)', () => {
+    expect(Object.values(css).join('')).not.toMatch(/\.card \.head/)
+    expect(css['canvas.css']).toContain('.card > .head { position: absolute')
+  })
+
   test('colours live only in tokens.css', () => {
     for (const [file, text] of Object.entries(css)) {
       if (file !== 'tokens.css') expect([file, text.match(COLOUR)?.[0] ?? null]).toEqual([file, null])

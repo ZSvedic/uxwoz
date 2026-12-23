@@ -159,6 +159,14 @@ export function fieldWords(kind: 'prompt' | 'email' | 'code' | 'note' | 'confirm
   if (kind === 'code') return /^\d{6}$/.test(v) ? '' : v ? 'The code is six digits.' : 'Type the six-digit code from the email.'
   return v ? '' : 'Say in a line what you are building.'
 }
+/** The code field after a key or a paste that left the caret at `caret`: its spaces and dashes dropped, then what was
+ *  just put in cut so that six characters stay, and where the caret goes. (A maxLength on the field would cut a paste
+ *  before they are dropped.) */
+export function codeOf(typed: string, caret = typed.length): { code: string; caret: number } {
+  const clean = (s: string) => s.replace(/[\s\p{Pd}]/gu, '')
+  const after = clean(typed.slice(caret)).slice(0, 6), before = clean(typed.slice(0, caret)).slice(0, 6 - after.length)
+  return { code: before + after, caret: before.length }
+}
 /**
  * The hint's record in this browser (`uxwoz:hint`) after `event`: a live design brings it ('due', on show) until the
  * visitor's next click or key (`act`) ends it for good ('done'); a browser first seen with mockups in Recent
@@ -180,6 +188,8 @@ export interface AccountDeps {
   signedUp: () => void
   /** The card closed by Esc, a press outside or Cancel, with no sign-up. */
   dismissed: () => void
+  /** /api/me says another role than before (or its first): the open Share page offers what this person may make. */
+  roleChanged: () => void
   /** A brief hint (net.ts). */
   say: (text: string) => void
 }
@@ -231,7 +241,15 @@ export function initAccount(d: AccountDeps, cfg: { public?: boolean; models: Mod
   // Our words for an empty or wrong field (`fieldWords`), not the browser's bubble that stops the form without one.
   form.noValidate = true
   form.addEventListener('submit', (e) => { e.preventDefault(); send() })
-  $('accountField').addEventListener('input', (e) => { const v = (e.target as HTMLInputElement).value; if (fieldKind()) card[fieldKind()!] = v })
+  $('accountField').addEventListener('input', (e) => {
+    const f = e.target as HTMLInputElement, k = fieldKind()
+    if (k === 'code') {
+      const { code, caret } = codeOf(f.value, f.selectionStart ?? undefined)
+      // Written back only when it changed: that moves the caret to the end.
+      if (f.value !== code) { f.value = code; f.setSelectionRange(caret, caret) }
+    }
+    if (k) card[k] = f.value
+  })
   $('accountClose').addEventListener('click', () => dismiss())
   $('accountAgain').addEventListener('click', () => { if (card.step === 'delete') dismiss(); else signIn() })
   // The free credit, read again when the tab comes back (the owner may have given more).
@@ -254,6 +272,10 @@ export async function loadMe() {
 /** The person on this page is the public's (a visitor or a user), as /api/me last said. */
 export const isPublicMe = () => shows(me, isPublic)
 
+/** Whether Share offers an Edit link: on the public app the server makes one for the site's owner only. */
+export const offersEdit = (who: Me | null, publicApp: boolean) => !publicApp || who?.role === 'owner'
+export const mayShareEdit = () => offersEdit(me, isPublic)
+
 /** Whether this person must sign in before `what`: the menu's items for it carry a 🔒. */
 export const locked = (what: 'share' | 'export') => shows(me, isPublic) && !(what === 'share' ? me!.may?.share : me!.may?.exportZip)
 const LOCKS: [string, 'share' | 'export'][] = [['shareMenu', 'share'], ['feedbackMenu', 'share'], ['exportProject', 'export']]
@@ -272,12 +294,14 @@ function renderLocks() {
 function setMe(m: Me) {
   // Asked, and the card may be open: it says what came of it (`cardOf`).
   if (waits(me) && card.step === 'email') card.step = 'asked'
+  const before = me?.role
   me = m
   isRole(m.role)
   renderModels()
   renderAccountLine()
   renderLocks()
   if (shows(me, isPublic) && !$('account').hidden) renderCard()
+  if (m.role !== before) deps!.roleChanged()
 }
 
 /** The chosen model's, as the config listed it. */
@@ -410,7 +434,7 @@ function renderCard() {
   label.textContent = v.field?.label ?? ''
   if (v.field) {
     const k = v.field.kind
-    Object.assign(f, { type: k === 'email' || k === 'confirm' ? 'email' : 'text', placeholder: v.field.placeholder, value: card[k], maxLength: k === 'code' ? 6 : k === 'note' ? 500 : 200 })
+    Object.assign(f, { type: k === 'email' || k === 'confirm' ? 'email' : 'text', placeholder: v.field.placeholder, value: card[k], maxLength: k === 'note' ? 500 : 200 })
     f.inputMode = k === 'code' ? 'numeric' : k === 'email' || k === 'confirm' ? 'email' : 'text'
     f.autocomplete = k === 'email' ? 'email' : k === 'code' ? 'one-time-code' : 'off'
   }
