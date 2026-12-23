@@ -1,8 +1,9 @@
 ---
 type: feature
-status: doing
+status: done
 priority: high
 created: 2026-12-23
+closed: 2026-12-23
 ---
 # XWZ062 Ready for friends: the test round
 
@@ -21,6 +22,7 @@ Eight testers walk a local copy of the public app, each as a different person. W
 | Claude | iPhone (simulator) | not run: the simulator asks Zel for access first | |
 
 ## Thread
+- 2026-12-23 Claude: resolved. Both rounds are done and nothing blocks. It is on the branch release-for-friends and waits for Zel's merge.
 - 2026-12-23 Claude: round 2 is in: all five testers would send it to a friend today. What could lose or block something is fixed; the rest is in XWZ082.
 - 2026-12-23 Claude: the first wave is fixed and merged on the branch: 14 issues done. A second, smaller round starts, and XWZ079 is being built.
 - 2026-12-23 Claude: round 1 is in: 82 finds, many of them the same. They became XWZ064 to XWZ082; XWZ063, XWZ076, XWZ080 and XWZ081 need Zel.
