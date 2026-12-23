@@ -487,9 +487,10 @@ project, or the tour when there is none.
   address replaces it, with the brief hint *That mock is not here.*
 - **What the address names**: the mock or box that became current last. A new mock's address comes
   once its first design is stored, but it is a step from the start of its draw: Back meanwhile goes
-  to the mock clicked in, and the draw goes on. A mock that merely redraws keeps its address. While a new
-  project's Home is drawn the address stays what it was, and the project's own is written when
-  its ID arrives.
+  to the mock clicked in, and the draw goes on. A draw that fails, or that a reload or another project
+  stops, leaves no step, but the steps ahead went when it began. A mock that merely redraws keeps its
+  address. While a new project's Home is drawn the address stays what it was, and the project's own
+  is written when its ID arrives.
 - **Back and Forward** of the browser walk the mocks and boxes that became current, each one a
   step, the same steps as ← and →. A reload and Back and Forward themselves change the address in
   place, so Back always returns to what showed before.

@@ -73,6 +73,14 @@ describe('← and →', () => {
     expect(restoreTrail(saved, 'stats', false)).toEqual({ steps: ['stats'], at: 0 })
   })
 
+  test('XWZ065: a reload or another project while a new mock is drawn keeps the steps, at the mock clicked in', () => {
+    const saved = JSON.stringify({ steps: ['home', 'stats', 'new'], at: 2 }), there = (s: string) => s !== 'new'
+    expect(restoreTrail(saved, 'stats', true, there)).toEqual({ steps: ['home', 'stats', 'new'], at: 1 })
+    // Stored after all: its own step.
+    expect(restoreTrail(saved, 'new')).toEqual({ steps: ['home', 'stats', 'new'], at: 2 })
+    expect(restoreTrail(saved, 'home', true, there)).toEqual({ steps: ['home'], at: 0 })
+  })
+
   test('are the browser\'s steps: one per mock or box reached, the ones after cut by a new one, a deleted mock skipped', () => {
     let t = { steps: [] as string[], at: -1 }
     for (const s of ['home', 'a', 'box:rules', 'b', 'b']) t = addStep(t, s)

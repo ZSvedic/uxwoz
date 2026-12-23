@@ -63,7 +63,7 @@ function setTrail(t: Trail) {
 export function resetTrail(restore = false) {
   let saved: string | null = null
   try { saved = state.app ? sessionStorage.getItem(trailKey()) : null } catch { /* private mode */ }
-  setTrail(restoreTrail(saved, stepNow(), restore))
+  setTrail(restoreTrail(saved, stepNow(), restore, there))
   walk.pending = null
 }
 
@@ -149,8 +149,8 @@ export const address = { hold: 1 }
 /** Write the address of what shows: a new step whenever the mock or box shown changes, or in place of this one (a
  * reload, Back and Forward); a redraw of the same mock writes nothing. What shows is counted (analytics.ts).
  * A new mock is a step from the start of its draw, so Back leads to the mock before it: with no ID of its own yet, its
- * entry keeps that mock's address and names it in its state (`mock`), and gets its own once it is stored. Each entry's
- * state has the index of its step (`at`). */
+ * entry keeps that mock's address and names it in its state (`mock`), and gets its own once it is stored. A project
+ * opened meanwhile stops the draw and takes its entry. Each entry's state has the index of its step (`at`). */
 export function syncAddress(inPlace = false) {
   if (address.hold) return
   if (!shareToken) {
@@ -159,18 +159,21 @@ export function syncAddress(inPlace = false) {
       if (begun !== now) history.pushState({ at: trail.at, mock: now }, '')
     } else {
       const want = addressOf(state.app, state.entries, state.current, state.box, state.tour)
-      const how = addressStep(begun && begun !== now ? '' : location.pathname, want, inPlace || begun === now)
-      if (how) history[how === 'push' ? 'pushState' : 'replaceState']({ at: trail.at }, '', want)
+      const stopped = !!begun && !there(begun)
+      const how = addressStep(begun && begun !== now ? '' : location.pathname, want, inPlace || begun === now || stopped)
+      if (stopped && !inPlace && want === location.pathname) undrawn(begun) // the same mock again: its own entry is the one before
+      else if (how) history[how === 'push' ? 'pushState' : 'replaceState']({ at: trail.at }, '', want)
     }
   }
   viewed()
 }
 
-/** A new mock's draw failed: the browser goes back to the step before it, when it is still on the mock's. */
+/** A new mock's draw failed or was stopped: the browser goes back to the step before it, when it is still on the
+ *  mock's. The steps ahead went when the draw began, as at any new step. */
 export function undrawn(key: string) {
   setTrail(undrawnStep(trail, key))
   if (shareToken || history.state?.mock !== key) return
-  history.replaceState({ at: trail.at }, '')
+  history.replaceState({ at: history.state.at }, '')
   history.back()
 }
 
@@ -183,16 +186,17 @@ export async function notHere() {
 
 /** Open what the address names (a reload, a pasted address, Back and Forward): a project or the tour at a mock or box, or what `/` opens. */
 export async function followAddress() {
-  // The step of a mock no longer being drawn: its own address if it was stored, else the one of the mock before it.
-  const begun = history.state?.mock as string | undefined
-  if (begun && state.making?.key !== begun) {
-    history.replaceState({ at: history.state.at }, '', state.entries.get(begun)?.versions.length ? addressOf(state.app, state.entries, begun) : null)
-  }
-  const at = readAddress(location.pathname)
+  let at = readAddress(location.pathname)
   if (!at) return openLast(true)
   const tour = at.mid === null
   const root = state.app ? state.entries.get(normalizePrompt(state.app)) : undefined
+  const begun = history.state?.mock as string | undefined
   if (state.app && (tour ? state.tour : !state.tour && root?.mid === at.mid)) {
+    // The step of a mock no longer being drawn: its own address if it was stored, else the one of the mock before it.
+    if (begun && state.making?.key !== begun) {
+      history.replaceState({ at: history.state.at }, '', there(begun) ? addressOf(state.app, state.entries, begun) : null)
+      at = readAddress(location.pathname)!
+    }
     const step = at.box ? `box:${at.box}` : undefined
     const l = step ? null : landing(state.app, state.entries, at.at, tour)
     if (!step && !l) return notHere()
@@ -215,7 +219,7 @@ export async function followAddress() {
   const apps = res?.ok ? (await res.json() as { apps: { app: string; id?: string }[] }).apps : []
   const app = apps.find((a) => a.id === at.mid)?.app
   if (!app) return notHere()
-  await start(app, false, { sid: at.at, box: at.box, inPlace: true })
+  await start(app, false, { sid: at.at, box: at.box, inPlace: true, begun })
 }
 
 // An edit link keeps its own address, so it has nothing to follow.

@@ -12,7 +12,7 @@ import { Canvas } from './canvas.ts'
 import { focusBox, onTool, unseen } from './cards.ts'
 import { hint, mapOf, post, showError, themeCss } from './net.ts'
 import { landing, readAddress } from './address.ts'
-import { address, applyMap, boxShown, currentKey, followAddress, goTo, notHere, resetTrail, setCurrent, showBox, syncAddress, tourNext, trailStep, walkTrail } from './nav.ts'
+import { address, applyMap, boxShown, currentKey, followAddress, goTo, notHere, resetTrail, setCurrent, showBox, syncAddress, tourNext, trailStep, undrawn, walkTrail } from './nav.ts'
 import { again, all, cardClosed, draw, labelOf, onAction, openScreen, stopMaking, treeParent } from './screens.ts'
 import { closeMenus, initBar } from './bar.ts'
 import { closeMenu, drawAgain, initMenu, loadRecent, openMenu, recent } from './menu.ts'
@@ -42,19 +42,20 @@ export const canvas = new Canvas($('stage'), {
 
 /**
  * Open a project: its mocks from the cache, else (unless `make` is false) its Home. `at`: the mock (`sid`) or box its
- * address names (else the mock last looked at here), and whether the address changes in place.
+ * address names (else the mock last looked at here), whether the address changes in place, and the mock its history
+ * entry was `begun` for: shown if it was stored since, else its step goes.
  */
-export async function start(app: string, make = true, at: { sid?: string | null; box?: Box | null; inPlace?: boolean; device?: Device } = {}) {
+export async function start(app: string, make = true, at: { sid?: string | null; box?: Box | null; inPlace?: boolean; device?: Device; begun?: string } = {}) {
   // Its draws write no address until it is open: then one, as a new step unless in place.
   address.hold++
-  try { await openProject(app, make, at.sid, at.box ?? null, at.device, !!at.inPlace) } finally { address.hold--; syncAddress(at.inPlace) }
+  try { await openProject(app, make, at.sid, at.box ?? null, at.device, !!at.inPlace, at.begun) } finally { address.hold--; syncAddress(at.inPlace) }
 }
 
 /** A project's boxes and their Undo, as none: the map of the project opened brings its own. */
 const noBoxes = () => { state.boxes = null; state.past = { rules: [] } }
 
 /** `restore`: opened by a reload or the browser's Back and Forward (in place), so the tab's steps come back. */
-async function openProject(app: string, make: boolean, sid: string | null | undefined, box: Box | null, device: Device | undefined, restore: boolean) {
+async function openProject(app: string, make: boolean, sid: string | null | undefined, box: Box | null, device: Device | undefined, restore: boolean, begun?: string) {
   showError(null)
   const n = ++state.starts
   const res = await mapOf(app)
@@ -80,11 +81,13 @@ async function openProject(app: string, make: boolean, sid: string | null | unde
   // The mock the address names; one deleted since lands on Home, with a word why.
   const l = sid !== undefined && !box ? landing(app, state.entries, sid) : null
   if (sid !== undefined && !box && !l) return notHere()
-  const named = l?.entry
+  const made = begun && state.entries.get(begun)?.versions.length ? state.entries.get(begun) : undefined
+  const named = made ?? l?.entry
   if (l?.why) hint(l.why)
   const saved = named?.key ?? store.get(currentKey(app))
   state.current = saved && state.entries.get(saved)?.versions.length ? saved : state.entries.get(root)?.versions.length ? root : null
   resetTrail(restore)
+  if (begun && !made) undrawn(begun)
   // A first Home: the address stays as it is until Home is stored (`start` writes it then).
   if (!state.entries.has(root)) return openScreen(null, null, null, device)
   await draw()

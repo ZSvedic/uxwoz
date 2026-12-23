@@ -90,13 +90,17 @@ export function stepTo(t: Trail, dir: 1 | -1, now: string | null, there: (s: str
 
 /** The steps of a project just opened. On a reload or the browser's Back and Forward (`restore`), the ones kept for
  *  this tab (`saved`, as JSON) when the step showing is still `now`, so ← is not grey after a reload (the browser
- *  keeps its history entries too); else, and always on an open from the menu (the history behind it is another
- *  project's), a trail of `now` alone. */
-export function restoreTrail(saved: string | null, now: string | null, restore = true): Trail {
+ *  keeps its history entries too). A mock whose draw was stopped is not `there`: the step before it counts. Else, and
+ *  always on an open from the menu (the history behind it is another project's), a trail of `now` alone. */
+export function restoreTrail(saved: string | null, now: string | null, restore = true, there = (_: string) => true): Trail {
   try {
     if (!restore) throw 0
     const t = JSON.parse(saved ?? '') as Trail
-    if (Array.isArray(t.steps) && t.steps.every((s) => typeof s === 'string') && Number.isInteger(t.at) && now && t.steps[t.at] === now) return { steps: t.steps.slice(-200), at: t.at - Math.max(0, t.steps.length - 200) }
+    if (Array.isArray(t.steps) && t.steps.every((s) => typeof s === 'string') && Number.isInteger(t.at) && now) {
+      let at = t.at
+      while (at > 0 && t.steps[at] != null && !there(t.steps[at]!)) at--
+      if (t.steps[at] === now) return { steps: t.steps.slice(-200), at: at - Math.max(0, t.steps.length - 200) }
+    }
   } catch { /* none, or not ours */ }
   return { steps: now ? [now] : [], at: now ? 0 : -1 }
 }
