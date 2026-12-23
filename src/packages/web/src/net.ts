@@ -6,7 +6,8 @@ import type { DrawEvent as ScreenEvent } from './server.ts'
 import { canvas } from './app.ts'
 import { draw } from './screens.ts'
 import { LIVE_HINT, isPublicMe, liveHint, loadMe, refused, sideAct } from './account-ui.ts'
-import { $, state, store } from './state.ts'
+import { PILL_BOTTOM, Said, couldNot, pillBottom, whyNot } from './plain.ts'
+import { $, generate, state, store } from './state.ts'
 
 async function fetchText(url: string): Promise<string> {
   const res = await fetch(url)
@@ -46,11 +47,18 @@ export type StreamRenderer = ReturnType<typeof streamInto>
 
 // ---- Errors
 
-/** A red pill at the bottom of the canvas, until closed or replaced; it takes the hint's place while it shows. */
+/** A red pill at the bottom of the canvas, until closed, or until something newer is said or done. */
 export function showError(msg: string | null) {
   $('errorText').textContent = msg ?? ''
   $('error').hidden = !msg
-  showLasting()
+  above = !!msg && !!panelOpen()
+  if (msg) endHintNow()
+  else showLasting()
+}
+/** Something a person asked for failed: the red pill says what and why, in plain words. */
+export function failed(what: string, err?: unknown) {
+  if (err && !(err instanceof Said)) console.warn(err)
+  showError(couldNot(what, err))
 }
 
 $('errorClose').addEventListener('click', () => showError(null))
@@ -60,27 +68,67 @@ let hintTimer: ReturnType<typeof setTimeout> | undefined
 let hintUntilDrawn = false, hintAt = 0
 const HINT_READ_MS = 5000
 /**
- * Briefly say why a click does nothing: a mock is being drawn, or the control leads nowhere. `ms`: how long it stays
- * (2.5 s); `wrap`: a longer line wraps instead of being cut; `untilDrawn`: it goes when the next design ends, if sooner.
+ * Briefly say what was done, or why a click does nothing: a mock is being drawn, or the control leads nowhere. It takes
+ * an old red pill's place. `ms`: how long it stays (2.5 s); `untilDrawn`: it goes when the next design ends, if sooner.
  */
-export function hint(text = 'One mock at a time: wait until this one is drawn.', o: { ms?: number; wrap?: boolean; untilDrawn?: boolean } = {}) {
+export function hint(text = 'One mock at a time: wait until this one is drawn.', o: { ms?: number; untilDrawn?: boolean } = {}) {
   const h = $('hint')
   h.textContent = text
-  h.hidden = !$('error').hidden
+  h.hidden = false
+  $('error').hidden = true
   h.classList.remove('press')
-  h.classList.toggle('long', !!o.wrap)
+  above = !!panelOpen()
   hintUntilDrawn = !!o.untilDrawn
   hintAt = Date.now()
   clearTimeout(hintTimer)
   hintTimer = setTimeout(endHintNow, o.ms ?? 2500)
+  place()
 }
-function endHintNow() {
+export function endHintNow() {
   clearTimeout(hintTimer)
   hintTimer = undefined
   hintUntilDrawn = false
-  $('hint').classList.remove('long')
   showLasting()
 }
+
+/** The panel over the dimmed canvas, if any. */
+const panelOpen = () => [$('account'), generate, $('menuPanel')].find((c) => !c.hidden)
+/** The brief hint or the red pill shown was raised with a panel open, or opened it (`lift`): it stands over it. An older
+ *  one stays under the dim, so it covers nothing of the panel. */
+let above = false
+export function lift() { above = true; place() }
+
+let settling: ReturnType<typeof setTimeout> | undefined
+/**
+ * Where the pill shown stands: at the canvas's bottom, but never over the buttons under a mock: closer to the edge, or
+ * above them where they leave no room below. One raised with a panel open (`above`) is over the dimmed canvas, right
+ * under the panel, or at the window's bottom (above a phone's keyboard) where that has no room.
+ */
+function place() {
+  clearTimeout(settling)
+  const bad = !$('error').hidden, p = bad ? $('error') : $('hint')
+  if (p.hidden) return
+  const area = p.parentElement!.getBoundingClientRect(), h = p.offsetHeight, me = p.getBoundingClientRect()
+  const open = panelOpen(), card = open === $('menuPanel') ? undefined : open
+  above &&= !!open
+  const over = above && (bad || !!hintTimer)
+  let bottom = PILL_BOTTOM
+  if (over) {
+    const v = visualViewport, end = Math.min(area.bottom, v ? v.offsetTop + v.height : area.bottom) - PILL_BOTTOM
+    bottom = area.bottom - Math.min(end, card ? card.getBoundingClientRect().bottom + 10 + h : end)
+  } else {
+    const acts = [...document.querySelectorAll('.acts .act')].map((b) => b.getBoundingClientRect())
+      .filter((b) => b.width && b.right > me.left && b.left < me.right && b.top < area.bottom && b.bottom > area.top)
+    bottom = pillBottom(h, area.bottom, acts)
+  }
+  p.classList.toggle('over', over)
+  p.style.bottom = `${bottom}px`
+}
+/** Again once the canvas stands still, scrolled or zoomed: the buttons moved. */
+export const settle = () => { clearTimeout(settling); settling = setTimeout(place, 100) }
+$('stage').addEventListener('scroll', settle, { passive: true })
+addEventListener('resize', settle)
+visualViewport?.addEventListener('resize', settle)
 
 /**
  * The one hint that stays (account-ui.ts, `liveHint`): after a live design, until the visitor's next click or key,
@@ -95,12 +143,16 @@ function liveEvent(event: 'live' | 'act' | 'veteran') {
 }
 /** A model drew a mock's design (it cost more than 0): the hint is the public's only (a visitor or a user). */
 export const liveDesign = () => { if (isPublicMe()) liveEvent('live') }
-/** Recent is known: a browser first seen with mockups never shows the hint. */
-export const beginHint = (hasMockups: boolean) => { if (hasMockups) liveEvent('veteran') }
+/** Recent is known: a browser first seen with a project of the person's own never shows the hint. */
+export const beginHint = (veteran: boolean) => { if (veteran) liveEvent('veteran') }
 /** The visitor did something (a click in a screen too): the hint goes. */
 export const endHint = () => { if (liveOn) liveEvent('act') }
 export function showLasting() {
-  if (hintTimer) return
+  if (!hintTimer) lasting()
+  place()
+  settle()
+}
+function lasting() {
   const h = $('hint'), live = !noteText && liveOn && !!state.app, on = (!!noteText || live) && !!$('error').hidden
   h.textContent = on ? noteText || LIVE_HINT : ''
   h.hidden = !on
@@ -119,17 +171,12 @@ addEventListener('keydown', endHint, true)
 
 /** A refusal the account card or the red pill already answered (account-ui.ts): no "Could not" pill on top. */
 class Answered extends Error {}
-/** The server's own words for a failure (drawing.ts's `plainOf`, a refusal's `error`): shown as they are. */
-class Said extends Error {
-  /** The server did not start it (a limit, a budget, one at a time), rather than fail at it. */
-  constructor(message: string, readonly refused = false) { super(message) }
-}
 
 async function* readEvents(res: Response): AsyncGenerator<ScreenEvent> {
   if (!res.ok || !res.body) {
     const b = await res.json().catch(() => ({}))
     if (refused(res.status, b)) throw new Answered()
-    throw new Said(typeof b.error === 'string' ? b.error : 'the server could not do it, try again', res.status < 500)
+    throw new Said(whyNot(res, b), res.status < 500)
   }
   const decoder = new TextDecoder()
   let buf = ''
@@ -150,7 +197,7 @@ export const post = (url: string, body: object, signal?: AbortSignal) =>
 
 /**
  * Stream a screen request as the one busy job: each event to `on` (with the theme's CSS), an error or
- * a stream that ends early to the red pill as "Could not `what`", then `after(failed, answered, why)`,
+ * a stream that ends early to the red pill (`failed`), then `after(failed, answered, why)`,
  * `why` for the counts.
  */
 export async function stream(url: string, body: object, what: string, on: (ev: ScreenEvent, css: string) => unknown, after: (failed: boolean, answered: boolean, why: FailedWhy) => void) {
@@ -159,7 +206,7 @@ export async function stream(url: string, body: object, what: string, on: (ev: S
   const ctrl = new AbortController()
   state.busy = ctrl
   draw() // the buttons and the cards wait while busy
-  let failed = false, answered = false, why: FailedWhy = 'other'
+  let bad = false, answered = false, why: FailedWhy = 'other'
   try {
     const css = await themeCss(state.theme)
     let finished = false
@@ -170,22 +217,20 @@ export async function stream(url: string, body: object, what: string, on: (ev: S
     }
     if (!finished && !ctrl.signal.aborted) throw new Said('the connection dropped, try again')
   } catch (err) {
-    failed = !ctrl.signal.aborted
-    // One plain sentence: a fetch that failed or a reply that did not parse says so in words, never its own text.
-    const msg = err instanceof Said ? err.message : 'no answer from the server, try again'
-    if (failed && !(err instanceof Said) && !(err instanceof Answered)) console.warn(err)
+    bad = !ctrl.signal.aborted
+    const msg = err instanceof Said ? err.message : ''
     // Both sides refused by the meter: the account card, as for a refusal at the door.
-    const act = failed && !(err instanceof Answered) ? sideAct(msg) : undefined
-    answered = failed && (err instanceof Answered || !!act)
+    const act = bad && !(err instanceof Answered) ? sideAct(msg) : undefined
+    answered = bad && (err instanceof Answered || !!act)
     why = whyOf(msg, answered || (err instanceof Said && err.refused))
     if (act) act.run()
-    else if (failed && !answered) showError(`Could not ${what}: ${msg}`)
+    else if (bad && !answered) failed(what, err)
   } finally {
-    after(failed, answered, why)
+    after(bad, answered, why)
     if (state.busy === ctrl) state.busy = null
     // An example's sentence, shown while its Home drew: it goes now, or once it has been up 5 s.
     if (hintUntilDrawn) { clearTimeout(hintTimer); hintTimer = setTimeout(endHintNow, Math.max(0, hintAt + HINT_READ_MS - Date.now())) }
     loadMe() // the free screens left, after a live design or a refusal
-    draw().catch((e) => showError(String(e)))
+    draw().catch((e) => failed('show the mocks', e))
   }
 }

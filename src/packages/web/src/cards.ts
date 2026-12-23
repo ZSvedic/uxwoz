@@ -11,6 +11,7 @@ import { count } from './analytics.ts'
 import { addEmpty, button, el, markBox, watchEdges, type Box, type BoxOp } from './boxes.ts'
 import { canvas, side } from './app.ts'
 import { hint, post, showError } from './net.ts'
+import { whyNot } from './plain.ts'
 import { refused } from './account-ui.ts'
 import { applyMap, setCurrent } from './nav.ts'
 import { all, another, deleteQuestion, draw, hooks, labelOf, removeScreen, revise, undo, views } from './screens.ts'
@@ -45,7 +46,7 @@ export async function boxOp(o: BoxOp | { op: 'seen'; box: Box; ids: string[] }, 
   refusedOp?.()
   if (res && refused(res.status, body)) { draw(); return false }
   // A 400 is the server's own sentence about the rule.
-  showError(res?.status === 400 && body?.error ? body.error : `Could not change Rules: ${body?.error ?? 'no answer from the server, try again'}`)
+  showError(res?.status === 400 && body?.error ? body.error : `Could not change Rules: ${whyNot(res, body)}`)
   draw()
   return false
 }

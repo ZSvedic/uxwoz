@@ -14,7 +14,7 @@ import { canvas, closeMockup, side, start } from './app.ts'
 import { boxOp, redrawOld, renderCards } from './cards.ts'
 import { pressedOf } from './flip.ts'
 import { commentCount } from './comments.ts'
-import { endHint, liveDesign, mapOf, showLasting, post, showError, hint, note, stream, streamInto, themeCss } from './net.ts'
+import { endHint, failed, liveDesign, mapOf, showLasting, post, showError, hint, note, stream, streamInto, themeCss } from './net.ts'
 import { addStep, applyMap, saveCurrent, setCurrent, syncAddress, undrawn } from './nav.ts'
 import { renderToolbar } from './bar.ts'
 import { drawn, giveBack, loadRecent, settled } from './menu.ts'
@@ -272,9 +272,13 @@ export function onAction(from: string, action: string, label: string) {
   }
   // The tour is read-only: a click walks only to its drawn mocks.
   if (state.tour) return
-  if (state.busy || state.making) return void hint()
-  openScreen(prompt, from, label)
+  // A second click on the link being drawn (a double click) is no news: the note says so already.
+  if (state.busy || state.making) return void (to === asked || to === state.making?.key || hint())
+  asked = to
+  openScreen(prompt, from, label).finally(() => { if (asked === to) asked = null })
 }
+/** The mock a click in a mock asked for, until its draw ends. */
+let asked: string | null = null
 
 /** What 🎲 does after two designs from the same words: the cards (cards.ts) set it to flip to *Describe it
  *  differently*. */
@@ -328,7 +332,8 @@ export async function undo(key: string, at?: string) {
   if (state.busy) return hint()
   const newer = !!at && !!state.entries.get(key)?.redo?.some((v) => v.createdAt === at)
   const res = await post('/api/undo', { key, ...(at && { at }) }).catch(() => null)
-  if (!res?.ok) return showError('Nothing to undo')
+  if (!res?.ok) return res?.status === 404 ? showError('Nothing to undo') : failed(newer ? 'redo' : 'undo')
+  showError(null)
   count(newer ? 'redo' : 'undo', { on: 'mock' })
   // The whole project may come back with it, or the mock alone.
   const body = await res.json()
@@ -359,6 +364,7 @@ export async function removeScreen(key: string, asked = false) {
   if (!asked && !confirm(deleteQuestion(key))) return
   const res = await post('/api/delete', { key }).catch(() => null)
   if (!res?.ok) return showError('Could not delete the mock')
+  showError(null)
   const map = await res.json() as { removed: string[]; entries: CacheEntry[] }
   loadRecent()
   if (root) return closeMockup()

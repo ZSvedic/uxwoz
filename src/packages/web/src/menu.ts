@@ -8,15 +8,16 @@ import { STARTERS } from '../../core/src/starters.ts'
 import { count } from './analytics.ts'
 import { el } from './boxes.ts'
 import { openLast, openTour, start } from './app.ts'
-import { closeMenus, projectLabel, sizeFor } from './bar.ts'
+import { closeMenus, recentLabels, sizeFor } from './bar.ts'
 import { closeCard } from './cards.ts'
 import { TAKEN, talkButton } from './voice.ts'
 import { shareToken, showPage } from './sharing.ts'
-import { beginHint, hint, showError, themeCss } from './net.ts'
+import { beginHint, endHintNow, failed, hint, lift, showError, showLasting, themeCss } from './net.ts'
 import { draw, refusedFirst } from './screens.ts'
 import { NewProject, cutHeight, examplesLine, type Panel } from './new-project.ts'
 import { exportHint } from './export-hint.ts'
-import { MODELS_HEAD, fieldWords, needsAccount, renderAccountLine, type ModelOption } from './account-ui.ts'
+import { Said, whyNot } from './plain.ts'
+import { MODELS_HEAD, fieldWords, needsAccount, ownBefore, renderAccountLine, type ModelOption } from './account-ui.ts'
 import { $, deviceSelect, enterSubmits, generate, modelSelect, promptInput, state, store } from './state.ts'
 
 // ---- The panel
@@ -33,13 +34,13 @@ export function openMenu() {
   panel.hidden = false
   panel.querySelector<HTMLElement>('.item')?.focus({ preventScroll: true })
 }
-export const closeMenu = () => { panel.hidden = true }
+export const closeMenu = () => { panel.hidden = true; showLasting() }
 /** What an edit link's menu leaves out, with the whole of This project (`renderMenu`). */
 const EDIT_HIDES = ['menuNew', 'menuRecentHead', 'menuRecent', 'menuTour', 'accountLine']
 
 $('menuClose').addEventListener('click', closeMenus)
 $('menuNew').addEventListener('click', () => { closeMenus(); openGenerate('menu') })
-$('menuTour').addEventListener('click', () => { closeMenus(); openTour().catch((e) => showError(String(e))) })
+$('menuTour').addEventListener('click', () => { closeMenus(); openTour().catch((e) => failed('open the tour', e)) })
 
 /** This project only with a project open (not the tour, not by an edit link); the sound's word. */
 function renderMenu() {
@@ -55,21 +56,23 @@ $('sound').addEventListener('click', () => setTimeout(renderMenu))
 let recentApps: { app: string; screens: number; id?: string; name?: string }[] = []
 export const recent = () => recentApps
 
-/** Fill Recent. */
+/** Fill Recent: false when the server did not say. */
 export async function loadRecent() {
   const res = await fetch('/api/apps').catch(() => null)
-  if (!res?.ok) return
+  if (!res?.ok) return false
   recentApps = (await res.json() as { apps: typeof recentApps }).apps
-  beginHint(recentApps.length > 0)
+  beginHint(ownBefore(recentApps.map((a) => a.app), STARTERS.map((s) => s.prompt)))
   renderRecent()
+  return true
 }
 
 /** The last ten projects, the open one ticked. */
 function renderRecent() {
   const now = state.app && !state.tour && normalizePrompt(state.app)
-  $('menuRecent').replaceChildren(...recentApps.slice(0, 10).map((a) => {
+  const rows = recentApps.slice(0, 10), labels = recentLabels(rows)
+  $('menuRecent').replaceChildren(...rows.map((a, i) => {
     const here = normalizePrompt(a.app) === now
-    const b = item(`${here ? '✓ ' : ''}${projectLabel(a.app, a.name)}`, () => { if (!here) open(a.app) })
+    const b = item(`${here ? '✓ ' : ''}${labels[i]}`, () => { if (!here) open(a.app) })
     b.title = a.app
     b.classList.toggle('current', here)
     return b
@@ -89,7 +92,7 @@ export function item(label: string, run: () => void): HTMLButtonElement {
 
 /** Open a project by its sentence, as if typed. */
 function open(app: string) {
-  start(app, false).then(() => { if (!state.app) return openLast(true) }).catch((err) => showError(String(err)))
+  start(app, false).then(() => { if (!state.app) return openLast(true) }).catch((err) => failed('open the project', err))
 }
 
 // A press outside the panel closes it; Esc closes it, the New project panel and a flipped card.
@@ -112,7 +115,7 @@ $('themeSelect').addEventListener('change', (e) => {
   const id = (e.target as HTMLSelectElement).value
   state.theme = id
   store.set('uxwoz:theme', id)
-  themeCss(id).then(draw).catch((err) => showError(`Could not load the theme: ${err.message}`))
+  themeCss(id).then(draw).then(() => showError(null)).catch((err) => failed('load the theme', err))
 })
 
 modelSelect.addEventListener('change', () => store.set('uxwoz:model', modelSelect.value))
@@ -157,7 +160,7 @@ $('exportProject').addEventListener('click', () => {
 function exportProject(thanks = '') {
   if (!state.app || state.tour) return
   fetch(`/api/export?app=${encodeURIComponent(state.app)}`).then(async (res) => {
-    if (!res.ok) throw new Error(((await res.json().catch(() => null)) as { error?: string } | null)?.error ?? `HTTP ${res.status}`)
+    if (!res.ok) throw new Said(whyNot(res, await res.json().catch(() => null)))
     const a = el('a')
     a.download = res.headers.get('Content-Disposition')?.match(/filename="([^"]+)"/)?.[1] ?? 'project.zip'
     a.href = URL.createObjectURL(await res.blob())
@@ -166,15 +169,18 @@ function exportProject(thanks = '') {
     // The zip's own counts: another project may be open by now, or this one changed in another tab.
     const drawn = Number(res.headers.get('X-UXWoz-Drawn')), missing = Number(res.headers.get('X-UXWoz-Missing'))
     count('export', { 'all drawn': missing ? 'no' : 'yes' })
-    hint(`${thanks ? `${thanks} ` : ''}${exportHint(a.download, drawn, missing)}`, { ms: missing ? 14000 : 8000, wrap: true })
-  }).catch((e) => showError(`Could not export: ${e.message}`))
+    hint(`${thanks ? `${thanks} ` : ''}${exportHint(a.download, drawn, missing)}`, { ms: missing ? 14000 : 8000 })
+  }).catch((e) => failed('export the project', e))
 }
 
 // ---- New project
 
 /** What the box holds and which panel is open (new-project.ts). */
 const project = new NewProject(promptInput, store, () => promptInput.dispatchEvent(new Event(TAKEN)))
-promptInput.addEventListener('input', (e) => { if (e.isTrusted) project.emptied() }) // a person's, not a voice's
+promptInput.addEventListener('input', (e) => {
+  project.edited()
+  if (e.isTrusted) project.emptied() // a person's, not a voice's
+})
 
 // The browser's own check would stop an empty box without a word we choose: ours says it.
 generate.noValidate = true
@@ -184,7 +190,9 @@ generate.addEventListener('submit', (e) => {
   if (!app && project.opening(state.app)) return // Enter pressed twice
   const wrong = fieldWords('prompt', app)
   if (wrong) { promptInput.focus(); return hint(wrong) }
+  endHintNow() // an old hint about the box
   project.send()
+  drawsHere()
   openFrom(app, () => { if (project.sent(app)) giveBack(app) })
 })
 enterSubmits(promptInput, generate)
@@ -194,16 +202,38 @@ $('genClose').addEventListener('click', closeGenerate)
 document.addEventListener('uxwoz:new-project', () => openGenerate(state.tour ? 'tour' : undefined))
 
 /** Open a project from here: one that exists already is as good as drawn. */
-function openFrom(app: string, failed = () => {}, at: Parameters<typeof start>[2] = {}) {
+function openFrom(app: string, undone = () => {}, at: Parameters<typeof start>[2] = {}) {
   start(app, true, at).then(() => { if (state.app === app && state.entries.size) drawn(app); else settled(app) },
-    (err) => { failed(); showError(String(err)) })
+    (err) => { undone(); failed('open the project', err) })
 }
 
 /** Start over, its project deleted: Home is drawn again, in place of the dead address, and until it is, its sentence is
  *  as one sent from the box. An example's is not: it stays in the list. */
 export function drawAgain(app: string, device?: Device) {
-  if (!STARTERS.some((s) => s.prompt === app)) project.again(app)
+  if (!STARTERS.some((s) => s.prompt === app)) { project.again(app); drawsHere() }
   openFrom(app, () => { if (project.sent(app)) giveBack(app) }, { inPlace: true, device })
+}
+
+/** From its first draw on, this tab holds a lock of its own for as long as it is open: the kept sentence is this tab's. */
+const lockOf = (tab: string) => `uxwoz:tab:${tab}`
+const drawsHere = () => { navigator.locks?.request(lockOf(project.tab), { ifAvailable: true }, (l) => l && new Promise(() => {})) }
+
+/** The page starts: a sentence kept by a tab that is gone goes back into the box, before anyone can type there. */
+export async function bringBack() {
+  const k = project.kept
+  if (!k || shareToken || (await navigator.locks?.query())?.held?.some((l) => l.name === lockOf(k.tab))) return
+  project.back(k)
+  drawsHere()
+}
+/** Then, with a project open: the sentence's own is there by now, or New project opens on it with a word why; but not
+ *  over what the person has begun since, nor once they closed New project on it. */
+export async function tellBack() {
+  const k = project.mine
+  if (!k || !await loadRecent()) return
+  if (recentApps.some((a) => normalizePrompt(a.app) === normalizePrompt(k.text))) return drawn(k.text)
+  if (k.seen || state.busy || promptInput.value.trim() !== k.text) return
+  giveBack(k.text)
+  hint('Your project was not drawn, so your sentence is back here.', { ms: 8000 })
 }
 
 /** A project's Home is there: its sentence leaves New project for good. */
@@ -222,8 +252,8 @@ $('starters').replaceChildren(...STARTERS.map((s) => {
   b.type = 'button'
   // Its sentence shows while it draws, so the example says what was asked for.
   b.addEventListener('click', () => {
-    showError(null) // a new project starts: the pill of the last one goes, so the sentence shows
-    hint(`“${s.prompt}”`, { ms: 15_000, wrap: true, untilDrawn: true })
+    hint(`“${s.prompt}”`, { ms: 15_000, untilDrawn: true })
+    project.closed()
     openFrom(s.prompt)
   })
   return b
@@ -287,6 +317,7 @@ export function openGenerate(from?: 'tour' | 'menu') {
 export function giveBack(app: string) {
   project.failed(app, STARTERS.some((s) => s.prompt === app))
   openGenerate()
+  lift() // the red pill that says why
   openPanel(project.panel)
   cutList()
   focusPanel()
@@ -298,7 +329,8 @@ const focusPanel = () => (openNow === 'own' && matchMedia('(hover: hover)').matc
 
 /** Closed with nothing open under it: what `/` opens. */
 export function closeGenerate() {
+  project.closed()
   generate.classList.remove('open')
-  if (!state.app) return void openLast(true).catch((e) => showError(String(e)))
+  if (!state.app) return void openLast(true).catch((e) => failed('open your last project', e))
   draw()
 }

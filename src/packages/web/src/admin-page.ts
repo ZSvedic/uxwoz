@@ -69,8 +69,8 @@ async function ask(body?: Record<string, unknown>): Promise<{ state?: Admin; sai
     if (r.ok) return { state: b, said: b.said }
     // The gate's own words are for a visitor of the app.
     if (r.status === 401 || r.status === 403) return { error: 'You are no longer signed in as the owner: open your owner link, then try again.' }
-    return { error: `${b.cap ? `${CAP_LABELS[b.cap] ?? b.cap}: ` : ''}${b.error ?? `Error ${r.status}`}` }
-  } catch { return { error: 'No answer from the server: try again.' } }
+    return { error: `${b.cap ? `${CAP_LABELS[b.cap] ?? b.cap}: ` : ''}${b.error ?? 'The server had a problem, try again.'}` }
+  } catch { return { error: 'No answer from the server, try again.' } }
 }
 
 /** The last op's answer on the page, until the next press. */

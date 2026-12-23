@@ -1,7 +1,7 @@
 // The top bar (spec/behavior.md, Top bar and New project), with no DOM: the dropdown's rows, the size a window is
 // offered, when the boxes fit the bar.
 import { describe, expect, test } from 'bun:test'
-import { NAME_ROOM, projectLabel, boxesShow, keyOf, sizeFor, treeRows } from '../packages/web/src/bar.ts'
+import { NAME_ROOM, projectLabel, recentLabels, boxesShow, keyOf, sizeFor, treeRows } from '../packages/web/src/bar.ts'
 
 describe('the dropdown\'s tree', () => {
   // Home → Monstera → Care log (planned); Home → Schedule; Home → Add a plant → Scan a label (planned).
@@ -56,4 +56,10 @@ test('a project is labelled by the name the model gave Home, else by the sentenc
   expect(projectLabel('an app for tracking how many glasses of water I drink each day', 'Water log')).toBe('Water log')
   expect(projectLabel('an app for tracking water', null)).toBe('an app for tracking water')
   expect(projectLabel('an app for tracking water', '  ')).toBe('an app for tracking water')
+})
+
+test('in Recent, projects with one name show their sentences instead, the others their names', () => {
+  const list = [{ app: 'A hotel app', name: 'Home' }, { app: 'A water log', name: 'Water log' }, { app: 'An insurance claim', name: 'home ' }, { app: 'A bee app' }]
+  expect(recentLabels(list)).toEqual(['A hotel app', 'Water log', 'An insurance claim', 'A bee app'])
+  expect(recentLabels(list.slice(0, 2))).toEqual(['Home', 'Water log'])
 })

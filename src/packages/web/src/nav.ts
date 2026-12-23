@@ -8,7 +8,7 @@ import { count, viewed } from './analytics.ts'
 import { addStep as addStepTo, addressOf, addressStep, landing, readAddress, restoreTrail, stepOf, stepTo, undrawnStep, type Trail } from './address.ts'
 import { canvas, openLast, openTour, side, start } from './app.ts'
 import { focusBox, lookAt, seenSoon } from './cards.ts'
-import { hint, post, showError } from './net.ts'
+import { failed, hint, post } from './net.ts'
 import { shareToken } from './sharing.ts'
 import { all, draw } from './screens.ts'
 import { renderToolbar } from './bar.ts'
@@ -223,4 +223,4 @@ export async function followAddress() {
 }
 
 // An edit link keeps its own address, so it has nothing to follow.
-addEventListener('popstate', () => { if (!shareToken) followAddress().catch((e) => showError(String(e))) })
+addEventListener('popstate', () => { if (!shareToken) followAddress().catch((e) => failed('open the project', e)) })

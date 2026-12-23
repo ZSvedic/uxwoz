@@ -79,8 +79,8 @@ A tap on the logo opens a panel at the window's left edge, over the dimmed canva
 the bar has no room for. Esc, ✕ (on the same disc as a card's) or a press outside closes it.
 
 - **➕ New project** opens the New project panel (below).
-- **🕘 Recent**: the last ten projects, each by the name the model gave its Home (else its sentence),
-  the open one ticked; choosing one opens it. The list comes
+- **🕘 Recent**: the last ten projects, each by the name the model gave its Home (else its sentence, also when another of the ten has the
+  same name), the open one ticked; choosing one opens it. The list comes
   from the server, so it is the same in every browser.
 - **🎓 Tour** opens the tour at its first mock.
 - **This project**, with a project open (not in the tour):
@@ -144,7 +144,13 @@ shows what was open before. It is the same for everyone, with projects or withou
   emptied or the sentence is drawn; two texts are never joined. Only a failed example leaves the box
   alone: it opens the examples, where its sentence is. A panel opened by a failure stays the open
   one when New project is closed and opened again, until its text is drawn or the person opens the
-  other panel; a reload forgets it.
+  other panel; a reload forgets it, but for the sentence below.
+- **The sentence sent is kept in this browser until its project is there**, so a page reloaded or
+  closed loses no words. On the next visit it is in the box before anyone can type, and with no
+  project of it in Recent, New project opens on it with the hint *Your project was not drawn, so your
+  sentence is back here.*; not over something begun meanwhile. Once the person closed New project on
+  it, later visits put it in the box without a word. Changed, the change is kept; emptied, nothing.
+  A tab that has it keeps it while it is open: another tab leaves it alone.
 - **The examples** (*Try an example*): a list of seven, each with its name and the whole sentence it
   was made from, which shows what to write. The list scrolls inside the panel and is as tall as the
   window allows, so the panel over the canvas does not scroll, but in a very low window; while there
@@ -153,8 +159,8 @@ shows what was open before. It is the same for everyone, with projects or withou
   sentence shows in quotes at the bottom of the canvas, wrapped over lines (5 s at least, 15 s at
   most), so the person sees what was asked for.
 - **The prompt box** (*Describe your own*) takes a product description (up to 2,000 characters) and
-  grows with it; Enter draws, Shift+Enter adds a line. Over 2,000 characters, which a voice can
-  reach, nothing is sent and a hint says *That is over 2,000 characters: make it shorter.*
+  grows with it; Enter draws, Shift+Enter adds a line. A longer text stays whole in the box, but Draw
+  it sends nothing and a hint says *That is over 2,000 characters: make it shorter.*
 - **One row under it**: 🎙️ **Hold to talk** at the left (see Voice), then **Design for** and
   **Model** at the right, two small choosers shown whole; where they do not fit beside Hold to talk
   they go to a second row.
@@ -246,7 +252,8 @@ when the user branches.
   size instead, from its top left corner, with its buttons always in view: under the part seen, and
   at the view's bottom over the mock while its bottom is below. While a card is open they never lie
   over its words, field or buttons: there they wait under it. The person pans, or pinches out to
-  see all of it. The note at the bottom of the canvas never covers the buttons.
+  see all of it. The note at the bottom of the canvas, a hint and the red pill never cover the
+  buttons: a long one that has no room under them stands above them.
   Opening a project, choosing a mock and a tap on a link all show the current mock this way, at
   the zoom the user has. The zoom goes from 10% to 200%. On a phone 100% fits the part of the
   window the browser's own bars leave free, so the buttons under the mock show.
@@ -284,8 +291,12 @@ when the user branches.
   current mock or box moves in the tree (a new mock finds its place, a box grows), the view moves
   with it. A
   keyboard that opens on a phone moves nothing. Nothing makes the page wider than the window.
-- **Errors** show in a red pill at the bottom of the canvas until closed, or until the next mock
-  or change starts.
+- **Errors** show in a red pill at the bottom of the canvas until closed, or until something newer
+  is said or done: a hint, the next mock or change, an Undo, another theme. They say what could not be done and why in plain
+  words (*Could not open the project: no answer from the server, try again*), never a browser's own error; so do the account card and the player.
+- **Hints, notes and errors** wrap and are never cut. Raised while New project, the account card or
+  the menu is open, a hint or an error shows over the dimmed canvas, under the panel or at the
+  window's bottom. An older error stays under the dim, so it covers nothing of the panel.
 
 ## A mock
 
@@ -486,7 +497,8 @@ click opens a mock.
   control that works (a checkbox, a part that folds open). Nor does one in the tour or in a shared link's player.
 - A click that leads to a mock already drawn makes it current and glides to it, at no cost.
 - One mock is drawn at a time: while one is being drawn or changed, a click that would draw
-  another does nothing, and a note says so for a moment at the bottom of the canvas.
+  another does nothing, and a note says so for a moment at the bottom of the canvas. A second click
+  on the link being drawn (a double click) says nothing.
 
 ### The address
 
@@ -692,8 +704,9 @@ page before it, so the app teaches itself. Shapes and limits: [public.md](public
   credit. A design that fails costs nothing when the provider refused it (see the red pill, A mock).
   The first time a mock's design is made by a model (it cost more than 0), a hint at the
   bottom of the canvas says *This design was drawn fresh for you, so it used some of your free
-  credit.*, until the visitor's next click, Edit, Undo or a press on it. It is the only hint: the
-  tour teaches the rest.
+  credit.*, until the visitor's next click, Edit, Undo or a press on it. Examples opened before do
+  not matter; a browser first seen with a project of the person's own never shows it. It is the only
+  hint: the tour teaches the rest.
 - **The account** is a line in the menu, for the public only (not the owner). A visitor's reads
   *👤 $0.50 free credit · Register*: the balance in dollars, two decimals, rounded down to the cent
   (*$0.00 free credit* at none). No count of mocks left anywhere; Info on a mock keeps its exact cost.

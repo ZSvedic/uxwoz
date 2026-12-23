@@ -1,9 +1,11 @@
 // The public's account (spec/behavior.md, The public): a line in the menu, and the account card over the dimmed
 // canvas. What the line and the card show follows from `me` (GET /api/me)
 // and why the card opened, in functions with no DOM (bun test runs them). The page hands in what it needs from the
-// other modules at `initAccount`, so nothing here imports them (only analytics.ts, which imports nothing); the DOM is touched only inside functions.
+// other modules at `initAccount`, so nothing here imports them (only analytics.ts and plain.ts, which import nothing); the DOM is touched only inside functions.
 
+import { normalizePrompt } from '@uxwoz/core/keys'
 import { count, isRole } from './analytics.ts'
+import { whyNot } from './plain.ts'
 
 /** GET /api/me (spec/public.md, Routes). */
 export interface Me {
@@ -149,7 +151,7 @@ export const CHECKS: Record<Send, 'email' | 'code' | 'note' | 'confirm'> = { sig
 /** A send's words when what it sends is empty or not right; '' when it may go. */
 export const sendWords = (send: Send, typed: Record<'email' | 'code' | 'note' | 'confirm', string>) => fieldWords(CHECKS[send], typed[CHECKS[send]])
 
-/** The longest sentence the server takes. The field's own limit stops typing, not a voice. */
+/** The longest sentence the server takes. The box takes more, so a long paste is whole and Draw it says so. */
 export const PROMPT_CHARS = 2000
 /** The words for a field left empty or not right (New project's box, the account card's field); '' when it may go. */
 export function fieldWords(kind: 'prompt' | 'email' | 'code' | 'note' | 'confirm', value: string): string {
@@ -169,13 +171,16 @@ export function codeOf(typed: string, caret = typed.length): { code: string; car
 }
 /**
  * The hint's record in this browser (`uxwoz:hint`) after `event`: a live design brings it ('due', on show) until the
- * visitor's next click or key (`act`) ends it for good ('done'); a browser first seen with mockups in Recent
- * (`veteran`) never shows it.
+ * visitor's next click or key (`act`) ends it for good ('done'); a browser first seen with a project of the person's
+ * own in Recent (`veteran`, see `ownBefore`) never shows it.
  */
 export function liveHint(was: string | null, event: 'live' | 'act' | 'veteran'): string | null {
   if (event === 'act') return was === 'due' ? 'done' : was
   return was ?? (event === 'live' ? 'due' : 'done')
 }
+
+/** Recent (`apps`, the sentences) holds more than examples: those are free, so they teach nothing about credit. */
+export const ownBefore = (apps: string[], examples: string[]) => apps.some((a) => !examples.some((e) => normalizePrompt(e) === normalizePrompt(a)))
 
 // ---- The page
 
@@ -337,8 +342,8 @@ export function renderAccountLine() {
 /** Sign out: then the page starts again with no mockup open. */
 async function leave(url: string, body: object) {
   const res = await deps!.post(url, body).catch(() => null)
-  if (!res?.ok) return deps!.showError((await res?.json().catch(() => null))?.error ?? 'No answer: try again.')
-  try { localStorage.setItem('uxwoz:app', ''); sessionStorage.removeItem(KEPT) } catch { /* private mode */ }
+  if (!res?.ok) return deps!.showError(await words(res))
+  try { for (const k of ['uxwoz:app', 'uxwoz:first']) localStorage.setItem(k, ''); sessionStorage.removeItem(KEPT) } catch { /* private mode */ }
   location.replace('/') // the start page, not a mockup's address the next person does not have
 }
 
@@ -460,8 +465,11 @@ function send() {
   if (k === 'confirm') return deleteAccount()
 }
 
-/** The server's words for a refusal, else its status. */
-const words = async (res: Response | null) => (await res?.json().catch(() => null))?.error ?? (res ? `HTTP ${res.status}` : 'No answer: try again.')
+/** The server's words for a refusal, else ours. */
+async function words(res: Response | null): Promise<string> {
+  const b = await res?.json().catch(() => null)
+  return b?.error ?? `Could not do this: ${whyNot(res, b)}.`
+}
 
 async function call(url: string, body: object, ok: (res: Response) => unknown | Promise<unknown>) {
   const s = $<HTMLButtonElement>('accountSend')

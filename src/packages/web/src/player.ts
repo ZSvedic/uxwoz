@@ -10,6 +10,7 @@ import { askRole, count, viewed } from './analytics.ts'
 import { el } from './boxes.ts'
 import { showPage } from './mock-frame.ts'
 import { anchorOf, numbered, partLabel, pinLayer, playerFit, playerThemeFiles, sideOf, scrollToCard, tabTitle, trailOf, visit, type Spot } from './pins.ts'
+import { couldNot, whyNot } from './plain.ts'
 
 interface Screen { key: string; name: string; title: string; html: string; device?: Device; parent: string | null }
 interface PlayerMap { role: 'view' | 'comment'; app: string; theme?: string; root: string; screens: Screen[] }
@@ -300,7 +301,7 @@ async function send(body: object): Promise<string | null> {
   const b = await res?.json().catch(() => null)
   sentN = Number.isInteger(b?.n) ? b.n : undefined
   if (res?.ok) return String(b?.id ?? '')
-  toast(`Could not send: ${b?.error ?? 'no answer'}`)
+  toast(`Could not send: ${whyNot(res, b)}`)
   return null
 }
 
@@ -403,4 +404,4 @@ async function init() {
   show(map.root)
 }
 
-init().catch((e) => note(`Could not load this project: ${e.message}`))
+init().catch((e) => { console.warn(e); note(`${couldNot('load this project')}.`) })

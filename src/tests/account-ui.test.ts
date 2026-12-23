@@ -1,7 +1,7 @@
 // The public's account button, menu and card (spec/behavior.md, The public): what each shows, given `me` and why
 // the card opened, and what a refused request leads to. No DOM.
 import { describe, expect, test } from 'bun:test'
-import { LIVE_HINT, MODELS_HEAD, cardOf, codeOf, fieldWords, sendWords, forget, liveHint, lineOf, modelLineOf, mocksOf, offersEdit, refusalOf, shows, sideOf, thanksOf, usd, type Me } from '../packages/web/src/account-ui.ts'
+import { LIVE_HINT, MODELS_HEAD, cardOf, codeOf, fieldWords, sendWords, forget, liveHint, lineOf, modelLineOf, mocksOf, offersEdit, refusalOf, shows, sideOf, ownBefore, thanksOf, usd, type Me } from '../packages/web/src/account-ui.ts'
 
 const fresh: Me = { role: 'new', left: 0.5, allowance: 0.5, more: 0.5 }
 const visitor: Me = { role: 'visitor', left: 0.4984, allowance: 0.5, more: 0.5, may: { share: false, exportZip: false } }
@@ -187,5 +187,12 @@ describe('the live hint', () => {
     // A browser first seen with mockups in Recent never shows it.
     expect(liveHint(null, 'veteran')).toBe('done')
     expect(liveHint('due', 'veteran')).toBe('due')
+  })
+
+  test('examples opened first do not use the hint up; a project of one\'s own does', () => {
+    const examples = ['A plant care app.', 'A recipe box.']
+    expect(ownBefore([], examples)).toBe(false)
+    expect(ownBefore(['a recipe box'], examples)).toBe(false)
+    expect(ownBefore(['A recipe box.', 'A cat app'], examples)).toBe(true)
   })
 })

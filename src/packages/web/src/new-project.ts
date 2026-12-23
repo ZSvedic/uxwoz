@@ -5,13 +5,16 @@
 export type Panel = 'examples' | 'own'
 
 type Store = { get: (k: string) => string | null; set: (k: string, v: string) => void }
-const KEY = 'uxwoz:panel'
+const KEY = 'uxwoz:panel', KEPT = 'uxwoz:first'
+/** A sentence sent whose project is not there yet, the tab that has it, and whether New project was closed on it. */
+export type Kept = { text: string; tab: string; seen: boolean }
 
 /**
  * The prompt box and the open panel, by one rule: the box holds only what the person typed. Draw it takes the sentence
  * out (`send`); drawn, it is gone for good; not drawn, it comes back, and other words typed meanwhile wait until the
- * box is free again. Two texts are never joined. `box` is the page's textarea; `taken` is called before each write to
- * it, so a voice still being heard stops.
+ * box is free again. Two texts are never joined. The sentence is also kept in this browser (`kept`) until its project is
+ * there, so a page that closes does not lose it. `box` is the page's textarea; `taken` is called before each write to
+ * it, so a voice still being heard stops; `tab` names this page.
  */
 export class NewProject {
   /** Sentences sent and not settled yet: the one being drawn, and one it took over from. */
@@ -23,7 +26,7 @@ export class NewProject {
   /** The panel a failure opened, until its text is drawn or the other panel is pressed. */
   private failure: { panel: Panel; text: string } | null = null
 
-  constructor(private box: { value: string }, private store: Store, private taken = () => {}) {
+  constructor(private box: { value: string }, private store: Store, private taken = () => {}, readonly tab = Math.random().toString(36).slice(2)) {
     this.last = store.get(KEY) === 'own' ? 'own' : 'examples'
   }
 
@@ -40,13 +43,33 @@ export class NewProject {
   send() {
     const text = this.box.value.trim()
     if (this.failure?.panel === 'own') this.failure.text = text
-    this.drawing.add(text)
+    this.again(text)
     this.put('')
     return text
   }
 
   /** Start over: its sentence counts as sent, though the box did not hold it. */
-  again(text: string) { this.drawing.add(text) }
+  again(text: string) {
+    this.drawing.add(text)
+    this.keep(text)
+  }
+
+  /** The sentence whose project is not there yet, of this tab or another. */
+  get kept(): Kept | null { try { return JSON.parse(this.store.get(KEPT) || 'null') } catch { return null } }
+  /** The same when this tab has it. */
+  get mine() { const k = this.kept; return k?.tab === this.tab ? k : null }
+  private keep(text: string, seen = false) { this.store.set(KEPT, text && JSON.stringify({ text, tab: this.tab, seen })) }
+  private forget(text: string) { if (this.kept?.text === text) this.keep('') }
+
+  /** The page starts, and the tab that had the sentence is gone: it is in the box again before anyone can type. */
+  back({ text, seen }: Kept) {
+    this.keep(text, seen)
+    this.failed(text, false)
+  }
+  /** The box was changed: what the person makes of the kept sentence is kept in its place; emptied, nothing is. */
+  edited() { const k = this.mine; if (k && !this.drawing.has(k.text)) this.keep(this.box.value.trim(), k.seen) }
+  /** New project was closed, or left for an example, with the sentence in the box: the next page puts it there without a word. */
+  closed() { const k = this.mine; if (k && !this.drawing.has(k.text)) this.keep(k.text, true) }
 
   /** `text` was sent and is not settled. */
   sent(text: string) { return this.drawing.has(text) }
@@ -55,6 +78,7 @@ export class NewProject {
 
   /** The project of `text` is there, from the box or not: the text is nowhere here any more. */
   drawn(text: string) {
+    this.forget(text)
     this.drawing.delete(text)
     this.waiting = this.waiting.filter((w) => w !== text)
     if (this.failure?.text === text) this.failure = null
@@ -79,6 +103,7 @@ export class NewProject {
   /** The draw of `text` was left for another project: the text comes back quietly, after what the box holds. */
   left(text: string) {
     if (!this.drawing.delete(text)) return
+    this.forget(text)
     if (this.box.value.trim() !== text) this.waiting.push(text)
     this.refill()
   }

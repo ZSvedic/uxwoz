@@ -10,12 +10,12 @@ import type { Device } from '@uxwoz/core/frame'
 import { createSide, openField, type Box } from './boxes.ts'
 import { Canvas } from './canvas.ts'
 import { accountClosed, focusBox, onTool, unseen } from './cards.ts'
-import { hint, mapOf, post, showError, themeCss } from './net.ts'
+import { failed, hint, mapOf, post, settle, showError, showLasting, themeCss } from './net.ts'
 import { landing, readAddress } from './address.ts'
 import { address, applyMap, boxShown, currentKey, followAddress, goTo, notHere, resetTrail, setCurrent, showBox, syncAddress, tourNext, trailStep, undrawn, walkTrail } from './nav.ts'
 import { again, all, cardClosed, draw, labelOf, onAction, openScreen, stopMaking, treeParent } from './screens.ts'
 import { closeMenus, initBar } from './bar.ts'
-import { closeMenu, drawAgain, initMenu, loadRecent, openMenu, recent } from './menu.ts'
+import { bringBack, closeMenu, drawAgain, initMenu, loadRecent, openMenu, recent, tellBack } from './menu.ts'
 import { editLinkApp, loadShared, renderPage, shareToken } from './sharing.ts'
 import { initAccount } from './account-ui.ts'
 import { $, drawing, generate, state, store } from './state.ts'
@@ -35,7 +35,7 @@ export const canvas = new Canvas($('stage'), {
   action: onAction,
   focus: setCurrent,
   tool: onTool,
-  zoomed: (z) => { $('zoomPct').textContent = `${Math.round(z * 100)}%` },
+  zoomed: (z) => { $('zoomPct').textContent = `${Math.round(z * 100)}%`; settle() },
 }, side.el)
 
 // ---- Projects
@@ -143,8 +143,8 @@ export function closeMockup() {
   draw()
 }
 
-$('startOver').addEventListener('click', () => { closeMenus(); deleteApp(true).catch((e) => showError(String(e))) })
-$('deleteApp').addEventListener('click', () => { closeMenus(); deleteApp(false).catch((e) => showError(String(e))) })
+$('startOver').addEventListener('click', () => { closeMenus(); deleteApp(true).catch((e) => failed('start over', e)) })
+$('deleteApp').addEventListener('click', () => { closeMenus(); deleteApp(false).catch((e) => failed('open the next project', e)) })
 
 /** Delete every mock of the open project, after asking; then draw Home again, or open the newest other project, or the tour. */
 async function deleteApp(again: boolean) {
@@ -166,6 +166,7 @@ async function deleteApp(again: boolean) {
 
 
 async function init() {
+  bringBack()
   const cfg = await (await fetch('/api/config')).json()
   if (cfg.warning) showError(cfg.warning)
   initBar({
@@ -186,7 +187,7 @@ async function init() {
     closeMenu,
   })
   initMenu(cfg)
-  initAccount({ post, showError, loadRecent, closeMenus, signedUp: again, dismissed: () => { cardClosed(); accountClosed() }, roleChanged: renderPage, say: (t) => hint(t) }, cfg)
+  initAccount({ post, showError, loadRecent, closeMenus, signedUp: again, dismissed: () => { cardClosed(); accountClosed(); showLasting() }, roleChanged: renderPage, say: (t) => hint(t) }, cfg)
   state.themes = cfg.themes
   const theme = store.get('uxwoz:theme')
   state.theme = state.themes.some((t) => t.id === theme) ? theme! : cfg.defaultTheme
@@ -204,7 +205,7 @@ async function init() {
     }
     else return await openLast(true)
     draw()
-  } finally { address.hold--; syncAddress(true) }
+  } finally { address.hold--; syncAddress(true); tellBack() }
 }
 
-init().catch((e) => showError(`Could not load the app config: ${e.message}`))
+init().catch((e) => failed('open UXWoz', e))

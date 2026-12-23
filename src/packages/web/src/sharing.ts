@@ -8,6 +8,7 @@ import { button, el } from './boxes.ts'
 import { jump, relocate } from './comments.ts'
 import { setCurrent } from './nav.ts'
 import { hint, post, showError } from './net.ts'
+import { whyNot } from './plain.ts'
 import { draw, labelOf } from './screens.ts'
 import { closeMenus } from './bar.ts'
 import { mayShareEdit, needsAccount } from './account-ui.ts'
@@ -192,7 +193,7 @@ function showOnMock(key: string, id: string) {
 async function makeLink(role: string, cap: number) {
   showError(null)
   const res = await post('/api/share', { app: state.app, role, cap, theme: state.theme }).catch(() => null)
-  if (!res?.ok) return showError(`Could not make the link: ${(await res?.json().catch(() => null))?.error ?? 'no answer'}`)
+  if (!res?.ok) return showError(`Could not make the link: ${whyNot(res, await res?.json().catch(() => null))}`)
   const made = oneOf(EVENTS['make-link'].role, role)
   if (made) count('make-link', { role: made })
   // No share sheet here: after the wait for the server a phone refuses it. The clipboard if allowed; else the new
