@@ -1,8 +1,9 @@
 ---
 type: bug
-status: doing
+status: done
 priority: mid
 created: 2026-12-23
+closed: 2026-12-23
 ---
 # XWZ077 The admin page hides its answers
 
@@ -13,4 +14,5 @@ created: 2026-12-23
 - An email that asked for a code but never registered stays in the database for good. The privacy page says we keep an email *once you register*.
 
 ## Thread
+- 2026-12-23 Claude: resolved. Fixed: the admin page answers beside the button pressed, and typed amounts stay.
 - 2026-12-23 Claude: filed. Seen in the test round (XWZ062) and checked by the lead.

@@ -21,5 +21,6 @@ Eight testers walk a local copy of the public app, each as a different person. W
 | Claude | iPhone (simulator) | not run: the simulator asks Zel for access first |
 
 ## Thread
+- 2026-12-23 Claude: the first wave is fixed and merged on the branch: 14 issues done. A second, smaller round starts, and XWZ079 is being built.
 - 2026-12-23 Claude: round 1 is in: 82 finds, many of them the same. They became XWZ064 to XWZ082; XWZ063, XWZ076, XWZ080 and XWZ081 need Zel.
 - 2026-12-23 Claude: round 1 started. XWZ061 is done, so only XWZ057 is left in the todo column.

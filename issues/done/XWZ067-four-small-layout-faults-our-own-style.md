@@ -1,8 +1,9 @@
 ---
 type: bug
-status: doing
+status: done
 priority: mid
 created: 2026-12-23
+closed: 2026-12-23
 ---
 # XWZ067 Four small layout faults our own style causes in mocks
 
@@ -12,4 +13,5 @@ created: 2026-12-23
 4. On Laptop a field shares its line with its label, so fields start at different places.
 
 ## Thread
+- 2026-12-23 Claude: resolved. Fixed: bars, headings, links and fields stand where they should, measured on all 244 recorded designs.
 - 2026-12-23 Claude: filed. Seen in the test round (XWZ062) and checked by the lead.

@@ -1,8 +1,9 @@
 ---
 type: bug
-status: doing
+status: done
 priority: high
 created: 2026-12-23
+closed: 2026-12-23
 ---
 # XWZ073 Comments in Info do not say who wrote them
 
@@ -16,4 +17,5 @@ Also in sharing and sign-in:
 - A sign-in code pasted with a space in front loses its last digit.
 
 ## Thread
+- 2026-12-23 Claude: resolved. Fixed: comments in Info say who wrote them; a half-typed comment is not lost to a link.
 - 2026-12-23 Claude: filed. Seen in the test round (XWZ062) and checked by the lead.

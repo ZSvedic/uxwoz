@@ -1,8 +1,9 @@
 ---
 type: bug
-status: doing
+status: done
 priority: mid
 created: 2026-12-23
+closed: 2026-12-23
 ---
 # XWZ071 Messages that people cannot read
 
@@ -14,4 +15,5 @@ created: 2026-12-23
 - A double click on a link is answered with *One mock at a time*, over the note that says it is being drawn.
 
 ## Thread
+- 2026-12-23 Claude: resolved. Fixed: messages are whole, in plain words, and never over the four buttons.
 - 2026-12-23 Claude: filed. Seen in the test round (XWZ062) and checked by the lead.

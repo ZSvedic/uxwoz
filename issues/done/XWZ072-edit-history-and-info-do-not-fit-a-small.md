@@ -1,8 +1,9 @@
 ---
 type: bug
-status: doing
+status: done
 priority: mid
 created: 2026-12-23
+closed: 2026-12-23
 ---
 # XWZ072 Edit, History and Info do not fit a small window
 
@@ -14,4 +15,5 @@ created: 2026-12-23
 ![Edit on a Laptop project, on a phone](pics/XWZ072-a.png)
 
 ## Thread
+- 2026-12-23 Claude: resolved. Fixed: Edit, History and Info fit the window. Checked by me at 360 x 640.
 - 2026-12-23 Claude: filed. Seen in the test round (XWZ062) and checked by the lead.
