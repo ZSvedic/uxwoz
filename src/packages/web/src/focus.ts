@@ -77,12 +77,17 @@ export function closedSoon() { requestAnimationFrame(() => { if (dropped()) putB
 
 const nameOf = (e: Element) => e.getAttribute('aria-label') ?? e.textContent
 /** Draw a list or a card again: from the keyboard, the focus stays at its place in it, else goes to the nearest before
- *  it. Never on to another rule's ✕: one more press would delete that rule too. */
+ *  it. Never on to another rule's ✕ or another comment's Resolve: one more press would change that one too. */
 export function keepPlace(box: () => Element | null, rebuild: () => void) {
   const a = document.activeElement, was = box(), at = a && was?.contains(a) ? stops(was).indexOf(a) : -1
+  const id = a?.closest<HTMLElement>('li[data-id]')?.dataset.id
   rebuild()
   if (at < 0 || !lost()) return
   if (!keys) { pop = null; return }
+  // In a comment: the same button of the same comment, wherever it is now, else the comment itself (Resolve became
+  // Reopen), so a second Enter changes nothing.
+  const li = id ? box()?.querySelector(`li[data-id="${CSS.escape(id)}"]`) : null
+  if (li) return put(stops(li).find((e) => usable(e) && nameOf(e) === nameOf(a!)) ?? li)
   const now = stops(box())
   const to = [now[at], ...now.slice(0, at).reverse(), ...now.slice(at + 1)]
     .find((e) => usable(e) && (!e.matches('.rule button') || nameOf(e) === nameOf(a!)))

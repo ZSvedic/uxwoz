@@ -10,7 +10,7 @@ import type { Device } from '@uxwoz/core/frame'
 import { createSide, openField, type Box } from './boxes.ts'
 import { Canvas } from './canvas.ts'
 import { accountClosed, focusBox, onTool, unseen } from './cards.ts'
-import { failed, hint, mapOf, post, settle, showError, showLasting, themeCss } from './net.ts'
+import { endExampleHint, failed, hint, mapOf, post, settle, showError, showLasting, themeCss } from './net.ts'
 import { landing, readAddress } from './address.ts'
 import { address, applyMap, boxShown, currentKey, followAddress, goTo, notHere, resetTrail, setCurrent, showBox, syncAddress, tourNext, trailStep, undrawn, walkTrail } from './nav.ts'
 import { again, all, cardClosed, draw, echo, labelOf, onAction, openScreen, stopMaking, treeParent } from './screens.ts'
@@ -58,6 +58,7 @@ const noBoxes = () => { state.boxes = null; state.past = { rules: [] } }
 /** `restore`: opened by a reload or the browser's Back and Forward (in place), so the tab's steps come back. */
 async function openProject(app: string, make: boolean, sid: string | null | undefined, box: Box | null, device: Device | undefined, restore: boolean, begun?: string) {
   showError(null)
+  endExampleHint(app)
   const n = ++state.starts
   const res = await mapOf(app)
   // 401: a first-time visitor of the public app, who has no person (and so no projects) until the first mock.
@@ -104,6 +105,7 @@ export async function openTour(at: { at?: string | null; box?: Box | null } = {}
   address.hold++
   try {
     showError(null)
+    endExampleHint()
     const n = ++state.starts
     const res = await fetch('/api/tour')
     if (!res.ok) throw new Error(`could not load the tour: HTTP ${res.status}`)
@@ -154,6 +156,7 @@ async function deleteApp(again: boolean) {
   const app = state.app
   if (!app || state.tour) return
   const n = state.entries.size
+  if (!n) return hint() // its Home is being drawn: nothing to delete yet
   const what = `${n === 1 ? 'the only mock of this project' : `all ${n} mocks of this project`} and its rules, with its reviewer links and their feedback`
   if (!confirm(again ? `Start over? This deletes ${what} and draws Home again.` : `Delete ${what}?`)) return
   state.busy?.abort()
@@ -191,7 +194,7 @@ async function init() {
     closeMenu,
   })
   initMenu(cfg)
-  initAccount({ post, showError, loadRecent, closeMenus, signedUp: again, dismissed: () => { cardClosed(); accountClosed(); showLasting() }, roleChanged: renderPage, say: (t) => hint(t) }, cfg)
+  initAccount({ post, showError, loadRecent, closeMenus, signedUp: again, dismissed: () => { cardClosed(); accountClosed(); showLasting() }, roleChanged: () => { renderPage(); loadShared() }, say: (t) => hint(t) }, cfg)
   state.themes = cfg.themes
   const theme = store.get('uxwoz:theme')
   state.theme = state.themes.some((t) => t.id === theme) ? theme! : cfg.defaultTheme

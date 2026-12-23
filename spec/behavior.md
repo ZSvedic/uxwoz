@@ -105,7 +105,7 @@ the bar has no room for. Esc, ✕ (on the same disc as a card's) or a press outs
     end in 🔒; a click opens the account card.
   - **↺ Start over** deletes every mock and the rules, and draws Home again. **✕ Delete** deletes
     the project, then opens the newest other project, or the tour when there is none. Both ask
-    first.
+    first, but not while the first Home is drawn: there is nothing to delete yet.
 - **UXWoz**: **🎨 Theme** (see Choices), **🔈 Sound** (on or off), the account (the public's, see
   The public), **Privacy**. Model is in New project, not here.
 
@@ -171,7 +171,7 @@ shows what was open before. It is the same for everyone, with projects or withou
   is more, its last row is cut. **Design for** is under it. A tap opens that project at the size in
   **Design for** and replays a recording (see The public). While its Home draws, the example's
   sentence shows in quotes at the bottom of the canvas, wrapped over lines (5 s at least, 15 s at
-  most), so the person sees what was asked for.
+  most), so the person sees what was asked for; opening another project takes it away at once.
 - **The prompt box** (*Describe your own*) takes a product description (up to 2,000 characters) and
   grows with it; Enter draws, Shift+Enter adds a line. A longer text stays whole in the box, but Draw
   it sends nothing and a hint says *That is over 2,000 characters: make it shorter.*
@@ -363,7 +363,8 @@ zoom with the mock. No other mock shows any.
 
 Edit, History and Info **flip** the mock: it turns over in place to a card of the same size, with
 one clean edge and ✕ in its corner, on a dark disc a finger can hit (about 40 px). A card that
-scrolls has the same scroll corners as a mock. A card wider than the window keeps its words, its
+scrolls has the same scroll corners as a mock at its bottom; at its top the title and ✕ stay, and
+the words fade out under them. A card wider than the window keeps its words, its
 buttons and ✕ in the part the window shows. A card that opens comes into view with its title and
 its field, at any zoom. On an Info card each label (*Asked for*, *Model*) is bold ink
 over its value. The pressed button is dark. ✕, Esc or the same
@@ -384,7 +385,8 @@ mock flips back first.
   returns the same mock with only that change, as a new version in place. If the draw fails, the
   card opens again with the words still in it (so does **Describe it differently**), unless the person
   has gone to another mock or opened something else: the words then wait in the card. Where the free
-  credit was the reason, it opens once the account card is closed. At the card's bottom, **Delete
+  credit was the reason, it opens once the account card is closed. What was typed also outlives a
+  reload of the tab: until the change has arrived, Edit opens with its words. At the card's bottom, **Delete
   this mock…** asks, then deletes the mock and the mocks only it leads to. A mock that a link in
   another mock also reaches stays, under that mock. Home's card has no Delete: the project's is in
   the menu.
@@ -466,7 +468,7 @@ mock once it is drawn again.
   were drawn before Home or Rules last changed.* with **Redraw old mocks**. A press redraws Home
   first if it is old, then up to five old mocks, nearest Home first, one at a time: each is an Edit
   that asks to change only what disagrees with Home and Rules, and keeps the person's own Edits. The
-  note says *Redrawing Cart…*. A failure stops it; the line then counts what is still old, and the
+  note says *Redrawing Cart…*. The button is at least 40 px tall for a finger. A failure stops it; the line then counts what is still old, and the
   next press goes on. Its button waits while a mock is drawn. The tour shows no line.
 
 - **Limits**, as the manual says: 20 rules of at most 120 characters. A full box takes nothing new;
@@ -649,7 +651,9 @@ the browser and says what they think. Nothing is real-time and nobody signs in: 
   click: pressed, it says *Click the part you mean*, and the margin offers *The whole screen*; Esc
   or a second press ends it. A click on a part opens a card pinned to that part, with a gold pin on
   it numbered by time; *The whole screen* opens one pinned to no part. **Send** (Enter) keeps it,
-  Shift+Enter adds a line, **Cancel** drops it; the button says *Sending…* until the comment is in. Leaving the mock with words typed and not sent (a link in it,
+  Shift+Enter adds a line, **Cancel** drops it; the button says *Sending…* until the comment is in, and meanwhile Cancel waits
+  and the words cannot be changed. If the sending fails after the reviewer went on to another mock,
+  a message says so and names the mock where the words are kept: its card opens with them again there. Leaving the mock with words typed and not sent (a link in it,
   **← Back**, the trail) asks *Drop the comment you are writing?* first. A dead control opens the same card pinned to the
   control, asking *Not designed yet. What did you expect here?*; it is a comment too. **Done** asks
   *Would you use this? Why or why not?* in the margin. There are no other dialogs, and nothing covers a
@@ -658,7 +662,8 @@ the browser and says what they think. Nothing is real-time and nobody signs in: 
   mock); a card that opens with any of it out of sight, under the strip at the top or the dock, is
   then scrolled into view.
 - **The margin** sits right of the mock when the window has room for the mock and about 280 px,
-  and under it otherwise. It lists this mock's comments by this visitor, by pin number: the part's
+  and under it otherwise; there *The whole screen* stands above the bar at the bottom, so the bar
+  never covers it. It lists this mock's comments by this visitor, by pin number: the part's
   words (or *The whole screen*), the text, and *Resolved* once the owner resolved it. A comment
   whose part is not in the mock any more says *About an earlier version* and has no pin. A pin's
   click shows its card. Before the first comment the margin says *Comment pins what you say to a
@@ -683,7 +688,7 @@ the browser and says what they think. Nothing is real-time and nobody signs in: 
   before the name included.
 - **What the owner sees**: **Feedback** (the menu) turns the left panel to *Feedback*: by mock,
   the newest first, with its thumbs (*👍 2 · 👎 1*) and each comment with the visitor's name and
-  the part it is about; then the answers to *Would you use this?*; then the trips, as *Ana: Home →
+  the part it is about, muted and with *Resolved* once it is; then the answers to *Would you use this?*; then the trips, as *Ana: Home →
   Nights → Settings, 1 dead click (Pair watch)*. A comment there is a button: it closes the panel,
   makes its mock current and flips it to Info at that comment (a comment on a deleted mock stays a
   plain line). A project keeps its last 500 comments, 500 thumbs, 500 answers and 500 trips; a
@@ -701,7 +706,8 @@ the browser and says what they think. Nothing is real-time and nobody signs in: 
   then the resolved ones, muted. Each shows its number in a gold dot, the
   reviewer's name, the part's words (*The whole screen*; *At "Pair watch", not designed yet* for a
   dead control), the text, when it was sent, *About an earlier version* when its part is not in
-  the mock any more, and **Resolve** (or **Reopen**). The reviewer sees *Resolved* on reload. An
+  the mock any more, and **Resolve** (or **Reopen**). From the keyboard, Resolve leaves the focus on
+  its own comment, so a second Enter changes nothing. The reviewer sees *Resolved* on reload. An
   edit link shows no feedback, so it has no pins and no comments.
 - **The owner** (`UXWOZ_OWNER`): when set, the app and its API answer only a browser that opened
   `/?owner=<secret>` once (it keeps a cookie); others see *This UXWoz is private.* Share links
@@ -737,7 +743,8 @@ page before it, so the app teaches itself. Shapes and limits: [public.md](public
   every `uxwoz:` key this browser kept but the one that counted its arrival. After Sign out or
   Delete the page starts again; after Delete it says briefly *Your account is deleted.*
 - **The account card** opens over the dimmed canvas when a live design is refused for lack of free
-  mocks, or from **Register**. After a sign-up the request that was refused is sent again: a
+  mocks, or from **Register**. Signing in to an account that exists says briefly *You are
+  signed in. Your projects are in the menu.* After a sign-up the request that was refused is sent again: a
   first Home, a click into a new mock, Another, Draw again or an Edit. If the person closes the
   card instead of a refused first Home, New project opens with the sentence still in it. Esc or a
   press outside closes it, for good: what was typed stays, but a card closed while it waits for a

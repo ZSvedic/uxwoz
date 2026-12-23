@@ -253,7 +253,7 @@ $('starters').replaceChildren(...STARTERS.map((s) => {
   b.type = 'button'
   // Its sentence shows while it draws, so the example says what was asked for.
   b.addEventListener('click', () => {
-    hint(`“${s.prompt}”`, { ms: 15_000, untilDrawn: true })
+    hint(`“${s.prompt}”`, { ms: 15_000, untilDrawn: s.prompt })
     project.closed()
     openFrom(s.prompt)
   })

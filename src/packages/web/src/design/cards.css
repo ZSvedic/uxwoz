@@ -2,12 +2,14 @@
    size laid over it, one clean edge. At the canvas's scale from 100% up; zoomed out, its words
    keep their real size and the card scrolls. --left, --right: its part out of view (canvas.ts). */
 .flip { position: absolute; inset: 0; z-index: 3; zoom: max(1, calc(1 / var(--z))); display: flex; flex-direction: column;
-  gap: 10px; padding: 16px calc(18px + var(--right, 0px)) 16px calc(18px + var(--left, 0px)); overflow: auto; border-radius: inherit; background: var(--surface); color: var(--text);
+  gap: 10px; padding: 0 calc(18px + var(--right, 0px)) 16px calc(18px + var(--left, 0px)); overflow: auto; border-radius: inherit; background: var(--surface); color: var(--text);
   font-size: 14px; }
-.flip h4 { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0; font-size: 18px; font-weight: 600; }
+/* The title and ✕ stay as the card scrolls; the words fade out under them. */
+.flip h4 { position: sticky; top: 0; z-index: 1; flex: none; padding-top: 16px; background: var(--surface); display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0; font-size: 18px; font-weight: 600; }
+.flip.above h4::after { content: ''; position: absolute; inset: 100% 0 auto; height: 20px; background: linear-gradient(var(--surface), transparent); pointer-events: none; }
 .flip h4 span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* ✕: a dark disc with room for a finger round it. */
-.flip .close { flex: none; width: 40px; height: 40px; margin: -8px -10px -8px 0; padding: 0; border: 0; border-radius: 50%;
+.flip .close { position: relative; z-index: 1; flex: none; width: 40px; height: 40px; margin: -8px -10px -8px 0; padding: 0; border: 0; border-radius: 50%;
   background: var(--close); color: var(--text); font-size: 16px; }
 .flip p { margin: 0; }
 .flip h5 { margin: 8px 0 0; color: var(--label); }
@@ -57,10 +59,11 @@
    pin was tapped. On the Feedback page a comment is a plain-looking button to it. */
 .comments { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; font-size: 13px; }
 .comments li { padding: 10px 12px; border: 2px solid var(--border); border-radius: 14px; overflow-wrap: anywhere; outline: none; }
-.comments li.ring { box-shadow: 0 0 0 3px var(--current); }
+.comments li:is(.ring, :focus-visible) { box-shadow: 0 0 0 3px var(--current); }
 .comments .head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .comments p { margin: 4px 0; white-space: pre-wrap; }
 .comments li > small { display: block; margin-bottom: 6px; }
 .comments small, .comments li.resolved { color: var(--muted); }
 .feedback .jump { display: block; width: 100%; padding: 2px 6px; margin-left: -6px; text-align: left; border-color: transparent; background: none; }
+.feedback .resolved, .feedback .resolved .jump { color: var(--muted); }
 .feedback .jump:hover { border-color: var(--border); }

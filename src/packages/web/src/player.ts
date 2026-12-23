@@ -47,12 +47,12 @@ const post = (what: string, body: object) =>
   fetch(`/api/s/${token}/${what}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ visitor, name: nameNow(), ...body }) })
 
 let toastTimer: ReturnType<typeof setTimeout> | undefined
-function toast(text: string) {
+function toast(text: string, ms = 2500) {
   const t = $('toast')
   t.textContent = text
   t.hidden = false
   clearTimeout(toastTimer)
-  toastTimer = setTimeout(() => { t.hidden = true }, 2500)
+  toastTimer = setTimeout(() => { t.hidden = true }, ms)
 }
 
 let tripTimer: ReturnType<typeof setTimeout> | undefined
@@ -74,6 +74,9 @@ function layout() {
   if (!s) return
   const room = innerWidth - 32, { w, h, k } = playerFit(s.device, room)
   $('stage').classList.toggle('wide', map.role === 'comment' && room >= w + 16 + MARGIN_W)
+  // On a narrow window the dock would cover *The whole screen* under the mock: there it is in the dock.
+  if ($('stage').classList.contains('wide')) $('hint').after($('whole'))
+  else $('toast').after($('whole'))
   frame.style.height = `${h}px`
   Object.assign($('device').style, { width: `${w}px`, transform: k < 1 ? `scale(${k})` : '' })
   Object.assign($('fit').style, { width: `${w * k}px`, height: `${h * k}px` })
@@ -114,6 +117,7 @@ function show(key: string, push = true) {
   renderMargin()
   drawPins()
   scrollTo(0, 0)
+  bringUnsent()
 }
 
 interface Part { text: string; tag: string; nth: number; x: number; y: number; w: number; h: number }
@@ -175,11 +179,15 @@ $('back').addEventListener('click', () => {
 
 // ---- Feedback (comment links only)
 
+const DONE_ASKS = 'Would you use this? Why or why not?'
 /** Comment mode: the next click in the mock names a part. */
 let picking = false
 /** The card being written: a comment (on a part, a dead control or the whole mock) or the closing answer. While it is
  * `sending`, its button says so and a second Send does nothing. */
-let draft: { kind: 'comment' | 'done'; part?: Part; label?: string; sending?: boolean } | null = null
+interface Draft { kind: 'comment' | 'done'; part?: Part; label?: string; sending?: boolean }
+let draft: Draft | null = null
+/** Words whose sending failed after the visitor left their mock, by its key: its card opens with them again there. */
+const unsent = new Map<string, { draft: Draft; text: string }>()
 /** What waits for the name card. */
 let pending: (() => void) | null = null
 /** The ids of this mock's comments the frame found, and where; null until it answers. */
@@ -244,11 +252,12 @@ function setPicking(on: boolean) {
   renderMargin()
   drawPins()
   // The page does not move: the next click is aimed at the mock as it is now.
+  if (!on) bringUnsent()
 }
 addEventListener('keydown', (e: KeyboardEvent) => { if (e.key === 'Escape' && picking) setPicking(false) })
 
 /** Open the card beside the mock: the part's words and its pin to come, a question or a placeholder. */
-function openDraft(d: NonNullable<typeof draft>, question: string, placeholder: string) {
+function openDraft(d: Draft, question: string, placeholder: string) {
   pick(false)
   // The card is open: *Click the part you mean* has done its work.
   clearTimeout(toastTimer)
@@ -270,6 +279,16 @@ function closeDraft() {
   draft = null
   renderMargin()
   drawPins()
+  bringUnsent()
+}
+/** This mock's words that were not sent open in their card again, once no other card is open. */
+function bringUnsent() {
+  const key = current()?.key ?? '', u = unsent.get(key)
+  if (!u || draft || pending || picking) return
+  unsent.delete(key)
+  const done = u.draft.kind === 'done'
+  openDraft(u.draft, done ? DONE_ASKS : '', done ? '' : 'Your comment')
+  $<HTMLTextAreaElement>('composerText').value = u.text
 }
 $('composerCancel').addEventListener('click', closeDraft)
 $('whole').addEventListener('click', () => openDraft({ kind: 'comment' }, '', 'Your comment'))
@@ -283,10 +302,14 @@ $('composer').addEventListener('submit', async (e) => {
   const f = { kind: d.kind, screen: s.key, title: s.title, text, ...d.label && { label: d.label }, ...d.part && { about: d.part.text, tag: d.part.tag, nth: d.part.nth } }
   d.sending = true
   renderMargin()
-  const id = await send(f)
+  const id = await send(f, () => (draft === d ? '' : ` Your words are kept on ${s.title}.`))
   d.sending = false
   renderMargin()
-  if (id == null) return
+  if (id == null) {
+    // Its mock was left meanwhile: the words wait there.
+    if (draft !== d) { unsent.set(s.key, { draft: d, text }); bringUnsent() }
+    return
+  }
   count(d.kind === 'done' ? 'review-done' : 'review-comment')
   mine.push({ id, at: new Date().toISOString(), visitor, name: nameNow(), ...f, ...sentN != null && { n: sentN } } as Feedback)
   toast('Thanks, sent.')
@@ -294,15 +317,16 @@ $('composer').addEventListener('submit', async (e) => {
   locate()
 })
 
-/** Send one feedback; its id, or null after saying why it failed. */
 /** The number the server gave the comment sent last (its place among all of its mock's comments). */
 let sentN: number | undefined
-async function send(body: object): Promise<string | null> {
+/** Send one feedback; its id, or null after saying why it failed, and `more`. */
+async function send(body: object, more = () => ''): Promise<string | null> {
   const res = await post('feedback', body).catch(() => null)
   const b = await res?.json().catch(() => null)
   sentN = Number.isInteger(b?.n) ? b.n : undefined
   if (res?.ok) return String(b?.id ?? '')
-  toast(`Could not send: ${whyNot(res, b)}`)
+  const kept = more()
+  toast(`Could not send: ${whyNot(res, b)}${kept && `.${kept}`}`, kept ? 8000 : undefined)
   return null
 }
 
@@ -325,7 +349,7 @@ for (const [id, up] of [['up', true], ['down', false]] as const) $(id).addEventL
 }))
 // With words typed in the open card, Comment keeps that card and does not start picking.
 $('comment').addEventListener('click', () => withName(() => (typing() ? $('composerText').focus() : setPicking(!picking))))
-$('done').addEventListener('click', () => withName(() => (typing() ? $('composerText').focus() : openDraft({ kind: 'done' }, 'Would you use this? Why or why not?', ''))))
+$('done').addEventListener('click', () => withName(() => (typing() ? $('composerText').focus() : openDraft({ kind: 'done' }, DONE_ASKS, ''))))
 
 /** The margin: the name card, the card being written, then this mock's comments by pin number. */
 function renderMargin() {
@@ -338,6 +362,8 @@ function renderMargin() {
   $('composer').hidden = !draft
   const sendButton = $<HTMLButtonElement>('composerSend')
   sendButton.disabled = !!draft?.sending
+  // What is on its way can be neither called back nor changed.
+  $<HTMLButtonElement>('composerCancel').disabled = $<HTMLTextAreaElement>('composerText').readOnly = sendButton.disabled
   sendButton.textContent = sendButton.disabled ? 'Sending…' : 'Send'
   $('hint').hidden = list.length > 0 || picking || !!draft || !!pending
   $('slips').replaceChildren(...list.map(({ f, n }) => {

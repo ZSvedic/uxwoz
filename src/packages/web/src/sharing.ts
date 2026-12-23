@@ -11,7 +11,7 @@ import { hint, post, showError } from './net.ts'
 import { whyNot } from './plain.ts'
 import { draw, labelOf } from './screens.ts'
 import { closeMenus } from './bar.ts'
-import { mayShareEdit, needsAccount } from './account-ui.ts'
+import { locked, mayShareEdit, needsAccount, whoKnown } from './account-ui.ts'
 import { openMenu } from './menu.ts'
 import { keepPlace, put } from './focus.ts'
 import { $, state } from './state.ts'
@@ -55,6 +55,9 @@ $('themeSelect').addEventListener('change', (e) => followTheme((e.target as HTML
 export async function loadShared() {
   const app = state.app
   if (!app || shareToken) return
+  // A visitor may have no links: the server would refuse, so it is not asked.
+  await whoKnown()
+  if (locked('share') || app !== state.app) return
   const res = await fetch(`/api/shares?app=${encodeURIComponent(app)}`).catch(() => null)
   if (!res?.ok || app !== state.app) return
   const got = { app, ...await res.json() }
@@ -167,13 +170,14 @@ function feedbackPage(): HTMLElement[] {
   const groups = new Map<string, Feedback[]>()
   for (const f of [...all].reverse()) if (f.kind !== 'done') groups.set(f.screen, [...groups.get(f.screen) ?? [], f])
   const done = all.filter((f) => f.kind === 'done').reverse()
-  const said = (f: Feedback) => el('li', '', el('b', '', f.name), `: ${lineOf(f)}`, el('small', '', ` ${when(f.at)}`))
+  const parts = (f: Feedback) => [el('b', '', f.name), `: ${lineOf(f)}`, el('small', '', ` ${when(f.at)}${f.resolved ? ' · Resolved' : ''}`)]
+  const said = (f: Feedback) => el('li', f.resolved ? 'resolved' : '', ...parts(f))
   // A comment on a drawn mock is a button to it; one on a deleted mock stays a plain line.
   const comment = (f: Feedback) => {
     if (!state.entries.get(f.screen)?.versions.length) return said(f)
     const b = button('', 'Show this comment on its mock', () => showOnMock(f.screen, f.id), 'jump')
-    b.append(el('b', '', f.name), `: ${lineOf(f)}`, el('small', '', ` ${when(f.at)}`))
-    return el('li', '', b)
+    b.append(...parts(f))
+    return el('li', f.resolved ? 'resolved' : '', b)
   }
   const feedback = [...groups].flatMap(([key, list]) => [
     el('h4', '', mockTitle(key, list[0]!.title), thumbsOf(list) ? el('small', '', `  ${thumbsOf(list)}`) : ''),
