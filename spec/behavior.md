@@ -506,10 +506,17 @@ click opens a mock.
 - **A mock shows as it was stored**: the app adds nothing to it and marks nothing in it. A control
   that opens the mock it sits on (a tab bar's own tab) leads nowhere new: a click on it stays.
 - **A link to a full web address** (`<a href="https://…">`) opens in a new tab.
-- **A control that leads nowhere** (a link with no address, an action with no `@`): a click says
-  *This control leads nowhere yet.* A link that does something gets no such word: one the mock's own
-  script listens to, one to a part of the same mock, a bar's link to the mock it is in, or the words of a
-  control that works (a checkbox, a part that folds open). Nor does one in the tour or in a shared link's player.
+- **A control that leads nowhere** (a link with no address, an action with no `@`, a button or a row that
+  looks clickable and does nothing): a click says *This control leads nowhere yet*, in a shared link's
+  player too. One that does something gets no such word: a control the mock's own script listens to, or
+  after whose click anything in the mock changes (a field's words and the keyboard's place too), one marked
+  as off (`aria-disabled`), a link to a part of the same mock, a bar's link to the mock it is in, a toggle
+  that is on, a field, or the words of a control that works (a checkbox, a part that folds open). Nor does
+  one in the tour, or plain text.
+- **Another version of a mock** (an Edit, an Undo, a Redo, Another) opens where the one before was scrolled to; a new
+  mock opens at its top.
+- **A mock in Arabic, Hebrew** or another script written from the right, by most of its letters, is laid out from the
+  right, in the export too.
 - A click that leads to a mock already drawn makes it current and glides to it, at no cost.
 - One mock is drawn at a time: while one is being drawn or changed, a click that would draw
   another does nothing, and a note says so for a moment at the bottom of the canvas. A second click
@@ -591,7 +598,8 @@ Every dropdown in the app has the same small arrow, with room around it.
 - **Theme** (the menu): Mockup (default) or Clean. Mockup is black and white with a handwriting
   font and wobbly borders, so a mock reads as a sketch; even the model's chart colours turn grey,
   except the blue of controls that open a mock. Clean is plain Pico with neutral buttons and
-  links. Switching restyles the mocks at once; the model never sees the theme.
+  links. Switching restyles the mocks at once, where they are: what was typed
+  and scrolled stays; the model never sees the theme.
 - **Model** (New project, everyone): for the owner and the private app GPT-6.1 Terra (default),
   GPT-6.2 Sol, Gemini 4 Hydrogen, Claude Sonnet 5.5, Claude Haiku 5.5, DeepSeek V4.1 Flash, by
   name. It applies to the next design made, and later mocks, Edit and Another keep using it; stored

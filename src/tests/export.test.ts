@@ -106,6 +106,7 @@ describe('export project', () => {
   test('a button to a mock not drawn names it, in the exported page (XWZ049)', () => {
     const cache = new ScreenCache()
     const home = cache.addScreen('Recipes', null, { ...ver('<button data-action="@meal-planner: Plan">Go</button>'), name: '</title></script><b>Home' })!
+    expect(screenPage({ ...home, versions: [{ ...home.versions.at(-1)!, html: '<h1>\u05e9\u05dc\u05d5\u05dd</h1>' }] }, '', { home: 'home.html' }, null)).toContain('<body><main dir="rtl"><h1>')
     const page = screenPage(home, '', { home: 'home.html', '</script>': 'x.html' }, null)
     const script = page.match(/<script>([\s\S]*?)<\/script>/)![1]!
     // Run on a document that only keeps its listeners and what is put in it.

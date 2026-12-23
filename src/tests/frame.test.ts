@@ -2,7 +2,7 @@ import { describe, expect, test, spyOn } from 'bun:test'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { fromClick } from '../packages/web/src/canvas.ts'
-import { FRAME_SANDBOX, NAV_CSS, SCREEN_CSS, SEED_RULES, SYSTEM_PROMPT, extractFragment, finishedParts, framePage, growInto, hasVisibleText, inert, scrollsFirst, swipeStep, type Swipe } from '@uxwoz/core'
+import { FRAME_SANDBOX, NAV_CSS, SCREEN_CSS, SEED_RULES, SYSTEM_PROMPT, dirOf, extractFragment, finishedParts, framePage, growInto, hasVisibleText, inert, scrollsFirst, swipeStep, type Swipe } from '@uxwoz/core'
 
 describe('the wheel over a screen', () => {
   const rail = { overflowX: 'auto', overflowY: 'hidden', scrollLeft: 0, scrollTop: 0, scrollWidth: 900, scrollHeight: 200, clientWidth: 340, clientHeight: 200 }
@@ -151,6 +151,13 @@ describe('frame page', () => {
   })
 })
 
+test('a mock is laid out from the side most of its letters are written from (XWZ082)', () => {
+  const ar = '<title>Home page title</title><h1>\u0627\u0644\u0625\u062d\u0635\u0627\u0626\u064a\u0627\u062a</h1><style>.a{color:red}</style><p>UXWoz</p>'
+  expect([dirOf(ar), dirOf('<p>\u05e9\u05dc\u05d5\u05dd</p>'), dirOf('<h1>Learn Arabic</h1><p>\u0645\u0631\u062d\u0628\u0627</p>'), dirOf('<p>\u010ci\u0161\u0107enje</p>'), dirOf('')]).toEqual(['rtl', 'rtl', '', '', ''])
+  expect(framePage(ar, '', true)).toContain('<main dir="rtl"><title>')
+  expect(framePage('<h1>Hi</h1>', '', true)).toContain('<main><h1>')
+})
+
 test('spec/prompt-screen.md holds the exact system prompt the app sends', () => {
   const spec = readFileSync(resolve(import.meta.dir, '../../spec/prompt-screen.md'), 'utf8')
   const block = spec.match(/```text\n([\s\S]*?)\n```/)?.[1]
@@ -232,23 +239,28 @@ function fakeFrame(opts: { final?: boolean; page?: Partial<El>; parts?: El[]; ac
   const html = new El('HTML'), body = new El('BODY')
   const page = Object.assign(html, { scrollHeight: 500, clientHeight: 500 }, opts.page)
   const parts = opts.parts ?? []
+  const theme = new El('STYLE')
   const document = {
     scrollingElement: page, documentElement: html, body, addEventListener: add,
-    querySelector: () => null,
+    querySelector: (sel: string) => (sel === 'style' ? theme : null),
     getElementById: (id: string) => parts.find((p) => p.attrs.id === id) ?? null,
     querySelectorAll: (sel: string) => parts.filter((p) => sel.includes(',') || p.tagName.toLowerCase() === sel),
   }
   class Target { addEventListener(_type: string, _f: () => void) {} }
-  const style = (e: El) => ({ overflowX: e.style.overflowX ?? 'visible', overflowY: e.style.overflowY ?? 'visible' })
-  new Function('addEventListener', 'window', 'document', 'parent', 'navigator', 'getComputedStyle', 'requestAnimationFrame', 'ResizeObserver', 'innerWidth', 'innerHeight', 'Element', 'EventTarget', script)(
+  const style = (e: El) => ({ overflowX: e.style.overflowX ?? 'visible', overflowY: e.style.overflowY ?? 'visible', cursor: e.style.cursor })
+  const later: (() => void)[] = [], watching = new Set<(l: object[]) => void>()
+  class Observer { constructor(public f: (l: object[]) => void) {} observe() { watching.add(this.f) } disconnect() { watching.delete(this.f) } }
+  new Function('addEventListener', 'window', 'document', 'parent', 'navigator', 'getComputedStyle', 'requestAnimationFrame', 'ResizeObserver', 'innerWidth', 'innerHeight', 'Element', 'EventTarget', 'MutationObserver', 'setTimeout', script)(
     add, { addEventListener: add }, document, parent, opts.navigator ?? { userActivation: { isActive: opts.active ?? true } }, style, (f: () => void) => f(),
-    class { observe() {} }, 300, 500, El, Target)
+    class { observe() {} }, 300, 500, El, Target, Observer, (f: () => void) => later.push(f))
   const fire = (n: string, e: Record<string, unknown> = {}) => {
     const ev = { isTrusted: true, defaultPrevented: false, stopped: false, preventDefault() { this.defaultPrevented = true }, stopImmediatePropagation() { this.stopped = true }, ...e }
     for (const f of on[n] ?? []) { if (ev.stopped) break; f(ev) }
     return ev
   }
-  return { sent, fire, page, parent, listen: (el: El, type: string) => new Target().addEventListener.call(el, type, () => {}), of: (k: string) => sent.filter((m) => m.uxwoz === k) }
+  /** What the page's script did to the page, and the wait after a click, over. */
+  const mutate = (m: object = {}) => { for (const f of watching) f([m]) }, wait = () => { for (const f of later.splice(0)) f() }
+  return { sent, fire, page, parent, theme, mutate, wait, listen: (el: El, type: string) => new Target().addEventListener.call(el, type, () => {}), of: (k: string) => sent.filter((m) => m.uxwoz === k) }
 }
 
 describe('a mock scrolls inside its frame', () => {
@@ -262,15 +274,15 @@ describe('a mock scrolls inside its frame', () => {
   test('scroll says, at load and as it scrolls, whether content lies above or below the frame', () => {
     const f = fakeFrame({ page: { scrollHeight: 1200, clientHeight: 500 } })
     f.fire('load')
-    expect(f.of('scroll')).toEqual([{ uxwoz: 'scroll', above: false, below: true }])
+    expect(f.of('scroll')).toEqual([{ uxwoz: 'scroll', above: false, below: true, top: 0 }])
     f.fire('load')
     expect(f.of('scroll')).toHaveLength(1) // nothing changed: nothing sent
     f.page.scrollTop = 300; f.fire('scroll')
     f.page.scrollTop = 700; f.fire('scroll')
-    expect(f.of('scroll').slice(1)).toEqual([{ uxwoz: 'scroll', above: true, below: true }, { uxwoz: 'scroll', above: true, below: false }])
+    expect(f.of('scroll').slice(1)).toEqual([{ uxwoz: 'scroll', above: true, below: true, top: 300 }, { uxwoz: 'scroll', above: true, below: false, top: 700 }])
     const short = fakeFrame()
     short.fire('load')
-    expect(short.of('scroll')).toEqual([{ uxwoz: 'scroll', above: false, below: false }])
+    expect(short.of('scroll')).toEqual([{ uxwoz: 'scroll', above: false, below: false, top: 0 }])
   })
 
   test('the wheel scrolls the page while it can; only then does it go to the canvas', () => {
@@ -372,6 +384,52 @@ describe('a mock scrolls inside its frame', () => {
     const streaming = fakeFrame({ final: false })
     streaming.fire('click', { target: new El('A', { href: '#' }) })
     expect(streaming.of('nowhere')).toHaveLength(0)
+  })
+
+  test('a button or a clickable row that does nothing tells the app; one that does something, a field or plain text does not (XWZ082)', () => {
+    const f = fakeFrame({ key: 'k' })
+    const press = (el: El, did: () => void = () => {}, e = {}) => {
+      const n = f.of('nowhere').length
+      f.fire('click', { target: el, ...e }); did(); f.wait()
+      return f.of('nowhere').length > n
+    }
+    const row = () => Object.assign(new El('LI'), { style: { cursor: 'pointer' } })
+    expect([press(new El('BUTTON')), press(row()), press(new El('BUTTON'), () => f.mutate({ attributeName: 'data-pressed' }))]).toEqual([true, true, true])
+    expect(f.of('nowhere')[0]).toEqual({ uxwoz: 'nowhere', key: 'k' })
+    // The page changed, scrolled or refused the form; its own listener, or one around it; a script's own click.
+    const heard = new El('BUTTON'), list = new El('UL')
+    f.listen(heard, 'click'); f.listen(list, 'click')
+    expect([press(new El('BUTTON'), () => f.mutate()), press(new El('BUTTON'), () => f.fire('scroll')), press(new El('BUTTON'), () => f.fire('invalid')),
+      press(heard), press(Object.assign(new El('BUTTON'), { onclick: () => {} })), press(Object.assign(row(), { parentElement: list })), press(new El('BUTTON'), () => {}, { isTrusted: false })]).toEqual(Array(7).fill(false))
+    // A script of the whole page wrote in a field; a control marked as off.
+    const q = Object.assign(new El('INPUT'), { value: '' }), g = fakeFrame({ parts: [q] })
+    g.fire('click', { target: new El('BUTTON') }); Object.assign(q, { value: 'Paris' }); g.wait()
+    expect(g.of('nowhere')).toHaveLength(0)
+    g.fire('click', { target: new El('BUTTON') }); g.wait()
+    expect(g.of('nowhere')).toHaveLength(1)
+    // Plain text, a field, a label, a fold, an action.
+    expect([new El('P'), new El('INPUT'), new El('LABEL'), new El('SUMMARY'), new El('BUTTON', { 'data-action': '@x: X' })].map((el) => press(el))).toEqual(Array(5).fill(false))
+    // A second click before the wait is over: said once.
+    f.fire('click', { target: new El('BUTTON') })
+    expect(press(new El('BUTTON'))).toBe(true)
+    expect(f.of('nowhere')).toHaveLength(4)
+  })
+
+  test('another theme and the place to scroll to come by message, from the app only; nothing loads again (XWZ082)', () => {
+    const f = fakeFrame(), went: number[] = [], theme = f.theme
+    Object.assign(f.page, { scrollTo: (o: { top: number }) => { went.push(o.top) } })
+    f.fire('message', { source: {}, data: { uxwoz: 'theme', css: 'evil' } })
+    f.fire('message', { source: {}, data: { uxwoz: 'scroll-to', top: 5 } })
+    f.fire('message', { source: f.parent, data: { uxwoz: 'theme', css: 'main{color:blue}' } })
+    f.fire('message', { source: f.parent, data: { uxwoz: 'scroll-to', top: 700 } })
+    f.fire('resize') // once only
+    expect([theme.textContent, went]).toEqual(['main{color:blue}', [700]])
+    expect(f.of('scroll')).toHaveLength(1) // the pins are asked for again
+  })
+
+  test('a form that only closes its dialog is left to the browser (XWZ082)', () => {
+    const f = fakeFrame(), sent = (form: El, submitter?: El) => f.fire('submit', { target: Object.assign(form, { querySelector: () => null }), submitter }).defaultPrevented
+    expect([sent(new El('FORM', { method: 'dialog' })), sent(new El('FORM'), new El('BUTTON', { formmethod: 'dialog' })), sent(new El('FORM')), sent(new El('FORM', { method: 'post' }))]).toEqual([false, false, true, true])
   })
 
   test('only a real click opens a mock: a mock\'s script can neither fake one nor read the key the app asks for', () => {
@@ -652,6 +710,8 @@ class N {
   constructor(public nodeType: number, public nodeName: string, public data?: string, public attrs: Record<string, string> = {}) {}
   getAttributeNames() { return Object.keys(this.attrs) }
   getAttribute(n: string) { return this.attrs[n] ?? null }
+  setAttribute(n: string, v: string) { this.attrs[n] = v }
+  removeAttribute(n: string) { delete this.attrs[n] }
   append(n: N) { n.remove(); n.parent = this; this.childNodes.push(n) }
   remove() { if (this.parent) this.parent.childNodes.splice(this.parent.childNodes.indexOf(this), 1); this.parent = null }
   cloneNode(): N { const c = new N(this.nodeType, this.nodeName, this.data, { ...this.attrs }); for (const k of this.childNodes) c.append(k.cloneNode()); return c }

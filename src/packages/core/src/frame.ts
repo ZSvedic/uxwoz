@@ -107,6 +107,16 @@ export function swipeStep(s: Swipe, x: number, y: number, takes: (dx: number, dy
   return { dx, dy }
 }
 
+/**
+ * 'rtl' for a mock whose letters are mostly Arabic, Hebrew or another script written from the right; '' for any other.
+ * Its title, scripts and styles do not count. Copied into the frame as source, so it uses nothing from outside.
+ */
+export function dirOf(html: string): 'rtl' | '' {
+  const text = html.replace(/<(script|style|title)\b[\s\S]*?<\/\1\s*>|<[^>]*>|&#?\w+;/gi, ' ')
+  const count = (re: RegExp) => (text.match(re) ?? []).length
+  return count(/[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufefc]/g) * 2 > count(/\p{L}/gu) ? 'rtl' : ''
+}
+
 // Our script, before the model's markup: clicks on data-action controls become messages to the app,
 // and the frame never navigates. While the screen streams (`final` false), controls do nothing.
 const bootstrap = (final: boolean, key: string) => `(() => {
@@ -172,6 +182,7 @@ const bootstrap = (final: boolean, key: string) => `(() => {
   const go = (prompt, label, part) => {
     press = null
     if (!final || typeof prompt !== 'string' || !prompt.trim()) return
+    acted()
     tell({ uxwoz: 'action', prompt: prompt.trim().slice(0, 500), label: String(label || '').slice(0, 80), part })
   }
   const labelOf = (el) => { const w = (n) => n.nodeType === 8 ? '' : n.childNodes?.length ? [...n.childNodes].map(w).join(' ') : n.textContent || ''; return el ? (el.getAttribute('aria-label') || w(el).trim() || el.value || '').trim().replace(/\\s+/g, ' ') : '' }
@@ -211,11 +222,16 @@ const bootstrap = (final: boolean, key: string) => `(() => {
   // While the screen streams, the page sends { uxwoz: 'stream', html }: its finished parts so far, grown into the
   // page in place (growInto), so what shows does not move. Parsed in a template, so no script in it runs. \`source\`:
   // the parts the page now shows were made from, first taken as it loads, before anyone opens or types into anything.
-  const growInto = ${growInto}
+  const growInto = ${growInto}, dirOf = ${dirOf}
+  const theme = document.querySelector('style') // the theme's text, the page's first style
   const pinBoxes = ${pinBoxes}, pinSide = ${pinSide}
   let source = null
   const sourceNow = () => { const m = document.querySelector('body > main'); if (m && !source) source = m.cloneNode(true) }
   if (!final) document.addEventListener('DOMContentLoaded', sourceNow)
+  // A frame just loaded may not know its size yet: it scrolls once it does.
+  let place = 0
+  const toPlace = () => { if (place && innerHeight) { page().scrollTo({ top: place, behavior: 'instant' }); place = 0 } }
+  addEventListener('resize', toPlace)
   addEventListener('message', (e) => {
     const d = e.source === host && e.data
     if (!d) return
@@ -223,8 +239,13 @@ const bootstrap = (final: boolean, key: string) => `(() => {
       const main = document.querySelector('body > main'), t = document.createElement('template')
       t.innerHTML = d.html
       sourceNow()
+      if (main) { if (dirOf(d.html)) main.setAttribute('dir', 'rtl'); else main.removeAttribute('dir') }
       if (main && source) { growInto(main, source, t.content); source = t.content }
     }
+    // Another theme, in the page as it is: nothing loads again, so what was typed and the scroll stay.
+    if (d.uxwoz === 'theme' && theme && typeof d.css === 'string') { theme.textContent = d.css; unspillNow(); edges = ''; edgesSoon() }
+    // The place the version before was scrolled to.
+    if (d.uxwoz === 'scroll-to' && d.top > 0) { place = d.top; toPlace() }
     if (d.uxwoz === 'name-part') { naming = !d.off; if (!naming) light(null) }
     if (d.uxwoz === 'locate' && Array.isArray(d.anchors)) {
       // A part found but scrolled outside the view has no spot; its id is in away, so it is not taken for gone.
@@ -313,8 +334,9 @@ const bootstrap = (final: boolean, key: string) => `(() => {
     e.preventDefault()
     if (pressed()) go(p, labelOf(e.submitter) || labelOf(e.target.querySelector('button,[type=submit]')), describe(by))
   }, true)
-  // A sandboxed submit would blank the frame; the model's handlers run first.
-  window.addEventListener('submit', (e) => e.preventDefault())
+  // A sandboxed submit would blank the frame; the model's handlers run first. One that only closes its dialog may.
+  const closes = (e) => (e.submitter?.getAttribute('formmethod') || e.target.getAttribute('method') || '').toLowerCase() === 'dialog'
+  window.addEventListener('submit', (e) => { if (!closes(e)) e.preventDefault() })
   // The page scrolls inside the frame: the app learns, at load and as it scrolls or grows, whether content lies
   // beyond the top or bottom edge (at most once a frame).
   const page = () => document.scrollingElement || document.documentElement
@@ -323,7 +345,7 @@ const bootstrap = (final: boolean, key: string) => `(() => {
     queued = false
     const p = page(), above = p.scrollTop > 1, below = p.scrollTop + p.clientHeight < p.scrollHeight - 1
     const key = above + ',' + below + ',' + Math.round(p.scrollTop) + ',' + p.scrollHeight
-    if (key !== edges) { edges = key; parent.postMessage({ uxwoz: 'scroll', above, below }, '*') }
+    if (key !== edges) { edges = key; parent.postMessage({ uxwoz: 'scroll', above, below, top: Math.round(p.scrollTop) }, '*') }
   }
   const edgesSoon = () => { if (!queued) { queued = true; requestAnimationFrame(edgesNow) } }
   addEventListener('scroll', edgesSoon, { passive: true })
@@ -445,11 +467,55 @@ const bootstrap = (final: boolean, key: string) => `(() => {
   addEventListener('pointerup', () => { dragged = !!drag?.on; drag = null; if (dragged) setTimeout(() => { dragged = false }) }, true)
   window.addEventListener('click', (e) => { if (dragged) { dragged = false; e.preventDefault(); e.stopImmediatePropagation() } }, true)
   // What the mock's script listens to for clicks, from here on (this script's own listeners are all above).
-  const heard = new WeakSet(), listen = EventTarget.prototype.addEventListener
+  const heard = new WeakSet(), sends = new WeakSet(), listen = EventTarget.prototype.addEventListener
   EventTarget.prototype.addEventListener = function (type, ...rest) {
     if (/^(click|(mouse|pointer)(down|up)|touch(start|end))$/.test(type)) heard.add(this || window)
+    if (type === 'submit') sends.add(this || window)
     return apply(listen, this || window, [type, ...rest])
   }
+  // A button, or a row that looks clickable (a role, a hand for a pointer), that does nothing: the app says so. It does
+  // nothing when no script listens to it or to a part around it, and within a quarter of a second of a real click
+  // nothing in the page changed, scrolled or was refused, no field got other words or the keyboard, and no timer was set or
+  // dialog asked for (a script that listens to the whole page may have had nothing to do with it). A field, a label, a
+  // fold, a link, a control marked as off and a toggle that is on are left alone.
+  const CONTROL = 'button,[role=button],[role=link],[role=tab],[role=menuitem],[role=option],[role=switch],[role=checkbox],[role=radio]'
+  const FIELD = 'a,summary,label,input,select,textarea,option,audio,video,[contenteditable]'
+  const DOES = '[type=reset],[popovertarget],[commandfor],[aria-current],[aria-selected=true],[aria-pressed=true],[aria-checked=true],[aria-disabled=true]'
+  const later = setTimeout, QUIET_MS = 250
+  let watch = null
+  const acted = () => { if (watch) watch.acted = true }
+  for (const n of ['scroll', 'input', 'change', 'invalid', 'toggle']) addEventListener(n, acted, true)
+  for (const n of ['setTimeout', 'setInterval', 'requestAnimationFrame', 'alert', 'confirm', 'prompt']) {
+    const was = window[n]
+    if (was) window[n] = function (...a) { acted(); return apply(was, window, a) }
+  }
+  // What a script can change with no change to the page's elements: what its fields hold, and where the keyboard is.
+  const held = () => [document.activeElement, ...all('input,select,textarea').flatMap((f) => [f.value, f.checked])]
+  const dead = (t) => {
+    if (!(t instanceof Element) || up(t, FIELD)) return false
+    const c = up(t, CONTROL) || (getComputedStyle(t).cursor === 'pointer' ? t : null)
+    if (!c || apply(matches, c, [DOES])) return false
+    const act = up(t, '[data-action]'), form = c.form && c.type === 'submit' ? c.form : null
+    if (act && (act.tagName !== 'FORM' || form)) return false
+    for (let n = t; n && n !== document.body; n = n.parentElement) if (uses(n)) return false
+    if (form && (sends.has(document) || sends.has(window))) return false
+    for (let n = form; n; n = n.parentElement) if (sends.has(n) || n.onsubmit) return false
+    return true
+  }
+  window.addEventListener('click', (e) => {
+    if (watch) watch.stop()
+    if (!final || !clicked(e) || !dead(e.target)) return
+    const seen = new MutationObserver((list) => { if (list.some((m) => m.attributeName !== 'data-pressed')) mine.acted = true })
+    const was = held()
+    const mine = watch = { acted: false, stop: () => { seen.disconnect(); if (watch === mine) watch = null } }
+    seen.observe(document, { subtree: true, childList: true, attributes: true, characterData: true })
+    later(() => {
+      if (watch !== mine) return
+      mine.stop()
+      const now = held()
+      if (!mine.acted && !e.defaultPrevented && now.length === was.length && now.every((v, i) => v === was[i])) tell({ uxwoz: 'nowhere' })
+    }, QUIET_MS)
+  }, true)
 })()`
 
 // Controls that open another screen are blue in every theme, the rest a neutral ink, so Pico's own
@@ -474,7 +540,8 @@ main [aria-current="page"] { font-weight: 700 !important; text-decoration-line: 
 // below it. A card in a bulleted list gets no bullet, nor does an item
 // of a list the model gave none; a checkbox's label is as wide as its place, so what it puts at the right edge gets there; on a wide screen a field is no wider than a field needs, and still stands under its label's words. In a top bar the
 // name stands level with the list of links. Pico leaves no room under a bar of bare links, between a link, a button or a
-// div and the heading after it, nor between a button or a link of the page itself (← Back) and the next block. Each
+// div and the heading after it, nor between a button or a link of the page itself (← Back) and the next block, nor between a row with a button
+// in it and a card or a field's label. Each
 // gets what stands between other parts, but not where the model lays that part out or places it itself, where a button
 // with a type has that room below it already, or where Pico gives a heading its own, larger space (after SPACED). In a
 // list or a card the line under a link stays close to it, as under a plain title. These give way to any style of the model's. Every
@@ -484,6 +551,7 @@ const SHOWN = ':not(title, meta, script, style)'
 const FLOW = ':where(:not([style*="display"], nav, hgroup))'
 const UNPLACED = ':where(:not([style*="absolute"], [style*="fixed"]))'
 const SPACED = ':where(article, address, blockquote, dl, figure, form, ol, p, pre, table, ul)'
+const FORMED = 'label, form, fieldset'
 export const SCREEN_CSS = `body > main { --pad-y: 20px; --pad-x: 24px; width: 100%; max-width: none; margin: 0; padding: var(--pad-y) var(--pad-x); box-sizing: border-box; }
 @media (max-width: 600px) { body > main { --pad-y: 16px; --pad-x: 16px; } }
 main [data-theme] { background-color: var(--pico-background-color); color: var(--pico-color); }
@@ -497,9 +565,10 @@ label:has([type=checkbox], [type=radio]) { width: auto; }
 :where(nav:not([style*="column"])) { align-items: center; }
 :where(main > nav:not([style*="position"], :has(ul, ol))) { margin-bottom: .75rem; }
 ${FLOW} > :where(a, button:not([type]), div)${UNPLACED} + :is(h1, h2, h3, h4, h5, h6):not(${SPACED} ~ *)${UNPLACED} { margin-top: .75rem; }
-${FLOW} > :where(main > a, a[role="button"], button:not([type]))${UNPLACED} + :is(p, ul, div, section, article)${UNPLACED} { margin-top: .75rem; }
+${FLOW} > :where(main > a, a[role="button"], button:not([type]))${UNPLACED} + :is(p, ul, div, section, article, ${FORMED})${UNPLACED} { margin-top: .75rem; }
+${FLOW} > :where(div, header)${UNPLACED}:where(:has(> :is(button:not([type]), a[role="button"])):not(:has(> button[type]))) + :is(article, ${FORMED})${UNPLACED} { margin-top: .75rem; }
 @media (min-width: 900px) { main :is(input:not([type="checkbox"], [type="radio"], [type="range"]), select, textarea, button[type="submit"]):not([role="group"] > *, [role="search"] > *) { max-width: 36rem; }
-  :where(label > :is(input:not([type="checkbox"], [type="radio"], [type="range"]), select):not([style^="width"], [style*=" width"], [style*=";width"])) { display: block; } }
+  :where(label > :is(input:not([type="checkbox"], [type="radio"], [type="range"]), select):not([type="checkbox"] ~ *, [type="radio"] ~ *)) { display: block; } }
 :root { --pico-font-size: 100%; --pico-spacing: .75rem; --pico-typography-spacing-vertical: .75rem;
   --pico-block-spacing-vertical: .75rem; --pico-block-spacing-horizontal: 1rem;
   --pico-form-element-spacing-vertical: .5rem; --pico-form-element-spacing-horizontal: .75rem; }`
@@ -529,7 +598,7 @@ export function framePage(fragment: string, css: string, final: boolean, key = '
   return `<!doctype html><html data-theme="light"><head><meta charset="utf-8">${contentPolicy(origin && `${origin}/themes/`)}`
     + `<meta name="viewport" content="width=device-width, initial-scale=1">`
     + `<style>${style}</style><style>${FRAME_CSS}\n${NAV_CSS}</style><script>${bootstrap(final, key)}</script></head>`
-    + `<body${final ? '' : ' style="cursor:progress"'}><main>${fragment}</main></body></html>`
+    + `<body${final ? '' : ' style="cursor:progress"'}><main${dirOf(fragment) && ' dir="rtl"'}>${fragment}</main></body></html>`
 }
 
 /** The iframe's sandbox flags: scripts and forms, no same-origin access to the app. */

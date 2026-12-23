@@ -98,6 +98,8 @@ describe.skipIf(!existsSync(CHROME))('text over a control, in headless Chrome', 
         <main><nav id="tabs"><a href="#">Today</a><a href="#">Week</a></nav><a href="#" id="back">← Back</a><h1 id="title">Gym clothes</h1>
         <p id="p">Words</p><a href="#">More</a><h2 id="far">Next</h2>
         <label id="label">Email <input id="field"></label><label>Guests <input id="own" style="width:5rem"></label>
+        <button id="b1">Add</button><label id="l1">Search <input></label><div style="display:flex"><button id="b2">Log</button></div><article id="card">Card</article>
+        <div><button type="button" id="b3">Typed</button></div><article id="card3">Card</article><label id="ask"><input type="checkbox"> Remind me <input id="min" style="width:5rem"> minutes before</label>
         <div style="display:flex"><a href="#">Edit</a><h3 id="row">Row</h3></div>
         <nav id="column" style="flex-direction:column"><a href="#" id="first">One</a><a href="#">Two, longer</a></nav></main>`, 'laptop', themeCss())
       const box = (id: string): Promise<{ left: number; top: number; bottom: number }> => inFrame(`document.getElementById('${id}').getBoundingClientRect().toJSON()`)
@@ -109,7 +111,13 @@ describe.skipIf(!existsSync(CHROME))('text over a control, in headless Chrome', 
       // What stays: Pico's own, larger space; a width the model gave; its own rows and columns.
       const top = (id: string) => inFrame(`getComputedStyle(document.getElementById('${id}')).marginTop`)
       expect(parseFloat(await top('far'))).toBeGreaterThan(20)
-      expect([await top('row'), await inFrame('getComputedStyle(document.getElementById("own")).display')]).toEqual(['0px', 'inline-block'])
+      expect([await top('row'), await inFrame('document.getElementById("own").offsetWidth')]).toEqual(['0px', 80])
+      // A short field stands under its words too, as the others of its form; a label and a card keep off the button above (XWZ082).
+      expect((await box('own')).top - (await inFrame('document.getElementById("own").parentElement.getBoundingClientRect().top'))).toBeGreaterThan(20)
+      expect([(await box('l1')).top - (await box('b1')).bottom, (await box('card')).top - (await box('b2')).bottom].every((n) => n > 8)).toBe(true)
+      // A button with a type has that room already; a field in a checkbox's line stays in its line.
+      expect((await box('card3')).top - (await box('b3')).bottom).toBeLessThan(16)
+      expect((await box('min')).top - (await box('ask')).top).toBeLessThan(10)
       expect((await box('first')).left).toBe((await box('column')).left)
     } finally { chrome.kill(); host.stop() }
   }, 30_000)

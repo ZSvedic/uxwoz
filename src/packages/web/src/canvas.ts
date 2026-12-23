@@ -289,7 +289,7 @@ export interface ScreenView {
 }
 
 interface CanvasHandlers {
-  /** A click in a drawn mock on a control with an action; '' for a link that leads nowhere. */
+  /** A click in a drawn mock on a control with an action; '' for a control that leads nowhere. */
   action: (key: string, prompt: string, label: string) => void
   /** A press in a mock: it becomes the current one. */
   focus: (key: string) => void
@@ -316,12 +316,15 @@ function newCard(key: string) {
   const pins = el('div', 'pins')
   const screen = el('div', 'screen', frame, pins)
   return { el: el('article', 'card', el('div', 'head', name), screen), name, screen, frame, pins, key, view: null as ScreenView | null,
-    w: 0, h: 0, shown: null as { html: string; final: boolean; css: string } | null, loaded: false, secret: '' }
+    w: 0, h: 0, shown: null as { html: string; final: boolean; css: string } | null, loaded: false, secret: '', top: 0 }
 }
 
 /** A streaming mock's parts so far, sent to its loaded page, which grows in place (the frame's `stream`). */
 const grow = (c: { frame: HTMLIFrameElement; shown: { html: string } | null }) =>
   c.frame.contentWindow?.postMessage({ uxwoz: 'stream', html: c.shown!.html }, '*')
+/** The theme now, put into a loaded page. */
+const restyle = (c: { frame: HTMLIFrameElement; shown: { css: string } | null }) =>
+  c.frame.contentWindow?.postMessage({ uxwoz: 'theme', css: c.shown!.css }, '*')
 type Card = ReturnType<typeof newCard>
 
 /** Undo the canvas's zoom inside a frame and scale it instead: the browser lays the mock out once, unzoomed. */
@@ -795,16 +798,26 @@ export class Canvas {
     const c = this.cards.get(id), s = c?.shown
     if (!c || (s && s.html === html && s.final === final && s.css === css)) return
     c.shown = { html, final, css }
-    if (!final && s && !s.final && s.css === css) return void (c.loaded && grow(c))
+    // Another theme restyles the page it has, and a streaming one grows: nothing loads again (a page still loading catches up once it has).
+    const same = s && s.html === html && s.final === final, grows = s && !final && !s.final
+    if (same || grows) {
+      if (c.loaded && s.css !== css) restyle(c)
+      if (c.loaded && !same) grow(c)
+      return
+    }
     c.loaded = false
     c.pins.replaceChildren()
     // The scroll corners stay until the new page says its own (it always does once loaded): cleared here, they would
     // flick round and flat each time a page is loaded.
     pinHook.rebuilt(c.key)
     c.secret = secret()
+    const top = c.top
     const frame = c.frame = showPage(c.frame, framePage(html, css, final, c.secret), () => {
       if (c.frame !== frame) return
       c.loaded = true
+      if (c.shown && c.shown.css !== css) restyle(c)
+      // Another version of the same mock (an Edit, an Undo, a Redo) stays where the one before was scrolled to.
+      if (top) frame.contentWindow?.postMessage({ uxwoz: 'scroll-to', top }, '*')
       if (c.shown && !c.shown.final) grow(c) // the parts that came while it loaded
     })
   }
@@ -1003,6 +1016,7 @@ export class Canvas {
       // An edge with more beyond it: flat corners, and it fades into the sky.
       c.el.classList.toggle('above', !!d.above)
       c.el.classList.toggle('below', !!d.below)
+      c.top = Number(d.top) || 0
       if (this.pinTarget(c.key)) pinHook.size(c.key)
     } else if (d.uxwoz === 'located' && this.pinTarget(c.key)) {
       pinHook.located(c.key, d)

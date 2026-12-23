@@ -45,7 +45,7 @@ every theme.
   fields, which keep the theme's, nor on a select pressed with a mouse or a finger. The export keeps Pico's.
 - **Content policy:** the frame's page and each exported page carry one (`contentPolicy`): inline scripts and
   styles, `data:` and `blob:` images and, in the frame, the theme's font. A mock's script cannot fetch or load
-  anything else, and a form cannot be sent. The app's and the player's pages say `frame-src 'self'`, so a mock's
+  anything else, and a form cannot be sent (one with `method="dialog"` still closes its dialog). The app's and the player's pages say `frame-src 'self'`, so a mock's
   frame cannot leave for another site either.
 - **Size:** every screen of a mockup is a frame of one fixed size, the mockup's (360 × 500,
   412 × 620, 1280 × 560 or 1920 × 780; see behavior.md, A mock). Its content scrolls inside the
@@ -91,7 +91,8 @@ every theme.
     padding shows half cut off.
   - In a frame 900 px or wider a field or a submit button is at most 36 rem wide, so a Laptop screen
     that stacks its fields is not a row of 1,200 px bars. A field inside its label stands under the
-    label's words, as on a phone, unless its style gives it a width.
+    label's words, as on a phone, also when its style gives it a width: in one form some words stood above their
+    field and some beside it. A field after a checkbox (*Remind me 10 minutes before*) stays in its line.
   - In a top bar the name stands level with the list of links.
   - Pico leaves no room under a row of bare links (a `nav` with no list), nor between a link, a button
     or a `div` and the heading after it, nor between a button, or a link of the page itself (*← Back*),
@@ -99,6 +100,8 @@ every theme.
     has it from Pico already. In a list or a card the line under a link stays close to it, as under a
     plain title. So does a small line over a heading (*Paid* over *$8,450*), and what the model lays out
     (`display` in its style) or places (`absolute`, `fixed`) itself stays where it is.
+  - A field's label, a form or a card right under a button, or under a row with a button in it, gets the same .75 rem, unless a
+    button there has a type.
   - Each rule that uses `:has()` stands alone, so a browser without it loses that rule only.
 
 ## Themes
