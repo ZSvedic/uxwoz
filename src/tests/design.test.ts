@@ -54,6 +54,14 @@ describe('design/', () => {
     expect(imported).toEqual(cssFiles.filter((f) => !['index.css', 'player.css', 'admin.css'].includes(f)))
   })
 
+  test('the player\'s and the admin\'s pages link one stylesheet, which imports the shared ones first: the dev server keeps no order of links', () => {
+    for (const part of ['player', 'admin']) {
+      const links = [...read(resolve(WEB, `${part}.html`)).matchAll(/<link rel="stylesheet" href="([^"]+)"/g)].map((m) => m[1])
+      expect([part, links]).toEqual([part, [`./design/${part}.css`]])
+      expect(css[`${part}.css`]).toMatch(/^\/\*[\s\S]*?\*\/\s*@import "\.\/tokens\.css";\s*@import "\.\/base\.css";/)
+    }
+  })
+
   test('the app\'s and the player\'s pages hold no <style> and no data: URI, and every id player.ts looks up is in player.html', () => {
     for (const page of ['index.html', 'player.html']) expect([page, /<style|data:/.test(read(resolve(WEB, page)))]).toEqual([page, false])
     const html = read(resolve(WEB, 'player.html'))

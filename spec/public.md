@@ -192,10 +192,12 @@ the index.
   person). 400 for another email.
 - `POST /api/ask {note}` (registered, 1 to 500 characters) → 204, and the owner is told by email (see
   below). One open request per person (409). A blocked person gets 403 *This account is closed. Write to …* (as above)
-- `GET /api/admin` (owner) → `{spent: {today, month}, caps, mode, steps: {day, …counts}[] (30 days),
-  people: {id, email, created, seen, allowance, spent, mockups, blocked}[], requests[],
+- `GET /api/admin` (owner) → `{spent: {today, month}, drawn: {today, month}, caps, mode, steps: {day, …counts}[] (30 days),
+  people: {id, name, email, created, seen, allowance, spent, drawn, mockups, blocked}[], requests[],
   address, mailToday, startersCurrent, screenUsd}`. `address` is the caller's as the server sees it;
-  `screenUsd` is `SCREEN_USD`, so the page says about how many screens each dollar amount is.
+  `drawn` counts the mocks drawn, one for each model call that cost something. `name` is the email, or *visitor* and
+  the first 6 characters of the id. `screenUsd` is `SCREEN_USD`, so the page says about how many mocks an amount not
+  yet spent would make.
 - `POST /api/admin {op, …}` (owner): `mode`, `caps`, `give {id, usd}`, `block {id, blocked}`,
   `delete {id}`, `answer {request, approved, usd?}`. `block` blocks the person's
   email too (hashed, in `blocked`); a blocked person may still delete their account, and the email stays

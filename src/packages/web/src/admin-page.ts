@@ -2,10 +2,10 @@
 // whose answer is the page's next state and the words said beside the button. Every text from the database goes in as
 // text, never as HTML.
 
-interface Person { id: string; email: string | null; created: number; seen: number; allowance: number; spent: number; mockups: number; blocked: boolean }
+interface Person { id: string; name: string; email: string | null; created: number; seen: number; allowance: number; spent: number; drawn: number; mockups: number; blocked: boolean }
 interface Req { id: number; person: string; email: string | null; note: string; at: number; answer: 'approved' | 'refused' | null; usd: number | null }
 interface Admin {
-  spent: { today: number; month: number }; caps: Record<string, number>; mode: 'open' | 'starters'
+  spent: { today: number; month: number }; drawn: { today: number; month: number }; caps: Record<string, number>; mode: 'open' | 'starters'
   steps: ({ day: string } & Record<string, number>)[]; people: Person[]; requests: Req[]
   address: string; mailToday: number; startersCurrent: boolean; screenUsd: number
 }
@@ -22,12 +22,15 @@ const STEP_LABELS: [string, string][] = [['arrived', 'Arrived'], ['toured', 'Fin
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
 /** Dollars; an amount under ten cents keeps its tenths of a cent, since a design costs about $0.001. */
 const money = (usd: number) => `$${usd.toFixed(usd !== 0 && Math.abs(usd) < 0.1 ? 3 : 2)}`
-/** What one screen costs, from GET /api/admin; nothing until it answers. */
+/** What one mock is taken to cost, from GET /api/admin; nothing until it answers. */
 let screenUsd = 0
-/** About how many screens an amount is; nothing while the price is not known. */
-const screens = (usd: number) => { if (!screenUsd) return ''; const n = Math.floor(Math.round(usd * 1e6) / Math.round(screenUsd * 1e6)); return `about ${n} screen${n === 1 ? '' : 's'}` }
-/** Dollars and the screens they make. */
+const mocks = (n: number) => `${n} mock${n === 1 ? '' : 's'}`
+/** About how many mocks an amount would make; nothing while the price is not known. */
+const screens = (usd: number) => { if (!screenUsd) return ''; const n = Math.floor(Math.round(usd * 1e6) / Math.round(screenUsd * 1e6)); return `about ${mocks(n)}` }
+/** Dollars and the mocks they would make: a cap, an allowance, a gift. */
 const worth = (usd: number) => { const n = screens(usd); return n ? `${money(usd)} (${n})` : money(usd) }
+/** Dollars spent and the mocks drawn with them, counted. */
+const paid = (usd: number, drawn: number) => `${money(usd)} (${mocks(drawn)})`
 const when = (ms: number | null) => (ms ? new Date(ms).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : '')
 
 type Child = Node | string
@@ -51,7 +54,7 @@ function numberField(id: string, defaultValue: string, props: Record<string, any
   return input
 }
 
-/** A dollar amount: `$` before it, the screens it makes after it, kept up as it is typed. */
+/** A dollar amount: `$` before it, the mocks it makes after it, kept up as it is typed. */
 function amountField(id: string, defaultValue: string, min = '-100') {
   const input = numberField(id, defaultValue, { step: '0.01', min, max: '100', className: 'amount', ariaLabel: 'Amount in dollars' })
   const hint = el('span', { className: 'muted' })
@@ -102,7 +105,7 @@ async function op(spot: string, body: Record<string, unknown>, ...sent: HTMLInpu
 function draw(a: Admin) {
   const focus = document.activeElement?.id
   screenUsd = a.screenUsd || screenUsd
-  $('spend').textContent = `Today ${worth(a.spent.today)} of ${worth(a.caps.dayUsd!)}; this month ${worth(a.spent.month)} of ${worth(a.caps.monthUsd!)}.`
+  $('spend').textContent = `Today ${paid(a.spent.today, a.drawn.today)} of ${worth(a.caps.dayUsd!)}; this month ${paid(a.spent.month, a.drawn.month)} of ${worth(a.caps.monthUsd!)}.`
   $('modeOpen').className = a.mode === 'open' ? 'primary' : ''
   $('modeStarters').className = a.mode === 'starters' ? 'primary' : ''
   $('modeOpen').setAttribute('aria-pressed', String(a.mode === 'open'))
@@ -121,7 +124,7 @@ function draw(a: Admin) {
   $('requests').replaceChildren(...(a.requests.length
     ? [head('Who', 'Note', 'Spent', 'Amount', ''), ...a.requests.map((r) => {
         const p = a.people.find((x) => x.id === r.person)
-        const spent = p ? `${worth(p.spent)} of ${worth(p.allowance)}` : ''
+        const spent = p ? `${paid(p.spent, p.drawn)} of ${worth(p.allowance)}` : ''
         if (r.answer) return row(r.email ?? 'gone', r.note, spent, r.usd ? worth(r.usd) : '', r.answer === 'approved' ? 'Approved' : 'Refused')
         const amount = amountField(`answer-usd-${r.id}`, '0.50', '0.01')
         return row(r.email ?? 'gone', r.note, spent, amount.field, el('span', { id: `answer-${r.id}`, className: 'row' },
@@ -131,14 +134,14 @@ function draw(a: Admin) {
     : [row('No requests.')]))
 
   $('people').replaceChildren(...(a.people.length
-    ? [head('Who', 'Since', 'Last seen', 'Spent', 'Mockups', 'Give more', ''), ...a.people.map((p) => {
+    ? [head('Who', 'Since', 'Last seen', 'Spent', 'Projects', 'Give more', ''), ...a.people.map((p) => {
         const amount = amountField(`give-usd-${p.id}`, '0.15')
-        const who = p.blocked ? `${p.email ?? 'visitor'} (blocked)` : p.email ?? 'visitor'
-        return row(who, when(p.created), when(p.seen), `${worth(p.spent)} of ${worth(p.allowance)}`, String(p.mockups),
+        const who = p.blocked ? `${p.name} (blocked)` : p.name
+        return row(who, when(p.created), when(p.seen), `${paid(p.spent, p.drawn)} of ${worth(p.allowance)}`, String(p.mockups),
           el('span', { id: `give-${p.id}`, className: 'row' }, amount.field, button('Give', () => op(`give-${p.id}`, { op: 'give', id: p.id, usd: Number(amount.input.value) }, amount.input))),
           el('span', { id: `person-${p.id}`, className: 'row' },
             button(p.blocked ? 'Unblock' : 'Block', () => op(`person-${p.id}`, { op: 'block', id: p.id, blocked: !p.blocked })),
-            button('Delete', () => { if (confirm(`Delete ${p.email ?? 'this visitor'}, their mockups and links? This cannot be undone.`)) op(`person-${p.id}`, { op: 'delete', id: p.id }) }, 'danger')))
+            button('Delete', () => { if (confirm(`Delete ${p.name}, their projects and links? This cannot be undone.`)) op(`person-${p.id}`, { op: 'delete', id: p.id }) }, 'danger')))
       })]
     : [row('Nobody yet.')]))
 

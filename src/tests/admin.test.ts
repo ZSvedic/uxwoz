@@ -63,8 +63,19 @@ test('GET /api/admin: spend, mode, caps, the caller\'s address, startersCurrent,
   expect(a.startersCurrent).toBe(true)
   expect(a.screenUsd).toBe(SCREEN_USD)
   expect(a.mailToday).toBe(0)
-  expect(a.people).toEqual([{ id: v.id, email: null, created: clock.t, seen: clock.t, allowance: CAPS.visitor, spent: 0.01, mockups: 2, blocked: false }])
+  expect(a.drawn).toEqual({ today: 1, month: 1 })
+  expect(a.people).toEqual([{ id: v.id, name: `visitor ${v.id.slice(0, 6)}`, email: null, created: clock.t, seen: clock.t, allowance: CAPS.visitor, spent: 0.01, drawn: 1, mockups: 2, blocked: false }])
   expect(a.requests).toEqual([])
+})
+
+test('drawn counts each mock once, whatever it cost; a call the provider refused (0) drew none', async () => {
+  const v = store.makeVisitor(ADDR)!.person, w = store.makeVisitor(ADDR)!.person
+  for (const usd of [0.004, 0.02, 0, null]) store.charge(v, usd, DEFAULT_MODEL, ADDR)
+  clock.t += 86_400_000
+  store.charge(w, 0.004, DEFAULT_MODEL, ADDR)
+  const a = await get()
+  expect(a.drawn).toEqual({ today: 1, month: 4 })
+  expect(Object.fromEntries(a.people.map((p: any) => [p.id, p.drawn]))).toEqual({ [v.id]: 3, [w.id]: 1 })
 })
 
 test('mode is open or starters (which pauses the public); anything else 400', async () => {

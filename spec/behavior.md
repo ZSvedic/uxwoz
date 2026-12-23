@@ -777,8 +777,9 @@ page before it, so the app teaches itself. Shapes and limits: [public.md](public
   by day for 30 days (arrived, finished the tour, picked an example, clicked on from a mock, typed
   an own sentence, hit the limit, asked for a code, verified); **Requests** (who, their note, what
   they spent, an amount, **Approve** and **Refuse**; the user gets the answer by email);
-  **People** (email or *visitor*, since, last seen, spent of allowance, projects; **Give more**,
-  **Block**, **Delete**); every dollar amount also says about how many screens it is; *Your
+  **People** (email, or *visitor 3f9a2c* from the start of their id, since, last seen, spent of allowance, projects; **Give more**,
+  **Block**, **Delete**); money spent also says how many mocks were drawn with it, counted,
+  and a cap, an allowance or a gift about how many it would make; *Your
   address as the server sees it*; and whether the examples were recorded with today's prompt. Each button's answer,
   good or bad, shows beside it (*Saved.*, *Gave $0.50.*), or in the row's place when the row went; what is typed
   and not saved stays.
