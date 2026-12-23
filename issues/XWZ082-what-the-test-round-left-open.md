@@ -34,6 +34,9 @@ From the second round, the most useful first:
 - Signing in again says nothing; the projects are in the menu.
 - Small: *Redraw old mocks* is thin for a finger; *all 0 mocks* when Start over is pressed twice; an example's sentence stays over the next project; on a small phone the bar covers half of *The whole screen*; the sky behind `/admin` repeats.
 - Keyboard: after *Resolve* in Info, a second Enter can resolve the next comment too.
+- A comment opened from Feedback shows Info scrolled past its cross.
+- A dialog that a mock closes with a `method="dialog"` form stays open; no example has one.
+- A visitor's reload logs a harmless 403 for the share links in the browser's console.
 
 ## Thread
 - 2026-12-23 Claude: the second round's leftovers added.

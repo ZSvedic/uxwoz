@@ -1,0 +1,21 @@
+# Ready for friends: two test rounds, on a branch
+
+On 23 December an autonomous session sent testers through a local copy of the public app, fixed what they found and finished the todo column except XWZ057. All of it is on the branch `release-for-friends`. The live site is as it was: Zel says when to merge.
+
+- **Round 1**: eight testers, 82 finds, many of them the same. They became XWZ064 to XWZ082.
+- **Round 2**: five of them again on the fixed build. All five would send it to a friend today. Then a critic and a walk as four people: nothing that blocks.
+- **Fixed**: XWZ061, XWZ064 to XWZ075, XWZ077, XWZ078, XWZ079.
+- **For Zel**: XWZ063, XWZ076, XWZ080, XWZ081, XWZ083, and XWZ040 as before.
+- **Left**: XWZ082, small things, the most useful first.
+
+**What was worth it.** The worst fault was old: every draw added a step to the browser's history, so the first Back did nothing (XWZ064). A frame with a page never gets a new `srcdoc` now; a fresh frame takes its place.
+
+**Fixes that met.** Six builders worked apart, each with a critic, and all was green. Reading the merged code still found what no builder could see: one fix said *a press in another mock chooses it*, another *a second click is no news*, and together a double click left the new mock behind. After a merge, somebody reads the whole diff.
+
+**The dev server is not the live build.** It put the shared page's styles in another order than production, so the page did not scroll there. The page has one stylesheet now. The last look belongs in production mode (`NODE_ENV=production`).
+
+**Money.** Under $1 of live calls. No prompt change, so nothing was recorded again.
+
+**Not checked**: a real phone, Safari, Firefox, a screen reader, voice, real mail.
+
+**Next:** Zel picks on the board and says merge.
