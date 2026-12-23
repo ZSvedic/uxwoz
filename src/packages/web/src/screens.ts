@@ -121,7 +121,7 @@ export async function openScreen(action: string | null, from: string | null, lab
   refused = null
   await stream('/api/screen', { app: state.app!, action, model: modelSelect.value, ...(!home && { device }), from, label }, 'draw this mock', async (ev, css) => {
     if (ev.type === 'meta' && !ev.cached) {
-      m = { key: ev.key, parent: from, device, name: wordsOf(action ? screenRef(action)?.name : null), version: null, stream: streamInto(ev.key, css) }
+      m = { key: ev.key, parent: from, label, device, name: wordsOf(action ? screenRef(action)?.name : null), version: null, stream: streamInto(ev.key, css) }
       state.making = m
       note(`Drawing ${m.name}…`)
       const first = !state.entries.size

@@ -279,9 +279,11 @@ function fieldsOf(t: Target): Fields {
   if (t.kind === 'box') return boxFields(t.box, state.boxes!, pastOf(t.box))
   const e = entryOf(t)!
   const node = state.tree.get(e.key), parent = node?.parent ? state.entries.get(node.parent) : undefined
+  // While it is drawn the tree knows its first link only: the one pressed is the click's.
+  const m = state.making, label = m?.key === e.key && m.parent === node?.parent && m.label || node?.label
   const home = state.app ? state.entries.get(screenKey(state.app, null)) : undefined
   const old = isOld(e, home, state.boxes?.rev ?? 0)
-  return [...mockFields(e, parent ? { name: labelOf(parent), label: node!.label } : null, modelLabel, old), ...shareToken ? [] : screenFeedback(e.key)]
+  return [...mockFields(e, parent ? { name: labelOf(parent), label: label ?? '' } : null, modelLabel, old), ...shareToken ? [] : screenFeedback(e.key)]
 }
 
 const nameOf = (t: Target) => (t.kind === 'box' ? BOX_TITLE : labelOf(entryOf(t)!))

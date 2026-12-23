@@ -14,7 +14,7 @@ export const modelSelect = $<HTMLSelectElement>('model')
 export const deviceSelect = $<HTMLSelectElement>('device')
 
 /** A new mock while its one design streams in, before it is stored: where it hangs, its name until it has its own. */
-export interface Making { key: string; parent: string | null; device?: Device; name: string; stream: StreamRenderer | null; version: Version | null }
+export interface Making { key: string; parent: string | null; label: string | null; device?: Device; name: string; stream: StreamRenderer | null; version: Version | null }
 
 export const state = {
   app: null as string | null,

@@ -875,11 +875,17 @@ export class Canvas {
     return { left: (at.left + m) / z, top: at.top / z, w: w ? (w - 2 * m) / z : Infinity, h: (this.roomH() - m) / z }
   }
 
+  /** The open card's parts, watched: a field dragged taller moves what is under it. */
+  private cardParts = new ResizeObserver(() => this.placeButtons())
+
   /** cards.ts laid a card or took it away: its words and the four buttons go where they belong. One just opened
    *  (`fresh`) comes into view with its title and its field, whatever the zoom; nothing moves when they are. */
   cardLaid(fresh: boolean) {
     this.placeButtons()
-    if (!fresh || !this.flipped()) return
+    const f = this.flipped()
+    this.cardParts.disconnect()
+    for (const c of f?.flip.children ?? []) this.cardParts.observe(c)
+    if (!fresh || !f) return
     const st = this.stage, z = this.z, m = margin(st.clientWidth)
     const way = () => {
       const { flip, b, k } = this.flipped()!, last = flip.querySelector<HTMLElement>('.pane') ?? flip.querySelector<HTMLElement>('h4')!
