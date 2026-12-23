@@ -177,7 +177,7 @@ $('back').addEventListener('click', () => {
 /** Comment mode: the next click in the mock names a part. */
 let picking = false
 /** The card being written: a comment (on a part, a dead control or the whole mock) or the closing answer. While it is
- * `sending`, a second Send does nothing. */
+ * `sending`, its button says so and a second Send does nothing. */
 let draft: { kind: 'comment' | 'done'; part?: Part; label?: string; sending?: boolean } | null = null
 /** What waits for the name card. */
 let pending: (() => void) | null = null
@@ -192,8 +192,8 @@ let asked = 0, askedDraft = false
 
 /** Whether the open card has words typed in it. */
 const typing = () => !!draft && !!$<HTMLTextAreaElement>('composerText').value.trim()
-/** Leaving the mock drops the card being written: ask first when it has words. */
-const leave = () => !typing() || confirm('Drop the comment you are writing?')
+/** Leaving the mock drops the card being written: ask first when it has words that are not on their way already. */
+const leave = () => !typing() || !!draft?.sending || confirm('Drop the comment you are writing?')
 
 const thisScreen = () => mine.filter((f) => f.screen === current()?.key)
 const pinned = () => numbered(thisScreen()).filter((x) => x.open)
@@ -281,8 +281,10 @@ $('composer').addEventListener('submit', async (e) => {
   if (!text) return $('composerText').focus()
   const f = { kind: d.kind, screen: s.key, title: s.title, text, ...d.label && { label: d.label }, ...d.part && { about: d.part.text, tag: d.part.tag, nth: d.part.nth } }
   d.sending = true
+  renderMargin()
   const id = await send(f)
   d.sending = false
+  renderMargin()
   if (id == null) return
   count(d.kind === 'done' ? 'review-done' : 'review-comment')
   mine.push({ id, at: new Date().toISOString(), visitor, name: nameNow(), ...f, ...sentN != null && { n: sentN } } as Feedback)
@@ -333,6 +335,9 @@ function renderMargin() {
   $('whole').hidden = !picking
   $('nameCard').hidden = !pending
   $('composer').hidden = !draft
+  const sendButton = $<HTMLButtonElement>('composerSend')
+  sendButton.disabled = !!draft?.sending
+  sendButton.textContent = sendButton.disabled ? 'Sending…' : 'Send'
   $('hint').hidden = list.length > 0 || picking || !!draft || !!pending
   $('slips').replaceChildren(...list.map(({ f, n }) => {
     const gone = !f.resolved && anchorOf(f) && located && !located.has(f.id)

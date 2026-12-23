@@ -154,9 +154,14 @@ export function fieldWords(kind: 'prompt' | 'email' | 'code' | 'note' | 'confirm
   if (kind === 'code') return /^\d{6}$/.test(v) ? '' : v ? 'The code is six digits.' : 'Type the six-digit code from the email.'
   return v ? '' : 'Say in a line what you are building.'
 }
-/** A code as typed or pasted: its spaces and dashes dropped, then six characters at most. (A maxLength on the field
- *  would cut a paste before they are.) */
-export const codeOf = (typed: string) => typed.replace(/[\s\p{Pd}]/gu, '').slice(0, 6)
+/** The code field after a key or a paste that left the caret at `caret`: its spaces and dashes dropped, then what was
+ *  just put in cut so that six characters stay, and where the caret goes. (A maxLength on the field would cut a paste
+ *  before they are dropped.) */
+export function codeOf(typed: string, caret = typed.length): { code: string; caret: number } {
+  const clean = (s: string) => s.replace(/[\s\p{Pd}]/gu, '')
+  const after = clean(typed.slice(caret)).slice(0, 6), before = clean(typed.slice(0, caret)).slice(0, 6 - after.length)
+  return { code: before + after, caret: before.length }
+}
 /**
  * The hint's record in this browser (`uxwoz:hint`) after `event`: a live design brings it ('due', on show) until the
  * visitor's next click or key (`act`) ends it for good ('done'); a browser first seen with mockups in Recent
@@ -178,6 +183,8 @@ export interface AccountDeps {
   signedUp: () => void
   /** The card closed by Esc, a press outside or Cancel, with no sign-up. */
   dismissed: () => void
+  /** /api/me says another role than before (or its first): the open Share page offers what this person may make. */
+  roleChanged: () => void
   /** A brief hint (net.ts). */
   say: (text: string) => void
 }
@@ -231,8 +238,11 @@ export function initAccount(d: AccountDeps, cfg: { public?: boolean; models: Mod
   form.addEventListener('submit', (e) => { e.preventDefault(); send() })
   $('accountField').addEventListener('input', (e) => {
     const f = e.target as HTMLInputElement, k = fieldKind()
-    // Written back only when it changed: that moves the caret to the end.
-    if (k === 'code' && f.value !== codeOf(f.value)) f.value = codeOf(f.value)
+    if (k === 'code') {
+      const { code, caret } = codeOf(f.value, f.selectionStart ?? undefined)
+      // Written back only when it changed: that moves the caret to the end.
+      if (f.value !== code) { f.value = code; f.setSelectionRange(caret, caret) }
+    }
     if (k) card[k] = f.value
   })
   $('accountClose').addEventListener('click', () => dismiss())
@@ -277,12 +287,14 @@ function renderLocks() {
 }
 
 function setMe(m: Me) {
+  const before = me?.role
   me = m
   isRole(m.role)
   renderModels()
   renderAccountLine()
   renderLocks()
   if (shows(me, isPublic) && !$('account').hidden) renderCard()
+  if (m.role !== before) deps!.roleChanged()
 }
 
 /** The chosen model's, as the config listed it. */

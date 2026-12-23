@@ -602,7 +602,7 @@ the browser and says what they think. Nothing is real-time and nobody signs in: 
   click: pressed, it says *Click the part you mean*, and the margin offers *The whole screen*; Esc
   or a second press ends it. A click on a part opens a card pinned to that part, with a gold pin on
   it numbered by time; *The whole screen* opens one pinned to no part. **Send** (Enter) keeps it,
-  Shift+Enter adds a line, **Cancel** drops it. Leaving the mock with words typed (a link in it,
+  Shift+Enter adds a line, **Cancel** drops it; the button says *Sending…* until the comment is in. Leaving the mock with words typed and not sent (a link in it,
   **← Back**, the trail) asks *Drop the comment you are writing?* first. A dead control opens the same card pinned to the
   control, asking *Not designed yet. What did you expect here?*; it is a comment too. **Done** asks
   *Would you use this? Why or why not?* in the margin. There are no other dialogs, and nothing covers a

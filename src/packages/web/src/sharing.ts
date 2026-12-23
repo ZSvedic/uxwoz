@@ -120,7 +120,8 @@ export function screenFeedback(key: string): [string, string][] {
 /** A trip in one line: "Ana: Home → Nights → Settings, 1 dead click (Export)". */
 export const tripLine = (t: Trip) => `${t.name}: ${t.screens.join(' → ') || 'nothing yet'}${t.dead.length ? `, ${t.dead.length} dead click${t.dead.length === 1 ? '' : 's'} (${t.dead.join(', ')})` : ''}`
 
-function renderPage() {
+/** The open page, drawn from what is known now. */
+export function renderPage() {
   if (!page) return
   $('menuPageBody').replaceChildren(...page === 'share' ? sharePage() : feedbackPage())
 }
@@ -209,7 +210,8 @@ async function makeLink(role: string, cap: number) {
 async function revoke(token: string) {
   if (!confirm('Revoke this link? It stops working for everyone who has it.')) return
   const res = await post('/api/unshare', { token }).catch(() => null)
-  showError(res?.ok ? null : `Could not revoke the link: ${(await res?.json().catch(() => null))?.error ?? 'no answer'}`)
+  // No such link any more (revoked in another tab, or pressed twice): that is what was asked for.
+  showError(res?.ok || res?.status === 404 ? null : `Could not revoke the link: ${(await res?.json().catch(() => null))?.error ?? 'no answer'}`)
   loadShared()
 }
 

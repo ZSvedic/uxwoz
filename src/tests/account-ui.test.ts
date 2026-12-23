@@ -143,7 +143,13 @@ describe('a field left empty or not right says so (XWZ020)', () => {
   })
 
   test('a code pasted or typed with spaces or dashes keeps its six digits, and never more than six (XWZ073)', () => {
-    for (const typed of ['001361', ' 001361', '001 361 ', '001-361', '001\u2013361\n', '0013617']) expect(codeOf(typed)).toBe('001361')
+    for (const typed of ['001361', ' 001361', '001 361 ', '001-361', '001\u2013361\n', '0013617']) expect(codeOf(typed).code).toBe('001361')
+  })
+  test('a full code takes no more keys, and one mended in the middle keeps the caret there (XWZ073)', () => {
+    expect(codeOf('1283456', 3)).toEqual({ code: '123456', caret: 2 })
+    expect(codeOf('12-3456', 3)).toEqual({ code: '123456', caret: 2 })
+    expect(codeOf('123456', 4)).toEqual({ code: '123456', caret: 4 })
+    expect(codeOf('1 2 3 456', 5)).toEqual({ code: '123456', caret: 3 })
   })
 
   test('each send checks what it sends, whatever field shows: Send a new one on the code step checks the email, not the code', () => {

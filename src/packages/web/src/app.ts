@@ -16,7 +16,7 @@ import { address, applyMap, boxShown, currentKey, followAddress, goTo, notHere, 
 import { again, all, cardClosed, draw, labelOf, onAction, openScreen, stopMaking, treeParent } from './screens.ts'
 import { closeMenus, initBar } from './bar.ts'
 import { closeMenu, drawAgain, initMenu, loadRecent, openMenu, recent } from './menu.ts'
-import { editLinkApp, loadShared, shareToken } from './sharing.ts'
+import { editLinkApp, loadShared, renderPage, shareToken } from './sharing.ts'
 import { initAccount } from './account-ui.ts'
 import { $, generate, state, store } from './state.ts'
 import './design/fx.ts' // the speaker and the whoosh
@@ -183,7 +183,7 @@ async function init() {
     closeMenu,
   })
   initMenu(cfg)
-  initAccount({ post, showError, loadRecent, closeMenus, signedUp: again, dismissed: cardClosed, say: (t) => hint(t) }, cfg)
+  initAccount({ post, showError, loadRecent, closeMenus, signedUp: again, dismissed: cardClosed, roleChanged: renderPage, say: (t) => hint(t) }, cfg)
   state.themes = cfg.themes
   const theme = store.get('uxwoz:theme')
   state.theme = state.themes.some((t) => t.id === theme) ? theme! : cfg.defaultTheme
