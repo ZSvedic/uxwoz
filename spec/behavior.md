@@ -259,7 +259,7 @@ when the user branches.
   moves the mock's content first while it can, then the canvas. A mouse drags a mock's content as a
   finger does: a press on a row, a link or a button too, then a move of a few px, scrolls it, and
   that press clicks nothing. Never from a field, a chooser, a slider, a scrollbar or selected text. Pinch or Ctrl/Cmd + scroll zooms
-  around the pointer, also over a mock. The zoom menu, **+**, **−** and the keys zoom around the
+  around the pointer, also over a mock. A notch of a mouse wheel is about one step of the zoom menu. The zoom menu, **+**, **−** and the keys zoom around the
   current mock or box, and keep its name in view. The stars zoom with the canvas: they and the
   mocks are printed on one sheet, so a mock keeps its place on the stars at every zoom. Only far
   out (mocks under about a quarter of their real size) do the rows move apart, to make room for the
@@ -279,7 +279,7 @@ when the user branches.
   comes down to 100%, with no jump. Right of and below the tree there is room for any mock to come
   to the middle, and more while a zoom over a mock needs it. The canvas always fills the window.
 - **The window**: when its size really changes (or it moves to another display), the canvas shows
-  the current mock or box at 100% again, unless the user zoomed or panned by hand since. When the
+  the current mock or box at 100% again, unless the user zoomed or panned by hand since (a tap is neither). When the
   current mock or box moves in the tree (a new mock finds its place, a box grows), the view moves
   with it. A
   keyboard that opens on a phone moves nothing. Nothing makes the page wider than the window.
@@ -314,7 +314,8 @@ A mock is a frame of fixed size, like a real device, drawn as a white card with 
   first) may open one mock, and only one.
 - **Drawing**: a new mock streams into its place while a note at the bottom of the canvas says
   *Drawing Care log…*. Until it is done its controls do nothing, and 🎲 ✏️ ⏪ are grey; ℹ️ works.
-  While it is drawn, it sits where it will stay in the tree.
+  While it is drawn, it sits where it will stay in the tree. Another mock or box chosen meanwhile is
+  current and stays so when the draw ends.
 - **A new version** (Edit, Another, Draw again, Redraw) does not stream: the old design stays, dimmed,
   until the new one arrives, and stays as it was if the draw fails.
 - **What it is drawn from**: every draw of a mock gets Rules, the list of mocks, Home as it shows
@@ -490,9 +491,11 @@ project, or the tour when there is none.
   `/m/<project>` alone opens it at Home. A mock deleted since opens the project at Home, whose
   address replaces it, with the brief hint *That mock is not here.*
 - **What the address names**: the mock or box that became current last. A new mock's address comes
-  once its first design is stored; a mock that merely redraws keeps its address. While a new
-  project's Home is drawn the address stays what it was, and the project's own is written when
-  its ID arrives.
+  once its first design is stored, but it is a step from the start of its draw: Back meanwhile goes
+  to the mock clicked in, and the draw goes on. A draw that fails, or that a reload or another project
+  stops, leaves no step, but the steps ahead went when it began. A mock that merely redraws keeps its
+  address. While a new project's Home is drawn the address stays what it was, and the project's own
+  is written when its ID arrives.
 - **Back and Forward** of the browser walk the mocks and boxes that became current, each one a
   step, the same steps as ← and →. A reload and Back and Forward themselves change the address in
   place, so Back always returns to what showed before.

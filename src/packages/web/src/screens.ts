@@ -15,10 +15,10 @@ import { boxOp, redrawOld, renderCards } from './cards.ts'
 import { pressedOf } from './flip.ts'
 import { commentCount } from './comments.ts'
 import { endHint, liveDesign, mapOf, showLasting, post, showError, hint, note, stream, streamInto, themeCss } from './net.ts'
-import { applyMap, saveCurrent, setCurrent, syncAddress } from './nav.ts'
+import { addStep, applyMap, saveCurrent, setCurrent, syncAddress, undrawn } from './nav.ts'
 import { renderToolbar } from './bar.ts'
 import { drawn, giveBack, loadRecent, settled } from './menu.ts'
-import { $, deviceSelect, generate, modelSelect, state, type Making } from './state.ts'
+import { $, deviceSelect, drawing, generate, modelSelect, state, type Making } from './state.ts'
 
 // ---- Views
 
@@ -46,8 +46,8 @@ export const all = () => [...state.entries.values()]
 export function views(): ScreenView[] {
   const out: ScreenView[] = []
   const m = state.making
-  // A new mock is current while it is drawn; a box current leaves no mock current.
-  const current = m?.key ?? (state.box ? null : state.current)
+  // A new mock is current while it is drawn, until another is chosen; a box current leaves no mock current.
+  const current = drawing()?.key ?? (state.box ? null : state.current)
   const pressed = state.box ? null : pressedOf(state.flip)
   for (const e of state.entries.values()) {
     const v = e.versions.at(-1)
@@ -56,7 +56,7 @@ export function views(): ScreenView[] {
     const view = { key: e.key, device: v.device, current: current === e.key, streaming: changing, changing, tour: state.tour }
     out.push({ ...view, parent: treeParent(e.key), name: labelOf(e), pressed: view.current ? pressed : null, comments: view.current ? commentCount(e.key) : 0 })
   }
-  if (m && !state.entries.has(m.key)) out.push({ key: m.key, parent: makingParent(m), name: m.version?.name || m.name, device: m.device, current: true, streaming: !m.version, tour: state.tour })
+  if (m && !state.entries.has(m.key)) out.push({ key: m.key, parent: makingParent(m), name: m.version?.name || m.name, device: m.device, current: current === m.key, streaming: !m.version, tour: state.tour })
   return out
 }
 
@@ -132,7 +132,8 @@ async function keepAsking(app: string) {
  * A new mock (or a project's Home, with no action): one design streams into its place, where the canvas glides to,
  * while the note says *Drawing <name>…*. One already drawn (another tab) is a cache hit: the canvas glides to it.
  * A design that fails is not kept: the red pill says why, and the canvas glides back to where the click came from;
- * a first Home that failed opens New project with the sentence still in it.
+ * a first Home that failed opens New project with the sentence still in it. A mock or box chosen meanwhile stays: the
+ * new one is then just there in the tree.
  */
 export async function openScreen(action: string | null, from: string | null, label: string | null, size?: Device) {
   if (state.tour) return
@@ -140,16 +141,20 @@ export async function openScreen(action: string | null, from: string | null, lab
   const app = state.app, home = app ? state.entries.get(screenKey(app, null)) : undefined
   const device = home ? home.versions[0]?.device : size ?? deviceSelect.value as Device
   let m: Making | null = null
+  const was = { current: state.current, box: state.box }
+  /** Another mock or box was chosen since. */
+  const left = () => (m ? m.left : state.current !== was.current || state.box !== was.box)
   refused = null
   await stream('/api/screen', { app: state.app!, action, model: modelSelect.value, ...(!home && { device }), from, label }, 'draw this mock', async (ev, css) => {
     if (ev.type === 'meta' && !ev.cached) {
-      m = { key: ev.key, parent: from, device, name: wordsOf(action ? screenRef(action)?.name : null), version: null, stream: streamInto(ev.key, css) }
+      m = { key: ev.key, left: left(), parent: from, device, name: wordsOf(action ? screenRef(action)?.name : null), version: null, stream: streamInto(ev.key, css) }
       state.making = m
+      if (!m.left) addStep()
       note(`Drawing ${m.name}…`)
       const first = !state.entries.size
       await draw()
       if (first) canvas.fit(ev.key)
-      else canvas.reveal(ev.key)
+      else if (!m.left) canvas.reveal(ev.key)
     } else if (ev.type === 'chunk') m?.stream?.push(ev.text)
     else if (ev.type === 'version' && m) {
       m.stream?.cancel()
@@ -159,16 +164,19 @@ export async function openScreen(action: string | null, from: string | null, lab
       draw()
     } else if (ev.type === 'done') {
       keep(ev.entry)
+      const away = left()
       if (m) countDrawn(ev.entry) // not one that was there already
       if (state.making === m) state.making = null
       if (action == null && app) drawn(app)
       loadRecent()
       note(null)
-      state.current = ev.entry.key
-      state.box = null
-      saveCurrent()
+      if (!away) {
+        state.current = ev.entry.key
+        state.box = null
+        saveCurrent()
+      }
       await draw()
-      if (!m) canvas.reveal(ev.entry.key)
+      if (!m && !away) canvas.reveal(ev.entry.key)
       // A first Home picked the project's rules: Rules shows them.
       if (ev.rules && app && app === state.app && !await bringRules(app)) void keepAsking(app)
     }
@@ -176,15 +184,17 @@ export async function openScreen(action: string | null, from: string | null, lab
     note(null)
     if (!failed) return
     count('draw-failed', { what: action == null ? 'home' : 'mock', why })
+    const away = left()
     stopMaking()
+    if (m) undrawn(m.key)
     if (answered) refused = { app, run: () => openScreen(action, from, label, size) }
     if (action == null && !state.entries.size) {
       // A first Home: New project opens (after the account card, if that opened), a typed sentence back in its box.
       if (answered && !$('account').hidden) refusedFirst = app
       else if (app && app === state.app) { closeMockup(); giveBack(app) }
-    } else if (from && state.entries.get(from)?.versions.length) {
-      setCurrent(from)
-      canvas.reveal(from)
+    } else if (!away && from && state.entries.get(from)?.versions.length) {
+      if (!m) setCurrent(from)
+      canvas.reveal(state.box ? side.sections[state.box] : state.current ?? from)
     }
   })
   if (action == null && app) settled(app)

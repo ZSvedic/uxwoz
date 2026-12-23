@@ -8,6 +8,7 @@ import { FRAME_SANDBOX, framePage, type Device } from '@uxwoz/core/frame'
 import { linkTarget } from '@uxwoz/core/keys'
 import { askRole, count, viewed } from './analytics.ts'
 import { el } from './boxes.ts'
+import { showPage } from './mock-frame.ts'
 import { anchorOf, numbered, partLabel, pinLayer, playerFit, playerThemeFiles, sideOf, scrollToCard, tabTitle, trailOf, visit, type Spot } from './pins.ts'
 
 interface Screen { key: string; name: string; title: string; html: string; device?: Device; parent: string | null }
@@ -27,7 +28,7 @@ store.set('uxwoz:visitor', visitor)
 let name = store.get('uxwoz:visitor-name') ?? ''
 const nameNow = () => name
 
-const frame = $<HTMLIFrameElement>('frame')
+let frame = $<HTMLIFrameElement>('frame')
 frame.setAttribute('sandbox', FRAME_SANDBOX)
 let map: PlayerMap
 let css = ''
@@ -83,7 +84,8 @@ function show(key: string, push = true) {
   if (!s) return
   if (push) history = visit(history, key, map.root)
   // The stored HTML, as it is.
-  frame.srcdoc = framePage(s.html, css, true)
+  // A new frame is asked where its parts are once it has loaded.
+  frame = showPage(frame, framePage(s.html, css, true), () => locate())
   $('name').textContent = s.title
   // The partner's tab: the mock's name and Home's, not the sentence the owner typed to start the project.
   document.title = tabTitle(s.title, byKey.get(map.root)?.title ?? '')
@@ -162,9 +164,6 @@ addEventListener('message', (e) => {
   }
   else if (d.uxwoz === 'key' && d.key === 'Escape' && picking) setPicking(false)
 })
-
-// A new frame is asked where its parts are once it has loaded.
-frame.addEventListener('load', () => locate())
 
 $('back').addEventListener('click', () => {
   if (history.length < 2 || !leave()) return

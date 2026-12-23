@@ -16,7 +16,7 @@ import { all, another, deleteQuestion, draw, hooks, labelOf, removeScreen, revis
 import { isShared, loadShared, screenFeedback, shareToken } from './sharing.ts'
 import { commentsList, commentsSig, showRing } from './comments.ts'
 import { talkButton } from './voice.ts'
-import { enterSubmits, state } from './state.ts'
+import { drawing, enterSubmits, state } from './state.ts'
 import {
   anotherAsks, boxButtons, boxFields, boxRows, BOX_TITLE, boxUndoLive, mockFields, pressedOf, redoAt, redrawNext, titleOf, undoLive, versionRows,
   type Fields, type Row, type Tool,
@@ -101,7 +101,8 @@ export async function redrawOld(pressed = true) {
 
 /** Make a box current, its buttons its own. The boxes' content is not redrawn, so the press still lands. */
 export function focusBox(box: Box) {
-  if (state.box === box) return
+  if (state.box === box && !drawing()) return
+  if (state.making) state.making.left = true
   state.box = box
   markBox(side, box)
   canvas.render(views(), !!state.busy)
@@ -113,7 +114,7 @@ type Target = { kind: 'mock'; key: string } | { kind: 'box'; box: Box }
 /** What the buttons are under now: a box, or the current mock. */
 function current(): Target | null {
   if (state.box) return { kind: 'box', box: state.box }
-  const key = state.making?.key ?? state.current
+  const key = drawing()?.key ?? state.current
   return key ? { kind: 'mock', key } : null
 }
 const idOf = (t: Target | null) => (!t ? '' : t.kind === 'box' ? `box:${t.box}` : t.key)

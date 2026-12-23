@@ -5,20 +5,26 @@ import { normalizePrompt } from '@uxwoz/core/keys'
 import type { CacheEntry } from '@uxwoz/core'
 import type { Box } from './boxes.ts'
 import { count, viewed } from './analytics.ts'
-import { addStep as addStepTo, addressOf, addressStep, landing, readAddress, restoreTrail, stepTo, type Trail } from './address.ts'
+import { addStep as addStepTo, addressOf, addressStep, landing, readAddress, restoreTrail, stepOf, stepTo, undrawnStep, type Trail } from './address.ts'
 import { canvas, openLast, openTour, side, start } from './app.ts'
 import { focusBox, lookAt, seenSoon } from './cards.ts'
 import { hint, post, showError } from './net.ts'
 import { shareToken } from './sharing.ts'
 import { all, draw } from './screens.ts'
 import { renderToolbar } from './bar.ts'
-import { state, store } from './state.ts'
+import { drawing, state, store } from './state.ts'
 
 export function setCurrent(key: string | null) {
-  if (state.current === key && !state.box) return
-  state.current = key
-  state.box = null
-  saveCurrent()
+  const m = state.making
+  if (m ? stepNow() === key : state.current === key && !state.box) return
+  if (m) m.left = key !== m.key
+  // The mock being drawn is current by itself (`drawing`): it is no place to open the project at yet.
+  if (m && !m.left) addStep()
+  else {
+    state.current = key
+    state.box = null
+    saveCurrent()
+  }
   draw()
   toured()
 }
@@ -36,10 +42,10 @@ let trail: Trail = { steps: [], at: -1 }
 /** A step is being taken by ← →, Back or Forward: it adds none. `pending`: the step ← or → went to, until the
  *  address of it arrives. */
 const walk = { moving: false, pending: null as number | null }
-const stepNow = () => (state.box ? `box:${state.box}` : state.current)
+const stepNow = () => drawing()?.key ?? (state.box ? `box:${state.box}` : state.current)
 
 /** Reaching a mock or box any way but ← and → ends the steps here, as a browser's history does. */
-function addStep() {
+export function addStep() {
   const s = stepNow()
   if (s && !walk.moving) setTrail(addStepTo(trail, s))
 }
@@ -57,12 +63,12 @@ function setTrail(t: Trail) {
 export function resetTrail(restore = false) {
   let saved: string | null = null
   try { saved = state.app ? sessionStorage.getItem(trailKey()) : null } catch { /* private mode */ }
-  setTrail(restoreTrail(saved, stepNow(), restore))
+  setTrail(restoreTrail(saved, stepNow(), restore, there))
   walk.pending = null
 }
 
-/** A step still there: a mock drawn, or a box shown (a tab's steps from before may name a box that went). */
-const there = (s: string) => (s.startsWith('box:') ? !!state.boxes && !side.el.hidden && s.slice(4) in side.sections : !!state.entries.get(s)?.versions.length)
+/** A step still there: a mock drawn or being drawn, or a box shown (a tab's steps from before may name a box that went). */
+const there = (s: string) => (s.startsWith('box:') ? !!state.boxes && !side.el.hidden && s.slice(4) in side.sections : state.making?.key === s || !!state.entries.get(s)?.versions.length)
 
 /** The index of the nearest step in a direction that is still there (mocks deleted since are skipped). */
 export const trailStep = (dir: 1 | -1) => stepTo(trail, dir, stepNow(), there)
@@ -107,7 +113,7 @@ export function showBox(box: Box) {
  *  ends at 75% of the target's 100% at least. */
 export function goTo(step: string) {
   if (step.startsWith('box:')) return showBox(step.slice(4) as Box)
-  if (!state.entries.get(step)?.versions.length) return
+  if (!there(step)) return
   canvas.moved = performance.now()
   setCurrent(step)
   canvas.navigate(() => canvas.reveal(step))
@@ -141,15 +147,34 @@ export function applyMap(map: { entries: CacheEntry[]; boxes?: typeof state.boxe
 export const address = { hold: 1 }
 
 /** Write the address of what shows: a new step whenever the mock or box shown changes, or in place of this one (a
- * reload, Back and Forward); a redraw of the same mock writes nothing. What shows is counted (analytics.ts). */
+ * reload, Back and Forward); a redraw of the same mock writes nothing. What shows is counted (analytics.ts).
+ * A new mock is a step from the start of its draw, so Back leads to the mock before it: with no ID of its own yet, its
+ * entry keeps that mock's address and names it in its state (`mock`), and gets its own once it is stored. A project
+ * opened meanwhile stops the draw and takes its entry. Each entry's state has the index of its step (`at`). */
 export function syncAddress(inPlace = false) {
   if (address.hold) return
   if (!shareToken) {
-    const want = addressOf(state.app, state.entries, state.current, state.box, state.tour)
-    const how = addressStep(location.pathname, want, inPlace)
-    if (how) history[how === 'push' ? 'pushState' : 'replaceState'](null, '', want)
+    const now = stepNow(), begun = history.state?.mock
+    if (drawing()) {
+      if (begun !== now) history.pushState({ at: trail.at, mock: now }, '')
+    } else {
+      const want = addressOf(state.app, state.entries, state.current, state.box, state.tour)
+      const stopped = !!begun && !there(begun)
+      const how = addressStep(begun && begun !== now ? '' : location.pathname, want, inPlace || begun === now || stopped)
+      if (stopped && !inPlace && want === location.pathname) undrawn(begun) // the same mock again: its own entry is the one before
+      else if (how) history[how === 'push' ? 'pushState' : 'replaceState']({ at: trail.at }, '', want)
+    }
   }
   viewed()
+}
+
+/** A new mock's draw failed or was stopped: the browser goes back to the step before it, when it is still on the
+ *  mock's. The steps ahead went when the draw began, as at any new step. */
+export function undrawn(key: string) {
+  setTrail(undrawnStep(trail, key))
+  if (shareToken || history.state?.mock !== key) return
+  history.replaceState({ at: history.state.at }, '')
+  history.back()
 }
 
 /** An address that names nothing here (deleted, or another person's): `/`, a word why, and what `/` opens. */
@@ -161,24 +186,31 @@ export async function notHere() {
 
 /** Open what the address names (a reload, a pasted address, Back and Forward): a project or the tour at a mock or box, or what `/` opens. */
 export async function followAddress() {
-  const at = readAddress(location.pathname)
+  let at = readAddress(location.pathname)
   if (!at) return openLast(true)
   const tour = at.mid === null
   const root = state.app ? state.entries.get(normalizePrompt(state.app)) : undefined
+  const begun = history.state?.mock as string | undefined
   if (state.app && (tour ? state.tour : !state.tour && root?.mid === at.mid)) {
+    // The step of a mock no longer being drawn: its own address if it was stored, else the one of the mock before it.
+    if (begun && state.making?.key !== begun) {
+      history.replaceState({ at: history.state.at }, '', there(begun) ? addressOf(state.app, state.entries, begun) : null)
+      at = readAddress(location.pathname)!
+    }
     const step = at.box ? `box:${at.box}` : undefined
     const l = step ? null : landing(state.app, state.entries, at.at, tour)
     if (!step && !l) return notHere()
     // A mock deleted since: Home, in place of the dead address, and a word why.
-    if (l?.why) { history.replaceState(null, '', addressOf(state.app, state.entries, l.entry.key, null, tour) ?? '/'); hint(l.why) }
-    const s = step ?? l!.entry.key
+    if (l?.why) { history.replaceState(history.state, '', addressOf(state.app, state.entries, l.entry.key, null, tour) ?? '/'); hint(l.why) }
+    const s = history.state?.mock ?? step ?? l!.entry.key
     // Along the steps when it is on them (the one ← or → went to first), so ← and → still lead where they did.
     const p = walk.pending
     walk.pending = null
-    const i = p != null && trail.steps[p] === s ? p : trail.steps.lastIndexOf(s)
+    const i = stepOf(trail, s, [p, history.state?.at])
     if (i >= 0) setTrail({ ...trail, at: i })
     walk.moving = i >= 0
-    try { goTo(s) } finally { walk.moving = false }
+    // One that shows already (the step before a draw that failed) stays as it is.
+    try { if (s !== stepNow() || l?.why) goTo(s) } finally { walk.moving = false }
     renderToolbar()
     return
   }
@@ -187,7 +219,7 @@ export async function followAddress() {
   const apps = res?.ok ? (await res.json() as { apps: { app: string; id?: string }[] }).apps : []
   const app = apps.find((a) => a.id === at.mid)?.app
   if (!app) return notHere()
-  await start(app, false, { sid: at.at, box: at.box, inPlace: true })
+  await start(app, false, { sid: at.at, box: at.box, inPlace: true, begun })
 }
 
 // An edit link keeps its own address, so it has nothing to follow.

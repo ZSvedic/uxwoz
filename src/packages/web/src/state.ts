@@ -13,8 +13,9 @@ export const promptInput = $<HTMLTextAreaElement>('prompt')
 export const modelSelect = $<HTMLSelectElement>('model')
 export const deviceSelect = $<HTMLSelectElement>('device')
 
-/** A new mock while its one design streams in, before it is stored: where it hangs, its name until it has its own. */
-export interface Making { key: string; parent: string | null; device?: Device; name: string; stream: StreamRenderer | null; version: Version | null }
+/** A new mock while its one design streams in, before it is stored: where it hangs, its name until it has its own;
+ *  `left`: another mock or box was chosen since, and stays current. */
+export interface Making { key: string; left: boolean; parent: string | null; device?: Device; name: string; stream: StreamRenderer | null; version: Version | null }
 
 export const state = {
   app: null as string | null,
@@ -44,6 +45,9 @@ export const state = {
   theme: 'mockup',
   themes: [] as { id: string; label: string }[],
 }
+
+/** The new mock being drawn while it is the current one. */
+export const drawing = () => (state.making?.left ? null : state.making)
 
 export const store = {
   get: (k: string) => { try { return localStorage.getItem(k) } catch { return null } },

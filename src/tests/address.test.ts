@@ -1,7 +1,7 @@
 // The address in the browser (spec/behavior.md, Navigation: The address), with no DOM.
 import { describe, expect, test } from 'bun:test'
 import type { CacheEntry } from '@uxwoz/core'
-import { addStep, addressOf, addressStep, entryAt, landing, readAddress, restoreTrail, stepTo } from '../packages/web/src/address.ts'
+import { addStep, addressOf, addressStep, entryAt, landing, readAddress, restoreTrail, stepTo, stepOf, undrawnStep } from '../packages/web/src/address.ts'
 import { DEFAULT_MODEL } from '@uxwoz/core'
 
 const v = { html: '', model: DEFAULT_MODEL, servedModel: null, createdAt: '', costUsd: 0, costEstimated: false, firstChunkMs: null, totalMs: 0, finishReason: 'stop' } as const
@@ -73,6 +73,14 @@ describe('← and →', () => {
     expect(restoreTrail(saved, 'stats', false)).toEqual({ steps: ['stats'], at: 0 })
   })
 
+  test('XWZ065: a reload or another project while a new mock is drawn keeps the steps, at the mock clicked in', () => {
+    const saved = JSON.stringify({ steps: ['home', 'stats', 'new'], at: 2 }), there = (s: string) => s !== 'new'
+    expect(restoreTrail(saved, 'stats', true, there)).toEqual({ steps: ['home', 'stats', 'new'], at: 1 })
+    // Stored after all: its own step.
+    expect(restoreTrail(saved, 'new')).toEqual({ steps: ['home', 'stats', 'new'], at: 2 })
+    expect(restoreTrail(saved, 'home', true, there)).toEqual({ steps: ['home'], at: 0 })
+  })
+
   test('are the browser\'s steps: one per mock or box reached, the ones after cut by a new one, a deleted mock skipped', () => {
     let t = { steps: [] as string[], at: -1 }
     for (const s of ['home', 'a', 'box:rules', 'b', 'b']) t = addStep(t, s)
@@ -86,5 +94,21 @@ describe('← and →', () => {
     // Back at a, then a new mock: what came after a goes.
     t = addStep({ ...t, at: 1 }, 'c')
     expect(t).toEqual({ steps: ['home', 'a', 'c'], at: 2 })
+  })
+  test('XWZ065: a mock whose draw failed is no step: the one before it is there in its place', () => {
+    const t = undrawnStep({ steps: ['home', 'new', 'new', 'stats'], at: 3 }, 'new')
+    expect(t).toEqual({ steps: ['home', 'home', 'home', 'stats'], at: 3 })
+    // ← from Stats is Home, on the nearest of its entries.
+    expect(stepTo(t, -1, 'stats', () => true)).toBe(2)
+  })
+
+  test('Back and Forward know which of two steps on the same mock they are on', () => {
+    const t = { steps: ['home', 'a', 'home', 'b'], at: 1 }
+    expect(stepOf(t, 'home', [null, 0])).toBe(0)
+    expect(stepOf(t, 'home', [2, 0])).toBe(2)
+    // An entry from before, or one of another project's steps.
+    expect(stepOf(t, 'home', [null, undefined])).toBe(2)
+    expect(stepOf(t, 'home', [null, 3])).toBe(2)
+    expect(stepOf(t, 'c', [null, 1])).toBe(-1)
   })
 })
