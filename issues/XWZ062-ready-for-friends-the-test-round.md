@@ -1,0 +1,25 @@
+---
+type: feature
+status: doing
+priority: high
+created: 2026-12-23
+---
+# XWZ062 Ready for friends: the test round
+
+Eight testers walk a local copy of the public app, each as a different person. What is real becomes an issue here, then gets fixed on the branch `release-for-friends`. The live site stays as it is until Zel says merge.
+
+| Tester | Who | Round 1 |
+|---|---|---|
+| Marko | developer, laptop: own idea, Rules, Export | done |
+| Ana | does not code, Android phone | done |
+| Iva | designer, large monitor: canvas and zoom | done |
+| Tom | founder: share links, reviewers, feedback | done |
+| Zel | the owner on release day: /admin, credit, privacy | done |
+| Rush | clicks fast, bad connection, two tabs | done |
+| Nia | judges the mocks themselves, four own ideas | done |
+| Kay | small old phone, and keyboard only | done |
+| Claude | iPhone (simulator) | not run: the simulator asks Zel for access first |
+
+## Thread
+- 2026-12-23 Claude: round 1 is in: 82 finds, many of them the same. They became XWZ064 to XWZ082; XWZ063, XWZ076, XWZ080 and XWZ081 need Zel.
+- 2026-12-23 Claude: round 1 started. XWZ061 is done, so only XWZ057 is left in the todo column.
