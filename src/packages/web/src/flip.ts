@@ -74,17 +74,18 @@ export type Fields = [string, string][]
 const fmtS = (ms: number) => `${(ms / 1000).toFixed(1)} s`
 const fmtUsd = (v: number) => `$${v < 0.01 ? v.toFixed(4) : v.toFixed(3)}`
 
-/** A mock's Info: Asked for, Drawn as, Link ID, Reached by, Model, and Old when it is (isOld). `parent`: its tree
+/** A mock's Info: Asked for, Drawn as, Link ID, Reached by, Model, and Old when it is (isOld); before its first design
+ *  only what its link says. `parent`: its tree
  *  parent's name and the click's words; `model`: a model's label by its ID. */
 export function mockFields(e: CacheEntry, parent: { name: string; label: string } | null, model: (id: string) => string, old = false): Fields {
-  const v = e.versions.at(-1)!
+  const v = e.versions.at(-1)
   const home = e.action == null
   return [
-    ['Asked for', v.prompt ?? e.action ?? e.app],
-    ['Drawn as', v.idea || '–'],
+    ['Asked for', v?.prompt ?? e.action ?? e.app],
+    ...v ? [['Drawn as', v.idea || '–'] as [string, string]] : [],
     ['Link ID', `@${e.name ?? 'home'}`],
     ['Reached by', parent ? `${parent.label || 'A click'} in ${parent.name}` : e.action ? '–' : 'Home: the project opens here'],
-    ['Model', `${model(v.model)} in ${fmtS(v.totalMs)}${v.costUsd == null ? '' : v.costUsd === 0 ? ', free' : ` for ${v.costEstimated ? '~' : ''}${fmtUsd(v.costUsd)}`}`],
+    ...v ? [['Model', `${model(v.model)} in ${fmtS(v.totalMs)}${v.costUsd == null ? '' : v.costUsd === 0 ? ', free' : ` for ${v.costEstimated ? '~' : ''}${fmtUsd(v.costUsd)}`}`] as [string, string]] : [],
     ...old ? [['Old', `Drawn before ${home ? 'Rules' : 'Home or Rules'} last changed. Redraw old mocks, under Rules, draws it again.`] as [string, string]] : [],
   ]
 }

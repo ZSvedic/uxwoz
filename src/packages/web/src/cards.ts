@@ -4,7 +4,8 @@
 // What the cards say is worked out in flip.ts (no DOM).
 
 import { screenKey } from '@uxwoz/core/keys'
-import { isOld } from '@uxwoz/core/tree'
+import { isOld, plannedScreens } from '@uxwoz/core/tree'
+import type { CacheEntry } from '@uxwoz/core'
 import { modelLabel } from '@uxwoz/core/models'
 import { count } from './analytics.ts'
 import { addEmpty, button, el, markBox, watchEdges, type Box, type BoxOp } from './boxes.ts'
@@ -151,16 +152,18 @@ export function flipTo(key: string, tool: Tool) {
  *  another design or, after two, flips to Describe it differently. All grey in the tour; only Info while a design is drawn. */
 export function onTool(key: string, tool: string) {
   if (state.tour) return hint('Off in the tour.')
-  const e = state.entries.get(key)
-  if (!e?.versions.length) return
-  if (state.current !== key || state.box) setCurrent(key)
+  const e = state.entries.get(key), making = state.making?.key === key
+  if (making ? tool !== 'info' : !e?.versions.length) return
+  if (!making && (state.current !== key || state.box)) setCurrent(key)
+  // A new mock is not stored yet, so it is no step: only a current box gives way to it.
+  if (making && state.box) { state.box = null; draw() }
   const want: Tool = tool === 'another' ? 'describe' : tool as Tool
   if (state.flip === want) return closeCard()
   if (tool !== 'info' && (state.busy || state.revising?.key === key)) return hint()
   if (tool !== 'another') return flip(want)
   // After two designs from the same words 🎲 asks for new words (screens.ts calls the hook); else one more design.
   hooks.describe = (k) => flipTo(k, 'describe')
-  if (anotherAsks(e)) return flip('describe')
+  if (anotherAsks(e!)) return flip('describe')
   if (state.flip) closeCard()
   another(key)
 }
@@ -189,9 +192,18 @@ const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 /** Lay the card for what is current, take away one that no longer fits, and put the buttons under the current box.
  *  Called on every draw. */
 export function renderCards() {
-  renderBoxButtons()
   const t = current()
-  if (state.flip && (idOf(t) !== flippedOn || !t || (t.kind !== 'box' && !state.entries.get(t.key)?.versions.length))) { state.flip = null; flippedOn = '' }
+  if (state.flip && (idOf(t) !== flippedOn || !t || (t.kind !== 'box' && !entryOf(t)))) {
+    state.flip = null
+    flippedOn = ''
+    canvas.render(views(), !!state.busy) // no button stays dark for the card that went
+  }
+  renderBoxButtons()
+  canvas.cardLaid(layCard(t))
+}
+
+/** Lay the card, or take it away; true when it is one just opened. */
+function layCard(t: Target | null): boolean {
   const host = !state.flip || !t ? null : t.kind === 'mock' ? canvas.face(t.key)?.screen ?? null : side.sections[t.box]
   if (!host || !t || !state.flip) return drop()
   const sig = `${idOf(t)}|${state.flip}|${signature(t, state.flip)}`
@@ -213,23 +225,34 @@ export function renderCards() {
   update(t)
   if (state.flip === 'info') showRing(card)
   if (fresh) card.querySelector<HTMLTextAreaElement>('textarea')?.focus({ preventScroll: true })
+  return fresh
 }
 
 function drop() {
-  if (!shown) return
+  if (!shown) return false
   shown.host.closest('.card, .box')?.classList.remove('flipped')
   shown.stop()
   shown.el.remove()
   shown = null
+  return false
 }
 
 /** The buttons that wait: Make the change and Draw again while a design is drawn. */
 function update(t: Target) {
   const wait = t.kind === 'mock' && !!state.busy
   for (const b of shown?.el.querySelectorAll<HTMLButtonElement>('button.primary') ?? []) b.disabled = wait
+  return false
 }
 
-const entryOf = (t: Target) => (t.kind === 'box' ? undefined : state.entries.get(t.key))
+/** A mock as its card reads it. One being drawn for the first time has no versions yet, only what its link says. */
+function entryOf(t: Target): CacheEntry | undefined {
+  if (t.kind === 'box') return
+  const e = state.entries.get(t.key)
+  if (e?.versions.length) return e
+  if (state.making?.key !== t.key) return
+  if (t.key === screenKey(state.app!, null)) return { key: t.key, app: state.app!, action: null, parent: null, versions: [] }
+  return plannedScreens(all()).find((p) => p.key === t.key)
+}
 
 /** What a card shows, as a string: Edit and Describe hold a field, so only their target counts. */
 function signature(t: Target, tool: Tool): string {

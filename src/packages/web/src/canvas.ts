@@ -111,13 +111,14 @@ export function fitted(stageW: number, stageH: number, mock: { w: number; h: num
 
 /** Where the buttons under a mock go (canvas px): under it, as wide as it. A mock too large to fit (`hold`, shown at
  *  its real size) keeps them in the part of the canvas in view (`view`): under the part of it seen and, while its
- *  bottom is below the view, at the view's bottom over it, so the four never leave the screen. */
-export function buttonsAt(b: { x: number; y: number; w: number; h: number }, view: { left: number; top: number; w: number; h: number }, hold: boolean) {
+ *  bottom is below the view, at the view's bottom over it, so the four never leave the screen. Not over the words,
+ *  fields and buttons of an open card (`parts`, each its top and bottom): there they wait under the mock. */
+export function buttonsAt(b: Box, view: { left: number; top: number; w: number; h: number }, hold: boolean, parts: { top: number; bottom: number }[] = []) {
   const width = Math.min(b.w, view.w)
   if (!hold) return { left: b.x, top: b.y + b.h, width }
   const left = Math.max(b.x, Math.min(view.left, b.x + b.w - width))
   const top = Math.max(b.y, Math.min(b.y + b.h, view.top + view.h - BUTTONS_H))
-  return { left, top, width }
+  return { left, top: parts.some((p) => p.bottom > top && p.top < top + BUTTONS_H) ? b.y + b.h : top, width }
 }
 
 /** A mock fitted smaller than this many times its real size is shown at its real size (`hundred`). */
@@ -380,7 +381,7 @@ export class Canvas {
     this.surface.style.setProperty('--z', '1')
     addEventListener('message', (e) => this.onFrameMessage(e))
     new ResizeObserver(() => this.queue()).observe(stage)
-    stage.addEventListener('scroll', () => { this.trimSlack(); this.trimReach(); if (this.holding) this.placeButtons() }, { passive: true })
+    stage.addEventListener('scroll', () => { this.trimSlack(); this.trimReach(); if (this.holding || this.flipped()) this.placeButtons() }, { passive: true })
     // The window really changed size (or moved to another display): 100% again, unless the user zoomed or panned by
     // hand since. A keyboard that opens on a phone changes only the height while a field has the focus: no reason to move.
     let w0 = innerWidth, h0 = innerHeight, timer: ReturnType<typeof setTimeout> | undefined
@@ -860,17 +861,59 @@ export class Canvas {
     } else if (was && t && !this.seen(t)) this.reveal(t, false)
   }
 
-  /** The four buttons under the current mock, centred; none with nothing current, or a box current. */
+  /** The card a mock or a box is flipped to (cards.ts), where what it lies on is, and canvas pixels to one of its own. */
+  private flipped() {
+    const flip = this.surface.querySelector<HTMLElement>('.flip')
+    if (!flip) return null
+    const b = this.elBox(flip.parentElement!)
+    return { flip, b, k: b.w / (flip.offsetWidth || b.w) }
+  }
+
+  /** The part of the canvas in view, less the margin at its sides and bottom, from a scroll position; canvas pixels. */
+  private view(at: { left: number; top: number }) {
+    const w = this.stage.clientWidth, z = this.z, m = margin(w || innerWidth)
+    return { left: (at.left + m) / z, top: at.top / z, w: w ? (w - 2 * m) / z : Infinity, h: (this.roomH() - m) / z }
+  }
+
+  /** cards.ts laid a card or took it away: its words and the four buttons go where they belong. One just opened
+   *  (`fresh`) comes into view with its title and its field, whatever the zoom; nothing moves when they are. */
+  cardLaid(fresh: boolean) {
+    this.placeButtons()
+    if (!fresh || !this.flipped()) return
+    const st = this.stage, z = this.z, m = margin(st.clientWidth)
+    const way = () => {
+      const { flip, b, k } = this.flipped()!, last = flip.querySelector<HTMLElement>('.pane') ?? flip.querySelector<HTMLElement>('h4')!
+      // From where a glide under way ends.
+      const from = this.gliding ? this.glideTo : { left: st.scrollLeft, top: st.scrollTop }, part = buttonsAt(b, this.view(from), true)
+      const left = keepShown(from.left, part.left, part.width, z, st.clientWidth, m)
+      const top = keepShown(from.top, b.y, Math.min(b.h, (last.offsetTop + last.offsetHeight) * k), z, this.roomH(), m)
+      return { left, top, far: Math.abs(left - from.left) + Math.abs(top - from.top) >= 1 }
+    }
+    if (!way().far) return
+    this.trimSlack(true) // the room a zoom added would go under the glide
+    this.glide(way(), !reduced())
+  }
+
+  /** The four buttons under the current mock, centred; none with nothing current, or a box current. The words of an
+   *  open card keep to the part of it in view when it is wider than the window. */
   private placeButtons() {
+    const st = this.stage, view = this.view({ left: st.scrollLeft, top: st.scrollTop }), f = this.flipped()
+    if (f) {
+      const part = buttonsAt(f.b, view, true)
+      f.flip.style.setProperty('--left', `${(part.left - f.b.x) / f.k}px`)
+      f.flip.style.setProperty('--right', `${(f.b.x + f.b.w - part.left - part.width) / f.k}px`)
+    }
     const s = this.screens.find((x) => x.current), b = s && this.places.get(s.key)
     this.acts.hidden = !b || this.loose
     if (!s || !b) return void delete this.acts.dataset.key
     this.acts.dataset.key = s.key
     // A mock too large to fit (shown at its real size on a phone) keeps its buttons in view (`buttonsAt`).
-    const st = this.stage, z = this.z, m = margin(st.clientWidth || innerWidth)
     this.holding = fitted(st.clientWidth || innerWidth, this.roomH(), this.mock) < READABLE
-    const view = { left: (st.scrollLeft + m) / z, top: st.scrollTop / z, w: st.clientWidth ? (st.clientWidth - 2 * m) / z : b.w, h: (this.roomH() - m) / z }
-    const at = buttonsAt(b, view, this.holding)
+    const parts = f ? [...f.flip.children as HTMLCollectionOf<HTMLElement>].map((c) => {
+      const top = f.b.y + (c.offsetTop - f.flip.scrollTop) * f.k
+      return { top, bottom: top + c.offsetHeight * f.k }
+    }) : []
+    const at = buttonsAt(b, view, this.holding, parts)
     Object.assign(this.acts.style, { left: `${at.left}px`, top: `${at.top}px`, width: `${at.width}px`, height: `${BUTTONS_H}px` })
     for (const btn of this.acts.querySelectorAll<HTMLButtonElement>('.act')) {
       const name = btn.dataset.act!

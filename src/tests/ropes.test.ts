@@ -107,6 +107,11 @@ describe('100%', () => {
     expect(buttonsAt(b, { left: 92, top: 40, w: 359, h: 450 }, true)).toEqual({ left: 100, top: 40 + 450 - BUTTONS_H, width: 359 })
     // Panned right and down to the mock's end: under it, below its bottom edge, still in view.
     expect(buttonsAt(b, { left: 900, top: 400, w: 359, h: 450 }, true)).toEqual({ left: 900, top: 610, width: 359 })
+    // An open card's words, field or buttons where the row would lie: it waits under the mock.
+    const view = { left: 92, top: 40, w: 359, h: 450 }
+    expect(buttonsAt(b, view, true, [{ top: 66, bottom: 270 }, { top: 560, bottom: 590 }]).top).toBe(410)
+    expect(buttonsAt(b, view, true, [{ top: 66, bottom: 411 }])).toEqual({ left: 100, top: 610, width: 359 })
+    expect(buttonsAt(b, view, true, [{ top: 480, bottom: 520 }]).top).toBe(610)
     // Past its right end the row stays on the mock.
     expect(buttonsAt(b, { left: 2000, top: 0, w: 359, h: 450 }, true).left).toBe(100 + 1280 - 359)
     // A mock that fits: under its middle as before, whatever the view.

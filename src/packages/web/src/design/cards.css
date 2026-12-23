@@ -1,8 +1,8 @@
 /* The card a mock or a box flips to (Edit, History, Info, Describe it differently): parchment of the same
    size laid over it, one clean edge. At the canvas's scale from 100% up; zoomed out, its words
-   keep their real size and the card scrolls. */
+   keep their real size and the card scrolls. --left, --right: its part out of view (canvas.ts). */
 .flip { position: absolute; inset: 0; z-index: 3; zoom: max(1, calc(1 / var(--z))); display: flex; flex-direction: column;
-  gap: 10px; padding: 16px 18px; overflow: auto; border-radius: inherit; background: var(--surface); color: var(--text);
+  gap: 10px; padding: 16px calc(18px + var(--right, 0px)) 16px calc(18px + var(--left, 0px)); overflow: auto; border-radius: inherit; background: var(--surface); color: var(--text);
   font-size: 14px; }
 .flip h4 { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0; font-size: 18px; font-weight: 600; }
 .flip h4 span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

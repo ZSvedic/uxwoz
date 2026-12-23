@@ -56,7 +56,7 @@ export function views(): ScreenView[] {
     const view = { key: e.key, device: v.device, current: current === e.key, streaming: changing, changing, tour: state.tour }
     out.push({ ...view, parent: treeParent(e.key), name: labelOf(e), pressed: view.current ? pressed : null, comments: view.current ? commentCount(e.key) : 0 })
   }
-  if (m && !state.entries.has(m.key)) out.push({ key: m.key, parent: makingParent(m), name: m.version?.name || m.name, device: m.device, current: true, streaming: !m.version, tour: state.tour })
+  if (m && !state.entries.has(m.key)) out.push({ key: m.key, parent: makingParent(m), name: m.version?.name || m.name, device: m.device, current: true, streaming: !m.version, tour: state.tour, pressed })
   return out
 }
 
