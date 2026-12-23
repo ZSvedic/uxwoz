@@ -475,19 +475,22 @@ const bootstrap = (final: boolean, key: string) => `(() => {
   }
   // A button, or a row that looks clickable (a role, a hand for a pointer), that does nothing: the app says so. It does
   // nothing when no script listens to it or to a part around it, and within a quarter of a second of a real click
-  // nothing in the page changed, scrolled or was refused, and no timer was set (a script that listens to the whole page may
-  // have had nothing to do with it). A field, a label, a fold, a link and a toggle that is on are left alone.
+  // nothing in the page changed, scrolled or was refused, no field got other words or the keyboard, and no timer was set or
+  // dialog asked for (a script that listens to the whole page may have had nothing to do with it). A field, a label, a
+  // fold, a link, a control marked as off and a toggle that is on are left alone.
   const CONTROL = 'button,[role=button],[role=link],[role=tab],[role=menuitem],[role=option],[role=switch],[role=checkbox],[role=radio]'
   const FIELD = 'a,summary,label,input,select,textarea,option,audio,video,[contenteditable]'
-  const DOES = '[type=reset],[popovertarget],[commandfor],[aria-current],[aria-selected=true],[aria-pressed=true],[aria-checked=true]'
+  const DOES = '[type=reset],[popovertarget],[commandfor],[aria-current],[aria-selected=true],[aria-pressed=true],[aria-checked=true],[aria-disabled=true]'
   const later = setTimeout, QUIET_MS = 250
   let watch = null
   const acted = () => { if (watch) watch.acted = true }
   for (const n of ['scroll', 'input', 'change', 'invalid', 'toggle']) addEventListener(n, acted, true)
-  for (const n of ['setTimeout', 'setInterval', 'requestAnimationFrame']) {
+  for (const n of ['setTimeout', 'setInterval', 'requestAnimationFrame', 'alert', 'confirm', 'prompt']) {
     const was = window[n]
     if (was) window[n] = function (...a) { acted(); return apply(was, window, a) }
   }
+  // What a script can change with no change to the page's elements: what its fields hold, and where the keyboard is.
+  const held = () => [document.activeElement, ...all('input,select,textarea').flatMap((f) => [f.value, f.checked])]
   const dead = (t) => {
     if (!(t instanceof Element) || up(t, FIELD)) return false
     const c = up(t, CONTROL) || (getComputedStyle(t).cursor === 'pointer' ? t : null)
@@ -503,12 +506,14 @@ const bootstrap = (final: boolean, key: string) => `(() => {
     if (watch) watch.stop()
     if (!final || !clicked(e) || !dead(e.target)) return
     const seen = new MutationObserver((list) => { if (list.some((m) => m.attributeName !== 'data-pressed')) mine.acted = true })
+    const was = held()
     const mine = watch = { acted: false, stop: () => { seen.disconnect(); if (watch === mine) watch = null } }
     seen.observe(document, { subtree: true, childList: true, attributes: true, characterData: true })
     later(() => {
       if (watch !== mine) return
       mine.stop()
-      if (!mine.acted && !e.defaultPrevented) tell({ uxwoz: 'nowhere' })
+      const now = held()
+      if (!mine.acted && !e.defaultPrevented && now.length === was.length && now.every((v, i) => v === was[i])) tell({ uxwoz: 'nowhere' })
     }, QUIET_MS)
   }, true)
 })()`
@@ -561,9 +566,9 @@ label:has([type=checkbox], [type=radio]) { width: auto; }
 :where(main > nav:not([style*="position"], :has(ul, ol))) { margin-bottom: .75rem; }
 ${FLOW} > :where(a, button:not([type]), div)${UNPLACED} + :is(h1, h2, h3, h4, h5, h6):not(${SPACED} ~ *)${UNPLACED} { margin-top: .75rem; }
 ${FLOW} > :where(main > a, a[role="button"], button:not([type]))${UNPLACED} + :is(p, ul, div, section, article, ${FORMED})${UNPLACED} { margin-top: .75rem; }
-${FLOW} > :where(div, header)${UNPLACED}:where(:has(> :is(button, a[role="button"]))) + :is(article, ${FORMED})${UNPLACED} { margin-top: .75rem; }
+${FLOW} > :where(div, header)${UNPLACED}:where(:has(> :is(button:not([type]), a[role="button"])):not(:has(> button[type]))) + :is(article, ${FORMED})${UNPLACED} { margin-top: .75rem; }
 @media (min-width: 900px) { main :is(input:not([type="checkbox"], [type="radio"], [type="range"]), select, textarea, button[type="submit"]):not([role="group"] > *, [role="search"] > *) { max-width: 36rem; }
-  :where(label > :is(input:not([type="checkbox"], [type="radio"], [type="range"]), select)) { display: block; } }
+  :where(label > :is(input:not([type="checkbox"], [type="radio"], [type="range"]), select):not([type="checkbox"] ~ *, [type="radio"] ~ *)) { display: block; } }
 :root { --pico-font-size: 100%; --pico-spacing: .75rem; --pico-typography-spacing-vertical: .75rem;
   --pico-block-spacing-vertical: .75rem; --pico-block-spacing-horizontal: 1rem;
   --pico-form-element-spacing-vertical: .5rem; --pico-form-element-spacing-horizontal: .75rem; }`

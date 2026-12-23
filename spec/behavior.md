@@ -506,11 +506,13 @@ click opens a mock.
 - **A mock shows as it was stored**: the app adds nothing to it and marks nothing in it. A control
   that opens the mock it sits on (a tab bar's own tab) leads nowhere new: a click on it stays.
 - **A link to a full web address** (`<a href="https://…">`) opens in a new tab.
-- **A control that leads nowhere** (a link with no address, an action with no `@`, a button or a row that looks
-  clickable and does nothing): a click says *This control leads nowhere yet*, in a shared link's player too. One that
-  does something gets no such word: a control the mock's own script listens to, or after whose click anything in the
-  mock changes, a link to a part of the same mock, a bar's link to the mock it is in, a toggle that is on, a field, or
-  the words of a control that works (a checkbox, a part that folds open). Nor does one in the tour, or plain text.
+- **A control that leads nowhere** (a link with no address, an action with no `@`, a button or a row that
+  looks clickable and does nothing): a click says *This control leads nowhere yet*, in a shared link's
+  player too. One that does something gets no such word: a control the mock's own script listens to, or
+  after whose click anything in the mock changes (a field's words and the keyboard's place too), one marked
+  as off (`aria-disabled`), a link to a part of the same mock, a bar's link to the mock it is in, a toggle
+  that is on, a field, or the words of a control that works (a checkbox, a part that folds open). Nor does
+  one in the tour, or plain text.
 - **Another version of a mock** (an Edit, an Undo, a Redo, Another) opens where the one before was scrolled to; a new
   mock opens at its top.
 - **A mock in Arabic, Hebrew** or another script written from the right, by most of its letters, is laid out from the

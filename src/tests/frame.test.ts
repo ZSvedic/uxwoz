@@ -401,6 +401,12 @@ describe('a mock scrolls inside its frame', () => {
     f.listen(heard, 'click'); f.listen(list, 'click')
     expect([press(new El('BUTTON'), () => f.mutate()), press(new El('BUTTON'), () => f.fire('scroll')), press(new El('BUTTON'), () => f.fire('invalid')),
       press(heard), press(Object.assign(new El('BUTTON'), { onclick: () => {} })), press(Object.assign(row(), { parentElement: list })), press(new El('BUTTON'), () => {}, { isTrusted: false })]).toEqual(Array(7).fill(false))
+    // A script of the whole page wrote in a field; a control marked as off.
+    const q = Object.assign(new El('INPUT'), { value: '' }), g = fakeFrame({ parts: [q] })
+    g.fire('click', { target: new El('BUTTON') }); Object.assign(q, { value: 'Paris' }); g.wait()
+    expect(g.of('nowhere')).toHaveLength(0)
+    g.fire('click', { target: new El('BUTTON') }); g.wait()
+    expect(g.of('nowhere')).toHaveLength(1)
     // Plain text, a field, a label, a fold, an action.
     expect([new El('P'), new El('INPUT'), new El('LABEL'), new El('SUMMARY'), new El('BUTTON', { 'data-action': '@x: X' })].map((el) => press(el))).toEqual(Array(5).fill(false))
     // A second click before the wait is over: said once.

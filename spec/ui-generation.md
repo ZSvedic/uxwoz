@@ -92,7 +92,7 @@ every theme.
   - In a frame 900 px or wider a field or a submit button is at most 36 rem wide, so a Laptop screen
     that stacks its fields is not a row of 1,200 px bars. A field inside its label stands under the
     label's words, as on a phone, also when its style gives it a width: in one form some words stood above their
-    field and some beside it.
+    field and some beside it. A field after a checkbox (*Remind me 10 minutes before*) stays in its line.
   - In a top bar the name stands level with the list of links.
   - Pico leaves no room under a row of bare links (a `nav` with no list), nor between a link, a button
     or a `div` and the heading after it, nor between a button, or a link of the page itself (*← Back*),
@@ -100,7 +100,8 @@ every theme.
     has it from Pico already. In a list or a card the line under a link stays close to it, as under a
     plain title. So does a small line over a heading (*Paid* over *$8,450*), and what the model lays out
     (`display` in its style) or places (`absolute`, `fixed`) itself stays where it is.
-  - A field's label, a form or a card right under a button, or under a row with a button in it, gets the same .75 rem.
+  - A field's label, a form or a card right under a button, or under a row with a button in it, gets the same .75 rem, unless a
+    button there has a type.
   - Each rule that uses `:has()` stands alone, so a browser without it loses that rule only.
 
 ## Themes
