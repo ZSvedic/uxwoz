@@ -379,6 +379,8 @@ describe('a mock scrolls inside its frame', () => {
     const go = new El('BUTTON', { 'data-action': '@stats: this week' }, 'Stats')
     f.fire('click', { target: go })
     expect(f.of('action')).toEqual([{ uxwoz: 'action', prompt: '@stats: this week', label: 'Stats', part: expect.anything(), key: 'k1' }])
+    // Strict: a mock's function called by the frame's script cannot reach the caller and call it with a made-up click.
+    expect(framePage('', '', true, 'k')).toContain("(() => {\n  'use strict'")
     // A click a script made (el.click(), dispatchEvent) is not trusted, whatever userActivation says.
     f.fire('click', { target: go, isTrusted: false })
     f.fire('submit', { target: Object.assign(new El('FORM', { 'data-action': '@stats' }), { querySelector: () => null }), isTrusted: false })

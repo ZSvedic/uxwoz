@@ -110,6 +110,7 @@ export function swipeStep(s: Swipe, x: number, y: number, takes: (dx: number, dy
 // Our script, before the model's markup: clicks on data-action controls become messages to the app,
 // and the frame never navigates. While the screen streams (`final` false), controls do nothing.
 const bootstrap = (final: boolean, key: string) => `(() => {
+  'use strict' // so a mock's script cannot reach a function of this one through \`caller\` and call it with a click it made up
   const final = ${final}
   // A mock's own script runs in this page too, after this one. It must not be able to open a mock (a paid draw) by itself: so
   // this script takes out of its reach, before it runs, what a click message needs: its key (the app ignores an
