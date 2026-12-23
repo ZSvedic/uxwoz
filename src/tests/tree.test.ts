@@ -96,6 +96,21 @@ test('a link names its screen: one not made yet is planned, in the tree, and goe
   expect(plannedScreens(cache.map('Sleep app').entries).map((p) => [p.name, p.parent!.key])).toEqual([['remedies-log', record.key]])
 })
 
+test('XWZ078: a planned screen whose links showing give no words keeps the newest words any version gave it', () => {
+  const { cache, home, record } = sleepApp()
+  const at = (day: number, html: string) => ({ ...ver(html), createdAt: `2026-11-${String(day).padStart(2, '0')}T00:00:00Z` })
+  const words = () => plannedScreens(cache.map('Sleep app').entries).map((p) => [p.name, p.action, p.parent!.key])
+  cache.addVersion(home.key, at(10, '<title>Home</title><button data-action="@tips: Tips for tonight">Tips</button>'))
+  cache.addVersion(record.key, at(12, '<title>Recording</title><button data-action="@tips: Tips after a bad night">Tips</button>'))
+  cache.addVersion(record.key, at(13, '<title>Recording</title>'))
+  // Another on Home links by the name alone.
+  cache.addVersion(home.key, at(14, '<title>Home</title><button data-action="@tips">See all</button><button data-action="@new">New</button>'))
+  expect(words()).toEqual([['tips', 'Tips after a bad night', home.key], ['new', 'The new screen', home.key]])
+  // Words showing win over newer ones that do not show.
+  cache.addVersion(home.key, at(9, '<title>Home</title><button data-action="@tips: Sleep tips">Tips</button>'))
+  expect(words()).toEqual([['tips', 'Sleep tips', home.key]])
+})
+
 test('a screen opened by name keeps that name, and every link with the name finds it', () => {
   const { cache, home } = sleepApp()
   const e = cache.addScreen('Sleep app', '@remedies-log: Remedies tried', ver('<title>Remedy history</title>'), { key: home.key, label: 'Remedies' })!

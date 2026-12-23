@@ -109,7 +109,8 @@ older versions.
 
 - `HANDOFF.md`: one page for the agent: what the folder is, that the rules bind, that the mocks'
   structure and navigation are the spec and the sketch look is not, the build order (the parts
-  several mocks share, built once, then mocks from Home outward), and a prompt to paste.
+  several mocks share, built once, then mocks from Home outward), and a prompt to paste, with the whole
+  sentence in it.
 - `README.md`: the sentence as typed, the size, the model, and the tree: each mock with its one
   line and the controls that lead to it. Planned mocks are listed as *Not drawn yet*.
 - `rules.md`.
@@ -453,7 +454,8 @@ click opens a mock.
 - **Planned mocks**: a name that a drawn mock links to, but that no mock has yet, is a planned
   mock: it belongs to the project from that moment, hangs in the tree like any mock, grey in the
   dropdown, and is made, with the words of the first link that names it, when someone first opens
-  it. It goes away when no mock links to it any more (after an Edit, an Undo or a delete). Deleting
+  it. When no design showing gives it words (Another may link by the name alone), it keeps the words the newest
+  other design gave it. It goes away when no mock links to it any more (after an Edit, an Undo or a delete). Deleting
   a mock that other mocks still link to makes it planned again; the mocks only it led to go with it.
 - **The paper in each request**: every request lists the project's mocks, drawn and planned, as
   titles (`sleep-report: what it is for`, Home first, planned ones marked *no drawing yet*) and

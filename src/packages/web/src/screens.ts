@@ -106,6 +106,28 @@ function countDrawn(e: CacheEntry) {
   if (size && model) count('draw-home', { kind, ...(example && { example }), size, model })
 }
 
+/** The project's Rules as the server has them, put on the page; false when no answer came. */
+async function bringRules(app: string): Promise<boolean> {
+  const had = state.boxes
+  const map = await mapOf(app).then((r) => (r.ok ? r.json() : null)).catch(() => null)
+  // Only Rules: a mock may have been drawn since this was asked. Rules that came another way meanwhile are newer.
+  if (map && app === state.app && state.boxes === had) applyMap({ ...map, entries: all() })
+  return !!map
+}
+
+/** Until Rules are here: asked for again when the connection is back, or after 5 s, then ever longer, to a minute. */
+async function keepAsking(app: string) {
+  const had = state.boxes
+  for (let ms = 5000; app === state.app && state.boxes === had; ms = Math.min(ms * 2, 60_000)) {
+    await new Promise<void>((go) => {
+      const next = () => { clearTimeout(timer); removeEventListener('online', next); go() }
+      const timer = setTimeout(next, ms)
+      addEventListener('online', next)
+    })
+    if (app !== state.app || state.boxes !== had || await bringRules(app)) return
+  }
+}
+
 /**
  * A new mock (or a project's Home, with no action): one design streams into its place, where the canvas glides to,
  * while the note says *Drawing <name>…*. One already drawn (another tab) is a cache hit: the canvas glides to it.
@@ -148,10 +170,7 @@ export async function openScreen(action: string | null, from: string | null, lab
       await draw()
       if (!m) canvas.reveal(ev.entry.key)
       // A first Home picked the project's rules: Rules shows them.
-      if (ev.rules && app && app === state.app) {
-        const res = await mapOf(app).catch(() => null)
-        if (res?.ok && app === state.app) applyMap(await res.json())
-      }
+      if (ev.rules && app && app === state.app && !await bringRules(app)) void keepAsking(app)
     }
   }, (failed, answered, why) => {
     note(null)
