@@ -246,12 +246,14 @@ function fakeFrame(opts: { final?: boolean; page?: Partial<El>; parts?: El[]; ac
     getElementById: (id: string) => parts.find((p) => p.attrs.id === id) ?? null,
     querySelectorAll: (sel: string) => parts.filter((p) => sel.includes(',') || p.tagName.toLowerCase() === sel),
   }
-  class Target { addEventListener(_type: string, _f: () => void) {} }
+  // As in a browser: the window's own addEventListener is the prototype's, so a replaced one hears this script's too.
+  class Target { addEventListener(type: string, f: (e: any) => void) { if ((this as unknown) === win) add(type, f) } }
+  const win = new Target()
   const style = (e: El) => ({ overflowX: e.style.overflowX ?? 'visible', overflowY: e.style.overflowY ?? 'visible', cursor: e.style.cursor, position: e.style.position ?? 'static' })
   const later: (() => void)[] = [], watching = new Set<(l: object[]) => void>()
   class Observer { constructor(public f: (l: object[]) => void) {} observe() { watching.add(this.f) } disconnect() { watching.delete(this.f) } }
   new Function('addEventListener', 'window', 'document', 'parent', 'navigator', 'getComputedStyle', 'requestAnimationFrame', 'ResizeObserver', 'innerWidth', 'innerHeight', 'Element', 'EventTarget', 'MutationObserver', 'setTimeout', script)(
-    add, { addEventListener: add }, document, parent, opts.navigator ?? { userActivation: { isActive: opts.active ?? true } }, style, (f: () => void) => f(),
+    (type: string, f: () => void) => win.addEventListener(type, f), win, document, parent, opts.navigator ?? { userActivation: { isActive: opts.active ?? true } }, style, (f: () => void) => f(),
     class { observe() {} }, 300, 500, El, Target, Observer, (f: () => void) => later.push(f))
   const fire = (n: string, e: Record<string, unknown> = {}) => {
     const ev = { isTrusted: true, defaultPrevented: false, stopped: false, preventDefault() { this.defaultPrevented = true }, stopImmediatePropagation() { this.stopped = true }, ...e }
@@ -775,7 +777,7 @@ describe('a streaming page grows in place', () => {
         createElement: () => ({ content: tree('x', {}), set innerHTML(h: string) { this.content = parsed(h) } }),
       }
       new Function('addEventListener', 'window', 'document', 'parent', 'navigator', 'getComputedStyle', 'requestAnimationFrame', 'ResizeObserver', 'innerWidth', 'innerHeight', 'Element', 'EventTarget', script)(
-        add, { addEventListener: add }, document, parent, {}, () => ({}), (f: () => void) => f(), class { observe() {} }, 300, 500, N, class {})
+        add, { addEventListener: add }, document, parent, {}, () => ({}), (f: () => void) => f(), class { observe() {} }, 300, 500, N, class { addEventListener() {} })
       for (const f of on.message ?? []) f({ source: from === 'parent' ? parent : {}, data: { uxwoz: 'stream', html: '<h1>A</h1><p>B</p>' } })
       return { kept: main.childNodes[0] === h1, tags: main.childNodes.map((n) => n.nodeName) }
     }

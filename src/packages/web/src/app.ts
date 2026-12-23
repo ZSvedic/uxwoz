@@ -125,8 +125,10 @@ export async function openTour(at: { at?: string | null; box?: Box | null } = {}
     applyMap(map)
     const l = landing(app, state.entries, at.at ?? null, true)
     if (l?.why) hint(l.why)
+    // The steps are matched against the mock the address names; setCurrent then shows it.
+    state.current = l?.entry.key ?? null
+    resetTrail(inPlace)
     state.current = null
-    resetTrail()
     if (l) { setCurrent(l.entry.key); canvas.fit(l.entry.key) } else await draw()
     if (at.box) showBox(at.box)
     else toMock()

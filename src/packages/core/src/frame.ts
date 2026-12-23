@@ -472,13 +472,14 @@ const bootstrap = (final: boolean, key: string) => `(() => {
   }, true)
   addEventListener('pointerup', () => { dragged = !!drag?.on; drag = null; if (dragged) setTimeout(() => { dragged = false }) }, true)
   window.addEventListener('click', (e) => { if (dragged) { dragged = false; e.preventDefault(); e.stopImmediatePropagation() } }, true)
-  // What the mock's script listens to for clicks, from here on (this script's own listeners are all above).
+  // What the mock's script listens to for clicks, from here on (this script's own are above, or added with ours).
   const heard = new WeakSet(), sends = new WeakSet(), listen = EventTarget.prototype.addEventListener
   EventTarget.prototype.addEventListener = function (type, ...rest) {
     if (/^(click|(mouse|pointer)(down|up)|touch(start|end))$/.test(type)) heard.add(this || window)
     if (type === 'submit') sends.add(this || window)
     return apply(listen, this || window, [type, ...rest])
   }
+  const ours = (type, f) => apply(listen, window, [type, f, true])
   // A button, or a row that looks clickable (a role, a hand for a pointer), that does nothing: the app says so. It does
   // nothing when no script listens to it or to a part around it, and within a quarter of a second of a real click
   // nothing in the page changed, scrolled or was refused, no field got other words or the keyboard, and no timer was set or
@@ -490,7 +491,7 @@ const bootstrap = (final: boolean, key: string) => `(() => {
   const later = setTimeout, QUIET_MS = 250
   let watch = null
   const acted = () => { if (watch) watch.acted = true }
-  for (const n of ['scroll', 'input', 'change', 'invalid', 'toggle']) addEventListener(n, acted, true)
+  for (const n of ['scroll', 'input', 'change', 'invalid', 'toggle']) ours(n, acted)
   for (const n of ['setTimeout', 'setInterval', 'requestAnimationFrame', 'alert', 'confirm', 'prompt']) {
     const was = window[n]
     if (was) window[n] = function (...a) { acted(); return apply(was, window, a) }
@@ -508,7 +509,7 @@ const bootstrap = (final: boolean, key: string) => `(() => {
     for (let n = form; n; n = n.parentElement) if (sends.has(n) || n.onsubmit) return false
     return true
   }
-  window.addEventListener('click', (e) => {
+  ours('click', (e) => {
     if (watch) watch.stop()
     if (!final || !clicked(e) || !dead(e.target)) return
     const seen = new MutationObserver((list) => { if (list.some((m) => m.attributeName !== 'data-pressed')) mine.acted = true })
@@ -521,7 +522,7 @@ const bootstrap = (final: boolean, key: string) => `(() => {
       const now = held()
       if (!mine.acted && !e.defaultPrevented && now.length === was.length && now.every((v, i) => v === was[i])) tell({ uxwoz: 'nowhere' })
     }, QUIET_MS)
-  }, true)
+  })
 })()`
 
 // Controls that open another screen are blue in every theme, the rest a neutral ink, so Pico's own
