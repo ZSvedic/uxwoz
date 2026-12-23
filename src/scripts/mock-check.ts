@@ -160,10 +160,10 @@ function stretch(shotH, firstH, cut) {
 // Two paints, or 200 ms where a tab in the background paints none.
 export const PAINTS = `Promise.race([new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))), new Promise((r) => setTimeout(r, 200))])`
 
-// Run in the frame's document (an isolated world: its DOM, not its script): wait for Comic Neue and two paints, then measure.
+// Run in the frame's document (an isolated world: its DOM, not its script): wait for the theme's font and two paints, then measure.
 const MEASURE = `(async () => {
   const PAINTS = () => ${PAINTS}
-  await Promise.all([document.fonts.load('400 16px "Comic Neue"'), document.fonts.load('700 16px "Comic Neue"')]).catch(() => {})
+  await Promise.all([document.fonts.load('400 16px "Playpen Sans"', 'a\u010d'), document.fonts.load('700 16px "Playpen Sans"', 'a\u010d')]).catch(() => {})
   await document.fonts.ready
   await PAINTS()
   const de = document.documentElement, W = de.clientWidth
@@ -225,7 +225,7 @@ const MEASURE = `(async () => {
     }
   }
   return { pageHeight: de.scrollHeight, overflowX: Math.max(0, de.scrollWidth - W), cutOffText, textOver, hasText: document.body.innerText.trim() !== '',
-    font: document.fonts.check('16px "Comic Neue"') }
+    font: document.fonts.check('16px "Playpen Sans"', 'a\u010d') }
 })()`
 
 const THEMES = resolve(import.meta.dir, '../packages/web/themes')
@@ -236,7 +236,7 @@ export const themeCss = () => readFileSync(join(THEMES, 'pico.css'), 'utf8') + '
 export function hostServer() {
   const server = Bun.serve({ port: 0, hostname: '127.0.0.1', fetch(req) {
     const p = new URL(req.url).pathname
-    const font = p.match(/^\/themes\/(comic-neue-[47]00\.woff2)$/)?.[1]
+    const font = p.match(/^\/themes\/(playpen-sans-[47]00(?:-ext)?\.woff2)$/)?.[1]
     if (font) return new Response(Bun.file(join(THEMES, font)), { headers: { 'Content-Type': 'font/woff2', 'Access-Control-Allow-Origin': '*' } })
     return new Response(HOST, { headers: { 'Content-Type': 'text/html' } })
   } })

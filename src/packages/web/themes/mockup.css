@@ -1,15 +1,19 @@
 /* Mockup: the default theme, a hand-drawn wireframe loaded after Pico, so a screen reads as a
    sketch and not a finished product. Black and white, handwriting font, thick dark borders,
-   wobbly corners. The font is Comic Neue (OFL, LICENSE-comic-neue.txt), served by the app at
+   wobbly corners. The font is Playpen Sans, a little smaller
+   and less bold (made by scripts/make-font.sh; OFL, LICENSE-playpen-sans.txt), served by the app at
    /themes/ with CORS, so the null-origin frame can fetch it; until it loads, or where it cannot
    (an exported page opened from disk), the handwriting fonts the OS has, then sans-serif. */
-@font-face { font-family: "Comic Neue"; font-weight: 400; font-display: swap; src: url(/themes/comic-neue-400.woff2) format("woff2"); }
-@font-face { font-family: "Comic Neue"; font-weight: 700; font-display: swap; src: url(/themes/comic-neue-700.woff2) format("woff2"); }
+/* Two files a weight, each loaded only by a page with a letter of its own: Western Europe, and the rest of Latin (č š ž đ ł ğ ő). */
+@font-face { font-family: "Playpen Sans"; font-weight: 400; font-display: swap; src: url(/themes/playpen-sans-400.woff2) format("woff2"); unicode-range: U+0-FF, U+131, U+152-153, U+2BB-2BC, U+2C6, U+2DA, U+2DC, U+2000-206F, U+20AC, U+2122, U+2190-2193, U+2212, U+2215; }
+@font-face { font-family: "Playpen Sans"; font-weight: 700; font-display: swap; src: url(/themes/playpen-sans-700.woff2) format("woff2"); unicode-range: U+0-FF, U+131, U+152-153, U+2BB-2BC, U+2C6, U+2DA, U+2DC, U+2000-206F, U+20AC, U+2122, U+2190-2193, U+2212, U+2215; }
+@font-face { font-family: "Playpen Sans"; font-weight: 400; font-display: swap; src: url(/themes/playpen-sans-400-ext.woff2) format("woff2"); unicode-range: U+100-130, U+132-151, U+154-17F, U+218-21B, U+300-30C, U+326-328, U+1E9E; }
+@font-face { font-family: "Playpen Sans"; font-weight: 700; font-display: swap; src: url(/themes/playpen-sans-700-ext.woff2) format("woff2"); unicode-range: U+100-130, U+132-151, U+154-17F, U+218-21B, U+300-30C, U+326-328, U+1E9E; }
 :root {
   --sk-ink: #222;
   --sk-paper: #fdfcf7;
   --sk-wobble: 255px 15px 225px 15px / 15px 225px 15px 255px;
-  --pico-font-family: "Comic Neue", "Chalkboard SE", "Marker Felt", "Comic Sans MS", sans-serif;
+  --pico-font-family: "Playpen Sans", "Chalkboard SE", "Marker Felt", "Comic Sans MS", sans-serif;
   --pico-font-family-sans-serif: var(--pico-font-family);
   --pico-background-color: var(--sk-paper);
   --pico-color: var(--sk-ink);

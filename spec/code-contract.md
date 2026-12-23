@@ -209,9 +209,11 @@ scheme from `X-Forwarded-Proto` (its first value) when present, else the request
 - `GET /design`: the design sheet, built from the app's own CSS and classes on static markup: the logo, every
   colour token, type, controls, surfaces, motion, and a ▶ per sound.
 - `GET /og.png`: the share preview image (1200×630, `design/brand/og.png`) that `player.html`'s `og:image` names.
+- `GET /og-app.png`: the same for a link to the app (`design/brand/og-app.png`, no line under the logo). `index.html` names it at
+  `https://app.uxwoz.com`, whatever the host: the page is served as it is built.
 - `GET /themes/{pico,mockup}.css`: the stylesheets. Theme `clean` is `pico.css`; `mockup` is
   `pico.css` followed by `mockup.css`.
-- `GET /themes/comic-neue-{400,700}.woff2`: Mockup's font, to any origin
+- `GET /themes/playpen-sans-{400,700}{,-ext}.woff2`: Mockup's font, to any origin
   (`Access-Control-Allow-Origin: *`), `Cache-Control: public, max-age=31536000, immutable`.
 - `GET /umami.js`: our copy of Umami's tracker, `web/umami/script-3.5.1.js`, byte for byte, open to everyone; `GET /privacy.js`: the
   privacy page's script (`privacy-page.ts`, built once). Both serve the visit counts ([public.md](public.md#what-the-counts-send)).

@@ -541,6 +541,8 @@ project, or the tour when there is none.
 - **Not a share link**: an address works only for the person whose project it is, through the same
   gate as `/`. An edit link keeps its own address (`/s/<token>`): its page writes none and follows
   none.
+- **In a chat**, a link to the app shows *UXWoz*, *You say it. We mock it. Turn one sentence into a clickable
+  mock of an app.* and the logo on the night sky, whatever the page. A view or comment link shows its own words.
 
 ## Streaming and timing
 

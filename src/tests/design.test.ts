@@ -4,7 +4,7 @@ import { afterEach, describe, expect, test } from 'bun:test'
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { ScreenCache } from '@uxwoz/core'
-import { createServer } from '@uxwoz/web/src/server.ts'
+import { APP_URL, createServer } from '@uxwoz/web/src/server.ts'
 
 const WEB = resolve(import.meta.dir, '../packages/web/src')
 const DESIGN = resolve(WEB, 'design')
@@ -82,7 +82,7 @@ describe('design/', () => {
     for (const name of ['logo', 'favicon', 'stars-1', 'stars-2', 'stars-3']) {
       expect([name, read(resolve(DESIGN, 'brand', `${name}.svg`)).trimStart().startsWith('<svg')]).toEqual([name, true])
     }
-    for (const file of ['fredoka.woff2', 'LICENSE-fredoka.md', 'favicon-32.png', 'apple-touch-icon.png', 'og.png']) {
+    for (const file of ['fredoka.woff2', 'LICENSE-fredoka.md', 'favicon-32.png', 'apple-touch-icon.png', 'og.png', 'og-app.png']) {
       expect([file, existsSync(resolve(DESIGN, 'brand', file))]).toEqual([file, true])
     }
   })
@@ -120,16 +120,28 @@ describe('/design and /og.png', () => {
     expect(sheet.status).toBe(200)
     expect(sheet.headers.get('content-type')).toContain('text/html')
     expect(await sheet.text()).toContain('design sheet')
-    const og = await get('/og.png')
-    expect(og.status).toBe(200)
-    expect(og.headers.get('content-type')).toBe('image/png')
-    expect((await og.arrayBuffer()).byteLength).toBeLessThan(200 * 1024)
+    for (const path of ['/og.png', '/og-app.png']) {
+      const og = await get(path)
+      expect([path, og.status, og.headers.get('content-type')]).toEqual([path, 200, 'image/png'])
+      expect((await og.arrayBuffer()).byteLength).toBeLessThan(200 * 1024)
+    }
   })
 
-  test('with UXWOZ_OWNER set, /og.png still answers everyone and /design asks for the owner\'s cookie', async () => {
+  test('a link to the app shows its name, a line and a picture in a chat: on every address of the page', async () => {
+    start()
+    for (const path of ['/', '/tour', '/m/abc123/home']) {
+      const html = await (await get(path)).text()
+      expect(html).toContain('<meta property="og:title" content="UXWoz">')
+      expect(html).toContain('<meta property="og:description" content="You say it. We mock it. Turn one sentence into a clickable mock of an app.">')
+      // Whole, on the public site: a chat app ignores a relative address.
+      expect(html).toContain(`<meta property="og:image" content="${APP_URL}og-app.png">`)
+    }
+  })
+
+  test('with UXWOZ_OWNER set, both pictures still answer everyone and /design asks for the owner\'s cookie', async () => {
     process.env.UXWOZ_OWNER = 'sesame'
     start()
-    expect((await get('/og.png')).status).toBe(200)
+    for (const path of ['/og.png', '/og-app.png']) expect((await get(path)).status).toBe(200)
     expect((await get('/design')).status).toBe(403)
     const sheet = await get('/design', { cookie: 'uxwoz_owner=sesame' })
     expect(sheet.status).toBe(200)

@@ -197,12 +197,12 @@ describe('web server', () => {
     expect(css).toContain('grayscale(1)')
   })
 
-  test('Mockup\'s font is served to any origin, cached for a year, both weights under 60 KB together', async () => {
+  test('Mockup\'s font is served to any origin, cached for a year, both weights and the letters like č under 90 KB together', async () => {
     const css = await (await fetch(new URL('/themes/mockup.css', server.url))).text()
     let bytes = 0
-    for (const w of [400, 700]) {
-      expect(css).toContain(`url(/themes/comic-neue-${w}.woff2)`)
-      const res = await fetch(new URL(`/themes/comic-neue-${w}.woff2`, server.url), { headers: { Origin: 'null' } })
+    for (const w of ['400', '700', '400-ext', '700-ext']) {
+      expect(css).toContain(`url(/themes/playpen-sans-${w}.woff2)`)
+      const res = await fetch(new URL(`/themes/playpen-sans-${w}.woff2`, server.url), { headers: { Origin: 'null' } })
       expect(res.status).toBe(200)
       expect(res.headers.get('content-type')).toBe('font/woff2')
       expect(res.headers.get('access-control-allow-origin')).toBe('*')
@@ -211,10 +211,10 @@ describe('web server', () => {
       expect(new TextDecoder().decode(body.slice(0, 4))).toBe('wOF2')
       bytes += body.length
     }
-    expect(bytes).toBeLessThan(60_000)
+    expect(bytes).toBeLessThan(90_000)
     expect(css).toContain('font-display: swap')
     expect(css).not.toMatch(/\bcursive\b/)
-    expect((await fetch(new URL('/themes/comic-neue-900.woff2', server.url))).status).toBe(404)
+    expect((await fetch(new URL('/themes/playpen-sans-900.woff2', server.url))).status).toBe(404)
   })
 
   test('another web page cannot spend model credits', async () => {

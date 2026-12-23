@@ -121,14 +121,15 @@ src/packages/web/src/        the page
   index.html, privacy.html     the app's page, the privacy page (its script: privacy-page.ts)
   design/        the look: tokens.css (every colour), base.css, one file per part, motion.css, index.css;
                  fx.ts (sound); player.css and admin.css apart; sheet.html and sheet.ts (/design); brand/ (logo, icons)
-src/packages/web/themes/     pico.css (vendored), mockup.css (the sketch theme), its font Comic Neue (woff2, OFL)
+src/packages/web/themes/     pico.css (vendored), mockup.css (the sketch theme), its font Playpen Sans (woff2, OFL; made by make-font.sh)
 src/packages/web/umami/      our copy of Umami's script (vendored; its version in its name)
 src/tests/                   bun tests; cassette.ts replays cassettes/, no-network.ts blocks the rest;
                              fixtures/demo-cache.json is the demo project
 src/scripts/                 demo.ts (`bun run demo`), make-demo-cache.ts, record-starters.ts
                              (`bun run starters:record [id…] [--device <id>]`, each design checked, three tries),
                              mock-check.ts (a mock in headless Chrome: what is broken, `drawWhole`; `bun run
-                             starters:check`, PASS or FAIL; `--caches <folder>` checks a timing run's mocks), backup.sh, touch-check.ts
+                             starters:check`, PASS or FAIL; `--caches <folder>` checks a timing run's mocks), backup.sh, make-font.sh
+                             (Mockup's font files from Playpen Sans; needs uvx), touch-check.ts
                              (`bun run touch:check`: two fingers in headless Chrome, PASS or FAIL), time-model.ts
                              (one screen model timed alone on 24 live mocks: median, slowest tenth, past 20 s; a folder keeps its caches)
 (removed)                    the benchmark, the OpenAI client and more: README.md, *Removed, kept in Git*

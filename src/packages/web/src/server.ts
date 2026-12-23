@@ -24,8 +24,8 @@ const THEMES_DIR = resolve(import.meta.dir, '../themes')
 /** Theme ids and labels; the first is the default. `clean` is Pico alone, `mockup` is Pico plus mockup.css. */
 const THEMES = { mockup: 'Mockup (sketch)', clean: 'Clean (Pico)' } as const
 const THEME_FILES = new Set(['pico', 'mockup'])
-/** Comic Neue, Mockup's font (latin, regular and bold), which mockup.css loads from /themes/. */
-const FONT_FILES = new Set(['comic-neue-400.woff2', 'comic-neue-700.woff2'])
+/** Playpen Sans, Mockup's font (regular and bold; -ext: č š ž and the like), which mockup.css loads from /themes/. */
+const FONT_FILES = new Set(['playpen-sans-400.woff2', 'playpen-sans-700.woff2', 'playpen-sans-400-ext.woff2', 'playpen-sans-700-ext.woff2'])
 
 /** Umami's tracker, version 3.5.1, from https://stats.uxwoz.com/script.js on 2026-12-22. When our Umami moves to another
  *  major version: read the new script, save it under its version, and run the analytics test. */
@@ -199,6 +199,7 @@ export function createServer(opts: ServerOptions = {}) {
       // For the host's health check: open with the owner's gate on, touches nothing.
       '/healthz': () => new Response('ok', { headers: { 'Content-Type': 'text/plain; charset=utf-8' } }),
       '/og.png': () => new Response(Bun.file(join(import.meta.dir, 'design/brand/og.png')), { headers: { 'Content-Type': 'image/png' } }),
+      '/og-app.png': () => new Response(Bun.file(join(import.meta.dir, 'design/brand/og-app.png')), { headers: { 'Content-Type': 'image/png' } }),
       '/themes/:name': (req) => {
         // Mockup's font: any origin may fetch it (a mock's frame has none), and it never changes.
         if (FONT_FILES.has(req.params.name)) return new Response(Bun.file(join(THEMES_DIR, req.params.name)), { headers: {

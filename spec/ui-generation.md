@@ -105,8 +105,9 @@ every theme.
 
 The model never sees the theme, so a theme changes looks and nothing else. A theme is a drop-in
 stylesheet loaded instead of, or after, Pico: override the `--pico-*` variables (font, colours,
-radius, borders). Mockup's font is Comic Neue (OFL; latin, regular and bold, 13 KB each), served
-by the app at `/themes/comic-neue-{400,700}.woff2` with `Access-Control-Allow-Origin: *` (the
+radius, borders). Mockup's font is Playpen Sans (OFL), cut and changed by `src/scripts/make-font.sh`: letters at
+90 % size, bold a step lighter. Regular and bold are 24 KB each; two more files of 13 KB hold the letters beyond Western
+Europe (č š ž đ ł ğ ő) and load only for a mock that has one. The app serves them at `/themes/playpen-sans-{400,700}{,-ext}.woff2` with `Access-Control-Allow-Origin: *` (the
 frame has no origin) and a year's cache, `font-display: swap`. Before it loads, and where it
 cannot (an exported page opened from disk), the handwriting fonts the system has stand in, then
 sans-serif: not `cursive`, which on Android is a script font. A hand-drawn wireframe look needs a
