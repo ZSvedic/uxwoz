@@ -712,7 +712,9 @@ page before it, so the app teaches itself. Shapes and limits: [public.md](public
   - Verified, an account that exists: the card closes and the projects made as a visitor are in
     Recent.
   - A registered user with none left: *You have used your free credit.* A field *What are you
-    building?*, **Ask for more**, then *Asked. The answer comes by email.*
+    building?*, **Ask for more**, then *Asked. The answer comes by email.* When
+    the answer is there and the person comes back to the tab, an open card says *You now have $0.50.*, or shows
+    the field again when it was no.
 - **Paused.** When the owner switched the public to examples only, or the day's or the month's cap
   is reached, a live design answers with the red pill: *Live designs are paused for now. The
   examples still work.* A visitor refused because guests used 70% of the day's cap gets the
@@ -728,7 +730,9 @@ page before it, so the app teaches itself. Shapes and limits: [public.md](public
   they spent, an amount, **Approve** and **Refuse**; the user gets the answer by email);
   **People** (email or *visitor*, since, last seen, spent of allowance, projects; **Give more**,
   **Block**, **Delete**); every dollar amount also says about how many screens it is; *Your
-  address as the server sees it*; and whether the examples were recorded with today's prompt.
+  address as the server sees it*; and whether the examples were recorded with today's prompt. Each button's answer,
+  good or bad, shows beside it (*Saved.*, *Gave $0.50.*), or in the row's place when the row went; what is typed
+  and not saved stays.
 - **Privacy** (`/privacy`, everyone, on a local copy too): a short page about the public site: who runs
   it (a link to the owner's GitHub profile), what is stored (the email, prompts, projects and comments, a
   scrambled network address for one day, counts of steps, one cookie, counts of visits and features with a link to the public numbers), who else handles it (Railway the

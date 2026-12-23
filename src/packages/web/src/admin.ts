@@ -37,7 +37,11 @@ const CAP_MAX: Record<keyof Caps, number> = {
 const json = (body: unknown, status = 200) => Response.json(body, { status })
 const fail = (status: number, error: string) => json({ error }, status)
 const isId = (v: unknown): v is string => typeof v === 'string' && /^[a-f0-9]{1,64}$/.test(v)
+/** To the cent, or to its tenth when there is one: $0.50, $0.005. */
+const dollars = (usd: number) => `$${usd.toFixed(Math.round(usd * 1000) % 10 ? 3 : 2)}`
 const isUsd = (v: unknown, min: number): v is number => typeof v === 'number' && Number.isFinite(v) && v >= min && v <= MAX_USD
+
+const GONE = 'This person is gone: reload the page.'
 
 export function adminRoutes(store: People, extras: AdminExtras) {
   const appUrl = (req: Request) => extras.appUrl?.(req) ?? new URL('/', req.url).href
@@ -60,12 +64,14 @@ export function adminRoutes(store: People, extras: AdminExtras) {
     return sent
   }
 
-  type Op = (b: any, req: Request) => Promise<Response | { mailed?: boolean }> | Response | { mailed?: boolean }
+  /** What an op did: `said`, the words the page shows beside the button, and whether its email went. */
+  interface Did { said: string; mailed?: boolean }
+  type Op = (b: any, req: Request) => Promise<Response | Did> | Response | Did
   const ops: Record<string, Op> = {
     mode: (b) => {
       if (b.mode !== 'open' && b.mode !== 'starters') return fail(400, 'mode must be open or starters')
       store.setMode(b.mode)
-      return {}
+      return { said: b.mode === 'open' ? 'Live designs are open.' : 'Only the examples work now.' }
     },
     caps: (b) => {
       const c = b.caps
@@ -73,43 +79,46 @@ export function adminRoutes(store: People, extras: AdminExtras) {
       for (const [k, v] of Object.entries(c)) {
         if (!Object.hasOwn(CAPS, k)) return fail(400, `unknown cap ${k}`)
         const max = CAP_MAX[k as keyof Caps]
-        if (typeof v !== 'number' || !Number.isFinite(v) || v < 0 || v > max) return fail(400, `${k} must be a number from 0 to ${max}`)
+        if (typeof v !== 'number' || !Number.isFinite(v) || v < 0 || v > max) return json({ error: `Type a number from 0 to ${max.toLocaleString('en-US')}.`, cap: k }, 400)
       }
       store.setCaps(c)
-      return {}
+      return { said: 'Saved.' }
     },
     give: (b) => {
       if (!isId(b.id)) return fail(400, 'id must be a person\'s id')
-      if (!isUsd(b.usd, -MAX_USD) || b.usd === 0) return fail(400, `usd must be a number from -${MAX_USD} to ${MAX_USD}, not 0`)
-      if (!store.person(b.id)) return fail(404, 'no such person')
+      if (!isUsd(b.usd, -MAX_USD) || b.usd === 0) return fail(400, `Give an amount from -${MAX_USD} to ${MAX_USD} dollars, not 0.`)
+      if (!store.person(b.id)) return fail(404, GONE)
       store.give(b.id, b.usd)
-      return {}
+      return { said: b.usd > 0 ? `Gave ${dollars(b.usd)}.` : `Took ${dollars(-b.usd)} away.` }
     },
     block: (b) => {
       if (!isId(b.id)) return fail(400, 'id must be a person\'s id')
       if (typeof b.blocked !== 'boolean') return fail(400, 'blocked must be true or false')
-      if (!store.person(b.id)) return fail(404, 'no such person')
+      if (!store.person(b.id)) return fail(404, GONE)
       store.block(b.id, b.blocked)
-      return {}
+      return { said: b.blocked ? 'Blocked.' : 'Unblocked.' }
     },
     delete: async (b) => {
       if (!isId(b.id)) return fail(400, 'id must be a person\'s id')
-      if (!store.person(b.id)) return fail(404, 'no such person')
+      const p = store.person(b.id)
+      if (!p) return fail(404, GONE)
       await extras.deleteFile(b.id)
       store.deletePerson(b.id)
-      return {}
+      return { said: `Deleted ${p.email ?? 'the visitor'}.` }
     },
     answer: async (b, req) => {
       if (typeof b.request !== 'number' || !Number.isSafeInteger(b.request) || b.request < 1) return fail(400, 'request must be a request\'s id')
       if (typeof b.approved !== 'boolean') return fail(400, 'approved must be true or false')
-      if (b.usd !== undefined && (!isUsd(b.usd, 0) || b.usd === 0)) return fail(400, `usd must be a number above 0, at most ${MAX_USD}`)
+      if (b.usd !== undefined && (!isUsd(b.usd, 0) || b.usd === 0)) return fail(400, `Give an amount above 0, at most ${MAX_USD} dollars.`)
       const r = store.request(b.request)
-      if (!r) return fail(404, 'no such request')
+      if (!r) return fail(404, 'This request is gone: reload the page.')
       if (r.answer) return fail(409, 'This request is answered already.')
       const done = b.usd === undefined ? store.answer(r.id, b.approved) : store.answer(r.id, b.approved, b.usd)
       if (!done) return fail(409, 'This request is answered already.')
       const email = done.person.email
-      return { mailed: email ? await mail(answerMail(email, b.approved, done.request.usd ?? 0, appUrl(req))) : false }
+      const mailed = email ? await mail(answerMail(email, b.approved, done.request.usd ?? 0, appUrl(req))) : false
+      const what = b.approved ? `Gave ${dollars(done.request.usd ?? 0)} to ${email ?? 'them'}` : `Refused ${email ?? 'them'}`
+      return { mailed, said: mailed ? `${what}, and the email is sent.` : `${what}, but the email did not go out.` }
     },
   }
 

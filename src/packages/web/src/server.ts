@@ -147,9 +147,10 @@ export function createServer(opts: ServerOptions = {}) {
   const adminApi = admin ? { '/api/admin': { GET: admin['/api/admin'].GET, POST: (req: Request) => refuseForeign(req) ?? admin['/api/admin'].POST(req) } } : {}
   /** The public's own pages and routes: `/admin` and `/api/admin` get the owner's gate in share.ts. */
   const publicRoutes: Record<string, any> = admin ? { '/admin': admin['/admin'], ...accounts, ...adminApi } : {}
-  /** Visitors idle for 30 days lose their file, then their rows. */
+  /** Visitors idle for 30 days lose their file, then their rows; the rows of expired codes go too. */
   const sweepIdle = async () => {
     if (!store) return []
+    store.sweepCodes()
     const gone = store.idleVisitors()
     for (const id of gone) { await deleteFile(id); store.deletePerson(id) }
     if (gone.length) log(`idle visitors deleted: ${gone.length}`)

@@ -87,8 +87,7 @@ export function accountRoutes(store: People, extras: AccountExtras) {
         if (!mailReady(extras.io)) return fail(503, 'Sign-up is not set up yet.')
         const address = extras.address(req)
         // Never by the address's accounts nor by whether the email has one: a new account is refused at verify.
-        const asker = extras.who(req)
-        const made = store.makeCode(email, asker?.id ?? null, address)
+        const made = store.makeCode(email, extras.who(req)?.id ?? null, address)
         if (made === 'email') return fail(400, 'That email does not look right.')
         if (made === 'mail' || made === 'codes') return fail(429, FULL)
         if (made === 'soon') return fail(429, SOON)
@@ -98,7 +97,6 @@ export function accountRoutes(store: People, extras: AccountExtras) {
           store.dropCode(email)
           return fail(503, 'The email did not go. Try again in a minute.')
         }
-        if (asker) store.step(asker.id, 'asked', address)
         return none()
       },
     },

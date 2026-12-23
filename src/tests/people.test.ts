@@ -360,7 +360,7 @@ describe('verify: takeover and merge', () => {
     expect(s.mayCall(v.person, IP)).toBe('allowance')
     const r = await signUp(s, 'ana@example.com', v.person.id)
     expect(r.merged).toBeNull()
-    expect(r.person).toEqual({ id: v.person.id, email: 'ana@example.com', created: v.person.created, seen: v.person.seen, allowance: SIGNED, spent: CAPS.visitor, blocked: false, steps: [] })
+    expect(r.person).toEqual({ id: v.person.id, email: 'ana@example.com', created: v.person.created, seen: v.person.seen, allowance: SIGNED, spent: CAPS.visitor, blocked: false, steps: ['asked'] })
     expect(s.byToken(r.token)!.id).toBe(v.person.id)
     expect(s.mayCall(r.person, IP)).toBeNull()
     later(60_000)
@@ -503,6 +503,44 @@ describe('requests, steps, shares, the admin', () => {
     expect(s.steps().map((d) => d.day)).toEqual(['2026-11-12'])
   })
 
+  test('XWZ077: everybody who asks for a code counts, once, also who is no person yet; never fewer than verified', () => {
+    const { s, later } = store()
+    const ask = (email: string, who: string | null = null) => { later(CODE_AGAIN_MS); const c = s.makeCode(email, who, IP); if (typeof c === 'string') throw new Error(c); return c.code }
+    const enter = (email: string, code: string, who: string | null = null) => { const v = s.verify(email, code, who, IP); if (typeof v === 'string') throw new Error(v); s.step(v.person.id, 'verified', IP); return v.person }
+    const counts = () => { const { asked = 0, verified = 0 } = s.steps()[0]!; return [asked, verified] }
+    // Nobody yet: two emails on one network, one asking twice, then registering.
+    ask('ana@example.com')
+    const code = ask('ana@example.com')
+    ask('gave-up@example.com')
+    expect(counts()).toEqual([2, 0])
+    const ana = enter('ana@example.com', code)
+    expect([counts(), s.person(ana.id)!.steps]).toEqual([[2, 1], ['asked', 'verified']])
+    // Ana again, from a browser that does not know her.
+    enter('ana@example.com', ask('ana@example.com'))
+    expect(counts()).toEqual([2, 1])
+    // Asked with nothing drawn, then drew (a visitor now) and asked again; then with another email: one person.
+    ask('ben@example.com')
+    const v = visitor(s)
+    ask('ben@example.com', v.id)
+    enter('ben2@example.com', ask('ben2@example.com', v.id), v.id)
+    expect(counts()).toEqual([3, 2])
+  })
+
+  test('XWZ077: an expired code takes its email with it, at the next code or the daily clean-up; a good one stays', () => {
+    const { s, later } = store()
+    const emails = () => (s.db.query('SELECT email FROM codes ORDER BY email').all() as { email: string }[]).map((r) => r.email)
+    s.makeCode('never@example.com', null, IP)
+    later(CODE_MS)
+    s.makeCode('ana@example.com', null, IP)
+    expect(emails()).toEqual(['ana@example.com', 'never@example.com'])
+    later(1)
+    s.makeCode('ben@example.com', null, IP)
+    expect(emails()).toEqual(['ana@example.com', 'ben@example.com'])
+    later(CODE_MS + 1)
+    s.sweepCodes()
+    expect(emails()).toEqual([])
+  })
+
   test('the share-token index follows add, move and remove', () => {
     const { s } = store()
     const [a, b] = [visitor(s), visitor(s)]
@@ -529,7 +567,7 @@ describe('requests, steps, shares, the admin', () => {
     expect(sum.mode).toBe('open')
     expect(sum.people.map((p) => p.id).sort()).toEqual([v.id, u.id].sort())
     expect(sum.requests).toMatchObject([{ person: u.id, email: 'ana@example.com', note: 'for a demo', answer: null }])
-    expect(sum.steps).toEqual([{ day: '2026-11-11', own: 1 }])
+    expect(sum.steps).toEqual([{ day: '2026-11-11', asked: 1, own: 1 }])
     // The sign-up's code mail, counted when the code was made.
     expect(sum.mailToday).toBe(1)
   })

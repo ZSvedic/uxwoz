@@ -88,9 +88,13 @@ describe('the account card', () => {
   test('a registered user with none left asks for more, once', () => {
     const c = cardOf(user, 'allowance', 'email', '')
     expect([c.lead, c.field?.label, c.send]).toEqual(['You have used your free credit.', 'What are you building?', 'Ask for more'])
-    expect(cardOf(user, 'ask', 'asked', '').lead).toBe('Asked. The answer comes by email.')
     expect(cardOf({ ...user, request: { at: 1 } }, 'ask', 'email', '').lead).toBe('Asked. The answer comes by email.')
     expect(cardOf({ ...user, request: { at: 1, answer: 'refused' } }, 'ask', 'email', '').send).toBe('Ask for more')
+    // Answered while the card is open (XWZ077): the credit there is now, or the form again.
+    expect(cardOf({ ...user, left: 0.5, request: { at: 1, answer: 'approved' } }, 'ask', 'asked', '')).toMatchObject({ lead: 'You now have $0.50.', field: null, send: null })
+    expect(cardOf({ ...user, request: { at: 1, answer: 'refused' } }, 'ask', 'asked', '').send).toBe('Ask for more')
+    // A later card, that credit used too.
+    expect(cardOf({ ...user, request: { at: 1, answer: 'approved' } }, 'allowance', 'email', '').send).toBe('Ask for more')
   })
 })
 
