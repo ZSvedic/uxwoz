@@ -1,8 +1,9 @@
 ---
 type: bug
-status: doing
+status: done
 priority: mid
 created: 2026-12-23
+closed: 2026-12-23
 ---
 # XWZ079 With the keyboard only, one gets lost
 
@@ -12,4 +13,5 @@ created: 2026-12-23
 - A screen reader hears *Generated mock* for every mock, no names for the fields, and nothing when a mock is ready.
 
 ## Thread
+- 2026-12-23 Claude: resolved. Fixed: the keyboard's place goes into what opens and back when it closes; every mock and field has a name; a mock that is ready is said once.
 - 2026-12-23 Claude: filed. Seen in the test round (XWZ062) and checked by the lead.
