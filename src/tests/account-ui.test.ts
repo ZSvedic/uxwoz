@@ -16,9 +16,9 @@ describe('the account\'s line in the menu', () => {
   })
 
   test('a visitor: the free credit in dollars, rounded down to the cent, and Register on one line', () => {
-    expect(lineOf(visitor)).toEqual([{ kind: 'register', text: '👤 $0.49 free credit · Register' }])
-    expect(lineOf(fresh)[0]!.text).toBe('👤 $0.50 free credit · Register')
-    expect(lineOf({ ...visitor, left: 0 })[0]!.text).toBe('👤 $0.00 free credit · Register')
+    expect(lineOf(visitor)).toEqual([{ kind: 'register', text: '👤 $0.49 free · Register or sign in' }])
+    expect(lineOf(fresh)[0]!.text).toBe('👤 $0.50 free · Register or sign in')
+    expect(lineOf({ ...visitor, left: 0 })[0]!.text).toBe('👤 $0.00 free · Register or sign in')
   })
 
   test('a registered user\'s line: the email, the credit, Ask for more when it pays for no mock with the chosen model and none is open, Sign out, Delete my account…', () => {
@@ -56,7 +56,7 @@ describe('the account card', () => {
   test('a visitor: why it opened in dollars, the email, Send the code, the line on the code with Privacy', () => {
     const c = cardOf(visitor, 'allowance', 'email', '')
     expect(c.lead).toBe('You have used your free credit. Register for $0.50 more.')
-    expect(cardOf(visitor, 'register', 'email', '').lead).toBe('Register for $0.50 more free credit.')
+    expect(cardOf(visitor, 'register', 'email', '').lead).toBe('Register for $0.50 more free credit. Have an account? The same email signs you in.')
     expect(cardOf({ ...fresh, more: undefined }, 'allowance', 'email', '').lead).toBe('You have used your free credit. Register for $0.50 more.')
     expect(cardOf(visitor, 'guests', 'email', '').lead).toBe('Today\'s free credit for guests is used up. Register to carry on.')
     expect([c.field?.kind, c.send, c.note, c.privacy, c.again]).toEqual(['email', 'Send the code', 'No password: we email you a six-digit code.', true, false])

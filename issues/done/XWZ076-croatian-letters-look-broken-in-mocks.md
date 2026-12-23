@@ -1,8 +1,10 @@
 ---
 type: decision
-status: needs-human
+status: done
 priority: high
 created: 2026-12-23
+picked: F
+closed: 2026-12-23
 ---
 # XWZ076 Croatian letters look broken in mocks
 
@@ -42,6 +44,8 @@ Letters at 90% size, so the small letters are as tall as today's. Bold is one st
 ![Comic Relief](pics/XWZ076-h.png)
 
 ## Thread
+- 2026-12-23 Claude: resolved. Mocks are drawn in the tuned Playpen Sans (F). The files come from src/scripts/make-font.sh.
+- 2026-12-23 Zeljko: picked F (Playpen Sans, a bit smaller and less bold).
 - 2026-12-23 Claude: for the build of F: make the letters smaller inside the font file, not with CSS, so every browser shows the same. The file is then about 46 KB (today 26 KB), and 23 KB more only for a mock with letters like č. The cut drops Playpen's spare letter shapes, so an *a* always looks the same.
 - 2026-12-23 Claude: checked on all 127 recorded and tour mocks: with F, G or H nothing is cut off and no tour mock scrolls. Two phone mocks get one line longer with F and H, none with G.
 - 2026-12-23 Claude: Zel likes Playpen Sans best, but it is a bit too wide (said in chat). Removed A, B, C and Patrick Hand (the old F). Added a tuned Playpen Sans and two other fonts, chosen by three reviewers from 11 I tried.

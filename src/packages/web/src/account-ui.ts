@@ -33,14 +33,16 @@ export type CardStep = 'email' | 'code' | 'thanks' | 'asked' | 'delete'
 export const MORE = 0.5
 /** Dollars as the page shows them: two decimals, rounded down to the cent, so it never shows more than there is. */
 export const usd = (n: number) => `$${(Math.floor(Math.round(Math.max(0, n) * 1e6) / 1e4) / 100).toFixed(2)}`
+/** Registering and signing in are one thing: a friend on a second device looks for the other word. */
+const SAME = 'Have an account? The same email signs you in.'
 const LEADS: Record<Why, (more: number) => string> = {
   allowance: (n) => `You have used your free credit. Register for ${usd(n)} more.`,
   address: () => 'This network has used today\'s free credit. Register to carry on.',
   guests: () => 'Today\'s free credit for guests is used up. Register to carry on.',
-  register: (n) => `Register for ${usd(n)} more free credit.`,
+  register: (n) => `Register for ${usd(n)} more free credit. ${SAME}`,
   share: () => 'Register to share a project.',
   export: () => 'Register to export it.',
-  ask: (n) => `Register for ${usd(n)} more free credit.`,
+  ask: (n) => `Register for ${usd(n)} more free credit. ${SAME}`,
 }
 
 export interface CardView {
@@ -101,13 +103,13 @@ export const shows = (me: Me | null, isPublic: boolean) => isPublic && !!me && m
 export type Row = { kind: 'text' | 'email' | 'register' | 'ask' | 'signout' | 'delete'; text: string }
 
 /**
- * The account in the menu, top to bottom: a visitor's one line (the free credit and Register); a registered user's
+ * The account in the menu, top to bottom: a visitor's one line (the free credit, and Register or sign in, short enough for one line); a registered user's
  * email, the free credit, Ask for more (when it no longer pays for a mock with the chosen model's `mockUsd`, while no
  * request waits for its answer), Sign out and Delete.
  */
 export function lineOf(me: Me, mockUsd = 0.008): Row[] {
   const left = me.left ?? 0, credit = `${usd(left)} free credit`
-  if (me.role !== 'user') return [{ kind: 'register', text: `👤 ${credit} · Register` }]
+  if (me.role !== 'user') return [{ kind: 'register', text: `👤 ${usd(left)} free · Register or sign in` }]
   return [
     { kind: 'email', text: `👤 ${me.email ?? ''}` },
     { kind: 'text', text: credit },

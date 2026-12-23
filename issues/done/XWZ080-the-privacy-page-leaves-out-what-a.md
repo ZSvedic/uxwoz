@@ -1,8 +1,10 @@
 ---
 type: decision
-status: needs-human
+status: done
 priority: mid
 created: 2026-12-23
+picked: B
+closed: 2026-12-23
 ---
 # XWZ080 The privacy page leaves out what a reviewer sends
 
@@ -18,4 +20,6 @@ Under *What is stored*: *On a link that takes comments: the name you give, your 
 ### B: Leave the page as it is
 
 ## Thread
+- 2026-12-23 Claude: resolved. Zel picked B: the privacy page stays as it is.
+- 2026-12-23 Zeljko: picked B (Leave the page as it is).
 - 2026-12-23 Claude: filed. Seen in the test round (XWZ062) and checked by the lead.

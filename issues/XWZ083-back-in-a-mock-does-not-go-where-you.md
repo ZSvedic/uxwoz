@@ -1,8 +1,9 @@
 ---
 type: decision
-status: needs-human
+status: todo
 priority: mid
 created: 2026-12-23
+picked: A
 ---
 # XWZ083 Back in a mock does not go where you came from
 
@@ -23,4 +24,5 @@ One line in the prompt changes, so that the label names the mock it hangs under.
 ### C: Leave it
 
 ## Thread
+- 2026-12-23 Zeljko: picked A (Back goes to the mock you came from).
 - 2026-12-23 Claude: filed. Seen six times in the last check of XWZ062.

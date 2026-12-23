@@ -202,7 +202,7 @@ scheme from `X-Forwarded-Proto` (its first value) when present, else the request
   screen that is not a cache hit and `/api/revise`. A unit is taken before the call and given back when the call is refused; past the cap,
   429 *This link's budget is used up.*
 - **The owner**: with `UXWOZ_OWNER` set and public mode off, `/`, `/m/…`, `/tour/…`, `/design` and every `/api` route but `/api/s/*` need the cookie
-  `uxwoz_owner=<secret>`; in public mode `/design`, `/admin` and the owner's own routes do, and everyone else passes the gate in [public.md](public.md#who-a-request-is) (401 on the API, a one-line 403 page on `/` and `/design`; `/og.png` and share links
+  `uxwoz_owner=<secret>`; in public mode `/design`, `/admin` and the owner's own routes do, and everyone else passes the gate in [public.md](public.md#who-a-request-is) (401 on the API, a one-line 403 page on `/` and `/design`; `/og.png`, `/og-app.png` and share links
   answer everyone); `/?owner=<secret>` sets it
   (`HttpOnly; SameSite=Lax`, and `Secure` when the public origin is https) and redirects to the same path without it. The server fetches the
   pages it proxies from itself (`127.0.0.1` and its port), never from the request's Host.

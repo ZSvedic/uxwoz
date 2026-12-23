@@ -1,9 +1,10 @@
 ---
 type: decision
-status: todo
+status: done
 priority: high
 created: 2026-12-23
 picked: A
+closed: 2026-12-23
 ---
 # XWZ063 The app's link shows no preview in a chat
 
@@ -25,5 +26,6 @@ Title and text only. Nothing new to draw.
 You write a line yourself when you send it.
 
 ## Thread
+- 2026-12-23 Claude: resolved. A link to the app shows its name, a line and the logo (A).
 - 2026-12-23 Zeljko: picked A (The tour's words, a picture without a line).
 - 2026-12-23 Claude: filed. Found by reading the page, before the first friend gets the link.

@@ -20,4 +20,6 @@ On 23 December an autonomous session sent testers through a local copy of the pu
 
 **Released** the same day, at 17:03, after a backup that the new code opened with nothing lost. It took one more fix along: a mock's own script could start draws by itself after one real click, and now it cannot. Checked on the live site: the tour, one press of Back, an example, and one new mock.
 
-**Next:** XWZ063 is picked (A) and waits to be built. Zel picks the font in XWZ076, then XWZ080, XWZ081 and XWZ083.
+**The same evening**, picked by Zel on the board: mocks are drawn in a tuned Playpen Sans, which has č š ž đ (XWZ076), a link to the app has a preview in a chat (XWZ063), the menu says *Register or sign in* (XWZ081), and the privacy page stays as it is (XWZ080).
+
+**Next:** Zel picks in XWZ083, then XWZ082, the small leftovers.

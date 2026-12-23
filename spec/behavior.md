@@ -542,7 +542,7 @@ project, or the tour when there is none.
   gate as `/`. An edit link keeps its own address (`/s/<token>`): its page writes none and follows
   none.
 - **In a chat**, a link to the app shows *UXWoz*, *You say it. We mock it. Turn one sentence into a clickable
-  mock of an app.* and the logo on the night sky, whatever the page. A view or comment link shows its own words.
+  mock of an app.* and the logo on the night sky, whichever project, mock or tour page it names. A view or comment link shows its own words.
 
 ## Streaming and timing
 
@@ -726,8 +726,8 @@ page before it, so the app teaches itself. Shapes and limits: [public.md](public
   not matter; a browser first seen with a project of the person's own never shows it. It is the only
   hint: the tour teaches the rest.
 - **The account** is a line in the menu, for the public only (not the owner). A visitor's reads
-  *👤 $0.50 free credit · Register*: the balance in dollars, two decimals, rounded down to the cent
-  (*$0.00 free credit* at none). No count of mocks left anywhere; Info on a mock keeps its exact cost.
+  *👤 $0.50 free · Register or sign in*: the balance in dollars, two decimals, rounded down to the cent
+  (*$0.00 free* at none). No count of mocks left anywhere; Info on a mock keeps its exact cost.
   A registered user's shows the email, cut short at the panel's edge, *$1.00 free credit*, **Ask for
   more** (when the credit no longer pays for a mock with the model chosen), **Sign out**
   and **Delete my account…**. The count is read again after every live call ends, after a refusal, and when the tab gets focus, so a gift from the owner
@@ -744,7 +744,7 @@ page before it, so the app teaches itself. Shapes and limits: [public.md](public
   code opens at the email next time (still filled in), not at the code. Enter sends; a
   refusal (*Sign-ups are full for today.*) shows in the card in the server's words.
   - A visitor: *You have used your free credit. Register for $0.50 more.* (from
-    **Register**: *Register for $0.50 more free credit.*; for the network's day: *This
+    **Register**: *Register for $0.50 more free credit. Have an account? The same email signs you in.*; for the network's day: *This
     network has used today's free credit. Register to carry on.*; for the guests' day: *Today's
     free credit for guests is used up. Register to carry on.*) The amount is what a new account
     adds, as `/api/me` says (`more`). An email field, **Send the code**, and *No password: we

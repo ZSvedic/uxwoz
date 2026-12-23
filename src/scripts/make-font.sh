@@ -21,7 +21,8 @@ SETS = {'': 'U+0-FF,U+131,U+152-153,U+2BB-2BC,U+2C6,U+2DA,U+2DC,U+2000-206F,U+20
 for name, weight in (('400', 400), ('700', 600)):
     for end, chars in SETS.items():
         font = instantiateVariableFont(TTFont(src), {'wght': weight})
-        options = subset.Options(layout_features=['kern', 'mark', 'ccmp', 'locl'], hinting=False, notdef_outline=True)
+        options = subset.Options(layout_features=['kern', 'mark', 'ccmp', 'locl'], hinting=False, notdef_outline=True,
+                                 name_IDs=[0, 1, 2, 3, 4, 5, 6, 13, 14])  # 13 and 14: the licence
         cut = subset.Subsetter(options)
         cut.populate(unicodes=subset.parse_unicodes(chars))
         cut.subset(font)
