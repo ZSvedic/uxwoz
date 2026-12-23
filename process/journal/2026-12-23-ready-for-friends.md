@@ -18,4 +18,6 @@ On 23 December an autonomous session sent testers through a local copy of the pu
 
 **Not checked**: a real phone, Safari, Firefox, a screen reader, voice, real mail.
 
-**Next:** Zel picks on the board and says merge.
+**Released** the same day, at 17:03, after a backup that the new code opened with nothing lost. It took one more fix along: a mock's own script could start draws by itself after one real click, and now it cannot. Checked on the live site: the tour, one press of Back, an example, and one new mock.
+
+**Next:** XWZ063 is picked (A) and waits to be built. Zel picks the font in XWZ076, then XWZ080, XWZ081 and XWZ083.
