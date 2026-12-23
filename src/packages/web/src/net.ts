@@ -249,6 +249,7 @@ export async function stream(url: string, body: object, what: string, on: (ev: S
     else if (bad && !answered) failed(what, err)
   } finally {
     clearTimeout(timer)
+    if (state.busy === ctrl) note(null) // else a newer draw has its own note, or `stopMaking` took this one's
     after(bad, answered, why)
     if (state.busy === ctrl) state.busy = null
     // An example's sentence, shown while its Home drew: it goes now, or once it has been up 5 s.

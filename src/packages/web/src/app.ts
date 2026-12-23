@@ -27,14 +27,14 @@ export const side = createSide()
 // press on the box already current edits a field.
 side.sections.rules.addEventListener('pointerdown', (e) => {
   const t = e.target as Element
-  if (t.closest('.acts, .flip')) return
+  if (t.closest('.acts, .flip') || echo()) return
   if (state.box) openField(t)
   focusBox('rules')
   boxShown()
 })
 export const canvas = new Canvas($('stage'), {
   action: onAction,
-  focus: (key) => { if (!echo(key)) setCurrent(key) },
+  focus: (key) => { if (!echo()) setCurrent(key) },
   tool: onTool,
   zoomed: (z) => { $('zoomPct').textContent = `${Math.round(z * 100)}%`; settle() },
 }, side.el)
