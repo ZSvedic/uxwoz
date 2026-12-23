@@ -1,8 +1,9 @@
 ---
 type: feature
-status: todo
+status: done
 priority: low
 created: 2026-12-23
+closed: 2026-12-23
 ---
 # XWZ082 What the test round left open
 
@@ -39,5 +40,6 @@ From the second round, the most useful first:
 - A visitor's reload logs a harmless 403 for the share links in the browser's console.
 
 ## Thread
+- 2026-12-23 Claude: resolved. Everything on the list is built but one: filters that do nothing became XWZ084, because the cure slows Haiku down.
 - 2026-12-23 Claude: the second round's leftovers added.
 - 2026-12-23 Claude: filed. Seen in the test round (XWZ062) and checked by the lead.

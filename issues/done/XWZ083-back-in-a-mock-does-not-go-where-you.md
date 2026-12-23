@@ -1,9 +1,10 @@
 ---
 type: decision
-status: todo
+status: done
 priority: mid
 created: 2026-12-23
 picked: A
+closed: 2026-12-23
 ---
 # XWZ083 Back in a mock does not go where you came from
 
@@ -24,5 +25,6 @@ One line in the prompt changes, so that the label names the mock it hangs under.
 ### C: Leave it
 
 ## Thread
+- 2026-12-23 Claude: resolved. A mock's own Back goes to the mock the person came from (A), in the app, on share links and in the export; with nowhere to come from, up the tree. Checked live.
 - 2026-12-23 Zeljko: picked A (Back goes to the mock you came from).
 - 2026-12-23 Claude: filed. Seen six times in the last check of XWZ062.

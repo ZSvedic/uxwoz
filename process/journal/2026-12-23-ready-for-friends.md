@@ -22,4 +22,6 @@ On 23 December an autonomous session sent testers through a local copy of the pu
 
 **The same evening**, picked by Zel on the board: mocks are drawn in a tuned Playpen Sans, which has č š ž đ (XWZ076), a link to the app has a preview in a chat (XWZ063), the menu says *Register or sign in* (XWZ081), and the privacy page stays as it is (XWZ080).
 
-**Next:** Zel picks in XWZ083, then XWZ082, the small leftovers.
+**Last of the day**, live at 18:00: a mock's own *Back* goes to the mock the person came from (XWZ083), and the leftovers of the test round (XWZ082) are built, in the app, on share links, on `/admin` and in two of the tour's mocks. Five builders and four reviewers worked side by side; the only clash between their parts was a mock opened by a link that kept its old scroll place, fixed at the merge.
+
+**Next:** Zel picks in XWZ084 (filters in a mock often do nothing; one prompt line cures most, Haiku gets slower) and tests the live site for security (XWZ040). XWZ057 waits, on Zel's word.
