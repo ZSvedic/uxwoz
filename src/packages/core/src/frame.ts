@@ -266,15 +266,21 @@ const bootstrap = (final: boolean, key: string) => `(() => {
     if (prompt) { e.preventDefault(); go(e, prompt, labelOf(el), describe(el)) }
   }, true)
   // A followed link would show another page in the frame. A link to a full web address asks the app to open it
-  // (a real click only); one the screen's own script or a data-action took, or with no address, does nothing here.
+  // (a real click only); one the screen's own script or a data-action took does nothing here. Any other leads nowhere,
+  // and the app says so, unless it does something: a script listens for a click on it or around it (heard, below),
+  // it names a part of this page, or it is the bar's link to the mock it is in.
+  const uses = (n) => heard.has(n) || !!n.onclick
   window.addEventListener('click', (e) => {
-    const a = e.target instanceof Element && e.target.closest('a[href]')
+    const a = up(e.target, 'a')
     if (!a) return
     const taken = e.defaultPrevented
     e.preventDefault()
     if (taken || !final || a.hasAttribute('data-action') || !clicked(e)) return
     const url = (a.getAttribute('href') || '').trim()
-    if (/^https?:\\/\\/\\S+$/i.test(url) && url.length <= 2000) tell({ uxwoz: 'open', url })
+    if (/^https?:\\/\\/\\S+$/i.test(url)) { if (url.length <= 2000) tell({ uxwoz: 'open', url }); return }
+    const around = [document, window]
+    for (let n = e.target; n; n = n.parentElement) around.push(n)
+    if (!around.some(uses) && !a.hasAttribute('aria-current') && !(url[0] === '#' && document.getElementById(url.slice(1)))) tell({ uxwoz: 'nowhere' })
   })
   document.addEventListener('submit', (e) => {
     const p = e.target.getAttribute('data-action') || e.submitter?.getAttribute('data-action')
@@ -414,6 +420,12 @@ const bootstrap = (final: boolean, key: string) => `(() => {
   }, true)
   addEventListener('pointerup', () => { dragged = !!drag?.on; drag = null; if (dragged) setTimeout(() => { dragged = false }) }, true)
   window.addEventListener('click', (e) => { if (dragged) { dragged = false; e.preventDefault(); e.stopImmediatePropagation() } }, true)
+  // What the mock's script listens to for clicks, from here on (this script's own listeners are all above).
+  const heard = new WeakSet(), listen = EventTarget.prototype.addEventListener
+  EventTarget.prototype.addEventListener = function (type, ...rest) {
+    if (/^(click|(mouse|pointer)(down|up)|touch(start|end))$/.test(type)) heard.add(this || window)
+    return apply(listen, this || window, [type, ...rest])
+  }
 })()`
 
 // Controls that open another screen are blue in every theme, the rest a neutral ink, so Pico's own

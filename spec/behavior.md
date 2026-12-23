@@ -468,7 +468,9 @@ click opens a mock.
   that opens the mock it sits on (a tab bar's own tab) leads nowhere new: a click on it stays.
 - **A link to a full web address** (`<a href="https://…">`) opens in a new tab.
 - **A control that leads nowhere** (a link with no address, an action with no `@`): a click says
-  *This control leads nowhere yet.*
+  *This control leads nowhere yet.* A link that does something gets no such word: one the mock's own
+  script listens to, one to a part of the same mock, or a bar's link to the mock it is in. Nor does one in the
+  tour or in a shared link's player.
 - A click that leads to a mock already drawn makes it current and glides to it, at no cost.
 - One mock is drawn at a time: while one is being drawn or changed, a click that would draw
   another does nothing, and a note says so for a moment at the bottom of the canvas.

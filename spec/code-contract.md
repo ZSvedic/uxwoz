@@ -223,7 +223,8 @@ only from a card's own frame.
 ```ts
 { uxwoz: 'action', prompt, label, part, key } // a real click on a control with an action prompt
 { uxwoz: 'open', url, key }               // a real click on a link to a full web address (http or https): the app opens it in a new tab
-// `key`: the one the app gave `framePage` for this load; the app drops 'action' and 'open' without it. The frame's
+{ uxwoz: 'nowhere', key }                 // a real click on a link that leads nowhere and that no script of the mock listens to
+// `key`: the one the app gave `framePage` for this load; the app drops these three without it. The frame's
 // script holds it out of the mock's script's reach and sends these only for a trusted event (`isTrusted`).
 { uxwoz: 'touch' }                   // any press in the screen: it becomes the current screen
 { uxwoz: 'key', key, code, shift, mod } // a zoom key (⌘/Ctrl with + − 0), ⌘[ ⌘], ⇧1 outside a text field,

@@ -221,18 +221,20 @@ function fakeFrame(opts: { final?: boolean; page?: Partial<El>; parts?: El[]; ac
   const document = {
     scrollingElement: page, documentElement: html, body, addEventListener: add,
     querySelector: () => null,
+    getElementById: (id: string) => parts.find((p) => p.attrs.id === id) ?? null,
     querySelectorAll: (sel: string) => parts.filter((p) => sel.includes(',') || p.tagName.toLowerCase() === sel),
   }
+  class Target { addEventListener(_type: string, _f: () => void) {} }
   const style = (e: El) => ({ overflowX: e.style.overflowX ?? 'visible', overflowY: e.style.overflowY ?? 'visible' })
-  new Function('addEventListener', 'window', 'document', 'parent', 'navigator', 'getComputedStyle', 'requestAnimationFrame', 'ResizeObserver', 'innerWidth', 'innerHeight', 'Element', script)(
+  new Function('addEventListener', 'window', 'document', 'parent', 'navigator', 'getComputedStyle', 'requestAnimationFrame', 'ResizeObserver', 'innerWidth', 'innerHeight', 'Element', 'EventTarget', script)(
     add, { addEventListener: add }, document, parent, opts.navigator ?? { userActivation: { isActive: opts.active ?? true } }, style, (f: () => void) => f(),
-    class { observe() {} }, 300, 500, El)
+    class { observe() {} }, 300, 500, El, Target)
   const fire = (n: string, e: Record<string, unknown> = {}) => {
     const ev = { isTrusted: true, defaultPrevented: false, stopped: false, preventDefault() { this.defaultPrevented = true }, stopImmediatePropagation() { this.stopped = true }, ...e }
     for (const f of on[n] ?? []) { if (ev.stopped) break; f(ev) }
     return ev
   }
-  return { sent, fire, page, parent, of: (k: string) => sent.filter((m) => m.uxwoz === k) }
+  return { sent, fire, page, parent, listen: (el: El, type: string) => new Target().addEventListener.call(el, type, () => {}), of: (k: string) => sent.filter((m) => m.uxwoz === k) }
 }
 
 describe('a mock scrolls inside its frame', () => {
@@ -322,6 +324,33 @@ describe('a mock scrolls inside its frame', () => {
     const taken = fakeFrame()
     taken.fire('click', { target: new El('A', { href: 'https://example.com' }), defaultPrevented: true })
     expect([...scripted.sent, ...streaming.sent, ...taken.sent].filter((m) => m.uxwoz === 'open')).toEqual([])
+  })
+
+  test('a click on a link that leads nowhere tells the app; one that does something does not (XWZ068)', () => {
+    const f = fakeFrame({ key: 'k', parts: [new El('H2', { id: 'faq' })] })
+    const click = (attrs: Record<string, string>, set: (a: El) => void = () => {}, e = {}) => {
+      const a = new El('A', attrs); set(a)
+      f.fire('click', { target: a, ...e })
+      return f.of('nowhere').length
+    }
+    expect(click({ href: '#' })).toBe(1)
+    expect(f.of('nowhere')).toEqual([{ uxwoz: 'nowhere', key: 'k' }])
+    expect([click({}), click({ href: '/about' }), click({ href: '#gone' })]).toEqual([2, 3, 4])
+    const list = new El('UL')
+    f.listen(list, 'click')
+    expect(click({ href: '#' }, (a) => f.listen(a, 'keydown'))).toBe(5)
+    // Its script listens to it, or around it; it took the click; a script's own click.
+    click({ href: '#' }, (a) => f.listen(a, 'click'))
+    click({ href: '#' }, (a) => Object.assign(a, { onclick: () => {} }))
+    click({ href: '#' }, (a) => { a.parentElement = list })
+    click({ href: '#' }, () => {}, { defaultPrevented: true })
+    click({ href: '#' }, () => {}, { isTrusted: false })
+    // A part of this page, the bar's link to the mock it is in, a web address, an action.
+    click({ href: '#faq' }); click({ href: '#', 'aria-current': 'page' }); click({ href: 'https://example.com' }); click({ href: '#', 'data-action': '@x: X' })
+    expect(f.of('nowhere')).toHaveLength(5)
+    const streaming = fakeFrame({ final: false })
+    streaming.fire('click', { target: new El('A', { href: '#' }) })
+    expect(streaming.of('nowhere')).toHaveLength(0)
   })
 
   test('only a real click opens a mock: a mock\'s script can neither fake one nor read the key the app asks for', () => {
@@ -593,8 +622,8 @@ describe('a streaming page grows in place', () => {
         addEventListener: add, querySelector: (s: string) => (s === 'body > main' ? main : null), querySelectorAll: () => [], documentElement: { clientWidth: 300, clientHeight: 500 },
         createElement: () => ({ content: tree('x', {}), set innerHTML(h: string) { this.content = parsed(h) } }),
       }
-      new Function('addEventListener', 'window', 'document', 'parent', 'navigator', 'getComputedStyle', 'requestAnimationFrame', 'ResizeObserver', 'innerWidth', 'innerHeight', 'Element', script)(
-        add, { addEventListener: add }, document, parent, {}, () => ({}), (f: () => void) => f(), class { observe() {} }, 300, 500, N)
+      new Function('addEventListener', 'window', 'document', 'parent', 'navigator', 'getComputedStyle', 'requestAnimationFrame', 'ResizeObserver', 'innerWidth', 'innerHeight', 'Element', 'EventTarget', script)(
+        add, { addEventListener: add }, document, parent, {}, () => ({}), (f: () => void) => f(), class { observe() {} }, 300, 500, N, class {})
       for (const f of on.message ?? []) f({ source: from === 'parent' ? parent : {}, data: { uxwoz: 'stream', html: '<h1>A</h1><p>B</p>' } })
       return { kept: main.childNodes[0] === h1, tags: main.childNodes.map((n) => n.nodeName) }
     }
