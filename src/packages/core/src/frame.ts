@@ -131,7 +131,7 @@ const bootstrap = (final: boolean, key: string) => `(() => {
   let press = null, entered = false
   // Enter in a field makes the browser click the form's button too: the same press, perhaps used up by now.
   const again = (e) => entered && !e.detail
-  const arm = (e, form, by) => { if (e.isTrusted && form) press = { by, at: nowMs() } }
+  const arm = (e, form, by) => { if (form && clicked(e)) press = { by, at: nowMs() } }
   addEventListener('click', (e) => {
     const c = up(e.target, 'button,input')
     if (!c || !apply(matches, c, ['button:not([type=button]):not([type=reset]),input[type=submit],input[type=image]'])) return
