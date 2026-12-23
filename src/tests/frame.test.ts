@@ -348,6 +348,13 @@ describe('a mock scrolls inside its frame', () => {
     // A part of this page, the bar's link to the mock it is in, a web address, an action.
     click({ href: '#faq' }); click({ href: '#', 'aria-current': 'page' }); click({ href: 'https://example.com' }); click({ href: '#', 'data-action': '@x: X' })
     expect(f.of('nowhere')).toHaveLength(5)
+    // With no address, inside a control that works: the click is left to that control.
+    for (const tag of ['SUMMARY', 'LABEL']) {
+      const a = Object.assign(new El('A'), { parentElement: new El(tag) })
+      expect(f.fire('click', { target: a }).defaultPrevented).toBe(false)
+    }
+    f.fire('click', { target: Object.assign(new El('INPUT', { type: 'checkbox' }), { parentElement: new El('A') }) })
+    expect(f.of('nowhere')).toHaveLength(5)
     const streaming = fakeFrame({ final: false })
     streaming.fire('click', { target: new El('A', { href: '#' }) })
     expect(streaming.of('nowhere')).toHaveLength(0)

@@ -278,14 +278,16 @@ const bootstrap = (final: boolean, key: string) => `(() => {
   // A followed link would show another page in the frame. A link to a full web address asks the app to open it
   // (a real click only); one the screen's own script or a data-action took does nothing here. Any other leads nowhere,
   // and the app says so, unless it does something: a script listens for a click on it or around it (heard, below),
-  // it names a part of this page, or it is the bar's link to the mock it is in.
+  // it names a part of this page, or it is the bar's link to the mock it is in. A link with no address has nothing to
+  // follow: a click on it is left to the control around or inside it (a <summary>, a <label>, a checkbox).
   const uses = (n) => heard.has(n) || !!n.onclick
   window.addEventListener('click', (e) => {
     const a = up(e.target, 'a')
     if (!a) return
-    const taken = e.defaultPrevented
-    e.preventDefault()
+    const taken = e.defaultPrevented, link = a.hasAttribute('href')
+    if (link) e.preventDefault()
     if (taken || !final || a.hasAttribute('data-action') || !clicked(e)) return
+    if (!link && up(e.target, 'summary,label,button,input,select,textarea')) return
     const url = (a.getAttribute('href') || '').trim()
     if (/^https?:\\/\\/\\S+$/i.test(url)) { if (url.length <= 2000) tell({ uxwoz: 'open', url }); return }
     const around = [document, window]
