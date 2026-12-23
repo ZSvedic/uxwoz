@@ -5,12 +5,13 @@
 export type Panel = 'examples' | 'own'
 
 type Store = { get: (k: string) => string | null; set: (k: string, v: string) => void }
-const KEY = 'uxwoz:panel'
+const KEY = 'uxwoz:panel', KEPT = 'uxwoz:first'
 
 /**
  * The prompt box and the open panel, by one rule: the box holds only what the person typed. Draw it takes the sentence
  * out (`send`); drawn, it is gone for good; not drawn, it comes back, and other words typed meanwhile wait until the
- * box is free again. Two texts are never joined. `box` is the page's textarea; `taken` is called before each write to
+ * box is free again. Two texts are never joined. The sentence being drawn is also kept in this browser (`kept`), so a
+ * page that closes on it does not lose it. `box` is the page's textarea; `taken` is called before each write to
  * it, so a voice still being heard stops.
  */
 export class NewProject {
@@ -40,13 +41,24 @@ export class NewProject {
   send() {
     const text = this.box.value.trim()
     if (this.failure?.panel === 'own') this.failure.text = text
-    this.drawing.add(text)
+    this.again(text)
     this.put('')
     return text
   }
 
   /** Start over: its sentence counts as sent, though the box did not hold it. */
-  again(text: string) { this.drawing.add(text) }
+  again(text: string) {
+    this.drawing.add(text)
+    this.store.set(KEPT, text)
+  }
+
+  /** The sentence a page that is gone was drawing, if any. */
+  get kept() { return this.store.get(KEPT) || null }
+  /** `text` is not being drawn any more: true when it was. */
+  private end(text: string) {
+    if (this.kept === text) this.store.set(KEPT, '')
+    return this.drawing.delete(text)
+  }
 
   /** `text` was sent and is not settled. */
   sent(text: string) { return this.drawing.has(text) }
@@ -55,7 +67,7 @@ export class NewProject {
 
   /** The project of `text` is there, from the box or not: the text is nowhere here any more. */
   drawn(text: string) {
-    this.drawing.delete(text)
+    this.end(text)
     this.waiting = this.waiting.filter((w) => w !== text)
     if (this.failure?.text === text) this.failure = null
     if (this.box.value.trim() === text) this.put('')
@@ -65,7 +77,7 @@ export class NewProject {
   /** The first draw of `text` failed or was refused: it is in the box, also after a Start over, whose project is gone.
    *  Only an example (`example`) leaves the box alone: its sentence is in the list. */
   failed(text: string, example: boolean) {
-    if (!this.drawing.delete(text) && example) {
+    if (!this.end(text) && example) {
       this.failure = { panel: 'examples', text }
       return
     }
@@ -78,7 +90,7 @@ export class NewProject {
 
   /** The draw of `text` was left for another project: the text comes back quietly, after what the box holds. */
   left(text: string) {
-    if (!this.drawing.delete(text)) return
+    if (!this.end(text)) return
     if (this.box.value.trim() !== text) this.waiting.push(text)
     this.refill()
   }

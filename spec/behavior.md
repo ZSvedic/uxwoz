@@ -144,6 +144,10 @@ shows what was open before. It is the same for everyone, with projects or withou
   alone: it opens the examples, where its sentence is. A panel opened by a failure stays the open
   one when New project is closed and opened again, until its text is drawn or the person opens the
   other panel; a reload forgets it.
+- **A page reloaded or closed during a first draw** loses no words: when its project is not there at
+  the next visit, New project opens the same way, with the sentence and the hint *Your project was
+  not drawn: the page closed first. Your sentence is back here.*, once. Another tab leaves the
+  sentence alone while this one is open.
 - **The examples** (*Try an example*): a list of seven, each with its name and the whole sentence it
   was made from, which shows what to write. The list scrolls inside the panel and is as tall as the
   window allows, so the panel over the canvas does not scroll, but in a very low window; while there
@@ -152,8 +156,8 @@ shows what was open before. It is the same for everyone, with projects or withou
   sentence shows in quotes at the bottom of the canvas, wrapped over lines (5 s at least, 15 s at
   most), so the person sees what was asked for.
 - **The prompt box** (*Describe your own*) takes a product description (up to 2,000 characters) and
-  grows with it; Enter draws, Shift+Enter adds a line. Over 2,000 characters, which a voice can
-  reach, nothing is sent and a hint says *That is over 2,000 characters: make it shorter.*
+  grows with it; Enter draws, Shift+Enter adds a line. A longer text stays whole in the box, but Draw
+  it sends nothing and a hint says *That is over 2,000 characters: make it shorter.*
 - **One row under it**: 🎙️ **Hold to talk** at the left (see Voice), then **Design for** and
   **Model** at the right, two small choosers shown whole; where they do not fit beside Hold to talk
   they go to a second row.

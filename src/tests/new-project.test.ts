@@ -189,7 +189,25 @@ describe('the box holds only what the person typed', () => {
     expect(box.value).toBe('a dog')
   })
 
-  test('a sentence over 2,000 characters is not sent: a voice can pass the field\'s own limit', () => {
+  test('the sentence being drawn outlives its page, until it is drawn, back in the box, or another one is', () => {
+    const r = rig()
+    expect(r.p.kept).toBeNull()
+    for (const end of ['drawn', 'failed', 'left'] as const) {
+      sendIt(r, 'A cat app')
+      const next = rig(r.store) // the page reloaded
+      expect([next.p.kept, next.box.value]).toEqual(['A cat app', ''])
+      r.p[end]('A cat app', false)
+      expect(rig(r.store).p.kept).toBeNull()
+      r.p.drawn('A cat app')
+    }
+    sendIt(r, 'A cat app')
+    sendIt(r, 'A dog app')
+    r.p.left('A cat app') // taken over by the dog's
+    expect(rig(r.store).p.kept).toBe('A dog app')
+  })
+
+  test('a sentence over 2,000 characters is not sent, and the box takes it whole: no limit of its own cuts a paste', () => {
+    expect(readFileSync(new URL('../packages/web/src/index.html', import.meta.url), 'utf8').match(/<textarea id="prompt"[^>]*>/)![0]).not.toContain('maxlength')
     expect(fieldWords('prompt', 'x'.repeat(PROMPT_CHARS))).toBe('')
     expect(fieldWords('prompt', 'x'.repeat(PROMPT_CHARS + 1))).toBe('That is over 2,000 characters: make it shorter.')
   })

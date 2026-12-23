@@ -55,13 +55,14 @@ $('sound').addEventListener('click', () => setTimeout(renderMenu))
 let recentApps: { app: string; screens: number; id?: string; name?: string }[] = []
 export const recent = () => recentApps
 
-/** Fill Recent. */
+/** Fill Recent: false when the server did not say. */
 export async function loadRecent() {
   const res = await fetch('/api/apps').catch(() => null)
-  if (!res?.ok) return
+  if (!res?.ok) return false
   recentApps = (await res.json() as { apps: typeof recentApps }).apps
   beginHint(recentApps.length > 0)
   renderRecent()
+  return true
 }
 
 /** The last ten projects, the open one ticked. */
@@ -185,6 +186,7 @@ generate.addEventListener('submit', (e) => {
   const wrong = fieldWords('prompt', app)
   if (wrong) { promptInput.focus(); return hint(wrong) }
   project.send()
+  drawsHere()
   openFrom(app, () => { if (project.sent(app)) giveBack(app) })
 })
 enterSubmits(promptInput, generate)
@@ -202,8 +204,23 @@ function openFrom(app: string, failed = () => {}, at: Parameters<typeof start>[2
 /** Start over, its project deleted: Home is drawn again, in place of the dead address, and until it is, its sentence is
  *  as one sent from the box. An example's is not: it stays in the list. */
 export function drawAgain(app: string, device?: Device) {
-  if (!STARTERS.some((s) => s.prompt === app)) project.again(app)
+  if (!STARTERS.some((s) => s.prompt === app)) { project.again(app); drawsHere() }
   openFrom(app, () => { if (project.sent(app)) giveBack(app) }, { inPlace: true, device })
+}
+
+/** From its first draw on, this tab holds a lock for as long as it is open: another tab leaves the kept sentence alone. */
+const drawsHere = () => { navigator.locks?.request('uxwoz:first', { mode: 'shared' }, () => new Promise(() => {})) }
+
+/** The page starts: a first Home the last page was drawing when it closed is there by now, or its sentence comes back
+ *  as after a draw that failed, with a word why. */
+export async function bringBack() {
+  const text = project.kept
+  if (!text || shareToken || (await navigator.locks?.query())?.held?.some((l) => l.name === 'uxwoz:first')) return
+  if (!await loadRecent()) return
+  if (recentApps.some((a) => normalizePrompt(a.app) === normalizePrompt(text))) return drawn(text)
+  project.again(text)
+  giveBack(text)
+  hint('Your project was not drawn: the page closed first. Your sentence is back here.', { ms: 8000 })
 }
 
 /** A project's Home is there: its sentence leaves New project for good. */

@@ -15,7 +15,7 @@ import { landing, readAddress } from './address.ts'
 import { address, applyMap, boxShown, currentKey, followAddress, goTo, notHere, resetTrail, setCurrent, showBox, syncAddress, tourNext, trailStep, walkTrail } from './nav.ts'
 import { again, all, cardClosed, draw, labelOf, onAction, openScreen, stopMaking, treeParent } from './screens.ts'
 import { closeMenus, initBar } from './bar.ts'
-import { closeMenu, drawAgain, initMenu, loadRecent, openMenu, recent } from './menu.ts'
+import { bringBack, closeMenu, drawAgain, initMenu, loadRecent, openMenu, recent } from './menu.ts'
 import { editLinkApp, loadShared, shareToken } from './sharing.ts'
 import { initAccount } from './account-ui.ts'
 import { $, generate, state, store } from './state.ts'
@@ -201,7 +201,7 @@ async function init() {
     }
     else return await openLast(true)
     draw()
-  } finally { address.hold--; syncAddress(true) }
+  } finally { address.hold--; syncAddress(true); bringBack() }
 }
 
 init().catch((e) => showError(`Could not load the app config: ${e.message}`))

@@ -144,7 +144,7 @@ export const CHECKS: Record<Send, 'email' | 'code' | 'note' | 'confirm'> = { sig
 /** A send's words when what it sends is empty or not right; '' when it may go. */
 export const sendWords = (send: Send, typed: Record<'email' | 'code' | 'note' | 'confirm', string>) => fieldWords(CHECKS[send], typed[CHECKS[send]])
 
-/** The longest sentence the server takes. The field's own limit stops typing, not a voice. */
+/** The longest sentence the server takes. The box takes more, so a long paste is whole and Draw it says so. */
 export const PROMPT_CHARS = 2000
 /** The words for a field left empty or not right (New project's box, the account card's field); '' when it may go. */
 export function fieldWords(kind: 'prompt' | 'email' | 'code' | 'note' | 'confirm', value: string): string {
