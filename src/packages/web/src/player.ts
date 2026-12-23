@@ -1,7 +1,7 @@
 // The player of a share link: one mock at a time in a frame of its own size that scrolls inside, Back and the trail
 // of names. A comment link adds feedback, once the visitor gave a name: comments pinned to parts of the mock (the
 // pins follow the scroll) and listed in the margin beside it, a thumb, what a dead control should do, and a closing
-// answer. No dialogs. Each visit sends its trip (the mocks seen, the dead controls clicked) as it changes.
+// answer. One dialog: before words being typed are dropped. Each visit sends its trip (the mocks seen, the dead controls clicked) as it changes.
 
 import type { Feedback } from '@uxwoz/core'
 import { FRAME_SANDBOX, framePage, type Device } from '@uxwoz/core/frame'
@@ -98,6 +98,8 @@ function show(key: string, push = true) {
   // A new mock (its frame starts out not picking): no card open, its pins once the frame says where its parts are.
   picking = false
   draft = null
+  // What waited for a name was about the mock before.
+  pending = null
   located = null
   spots = []
   asked++
@@ -125,8 +127,8 @@ function go(action: string, label: string, part: Part | null) {
   const t = linkTarget(action)
   const to = !t ? undefined : 'back' in t ? byKey.get(s.parent ?? map.root) : t.name === 'home' ? byKey.get(map.root) : byName.get(t.name)
   if (to && to.key === s.key) return
-  if (to) return show(to.key)
   // A mock's own script can post an action without a click: it never drops what the visitor is typing.
+  if (to) { if (leave()) show(to.key); return }
   if (typing()) return
   addTo(trip.dead, label || 'a control')
   sendTrip()
@@ -174,8 +176,9 @@ $('back').addEventListener('click', () => {
 
 /** Comment mode: the next click in the mock names a part. */
 let picking = false
-/** The card being written: a comment (on a part, a dead control or the whole mock) or the closing answer. */
-let draft: { kind: 'comment' | 'done'; part?: Part; label?: string } | null = null
+/** The card being written: a comment (on a part, a dead control or the whole mock) or the closing answer. While it is
+ * `sending`, a second Send does nothing. */
+let draft: { kind: 'comment' | 'done'; part?: Part; label?: string; sending?: boolean } | null = null
 /** What waits for the name card. */
 let pending: (() => void) | null = null
 /** The ids of this mock's comments the frame found, and where; null until it answers. */
@@ -274,10 +277,12 @@ $('composerText').addEventListener('keydown', (e) => { if (e.key === 'Enter' && 
 $('composer').addEventListener('submit', async (e) => {
   e.preventDefault()
   const d = draft, s = current(), text = $<HTMLTextAreaElement>('composerText').value.trim()
-  if (!d || !s) return
+  if (!d || !s || d.sending) return
   if (!text) return $('composerText').focus()
   const f = { kind: d.kind, screen: s.key, title: s.title, text, ...d.label && { label: d.label }, ...d.part && { about: d.part.text, tag: d.part.tag, nth: d.part.nth } }
+  d.sending = true
   const id = await send(f)
+  d.sending = false
   if (id == null) return
   count(d.kind === 'done' ? 'review-done' : 'review-comment')
   mine.push({ id, at: new Date().toISOString(), visitor, name: nameNow(), ...f, ...sentN != null && { n: sentN } } as Feedback)

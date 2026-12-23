@@ -154,6 +154,9 @@ export function fieldWords(kind: 'prompt' | 'email' | 'code' | 'note' | 'confirm
   if (kind === 'code') return /^\d{6}$/.test(v) ? '' : v ? 'The code is six digits.' : 'Type the six-digit code from the email.'
   return v ? '' : 'Say in a line what you are building.'
 }
+/** A code as typed or pasted: its spaces and dashes dropped, then six characters at most. (A maxLength on the field
+ *  would cut a paste before they are.) */
+export const codeOf = (typed: string) => typed.replace(/[\s\p{Pd}]/gu, '').slice(0, 6)
 /**
  * The hint's record in this browser (`uxwoz:hint`) after `event`: a live design brings it ('due', on show) until the
  * visitor's next click or key (`act`) ends it for good ('done'); a browser first seen with mockups in Recent
@@ -226,7 +229,12 @@ export function initAccount(d: AccountDeps, cfg: { public?: boolean; models: Mod
   // Our words for an empty or wrong field (`fieldWords`), not the browser's bubble that stops the form without one.
   form.noValidate = true
   form.addEventListener('submit', (e) => { e.preventDefault(); send() })
-  $('accountField').addEventListener('input', (e) => { const v = (e.target as HTMLInputElement).value; if (fieldKind()) card[fieldKind()!] = v })
+  $('accountField').addEventListener('input', (e) => {
+    const f = e.target as HTMLInputElement, k = fieldKind()
+    // Written back only when it changed: that moves the caret to the end.
+    if (k === 'code' && f.value !== codeOf(f.value)) f.value = codeOf(f.value)
+    if (k) card[k] = f.value
+  })
   $('accountClose').addEventListener('click', () => dismiss())
   $('accountAgain').addEventListener('click', () => { if (card.step === 'delete') dismiss(); else signIn() })
   // The free credit, read again when the tab comes back (the owner may have given more).
@@ -248,6 +256,10 @@ export async function loadMe() {
 
 /** The person on this page is the public's (a visitor or a user), as /api/me last said. */
 export const isPublicMe = () => shows(me, isPublic)
+
+/** Whether Share offers an Edit link: on the public app the server makes one for the site's owner only. */
+export const offersEdit = (who: Me | null, publicApp: boolean) => !publicApp || who?.role === 'owner'
+export const mayShareEdit = () => offersEdit(me, isPublic)
 
 /** Whether this person must sign in before `what`: the menu's items for it carry a 🔒. */
 export const locked = (what: 'share' | 'export') => shows(me, isPublic) && !(what === 'share' ? me!.may?.share : me!.may?.exportZip)
@@ -403,7 +415,7 @@ function renderCard() {
   label.textContent = v.field?.label ?? ''
   if (v.field) {
     const k = v.field.kind
-    Object.assign(f, { type: k === 'email' || k === 'confirm' ? 'email' : 'text', placeholder: v.field.placeholder, value: card[k], maxLength: k === 'code' ? 6 : k === 'note' ? 500 : 200 })
+    Object.assign(f, { type: k === 'email' || k === 'confirm' ? 'email' : 'text', placeholder: v.field.placeholder, value: card[k], maxLength: k === 'note' ? 500 : 200 })
     f.inputMode = k === 'code' ? 'numeric' : k === 'email' || k === 'confirm' ? 'email' : 'text'
     f.autocomplete = k === 'email' ? 'email' : k === 'code' ? 'one-time-code' : 'off'
   }

@@ -595,16 +595,17 @@ the browser and says what they think. Nothing is real-time and nobody signs in: 
 - **A name first, once** (comment links): the first press of **Comment**, a thumb or **Done**, or a
   dead control, asks *Your name, so the owner knows who said it* in a card beside the mock, with
   **Continue**. A dead control says *Not designed yet* first, and the card above the name too
-  (*Not designed yet. Tell the owner what you expected, after your name.*); then what the reviewer started carries on. The browser keeps the name, so it is
+  (*Not designed yet. Tell the owner what you expected, after your name.*); then what the reviewer started carries on (opening another mock first closes the card and drops it). The browser keeps the name, so it is
   never asked again. Nothing is stored about a visitor without a name: no feedback, no trip.
 - **Feedback** (comment links), on the wooden bar at the bottom, **Done** in ember: 👍 and 👎 for
   the mock (a visitor's newest counts), **Comment** and **Done**. **Comment** is a mode for one
   click: pressed, it says *Click the part you mean*, and the margin offers *The whole screen*; Esc
   or a second press ends it. A click on a part opens a card pinned to that part, with a gold pin on
   it numbered by time; *The whole screen* opens one pinned to no part. **Send** (Enter) keeps it,
-  Shift+Enter adds a line, **Cancel** drops it. A dead control opens the same card pinned to the
+  Shift+Enter adds a line, **Cancel** drops it. Leaving the mock with words typed (a link in it,
+  **← Back**, the trail) asks *Drop the comment you are writing?* first. A dead control opens the same card pinned to the
   control, asking *Not designed yet. What did you expect here?*; it is a comment too. **Done** asks
-  *Would you use this? Why or why not?* in the margin. There are no dialogs, and nothing covers a
+  *Would you use this? Why or why not?* in the margin. There are no other dialogs, and nothing covers a
   card's buttons. **Comment** does not move the page, so the click on a part lands where it was
   aimed. Beside the mock the margin stays in view as the page scrolls (unless it is taller than the
   mock); a card that opens with any of it out of sight, under the strip at the top or the dock, is
@@ -702,8 +703,8 @@ page before it, so the app teaches itself. Shapes and limits: [public.md](public
     email you a six-digit code.* with a link to Privacy. Send the code with the field empty says
     *Type your email first.*, with an email that does not look right *That email does not look
     right.*, in the card, before anything is sent; an empty or short code says what a code is.
-  - Then *We sent a code to ana@example.com.*, a field for it, **Verify** and *Send a new one*. A
-    wrong code says *That code is not right.*
+  - Then *We sent a code to ana@example.com.*, a field for it (spaces and dashes in it are
+    dropped), **Verify** and *Send a new one*. A wrong code says *That code is not right.*
   - Verified, a new account: its credit is there at once, and the card says *Thanks. You now
     have $1.00.*, the balance it has; it leaves by itself after 3 s, or at a press outside. When
     the card opened from Share, Feedback or Export project, it closes at once, the thanks is a
@@ -720,7 +721,7 @@ page before it, so the app teaches itself. Shapes and limits: [public.md](public
   and the address of the project's GitHub Issues.
 - **What needs an account**: Share (View and Comment links) and Export project. A visitor who
   presses either (or Feedback) gets the account card with *Register to share a project* or
-  *Register to export it*. Edit links are the owner's only. Voice and Rules work for everyone.
+  *Register to export it*. Edit links are the owner's only: nobody else sees *Edit* in Share. Voice and Rules work for everyone.
 - **The admin's page** (`/admin`, the owner): today's and the month's public spend beside their
   caps, and the switch **Open / Starters only**; the caps and allowances, each editable; the steps
   by day for 30 days (arrived, finished the tour, picked an example, clicked on from a mock, typed

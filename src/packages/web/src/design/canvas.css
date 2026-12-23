@@ -48,12 +48,12 @@
   .box-body:is(.above, .below)) { mask-position: 0 -20px; mask-size: 100% calc(100% + 40px); mask-repeat: repeat-x; mask-clip: no-clip; }
 .card iframe { display: block; border: 0; background: var(--screen); }
 /* The name: a parchment tag above the mock, at the canvas's scale from 100% up, a readable size zoomed out. */
-.card .head { position: absolute; left: 0; bottom: 100%; width: 100%; padding-bottom: calc(8px / min(1, var(--z)));
+.card > .head { position: absolute; left: 0; bottom: 100%; width: 100%; padding-bottom: calc(8px / min(1, var(--z)));
   display: flex; font-size: calc(15px / min(1, var(--z))); line-height: 1.3; }
 .card .name { max-width: 100%; padding: 0 .55em; border: calc(1px / min(1, var(--z))) solid var(--border);
   border-radius: .5em; background: var(--surface); color: var(--text); font-weight: 600; }
 /* Far out a card is narrow on screen: the tag's type is smaller but readable, and its name fills the card's width. */
-.surface.far .card .head { font-size: calc(11px / var(--z)); }
+.surface.far .card > .head { font-size: calc(11px / var(--z)); }
 .surface.far .card .name { padding: 0 .3em; }
 .surface:not(.loose) .card.current .name { border-color: var(--current); box-shadow: 0 0 calc(8px / var(--z)) var(--current); }
 .card.streaming .screen { opacity: .8; }
