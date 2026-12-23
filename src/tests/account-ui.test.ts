@@ -98,7 +98,7 @@ describe('a refused request', () => {
   test('402 allowance, address or guests, and 403 register, open the card; paused and blocked are the red pill in the server\'s words', () => {
     expect(refusalOf(402, { error: 'Your free credit is used up.', reason: 'allowance' })).toEqual({ card: 'allowance' })
     expect(refusalOf(402, { error: 'x', reason: 'address' })).toEqual({ card: 'address' })
-    expect(refusalOf(402, { error: 'Live designs are paused for now. The starters still work.', reason: 'paused' })).toEqual({ pill: 'Live designs are paused for now. The starters still work.' })
+    expect(refusalOf(402, { error: 'Live designs are paused for now. The examples still work.', reason: 'paused' })).toEqual({ pill: 'Live designs are paused for now. The examples still work.' })
     expect(refusalOf(402, { error: 'This account is closed.', reason: 'blocked' })).toEqual({ pill: 'This account is closed.' })
     expect(refusalOf(403, { error: 'Register first.', reason: 'register' })).toEqual({ card: 'register' })
     expect(refusalOf(402, { error: 'Today\'s free credit for guests is used up. Register to carry on.', reason: 'guests' })).toEqual({ card: 'guests' })

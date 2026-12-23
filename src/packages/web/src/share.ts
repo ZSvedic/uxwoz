@@ -136,7 +136,7 @@ export function sharing(desks: Desks, api: Api, pages: { app: Route; player: Rou
       if (kind !== 'thumb' && !text) return fail('write something first')
       const screen = cache.get(String(b?.screen ?? ''))
       const at = screen && normalizePrompt(screen.app) === root ? screen : undefined
-      if (kind !== 'done' && !at) return fail('no such screen', 404)
+      if (kind !== 'done' && !at) return fail('no such mock', 404)
       const about = str(b?.about, 120), tag = str(b?.tag, 20), label = str(b?.label, 80)
       const nth = Number.isInteger(b?.nth) && b.nth >= 0 && b.nth <= 999 ? b.nth as number : undefined
       const f: Feedback = { id: hex(8), at: new Date().toISOString(), ...who, screen: at?.key ?? root, title: at ? titleOf(at) : '', kind,
@@ -175,7 +175,7 @@ export function sharing(desks: Desks, api: Api, pages: { app: Route; player: Rou
     }) },
     '/api/share': { POST: api((b, req) => {
       const cache = cacheOf(req), app = str(b?.app, 2000), role = b?.role
-      if (!cache.get(normalizePrompt(app))?.versions.length) return fail('no such mockup, or its first screen is not drawn yet', 404)
+      if (!cache.get(normalizePrompt(app))?.versions.length) return fail('no such project, or its Home is not drawn yet', 404)
       if (!ROLES.includes(role)) return fail('role must be view, comment or edit')
       const cap = role === 'edit' ? Math.max(1, Math.min(1000, Math.round(Number(b?.cap) || EDIT_CAP))) : undefined
       const s: Share = { token: token(), role, createdAt: new Date().toISOString(), ...(cap && { cap }), used: 0, opens: 0 }
@@ -267,9 +267,9 @@ export function sharing(desks: Desks, api: Api, pages: { app: Route; player: Rou
     if (path === '/api/apps') return json({ apps: cache.apps().filter((a) => normalizePrompt(a.app) === f.root) })
     // It names what its route works on, and every project and mock it names is the link's own; a mock's entry says so too.
     const own = f.root !== '' && (!NAMES[path] || scope.has.has(NAMES[path]!)) && scope.roots.every((r) => r === f.root) && scope.keys.every((k) => normalizePrompt(cache.get(k)?.app ?? f.root) === f.root)
-    if (scope.odd || !own) return fail('This link opens one mockup only.', 403)
+    if (scope.odd || !own) return fail('This link opens one project only.', 403)
     // Deleting the first screen deletes the mockup, its links and its feedback: only the owner may.
-    if (path === '/api/delete' && scope.b?.key === f.root) return fail('Only the owner can delete the whole mockup.', 403)
+    if (path === '/api/delete' && scope.b?.key === f.root) return fail('Only the owner can delete the whole project.', 403)
     // A request a recording answers calls no model: it takes no unit.
     const paid = costs(path, scope.b, cache) && !f.desk.draw.replayed(path, scope.b)
     if (paid && f.share.used >= (f.share.cap ?? EDIT_CAP)) return fail('This link\'s budget is used up.', 429)

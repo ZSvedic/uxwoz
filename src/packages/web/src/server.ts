@@ -258,7 +258,7 @@ export function createServer(opts: ServerOptions = {}) {
           const p = pickers(b, req)
           if (p instanceof Response) return p
           const entry = cache.get(String(b?.key ?? ''))
-          if (!entry || !entry.versions.length) return fail('no such screen', 404)
+          if (!entry || !entry.versions.length) return fail('no such mock', 404)
           if (drawingNow(entry.key)) return fail('This mock is being drawn: wait for it.', 409)
           // Home's new words are the mockup's new name: refused when another mockup has it.
           const home = !!prompt && entry.key === normalizePrompt(entry.app)
@@ -274,7 +274,7 @@ export function createServer(opts: ServerOptions = {}) {
           const { cache, mapOf } = at(req)
           const entry = cache.undo(String(b?.key ?? ''), at_)
           // With the whole mockup, as every change sends it.
-          return entry ? json({ entry, ...mapOf(entry.app) }) : fail('no such screen, or no such version', 404)
+          return entry ? json({ entry, ...mapOf(entry.app) }) : fail('no such mock, or no such version', 404)
         }),
       },
       '/api/map': async (req) => {
@@ -287,7 +287,7 @@ export function createServer(opts: ServerOptions = {}) {
         POST: api(async (b, req) => {
           const { cache, mapOf } = at(req)
           const app = appOf(b)
-          if (!cache.get(screenKey(app, null))) return fail('no such mockup', 404)
+          if (!cache.get(screenKey(app, null))) return fail('no such project', 404)
           const op = b?.op
           let why: string | null = null
           if (b?.box !== 'rules') return fail('unknown box or op')
@@ -311,11 +311,11 @@ export function createServer(opts: ServerOptions = {}) {
           const { cache, mapOf, drawingNow } = at(req)
           const key = String(b?.key ?? ''), app = cache.get(key)?.app
           // The cache remembers a deleted key, so only one it holds or one being drawn reaches it.
-          if (!app && !drawingNow(key)) return fail('no such screen', 404)
+          if (!app && !drawingNow(key)) return fail('no such mock', 404)
           const gone = app && key === normalizePrompt(app) ? tokensOf(cache, app) : []
           const removed = cache.delete(key)
           if (removed) pub?.unshared(gone)
-          return removed && app ? json({ removed, ...mapOf(app) }) : fail('no such screen', 404)
+          return removed && app ? json({ removed, ...mapOf(app) }) : fail('no such mock', 404)
         }),
       },
       '/api/delete-app': {

@@ -33,7 +33,7 @@ export const FILE_CAP = 5 * 1024 * 1024
 export const REASONS: Record<Reason, string> = {
   allowance: 'Your free credit is used up.',
   address: 'This network has used today\'s free credit. Register to carry on.',
-  paused: 'Live designs are paused for now. The starters still work.',
+  paused: 'Live designs are paused for now. The examples still work.',
   guests: 'Today\'s free credit for guests is used up. Register to carry on.',
   blocked: CLOSED,
 }
@@ -188,7 +188,7 @@ export function gate(o: GateOptions) {
       // Opening a mockup reads its map before the first screen makes the person: an empty mockup, as for an unknown prompt.
       if (path === '/api/map' && !post) { all.bind(req, all.nobody); return run(req) }
       if (path === '/api/shares' && !post) return json({ shares: [], feedback: [], trips: [] })
-      if (path !== '/api/screen' || !post) return fail('Start with a starter or a prompt of your own.', 401, { reason: 'new' })
+      if (path !== '/api/screen' || !post) return fail('Start with an example or a sentence of your own.', 401, { reason: 'new' })
       const foreign = o.refuse(req)
       if (foreign) return foreign
       const made = store.makeVisitor(address(req))
@@ -207,13 +207,13 @@ export function gate(o: GateOptions) {
     const b = post ? await bodyOf(req) ?? null : null
     if (OWNERS.has(path)) return answer(fail('Only the owner can do this.', 403))
     if (path === '/api/share' && b?.role === 'edit') return answer(fail('Edit links are the owner\'s only.', 403))
-    if (REGISTER.has(path) && !person.email) return answer(fail(path === '/api/export' ? 'Register to export it.' : 'Register to share a mockup.', 403, { reason: 'register' }))
+    if (REGISTER.has(path) && !person.email) return answer(fail(path === '/api/export' ? 'Register to export it.' : 'Register to share a project.', 403, { reason: 'register' }))
     // The public draws with one of its three models (server.ts's pickers), any other with the default; an id nobody knows is refused.
     if (b?.model != null && !isModelId(b.model) && !isRetired(b.model)) return answer(fail('That model is not open to the public.', 403))
 
     const paid = paidOf(b, desk.cache) && !desk.draw.replayed(path, b)
     if (paid && (path === '/api/screen' || path === '/api/revise') && Buffer.byteLength(desk.cache.serialize()) > FILE_CAP)
-      return answer(fail('This account is full: delete a mockup first.', 413))
+      return answer(fail('This account is full: delete a project first.', 413))
     let release: (() => void) | null = null
     if (paid) {
       const reason = store.mayCall(person, address(req))

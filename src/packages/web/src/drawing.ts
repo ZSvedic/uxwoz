@@ -122,8 +122,8 @@ export function drawing(cache: ScreenCache, io: Omit<Io, 'log'>, log: (m: string
       return
     }
     const root = screenKey(app, null)
-    if (action != null && !cache.get(root)) return void (yield { type: 'error', message: 'this mockup has no first screen: it was deleted, or never made' })
-    if (click && !cache.get(click.from)?.versions.length) return void (yield { type: 'error', message: 'the screen clicked in is gone' })
+    if (action != null && !cache.get(root)) return void (yield { type: 'error', message: 'this project has no Home: it was deleted, or never made' })
+    if (click && !cache.get(click.from)?.versions.length) return void (yield { type: 'error', message: 'the mock clicked in is gone' })
     // Every later screen takes the first screen's size.
     if (action != null) device = deviceOf(app) ?? device
     // A design that finishes after its screen, the screen clicked in or its mockup was deleted is not kept.
@@ -148,14 +148,14 @@ export function drawing(cache: ScreenCache, io: Omit<Io, 'log'>, log: (m: string
       for await (const ev of generateScreen({ user: drawRequest(cache.paper(app, device), target, from ? { ...shown(from), label: click!.label } : null, null, first), model, device, signal, ...io, recorded: free(recorded) })) {
         if (ev.type === 'chunk') { yield { type: 'chunk', text: ev.text }; continue }
         // A finished design is paid for: keep it even if the browser left, unless its screen or mockup was deleted.
-        if (gone()) return void (yield { type: 'error', message: 'this screen was deleted while it was being made' })
+        if (gone()) return void (yield { type: 'error', message: 'this mock was deleted while it was being made' })
         const made = cache.find(app, action)
         // Rules change with it, before it is stored, so Home is drawn from them; the page fetches them. Only the Home
         // that got the seed: no later reply's rules are taken.
         const rules = first && !made ? pickRules(app, ev.rules) : 0
         const version: Version = { ...ev.version, drawnFrom: rules > 0 ? cache.basis(app, true) : basis }
         const entry = made ? cache.addVersion(made.key, version) : cache.addScreen(app, action, version, parent)
-        if (!entry) return void (yield { type: 'error', message: 'no screen was made' })
+        if (!entry) return void (yield { type: 'error', message: 'no mock was made' })
         yield { type: 'version', version }
         yield { type: 'done', entry, ...(rules > 0 && { rules: true }) }
       }
@@ -195,7 +195,7 @@ export function drawing(cache: ScreenCache, io: Omit<Io, 'log'>, log: (m: string
         }
         const stored = cache.addVersion(key, version)
         if (signal.aborted) return
-        if (!stored) return void (yield { type: 'error', message: 'this screen was deleted while it was being changed' })
+        if (!stored) return void (yield { type: 'error', message: 'this mock was deleted while it was being changed' })
         yield { type: 'version', version }
         yield { type: 'done', entry: stored }
       }

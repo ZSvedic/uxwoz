@@ -198,7 +198,7 @@ export const exportRoute = (cacheOf: (req: Request) => ScreenCache) => (req: Req
   const { entries, boxes } = cache.map(app)
   const first = entries.find((e) => e.key === screenKey(app, null))
   const files = first && exportFiles(first.app, entries, boxes, themeCss())
-  if (!files) return Response.json({ error: 'no such mockup' }, { status: 404 })
+  if (!files) return Response.json({ error: 'no such project' }, { status: 404 })
   // One folder named like the zip, so unzip makes one folder.
   const slug = slugOf(first.app)
   return new Response(zip(files.map((f) => ({ ...f, name: `${slug}/${f.name}` }))), { headers: {

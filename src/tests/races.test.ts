@@ -52,7 +52,7 @@ test('a design that finishes after its mockup or its screen was deleted is not s
   for (const del of [(c: ScreenCache) => c.deleteApp('Shop'), (c: ScreenCache) => { c.delete(screenKey('Shop', null)) }]) {
     const { cache, evs } = await run(del)
     expect(cache.get(screenKey('Shop', null))).toBeUndefined()
-    expect(evs.at(-1)).toMatchObject({ type: 'error', message: 'this screen was deleted while it was being made' })
+    expect(evs.at(-1)).toMatchObject({ type: 'error', message: 'this mock was deleted while it was being made' })
   }
 })
 
@@ -70,7 +70,7 @@ test('a delete by request reaches the cache for a mock it holds or one being dra
     open()
     let last: DrawEvent | undefined
     for await (const ev of evs) last = ev
-    expect(last).toMatchObject({ type: 'error', message: 'this screen was deleted while it was being made' })
+    expect(last).toMatchObject({ type: 'error', message: 'this mock was deleted while it was being made' })
     expect(cache.get('shop')).toBeUndefined()
   } finally {
     server.stop(true)
