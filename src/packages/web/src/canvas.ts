@@ -275,7 +275,7 @@ export interface ScreenView {
 }
 
 interface CanvasHandlers {
-  /** A click in a drawn mock on a control with an action. */
+  /** A click in a drawn mock on a control with an action; '' for a link that leads nowhere. */
   action: (key: string, prompt: string, label: string) => void
   /** A press in a mock: it becomes the current one. */
   focus: (key: string) => void
@@ -962,12 +962,14 @@ export class Canvas {
       this.fitted = this.whole = false
       this.stopGlide()
       this.stage.scrollBy(Number(d.dx) || 0, Number(d.dy) || 0)
-    } else if ((d.uxwoz === 'open' || d.uxwoz === 'action') && !fromClick(d, c.secret)) {
+    } else if ((d.uxwoz === 'open' || d.uxwoz === 'action' || d.uxwoz === 'nowhere') && !fromClick(d, c.secret)) {
       // Not from the frame's own script on a real click (a mock's script posted it): nothing opens, nothing is drawn.
     } else if (d.uxwoz === 'open' && typeof d.url === 'string' && /^https?:\/\/\S+$/i.test(d.url) && d.url.length <= 2000) {
       open(d.url, '_blank', 'noopener,noreferrer')
     } else if (d.uxwoz === 'action' && typeof d.prompt === 'string' && !c.view?.streaming) {
       this.on.action(c.key, d.prompt.slice(0, 500), typeof d.label === 'string' ? d.label.slice(0, 80) : '')
+    } else if (d.uxwoz === 'nowhere' && !c.view?.streaming) {
+      this.on.action(c.key, '', '')
     }
   }
 }

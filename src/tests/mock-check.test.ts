@@ -78,6 +78,60 @@ describe.skipIf(!existsSync(CHROME))('text over a control, in headless Chrome', 
   // Where Pico puts a <small> after an input: on its own line, pulled up.
   const PULLED = '<small style="display:block;width:100%;margin-top:-.75rem">· 2</small>'
 
+  test('a mock fills its frame; a limit the model gives its own part stays (XWZ066)', async () => {
+    const host = hostServer(), chrome = await Chrome.start()
+    try {
+      const tab = await chrome.tab(host.url)
+      for (const device of ['laptop', 'monitor'] as const) {
+        const { inFrame } = await showMock(tab, '<main id="own" style="max-width:1000px;margin:auto"><h1>Clinic</h1></main>', device, themeCss())
+        expect(await inFrame('innerWidth - document.querySelector("body > main").offsetWidth')).toBe(0)
+        expect(await inFrame('document.querySelector("#own").offsetWidth')).toBe(1000)
+      }
+    } finally { chrome.kill(); host.stop() }
+  }, 30_000)
+
+  test('a bar\'s name is level with its links, links and headings have room, a field stands under its label (XWZ067)', async () => {
+    const host = hostServer(), chrome = await Chrome.start()
+    try {
+      const tab = await chrome.tab(host.url)
+      const { inFrame } = await showMock(tab, `<nav><strong id="name">Clinic</strong><ul><li><a href="#" id="link">Today</a></li></ul></nav>
+        <main><nav id="tabs"><a href="#">Today</a><a href="#">Week</a></nav><a href="#" id="back">← Back</a><h1 id="title">Gym clothes</h1>
+        <p id="p">Words</p><a href="#">More</a><h2 id="far">Next</h2>
+        <label id="label">Email <input id="field"></label><label>Guests <input id="own" style="width:5rem"></label>
+        <div style="display:flex"><a href="#">Edit</a><h3 id="row">Row</h3></div>
+        <nav id="column" style="flex-direction:column"><a href="#" id="first">One</a><a href="#">Two, longer</a></nav></main>`, 'laptop', themeCss())
+      const box = (id: string): Promise<{ left: number; top: number; bottom: number }> => inFrame(`document.getElementById('${id}').getBoundingClientRect().toJSON()`)
+      const middle = async (id: string) => { const b = await box(id); return (b.top + b.bottom) / 2 }
+      expect(Math.abs(await middle('name') - await middle('link'))).toBeLessThan(3)
+      expect((await box('back')).top - (await box('tabs')).bottom).toBeGreaterThan(8)
+      expect((await box('title')).top - (await box('back')).bottom).toBeGreaterThan(8)
+      expect((await box('field')).top - (await box('label')).top).toBeGreaterThan(20)
+      // What stays: Pico's own, larger space; a width the model gave; its own rows and columns.
+      const top = (id: string) => inFrame(`getComputedStyle(document.getElementById('${id}')).marginTop`)
+      expect(parseFloat(await top('far'))).toBeGreaterThan(20)
+      expect([await top('row'), await inFrame('getComputedStyle(document.getElementById("own")).display')]).toEqual(['0px', 'inline-block'])
+      expect((await box('first')).left).toBe((await box('column')).left)
+    } finally { chrome.kill(); host.stop() }
+  }, 30_000)
+
+  test('room is given once, and not inside a row, nor to what the model places itself (XWZ067)', async () => {
+    const host = hostServer(), chrome = await Chrome.start()
+    try {
+      const tab = await chrome.tab(host.url)
+      const { inFrame } = await showMock(tab, `<main><a href="#" id="back">← Back</a><p id="crumb">Step 1</p>
+        <ul><li><a href="#" id="linked">Anna</a><p id="linkedLine">See you</p></li><li><strong id="plain">Ben</strong><p id="plainLine">OK</p></li></ul>
+        <form><button type="submit" id="book">Book</button><p id="cancel">Cancel</p></form><form><button id="save">Save</button><p id="undo">Cancel</p></form>
+        <article style="position:relative"><button>Bell</button><div id="badge" style="position:absolute;top:0">3</div></article>
+        <label id="label">Name <input id="field" style="max-width:20rem"></label></main>`, 'laptop', themeCss())
+      const gap = (a: string, b: string) => inFrame(`Math.round(document.getElementById('${b}').getBoundingClientRect().top - document.getElementById('${a}').getBoundingClientRect().bottom)`)
+      expect(await gap('back', 'crumb')).toBeGreaterThan(8)
+      expect(await gap('linked', 'linkedLine')).toBe(await gap('plain', 'plainLine'))
+      expect([await gap('book', 'cancel'), await gap('save', 'undo')]).toEqual([12, 12])
+      expect(await inFrame('getComputedStyle(document.getElementById("badge")).marginTop')).toBe('0px')
+      expect(await inFrame('document.getElementById("field").getBoundingClientRect().top - document.getElementById("label").getBoundingClientRect().top')).toBeGreaterThan(20)
+    } finally { chrome.kill(); host.stop() }
+  }, 30_000)
+
   test('what a checkbox\'s label puts at its right edge gets there, and a list with no bullets has none (XWZ059)', async () => {
     const host = hostServer(), chrome = await Chrome.start()
     try {

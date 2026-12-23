@@ -111,7 +111,7 @@ export function swipeStep(s: Swipe, x: number, y: number, takes: (dx: number, dy
 // and the frame never navigates. While the screen streams (`final` false), controls do nothing.
 const bootstrap = (final: boolean, key: string) => `(() => {
   const final = ${final}
-  // A mock's own script runs in this page too, after this one. It must not be able to open a mock (a paid draw): so
+  // A mock's own script runs in this page too, after this one. It must not be able to open a mock (a paid draw) by itself: so
   // this script takes out of its reach, before it runs, what a click message needs: its key (the app ignores an
   // action without it, so this script's text leaves the page at once), the app's window (\`parent\` can be replaced),
   // and the browser's own word on a real click (a page can fake \`navigator.userActivation\`, not \`isTrusted\`).
@@ -120,21 +120,32 @@ const bootstrap = (final: boolean, key: string) => `(() => {
   const ua = navigator.userActivation, uaActive = ua && Object.getOwnPropertyDescriptor(Object.getPrototypeOf(ua), 'isActive')?.get
   const clicked = (e) => !!e.isTrusted && (!ua || (uaActive ? apply(uaActive, ua, []) : !!ua.isActive))
   const tell = (m) => host.postMessage(key ? { ...m, key } : m, '*')
-  // A form opens a mock only on a submit that follows, within a second, a real press on one of its own submit
-  // controls or Enter in one of its fields: a script's requestSubmit() makes a trusted submit event too. The DOM's
-  // own lookups are kept here, before the mock's script could replace them.
-  const closest = Element.prototype.closest, matches = Element.prototype.matches
+  // A form's press: a real press on one of its own submit controls (inside it, or tied to it by \`form\`), or Enter in
+  // one of its fields. For a second after it the form's submit, or the mock's own script (it checked the form, then
+  // clicks a control with an action or submits), may open one mock; then the press is used up. A script's click with no
+  // such press opens nothing, and a script's requestSubmit() makes a trusted submit event too, so that word is not
+  // enough. The DOM's own lookups and the clock are kept here, before the mock's script could replace them.
+  const closest = Element.prototype.closest, matches = Element.prototype.matches, clock = performance, time = clock.now
   const up = (el, sel) => el instanceof Element ? apply(closest, el, [sel]) : null
-  let armed = null
-  const arm = (e, form) => { if (e.isTrusted && form) armed = { form, at: performance.now() } }
+  const nowMs = () => apply(time, clock, [])
+  let press = null, entered = false
+  // Enter in a field makes the browser click the form's button too: the same press, perhaps used up by now.
+  const again = (e) => entered && !e.detail
+  const arm = (e, form, by) => { if (e.isTrusted && form) press = { by, at: nowMs() } }
   addEventListener('click', (e) => {
     const c = up(e.target, 'button,input')
-    if (c && apply(matches, c, ['button:not([type=button]):not([type=reset]),input[type=submit],input[type=image]'])) arm(e, up(c, 'form'))
+    if (!c || !apply(matches, c, ['button:not([type=button]):not([type=reset]),input[type=submit],input[type=image]'])) return
+    if (again(e)) { if (press) press.by = c } else arm(e, c.form, c)
   }, true)
   addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' && !e.isComposing && up(e.target, 'input')) arm(e, up(e.target, 'form'))
+    if (!e.isTrusted) return
+    const form = e.key === 'Enter' && !e.isComposing && up(e.target, 'input')?.form
+    entered = !!form
+    if (form && !e.repeat) arm(e, form, form.querySelector('button,[type=submit]') || e.target)
   }, true)
-  const pressed = (form) => { const a = armed; armed = null; return !!a && a.form === form && performance.now() - a.at < 1000 }
+  addEventListener('keyup', (e) => { if (e.isTrusted) entered = false }, true)
+  // The control pressed within the last second, once; else null.
+  const pressed = () => { const p = press; press = null; return p && nowMs() - p.at < 1000 ? p.by : null }
   // The sandbox gives a frame no storage: reading localStorage or sessionStorage throws, and a mock's script would
   // stop there. Each gets a store of its own that lasts as long as the frame.
   const stores = (win) => {
@@ -154,9 +165,10 @@ const bootstrap = (final: boolean, key: string) => `(() => {
     }
   }
   stores(window)
-  // Only a real click opens a screen: a script cannot start paid generations.
-  const go = (e, prompt, label, part) => {
-    if (!final || typeof prompt !== 'string' || !prompt.trim() || !clicked(e)) return
+  // Called for a real click or a form's press only: a script alone cannot start paid generations. One press, one mock.
+  const go = (prompt, label, part) => {
+    press = null
+    if (!final || typeof prompt !== 'string' || !prompt.trim()) return
     tell({ uxwoz: 'action', prompt: prompt.trim().slice(0, 500), label: String(label || '').slice(0, 80), part })
   }
   const labelOf = (el) => { const w = (n) => n.nodeType === 8 ? '' : n.childNodes?.length ? [...n.childNodes].map(w).join(' ') : n.textContent || ''; return el ? (el.getAttribute('aria-label') || w(el).trim() || el.value || '').trim().replace(/\\s+/g, ' ') : '' }
@@ -263,25 +275,37 @@ const bootstrap = (final: boolean, key: string) => `(() => {
     if (!el || el.tagName === 'FORM') return
     if (!final) { e.preventDefault(); e.stopImmediatePropagation(); return }
     const prompt = el.getAttribute('data-action')
-    if (prompt) { e.preventDefault(); go(e, prompt, labelOf(el), describe(el)) }
+    if (!prompt) return
+    e.preventDefault()
+    // A script's click counts as the form's button the person pressed, whose words and place it gets.
+    const by = clicked(e) && !again(e) ? el : pressed()
+    if (by) go(prompt, labelOf(by), describe(by))
   }, true)
   // A followed link would show another page in the frame. A link to a full web address asks the app to open it
-  // (a real click only); one the screen's own script or a data-action took, or with no address, does nothing here.
+  // (a real click only); one the screen's own script or a data-action took does nothing here. Any other leads nowhere,
+  // and the app says so, unless it does something: a script listens for a click on it or around it (heard, below),
+  // it names a part of this page, or it is the bar's link to the mock it is in. A link with no address has nothing to
+  // follow: a click on it is left to the control around or inside it (a <summary>, a <label>, a checkbox).
+  const uses = (n) => heard.has(n) || !!n.onclick
   window.addEventListener('click', (e) => {
-    const a = e.target instanceof Element && e.target.closest('a[href]')
+    const a = up(e.target, 'a')
     if (!a) return
-    const taken = e.defaultPrevented
-    e.preventDefault()
+    const taken = e.defaultPrevented, link = a.hasAttribute('href')
+    if (link) e.preventDefault()
     if (taken || !final || a.hasAttribute('data-action') || !clicked(e)) return
+    if (!link && up(e.target, 'summary,label,button,input,select,textarea')) return
     const url = (a.getAttribute('href') || '').trim()
-    if (/^https?:\\/\\/\\S+$/i.test(url) && url.length <= 2000) tell({ uxwoz: 'open', url })
+    if (/^https?:\\/\\/\\S+$/i.test(url)) { if (url.length <= 2000) tell({ uxwoz: 'open', url }); return }
+    const around = [document, window]
+    for (let n = e.target; n; n = n.parentElement) around.push(n)
+    if (!around.some(uses) && !a.hasAttribute('aria-current') && !(url[0] === '#' && document.getElementById(url.slice(1)))) tell({ uxwoz: 'nowhere' })
   })
   document.addEventListener('submit', (e) => {
     const p = e.target.getAttribute('data-action') || e.submitter?.getAttribute('data-action')
     const by = e.submitter || e.target.querySelector('button,[type=submit]') || e.target
     if (!p) return
     e.preventDefault()
-    if (pressed(e.target)) go(e, p, labelOf(e.submitter) || labelOf(e.target.querySelector('button,[type=submit]')), describe(by))
+    if (pressed()) go(p, labelOf(e.submitter) || labelOf(e.target.querySelector('button,[type=submit]')), describe(by))
   }, true)
   // A sandboxed submit would blank the frame; the model's handlers run first.
   window.addEventListener('submit', (e) => e.preventDefault())
@@ -414,6 +438,12 @@ const bootstrap = (final: boolean, key: string) => `(() => {
   }, true)
   addEventListener('pointerup', () => { dragged = !!drag?.on; drag = null; if (dragged) setTimeout(() => { dragged = false }) }, true)
   window.addEventListener('click', (e) => { if (dragged) { dragged = false; e.preventDefault(); e.stopImmediatePropagation() } }, true)
+  // What the mock's script listens to for clicks, from here on (this script's own listeners are all above).
+  const heard = new WeakSet(), listen = EventTarget.prototype.addEventListener
+  EventTarget.prototype.addEventListener = function (type, ...rest) {
+    if (/^(click|(mouse|pointer)(down|up)|touch(start|end))$/.test(type)) heard.add(this || window)
+    return apply(listen, this || window, [type, ...rest])
+  }
 })()`
 
 // Controls that open another screen are blue in every theme, the rest a neutral ink, so Pico's own
@@ -430,16 +460,25 @@ main a:is(${GO}) { text-decoration-line: none !important; }
 main a:is(${GO}):hover { text-decoration-line: underline !important; }
 main [aria-current="page"] { font-weight: 700 !important; text-decoration-line: underline !important; text-underline-offset: .25em; }`
 
-// Our layout rules, after the theme. Pico grows its text with the window; a fixed 16 px keeps
+// Our layout rules, after the theme. A mock is as wide as its frame: Pico stops a page at 1200 or 1450 px (a main the
+// model wrote inside keeps the limit it gave it). Pico grows its text with the window; a fixed 16 px keeps
 // screens in scale with the app around them. Pico paints its background on the page only, so a part with its own
 // data-theme gets it painted too (Mockup keeps it paper). A wrapper that is a screen's own look (a themed main, div or
 // section, or a main with a background) reaches the screen's sides, and its top or bottom when nothing shows above or
 // below it. A card in a bulleted list gets no bullet, nor does an item
-// of a list the model gave none; a checkbox's label is as wide as its place, so what it puts at the right edge gets there; on a wide screen a field is no wider than a field needs. Every
+// of a list the model gave none; a checkbox's label is as wide as its place, so what it puts at the right edge gets there; on a wide screen a field is no wider than a field needs, and still stands under its label's words. In a top bar the
+// name stands level with the list of links. Pico leaves no room under a bar of bare links, between a link, a button or a
+// div and the heading after it, nor between a button or a link of the page itself (← Back) and the next block. Each
+// gets what stands between other parts, but not where the model lays that part out or places it itself, where a button
+// with a type has that room below it already, or where Pico gives a heading its own, larger space (after SPACED). In a
+// list or a card the line under a link stays close to it, as under a plain title. These give way to any style of the model's. Every
 // rule that uses :has() stands alone: a browser without it drops that rule only. The export uses them too.
 const OWN_LOOK = 'body > main > :is(:is(main, div, section)[data-theme], main[style*="background"])'
 const SHOWN = ':not(title, meta, script, style)'
-export const SCREEN_CSS = `body > main { --pad-y: 20px; --pad-x: 24px; width: 100%; margin: 0; padding: var(--pad-y) var(--pad-x); box-sizing: border-box; }
+const FLOW = ':where(:not([style*="display"], nav, hgroup))'
+const UNPLACED = ':where(:not([style*="absolute"], [style*="fixed"]))'
+const SPACED = ':where(article, address, blockquote, dl, figure, form, ol, p, pre, table, ul)'
+export const SCREEN_CSS = `body > main { --pad-y: 20px; --pad-x: 24px; width: 100%; max-width: none; margin: 0; padding: var(--pad-y) var(--pad-x); box-sizing: border-box; }
 @media (max-width: 600px) { body > main { --pad-y: 16px; --pad-x: 16px; } }
 main [data-theme] { background-color: var(--pico-background-color); color: var(--pico-color); }
 ${OWN_LOOK} { margin-inline: calc(-1 * var(--pad-x)); padding-inline: var(--pad-x); }
@@ -449,7 +488,12 @@ main ul > li:has(> :is(article, details, fieldset)) { list-style: none; }
 :where([type=checkbox], [type=radio]) + small { display: inline; width: auto; margin: 0; }
 label:has([type=checkbox], [type=radio]) { width: auto; }
 [style*="list-style"] > li { list-style: inherit; }
-@media (min-width: 900px) { main :is(input:not([type="checkbox"], [type="radio"], [type="range"]), select, textarea, button[type="submit"]):not([role="group"] > *, [role="search"] > *) { max-width: 36rem; } }
+:where(nav:not([style*="column"])) { align-items: center; }
+:where(main > nav:not([style*="position"], :has(ul, ol))) { margin-bottom: .75rem; }
+${FLOW} > :where(a, button:not([type]), div)${UNPLACED} + :is(h1, h2, h3, h4, h5, h6):not(${SPACED} ~ *)${UNPLACED} { margin-top: .75rem; }
+${FLOW} > :where(main > a, a[role="button"], button:not([type]))${UNPLACED} + :is(p, ul, div, section, article)${UNPLACED} { margin-top: .75rem; }
+@media (min-width: 900px) { main :is(input:not([type="checkbox"], [type="radio"], [type="range"]), select, textarea, button[type="submit"]):not([role="group"] > *, [role="search"] > *) { max-width: 36rem; }
+  :where(label > :is(input:not([type="checkbox"], [type="radio"], [type="range"]), select):not([style^="width"], [style*=" width"], [style*=";width"])) { display: block; } }
 :root { --pico-font-size: 100%; --pico-spacing: .75rem; --pico-typography-spacing-vertical: .75rem;
   --pico-block-spacing-vertical: .75rem; --pico-block-spacing-horizontal: 1rem;
   --pico-form-element-spacing-vertical: .5rem; --pico-form-element-spacing-horizontal: .75rem; }`

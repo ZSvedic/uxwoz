@@ -221,7 +221,7 @@ function target(app: string, from: string, prompt: string): { to: string; prompt
 
 /**
  * A click in a drawn mock: `new` opens New project (the event `uxwoz:new-project`); a drawn mock becomes current and
- * the canvas glides to it; a new one is drawn.
+ * the canvas glides to it; a new one is drawn. No action: a link with no address, which the tour does not mention.
  */
 export function onAction(from: string, action: string, label: string) {
   const app = state.app
@@ -230,7 +230,8 @@ export function onAction(from: string, action: string, label: string) {
   if (action.trim().toLowerCase() === 'new') return void document.dispatchEvent(new CustomEvent('uxwoz:new-project'))
   // A new mock's controls work once it is stored.
   if (state.making?.key === from) return
-  const { to, prompt } = target(app, from, action)
+  if (!action && state.tour) return
+  const { to, prompt } = action ? target(app, from, action) : { to: from, prompt: '' }
   setCurrent(from)
   if (to === from) return void (screenRef(action) || isBack(action) || hint('This control leads nowhere yet.'))
   const there = state.entries.get(to)

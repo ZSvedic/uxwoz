@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'bun:test'
+import { describe, expect, test, spyOn } from 'bun:test'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { fromClick } from '../packages/web/src/canvas.ts'
@@ -153,7 +153,7 @@ test('spec/prompt-screen.md holds the exact system prompt the app sends', () => 
 test('the frame script parses, and finds a part again by its words, its tag and its place among equals', () => {
   const script = framePage('', '', true).match(/<script>([\s\S]*?)<\/script>/)![1]!
   expect(() => new Function(script)).not.toThrow()
-  for (const s of ["uxwoz: 'located'", "uxwoz: 'part'", "d.uxwoz === 'locate'", 'd.off', 'describe(el))', "uxwoz: 'located', n: d.n"]) expect(script).toContain(s)
+  for (const s of ["uxwoz: 'located'", "uxwoz: 'part'", "d.uxwoz === 'locate'", 'd.off', 'describe(by))', "uxwoz: 'located', n: d.n"]) expect(script).toContain(s)
   // The matching helpers as the browser sees them, run against fake elements.
   const lines = ['labelOf', 'PARTS', 'textOf'].map((n) => script.match(new RegExp(`const ${n} = [^\\n]*`))![0])
   const find = script.match(/const find = [\s\S]*?\n {2}\}\n/)![0]
@@ -193,6 +193,9 @@ class El {
   constructor(public tagName: string, public attrs: Record<string, string> = {}, public textContent = '', public rect = { left: 0, top: 0, width: 50, height: 20 }) {}
   getAttribute(n: string) { return this.attrs[n] ?? null }
   hasAttribute(n: string) { return n in this.attrs }
+  /** A control's form: around it, or one it is tied to from outside. */
+  tied: El | null = null
+  get form(): El | null { return this.tied ?? this.closest('form') }
   getBoundingClientRect() { const r = this.rect; return { ...r, right: r.left + r.width, bottom: r.top + r.height } }
   /** The selectors the frame's script asks for: a[href], [data-action], tag lists, and its submit controls. */
   matches(sel: string): boolean {
@@ -221,18 +224,20 @@ function fakeFrame(opts: { final?: boolean; page?: Partial<El>; parts?: El[]; ac
   const document = {
     scrollingElement: page, documentElement: html, body, addEventListener: add,
     querySelector: () => null,
+    getElementById: (id: string) => parts.find((p) => p.attrs.id === id) ?? null,
     querySelectorAll: (sel: string) => parts.filter((p) => sel.includes(',') || p.tagName.toLowerCase() === sel),
   }
+  class Target { addEventListener(_type: string, _f: () => void) {} }
   const style = (e: El) => ({ overflowX: e.style.overflowX ?? 'visible', overflowY: e.style.overflowY ?? 'visible' })
-  new Function('addEventListener', 'window', 'document', 'parent', 'navigator', 'getComputedStyle', 'requestAnimationFrame', 'ResizeObserver', 'innerWidth', 'innerHeight', 'Element', script)(
+  new Function('addEventListener', 'window', 'document', 'parent', 'navigator', 'getComputedStyle', 'requestAnimationFrame', 'ResizeObserver', 'innerWidth', 'innerHeight', 'Element', 'EventTarget', script)(
     add, { addEventListener: add }, document, parent, opts.navigator ?? { userActivation: { isActive: opts.active ?? true } }, style, (f: () => void) => f(),
-    class { observe() {} }, 300, 500, El)
+    class { observe() {} }, 300, 500, El, Target)
   const fire = (n: string, e: Record<string, unknown> = {}) => {
     const ev = { isTrusted: true, defaultPrevented: false, stopped: false, preventDefault() { this.defaultPrevented = true }, stopImmediatePropagation() { this.stopped = true }, ...e }
     for (const f of on[n] ?? []) { if (ev.stopped) break; f(ev) }
     return ev
   }
-  return { sent, fire, page, parent, of: (k: string) => sent.filter((m) => m.uxwoz === k) }
+  return { sent, fire, page, parent, listen: (el: El, type: string) => new Target().addEventListener.call(el, type, () => {}), of: (k: string) => sent.filter((m) => m.uxwoz === k) }
 }
 
 describe('a mock scrolls inside its frame', () => {
@@ -324,6 +329,40 @@ describe('a mock scrolls inside its frame', () => {
     expect([...scripted.sent, ...streaming.sent, ...taken.sent].filter((m) => m.uxwoz === 'open')).toEqual([])
   })
 
+  test('a click on a link that leads nowhere tells the app; one that does something does not (XWZ068)', () => {
+    const f = fakeFrame({ key: 'k', parts: [new El('H2', { id: 'faq' })] })
+    const click = (attrs: Record<string, string>, set: (a: El) => void = () => {}, e = {}) => {
+      const a = new El('A', attrs); set(a)
+      f.fire('click', { target: a, ...e })
+      return f.of('nowhere').length
+    }
+    expect(click({ href: '#' })).toBe(1)
+    expect(f.of('nowhere')).toEqual([{ uxwoz: 'nowhere', key: 'k' }])
+    expect([click({}), click({ href: '/about' }), click({ href: '#gone' })]).toEqual([2, 3, 4])
+    const list = new El('UL')
+    f.listen(list, 'click')
+    expect(click({ href: '#' }, (a) => f.listen(a, 'keydown'))).toBe(5)
+    // Its script listens to it, or around it; it took the click; a script's own click.
+    click({ href: '#' }, (a) => f.listen(a, 'click'))
+    click({ href: '#' }, (a) => Object.assign(a, { onclick: () => {} }))
+    click({ href: '#' }, (a) => { a.parentElement = list })
+    click({ href: '#' }, () => {}, { defaultPrevented: true })
+    click({ href: '#' }, () => {}, { isTrusted: false })
+    // A part of this page, the bar's link to the mock it is in, a web address, an action.
+    click({ href: '#faq' }); click({ href: '#', 'aria-current': 'page' }); click({ href: 'https://example.com' }); click({ href: '#', 'data-action': '@x: X' })
+    expect(f.of('nowhere')).toHaveLength(5)
+    // With no address, inside a control that works: the click is left to that control.
+    for (const tag of ['SUMMARY', 'LABEL']) {
+      const a = Object.assign(new El('A'), { parentElement: new El(tag) })
+      expect(f.fire('click', { target: a }).defaultPrevented).toBe(false)
+    }
+    f.fire('click', { target: Object.assign(new El('INPUT', { type: 'checkbox' }), { parentElement: new El('A') }) })
+    expect(f.of('nowhere')).toHaveLength(5)
+    const streaming = fakeFrame({ final: false })
+    streaming.fire('click', { target: new El('A', { href: '#' }) })
+    expect(streaming.of('nowhere')).toHaveLength(0)
+  })
+
   test('only a real click opens a mock: a mock\'s script can neither fake one nor read the key the app asks for', () => {
     const f = fakeFrame({ key: 'k1' })
     const go = new El('BUTTON', { 'data-action': '@stats: this week' }, 'Stats')
@@ -347,14 +386,14 @@ describe('a mock scrolls inside its frame', () => {
     expect(page.indexOf('"k3"')).toBeLessThan(page.indexOf('steal()'))
   })
 
-  test('a form opens its mock only on a submit right after a real press on its own button or Enter in its field', () => {
+  test('a form opens its mock only on a submit right after a real press on a form\'s own button or Enter in its field', () => {
     const f = fakeFrame({ key: 'k' })
     const form = Object.assign(new El('FORM', { 'data-action': '@results: matching trips' }), { querySelector: () => go })
-    const field = new El('INPUT', { type: 'text' }), go = new El('BUTTON', {}, 'Search'), other = new El('FORM')
-    const other_go = new El('BUTTON', {}, 'Other')
-    field.parentElement = form; go.parentElement = form; other_go.parentElement = other
-    // A script's requestSubmit() after a real click elsewhere: a trusted submit, but no press on this form.
-    f.fire('click', { target: other_go })
+    const field = new El('INPUT', { type: 'text' }), go = new El('BUTTON', {}, 'Search')
+    const plain = new El('BUTTON', { type: 'button' }, 'Other')
+    field.parentElement = form; go.parentElement = form; plain.parentElement = form
+    // A script's requestSubmit() after a real click elsewhere: a trusted submit, but no press on a form's own button.
+    f.fire('click', { target: plain })
     expect(f.fire('submit', { target: form }).defaultPrevented).toBe(true)
     f.fire('submit', { target: form })
     // A click in the form's field is no submit.
@@ -375,6 +414,58 @@ describe('a mock scrolls inside its frame', () => {
     f.fire('keydown', { target: field, key: 'Enter' })
     f.fire('submit', { target: form })
     expect(f.of('action')).toHaveLength(2)
+  })
+
+  test('right after a real press on a form\'s button its mock\'s script may open one mock, and only one (XWZ069)', () => {
+    let now = 5000
+    const clock = spyOn(performance, 'now').mockImplementation(() => now)
+    try {
+      const f = fakeFrame({ key: 'k' })
+      const go = new El('BUTTON', { type: 'submit' }, 'Continue'), field = new El('INPUT')
+      const form = Object.assign(new El('FORM'), { querySelector: () => go })
+      go.parentElement = field.parentElement = form
+      const next = new El('A', { hidden: '', 'data-action': '@details: what happened' }), own = new El('BUTTON', { 'data-action': '@send' }, 'Send')
+      own.parentElement = form
+      const script = () => { f.fire('click', { target: next, isTrusted: false }); return f.of('action').length }
+      // Without a press, never; nor after a press a script made, or on what is no submit control.
+      expect(script()).toBe(0)
+      f.fire('click', { target: go, isTrusted: false })
+      f.fire('click', { target: field })
+      expect(script()).toBe(0)
+      // After a real press, once, with the words of the button the person pressed.
+      f.fire('click', { target: go })
+      f.fire('submit', { target: form, submitter: go })
+      now += 900
+      expect(script()).toBe(1)
+      expect(f.of('action')[0]).toMatchObject({ prompt: '@details: what happened', label: 'Continue', part: { text: 'Continue' }, key: 'k' })
+      expect(script()).toBe(1)
+      // Enter in its field is a press too; a second later it is none.
+      f.fire('keydown', { target: field, key: 'Enter' })
+      expect(script()).toBe(2)
+      f.fire('click', { target: go })
+      now += 1001
+      expect(script()).toBe(2)
+      // The click the browser makes on the form's button for that Enter is no second press, nor is Enter held down.
+      f.fire('keydown', { target: field, key: 'Enter' })
+      expect(script()).toBe(3)
+      f.fire('click', { target: go, detail: 0 })
+      f.fire('keydown', { target: field, key: 'Enter', repeat: true })
+      f.fire('click', { target: go, detail: 0 })
+      f.fire('click', { target: own, detail: 0 })
+      expect(script()).toBe(3)
+      f.fire('keyup', { target: field, key: 'Enter' })
+      // A button outside its form, tied to it, is its own too.
+      const outside = Object.assign(new El('BUTTON', { form: 'f' }, 'Continue'), { tied: form })
+      f.fire('click', { target: outside, detail: 0 })
+      expect(script()).toBe(4)
+      // A press that opened a mock itself is used up, and a mock still being drawn opens none.
+      f.fire('click', { target: own })
+      expect(script()).toBe(5)
+      const streaming = fakeFrame({ final: false })
+      streaming.fire('click', { target: go })
+      streaming.fire('click', { target: next, isTrusted: false })
+      expect(streaming.of('action')).toHaveLength(0)
+    } finally { clock.mockRestore() }
   })
 
   test('the app takes a click or a link only with the key of the page it loaded', () => {
@@ -593,8 +684,8 @@ describe('a streaming page grows in place', () => {
         addEventListener: add, querySelector: (s: string) => (s === 'body > main' ? main : null), querySelectorAll: () => [], documentElement: { clientWidth: 300, clientHeight: 500 },
         createElement: () => ({ content: tree('x', {}), set innerHTML(h: string) { this.content = parsed(h) } }),
       }
-      new Function('addEventListener', 'window', 'document', 'parent', 'navigator', 'getComputedStyle', 'requestAnimationFrame', 'ResizeObserver', 'innerWidth', 'innerHeight', 'Element', script)(
-        add, { addEventListener: add }, document, parent, {}, () => ({}), (f: () => void) => f(), class { observe() {} }, 300, 500, N)
+      new Function('addEventListener', 'window', 'document', 'parent', 'navigator', 'getComputedStyle', 'requestAnimationFrame', 'ResizeObserver', 'innerWidth', 'innerHeight', 'Element', 'EventTarget', script)(
+        add, { addEventListener: add }, document, parent, {}, () => ({}), (f: () => void) => f(), class { observe() {} }, 300, 500, N, class {})
       for (const f of on.message ?? []) f({ source: from === 'parent' ? parent : {}, data: { uxwoz: 'stream', html: '<h1>A</h1><p>B</p>' } })
       return { kept: main.childNodes[0] === h1, tags: main.childNodes.map((n) => n.nodeName) }
     }

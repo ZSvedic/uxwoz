@@ -308,8 +308,9 @@ A mock is a frame of fixed size, like a real device, drawn as a white card with 
   At the top of a long mock the bottom is flat and fades; at its end the top is; in the middle both.
 - **It works**: controls that open another mock are blue, in both themes; everything else keeps
   the theme's own ink. Filters and inputs work inside the mock. Only a real click or tap opens a
-  mock (a paid draw): the mock's own script cannot. A form opens one only when sent right after a
-  real press on its own button or Enter in its field.
+  mock (a paid draw): the mock's own script cannot do it alone. For a second after a real press on a
+  form's own button, or Enter in its field, the form or the mock's script (one that checks the fields
+  first) may open one mock, and only one.
 - **Drawing**: a new mock streams into its place while a note at the bottom of the canvas says
   *Drawing Care log…*. Until it is done its controls do nothing, and 🎲 ✏️ ⏪ are grey; ℹ️ works.
   While it is drawn, it sits where it will stay in the tree.
@@ -468,7 +469,9 @@ click opens a mock.
   that opens the mock it sits on (a tab bar's own tab) leads nowhere new: a click on it stays.
 - **A link to a full web address** (`<a href="https://…">`) opens in a new tab.
 - **A control that leads nowhere** (a link with no address, an action with no `@`): a click says
-  *This control leads nowhere yet.*
+  *This control leads nowhere yet.* A link that does something gets no such word: one the mock's own
+  script listens to, one to a part of the same mock, a bar's link to the mock it is in, or the words of a
+  control that works (a checkbox, a part that folds open). Nor does one in the tour or in a shared link's player.
 - A click that leads to a mock already drawn makes it current and glides to it, at no cost.
 - One mock is drawn at a time: while one is being drawn or changed, a click that would draw
   another does nothing, and a note says so for a moment at the bottom of the canvas.
