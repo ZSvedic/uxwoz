@@ -78,14 +78,16 @@ export function say(text: string) {
 }
 
 let hintTimer: ReturnType<typeof setTimeout> | undefined
-/** The hint shown ends when the design being drawn does (`untilDrawn`), but stays 5 s at least, to be read. */
-let hintUntilDrawn = false, hintAt = 0
+/** The hint shown is about this project (`untilDrawn`, an example's sentence): it ends when its Home is drawn, but stays
+ *  5 s at least, to be read; and at once when another project opens. */
+let hintUntilDrawn = '', hintAt = 0
 const HINT_READ_MS = 5000
 /**
  * Briefly say what was done, or why a click does nothing: a mock is being drawn, or the control leads nowhere. It takes
- * an old red pill's place. `ms`: how long it stays (2.5 s); `untilDrawn`: it goes when the next design ends, if sooner.
+ * an old red pill's place. `ms`: how long it stays (2.5 s); `untilDrawn`: the project it is about; it goes when
+ * the next design ends, if sooner.
  */
-export function hint(text = 'One mock at a time: wait until this one is drawn.', o: { ms?: number; untilDrawn?: boolean } = {}) {
+export function hint(text = 'One mock at a time: wait until this one is drawn.', o: { ms?: number; untilDrawn?: string } = {}) {
   const h = $('hint')
   say(text)
   h.textContent = text
@@ -93,7 +95,7 @@ export function hint(text = 'One mock at a time: wait until this one is drawn.',
   $('error').hidden = true
   h.classList.remove('press')
   above = !!panelOpen()
-  hintUntilDrawn = !!o.untilDrawn
+  hintUntilDrawn = o.untilDrawn ?? ''
   hintAt = Date.now()
   clearTimeout(hintTimer)
   hintTimer = setTimeout(endHintNow, o.ms ?? 2500)
@@ -102,9 +104,12 @@ export function hint(text = 'One mock at a time: wait until this one is drawn.',
 export function endHintNow() {
   clearTimeout(hintTimer)
   hintTimer = undefined
-  hintUntilDrawn = false
+  hintUntilDrawn = ''
   showLasting()
 }
+
+/** Another project (or the tour) opens: an example's sentence goes. */
+export const endExampleHint = (app = '') => { if (hintUntilDrawn && hintUntilDrawn !== app) endHintNow() }
 
 /** The panel over the dimmed canvas, if any. */
 const panelOpen = () => [$('account'), generate, $('menuPanel')].find((c) => !c.hidden)

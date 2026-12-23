@@ -21,8 +21,8 @@ import { talkButton } from './voice.ts'
 import { closedSoon, keepPlace, put } from './focus.ts'
 import { drawing, enterSubmits, state } from './state.ts'
 import {
-  anotherAsks, boxButtons, boxFields, boxRows, BOX_TITLE, boxUndoLive, mockFields, pressedOf, redoAt, redrawNext, titleOf, undoLive, versionRows,
-  type Fields, type Row, type Tool,
+  anotherAsks, arrived, boxButtons, boxFields, boxRows, BOX_TITLE, boxUndoLive, draftsOf, mockFields, pressedOf, redoAt, redrawNext, titleOf, undoLive, versionRows,
+  type Draft, type Fields, type Row, type Tool,
 } from './flip.ts'
 
 // ---- The boxes' changes
@@ -195,8 +195,15 @@ function onBoxTool(box: Box, tool: string) {
 /** The card on show: where it lies, what it shows (`sig`: drawn again only when that changed), its element, and what
  *  stops its scroll corners. */
 let shown: { host: HTMLElement; sig: string; el: HTMLElement; stop: () => void } | null = null
-/** What was typed in an Edit or Describe field, by target, kept while the card flips back and forth. */
-const drafts = new Map<string, string>()
+/** What was typed in an Edit or Describe field, by target, kept while the card flips back and forth, and through a
+ *  reload of this tab, until its draw is done. */
+const DRAFTS = 'uxwoz:drafts'
+const drafts = draftsOf((() => { try { return sessionStorage.getItem(DRAFTS) } catch { return null } })())
+function setDraft(id: string, d: Draft | null) {
+  if (d?.text) drafts.set(id, d)
+  else drafts.delete(id)
+  try { sessionStorage.setItem(DRAFTS, JSON.stringify([...drafts])) } catch { /* private mode */ }
+}
 /** The drafts with words from Hold to talk in them, for the counts. */
 const spoken = new Set<string>()
 
@@ -303,11 +310,13 @@ function build(t: Target, tool: Tool): Node[] {
  *  and opens the card again (`reopen`); `again` is the same try, for after a sign-up. */
 function fieldForm(t: Target, label: string, text: string, go: string, send: (text: string, by: 'typing' | 'voice', again: () => unknown) => Promise<boolean>, placeholder = '', empty = 'Say what should change first.') {
   const tool = state.flip!, id = `${idOf(t)}|${tool}`
+  const e = entryOf(t), kept = drafts.get(id)
+  if (e && kept && arrived(e, kept)) setDraft(id, null)
   const field = el('textarea')
   field.setAttribute('aria-label', label)
-  Object.assign(field, { rows: 4, maxLength: tool === 'describe' ? 500 : 1000, placeholder, value: drafts.get(id) ?? text })
+  Object.assign(field, { rows: 4, maxLength: tool === 'describe' ? 500 : 1000, placeholder, value: drafts.get(id)?.text ?? text })
   field.addEventListener('input', (e) => {
-    drafts.set(id, field.value)
+    setDraft(id, { text: field.value })
     if (!field.value.trim()) spoken.delete(id)
     else if (!e.isTrusted) spoken.add(id) // written by voice.ts, not by a key
   })
@@ -319,13 +328,13 @@ function fieldForm(t: Target, label: string, text: string, go: string, send: (te
     const v = field.value.trim()
     if (!v) { hint(empty); return field.focus() }
     if (make.disabled) return hint()
-    drafts.set(id, field.value)
+    setDraft(id, { text: field.value, sent: e?.versions.at(-1)?.createdAt ?? '' })
     const by = spoken.has(id) ? 'voice' : 'typing'
     const go = (): Promise<void> => {
       waiting = null
       return send(v, by, go).then((done) => {
         if (!done) return reopen(t, tool)
-        if (drafts.get(id) === field.value) { drafts.delete(id); spoken.delete(id) }
+        if (drafts.get(id)?.text === field.value) { setDraft(id, null); spoken.delete(id) }
       })
     }
     go()

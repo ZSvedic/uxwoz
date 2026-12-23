@@ -65,6 +65,9 @@ const view = (lead: string, rest: Partial<CardView> = {}): CardView => ({ lead, 
 /** The thanks after a sign-up: the balance the new account has. */
 export const thanksOf = (left: number) => `Thanks. You now have ${usd(left)}.`
 
+/** The hint after signing in to an account that existed, as on a second device. */
+export const SIGNED_IN = 'You are signed in. Your projects are in the menu.'
+
 /** A request for more that waits for its answer. */
 const waits = (me: Me | null) => !!me?.request && !me.request.answer
 
@@ -267,8 +270,11 @@ export function initAccount(d: AccountDeps, cfg: { public?: boolean; models: Mod
     const t = e.target as Node
     if (!form.hidden && !form.contains(t) && !$('accountLine').contains(t)) dismiss()
   })
-  loadMe()
+  first = loadMe()
 }
+/** The first answer of /api/me, or none: until then nobody knows what this person may do. */
+let first: Promise<void> | undefined
+export const whoKnown = async () => { await first }
 
 /** GET /api/me again, then the line. */
 export async function loadMe() {
@@ -346,7 +352,7 @@ export function renderAccountLine() {
 async function leave(url: string, body: object) {
   const res = await deps!.post(url, body).catch(() => null)
   if (!res?.ok) return deps!.showError(await words(res))
-  try { for (const k of ['uxwoz:app', 'uxwoz:first']) localStorage.setItem(k, ''); sessionStorage.removeItem(KEPT) } catch { /* private mode */ }
+  try { for (const k of ['uxwoz:app', 'uxwoz:first']) localStorage.setItem(k, ''); forget(sessionStorage) } catch { /* private mode */ }
   location.replace('/') // the start page, not a mockup's address the next person does not have
 }
 
@@ -514,7 +520,7 @@ function verify() {
       deps!.signedUp()
       return next(thanks)
     }
-    if (card.step === 'email') closeCard()
+    if (card.step === 'email') { closeCard(); deps!.say(SIGNED_IN) }
     else setTimeout(() => { if (card.step === 'thanks' && !$('account').hidden) dismiss() }, THANKS_MS)
     deps!.loadRecent()
     deps!.signedUp()

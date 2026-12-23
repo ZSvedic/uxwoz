@@ -18,6 +18,8 @@
 .box h3 { display: flex; align-items: baseline; gap: 8px; margin: 0 0 8px; font-size: 18px; }
 .box h3 small { color: var(--muted); font-weight: 400; font-size: 13px; flex: 1; }
 .box-hint { margin: 0; color: var(--muted); font-size: 13px; }
+/* A finger's height on screen, also zoomed out. */
+@media (pointer: coarse) { .box-old button { min-height: calc(40px / clamp(.5, var(--z), 1)); } }
 .box-btn { padding: 1px 8px; font-size: 12px; color: var(--muted); }
 .box-btn:hover { color: var(--text); border-color: var(--current); }
 .fresh > b:first-child::after { content: " new"; color: var(--mark); font-size: 12px; font-weight: 600; }

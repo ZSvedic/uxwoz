@@ -116,7 +116,7 @@ export function showRing(card: HTMLElement) {
   if (!target) return
   ring.scroll = false
   const c = card.getBoundingClientRect(), k = c.height ? card.clientHeight / c.height : 1
-  card.scrollTop += (target.getBoundingClientRect().top - c.top) * k - 48
+  card.scrollTop += (target.getBoundingClientRect().top - c.top) * k - 60 // clear of the title and its ✕, which stay
 }
 
 async function resolve(f: Feedback, resolved: boolean) {

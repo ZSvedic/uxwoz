@@ -4,7 +4,7 @@ import { describe, expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
 import type { CacheEntry, Rule, Version } from '@uxwoz/core'
 import {
-  REDRAW_BUTTON, ago, anotherAsks, boxButtons, boxFields, boxRows, BOX_TITLE, boxUndoLive, edgesOf, mockFields, oldLine, pressedOf, redoAt, redrawNext, titleOf,
+  REDRAW_BUTTON, ago, anotherAsks, arrived, boxButtons, boxFields, boxRows, BOX_TITLE, boxUndoLive, draftsOf, edgesOf, mockFields, oldLine, pressedOf, redoAt, redrawNext, titleOf,
   undoLive, versionRows,
 } from '../packages/web/src/flip.ts'
 import { countLabel } from '../packages/web/src/boxes.ts'
@@ -154,5 +154,21 @@ describe('old mocks (XWZ036)', () => {
     expect(mockFields(home(), null, (id) => id, true).at(-1)![1]).toStartWith('Drawn before Rules last changed.')
     expect(mockFields(mock(), null, (id) => id).map(([k]) => k)).not.toContain('Old')
     expect(versionRows(mock({ versions: [v(10), v(2, { redraw: true })] }), NOW)[0]!.label).toBe('Redrawn to match Home and Rules')
+  })
+})
+
+describe('The words in an Edit through a reload', () => {
+  test('are kept until a version made since has them, showing or undone; an older one with the same words does not count', () => {
+    const at = (min: number) => v(min).createdAt
+    const sent = { text: 'calmer ', sent: at(5) }
+    expect(arrived(mock({ versions: [v(10), v(5, { feedback: 'calmer' })] }), sent)).toBe(false)
+    expect(arrived(mock({ versions: [v(10), v(5), v(3, { feedback: 'calmer' })] }), sent)).toBe(true)
+    expect(arrived(mock({ versions: [v(10), v(5)], redo: [v(3, { feedback: 'calmer' })] }), sent)).toBe(true)
+    expect(arrived(mock({ versions: [v(5), v(3, { prompt: 'calmer' })] }), sent)).toBe(true)
+    expect(arrived(mock({ versions: [v(5), v(3, { feedback: 'calmer' })] }), { text: 'calmer' })).toBe(false) // typed, not sent
+  })
+  test('are read from the storage; anything else there is none', () => {
+    expect(draftsOf('[["plants|edit",{"text":"calmer","sent":"x"}],["bad",3]]')).toEqual(new Map([['plants|edit', { text: 'calmer', sent: 'x' }]]))
+    for (const bad of [null, '', '{', '3', '{}']) expect(draftsOf(bad).size).toBe(0)
   })
 })

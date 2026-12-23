@@ -72,6 +72,7 @@ body::before { content: ''; position: fixed; inset: 0; z-index: -1; pointer-even
 .slips { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; }
 .slip { display: block; width: 100%; margin: 0; padding: 12px 14px; text-align: left; overflow-wrap: anywhere;
   background: var(--surface); color: var(--text); border: 2px solid var(--border); border-radius: 16px; box-shadow: var(--lift); }
+.dock .whole { width: auto; }
 .slip.ring { box-shadow: 0 0 0 3px var(--current), var(--lift); }
 .slip .head { display: flex; align-items: center; gap: 8px; }
 .slip small { color: var(--muted); font-size: 12px; }

@@ -24,6 +24,16 @@ export function boxButtons(_box: Box): Button[] {
   return [['add', '➕', 'Add rule', 'Add an empty rule at the end'], ...MOCK_BUTTONS.slice(2)]
 }
 
+/** The words in an Edit or Describe field: `sent` once a draw was asked for with them, the newest version then. */
+export interface Draft { text: string; sent?: string }
+/** The drafts a page before this one kept for this tab, by target; anything else in the storage is none. */
+export function draftsOf(kept: string | null): Map<string, Draft> {
+  try { return new Map((JSON.parse(kept ?? '[]') as [string, Draft][]).filter(([id, d]) => typeof id === 'string' && typeof d?.text === 'string')) } catch { return new Map() }
+}
+/** The words sent are in the mock already: a version made since has them (the page closed before it heard). */
+export const arrived = (e: CacheEntry, d: Draft) => d.sent != null
+  && [...e.versions, ...e.redo ?? []].some((v) => v.createdAt > d.sent! && [v.feedback, v.prompt].includes(d.text.trim()))
+
 /** The button that shows pressed (dark) while a card is flipped: *Describe it differently* is 🎲's. */
 export const pressedOf = (tool: Tool | null) => (tool === 'describe' ? 'another' : tool)
 
