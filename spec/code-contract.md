@@ -225,7 +225,8 @@ only from a card's own frame.
 { uxwoz: 'open', url, key }               // a real click on a link to a full web address (http or https): the app opens it in a new tab
 { uxwoz: 'nowhere', key }                 // a real click on a link that leads nowhere and that no script of the mock listens to
 // `key`: the one the app gave `framePage` for this load; the app drops these three without it. The frame's
-// script holds it out of the mock's script's reach and sends these only for a trusted event (`isTrusted`).
+// script holds it out of the mock's script's reach and sends these only for a trusted event (`isTrusted`), or once within a
+// second of a real press on a form's own button or Enter in its field (then `label` and `part` are that button's).
 { uxwoz: 'touch' }                   // any press in the screen: it becomes the current screen
 { uxwoz: 'key', key, code, shift, mod } // a zoom key (⌘/Ctrl with + − 0), ⌘[ ⌘], ⇧1 outside a text field,
                                      // or Esc: the app handles it as if pressed outside the screen

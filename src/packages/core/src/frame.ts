@@ -111,7 +111,7 @@ export function swipeStep(s: Swipe, x: number, y: number, takes: (dx: number, dy
 // and the frame never navigates. While the screen streams (`final` false), controls do nothing.
 const bootstrap = (final: boolean, key: string) => `(() => {
   const final = ${final}
-  // A mock's own script runs in this page too, after this one. It must not be able to open a mock (a paid draw): so
+  // A mock's own script runs in this page too, after this one. It must not be able to open a mock (a paid draw) by itself: so
   // this script takes out of its reach, before it runs, what a click message needs: its key (the app ignores an
   // action without it, so this script's text leaves the page at once), the app's window (\`parent\` can be replaced),
   // and the browser's own word on a real click (a page can fake \`navigator.userActivation\`, not \`isTrusted\`).
@@ -120,21 +120,26 @@ const bootstrap = (final: boolean, key: string) => `(() => {
   const ua = navigator.userActivation, uaActive = ua && Object.getOwnPropertyDescriptor(Object.getPrototypeOf(ua), 'isActive')?.get
   const clicked = (e) => !!e.isTrusted && (!ua || (uaActive ? apply(uaActive, ua, []) : !!ua.isActive))
   const tell = (m) => host.postMessage(key ? { ...m, key } : m, '*')
-  // A form opens a mock only on a submit that follows, within a second, a real press on one of its own submit
-  // controls or Enter in one of its fields: a script's requestSubmit() makes a trusted submit event too. The DOM's
-  // own lookups are kept here, before the mock's script could replace them.
-  const closest = Element.prototype.closest, matches = Element.prototype.matches
+  // A form's press: a real press on one of its own submit controls, or Enter in one of its fields. For a second after
+  // it the form's submit, or the mock's own script (it checked the form, then clicks a control with an action or
+  // submits), may open one mock; then the press is used up. A script's click with no such press opens nothing, and a
+  // script's requestSubmit() makes a trusted submit event too, so that word is not enough. The DOM's own lookups and
+  // the clock are kept here, before the mock's script could replace them.
+  const closest = Element.prototype.closest, matches = Element.prototype.matches, clock = performance, time = clock.now
   const up = (el, sel) => el instanceof Element ? apply(closest, el, [sel]) : null
-  let armed = null
-  const arm = (e, form) => { if (e.isTrusted && form) armed = { form, at: performance.now() } }
+  const nowMs = () => apply(time, clock, [])
+  let press = null
+  const arm = (e, form, by) => { if (e.isTrusted && form) press = { by, at: nowMs() } }
   addEventListener('click', (e) => {
     const c = up(e.target, 'button,input')
-    if (c && apply(matches, c, ['button:not([type=button]):not([type=reset]),input[type=submit],input[type=image]'])) arm(e, up(c, 'form'))
+    if (c && apply(matches, c, ['button:not([type=button]):not([type=reset]),input[type=submit],input[type=image]'])) arm(e, up(c, 'form'), c)
   }, true)
   addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' && !e.isComposing && up(e.target, 'input')) arm(e, up(e.target, 'form'))
+    const form = e.key === 'Enter' && !e.isComposing && up(e.target, 'input') && up(e.target, 'form')
+    if (form) arm(e, form, form.querySelector('button,[type=submit]') || e.target)
   }, true)
-  const pressed = (form) => { const a = armed; armed = null; return !!a && a.form === form && performance.now() - a.at < 1000 }
+  // The control pressed within the last second, once; else null.
+  const pressed = () => { const p = press; press = null; return p && nowMs() - p.at < 1000 ? p.by : null }
   // The sandbox gives a frame no storage: reading localStorage or sessionStorage throws, and a mock's script would
   // stop there. Each gets a store of its own that lasts as long as the frame.
   const stores = (win) => {
@@ -154,9 +159,10 @@ const bootstrap = (final: boolean, key: string) => `(() => {
     }
   }
   stores(window)
-  // Only a real click opens a screen: a script cannot start paid generations.
-  const go = (e, prompt, label, part) => {
-    if (!final || typeof prompt !== 'string' || !prompt.trim() || !clicked(e)) return
+  // Called for a real click or a form's press only: a script alone cannot start paid generations. One press, one mock.
+  const go = (prompt, label, part) => {
+    press = null
+    if (!final || typeof prompt !== 'string' || !prompt.trim()) return
     tell({ uxwoz: 'action', prompt: prompt.trim().slice(0, 500), label: String(label || '').slice(0, 80), part })
   }
   const labelOf = (el) => { const w = (n) => n.nodeType === 8 ? '' : n.childNodes?.length ? [...n.childNodes].map(w).join(' ') : n.textContent || ''; return el ? (el.getAttribute('aria-label') || w(el).trim() || el.value || '').trim().replace(/\\s+/g, ' ') : '' }
@@ -263,7 +269,11 @@ const bootstrap = (final: boolean, key: string) => `(() => {
     if (!el || el.tagName === 'FORM') return
     if (!final) { e.preventDefault(); e.stopImmediatePropagation(); return }
     const prompt = el.getAttribute('data-action')
-    if (prompt) { e.preventDefault(); go(e, prompt, labelOf(el), describe(el)) }
+    if (!prompt) return
+    e.preventDefault()
+    // A script's click counts as the form's button the person pressed, whose words and place it gets.
+    const by = clicked(e) ? el : pressed()
+    if (by) go(prompt, labelOf(by), describe(by))
   }, true)
   // A followed link would show another page in the frame. A link to a full web address asks the app to open it
   // (a real click only); one the screen's own script or a data-action took does nothing here. Any other leads nowhere,
@@ -287,7 +297,7 @@ const bootstrap = (final: boolean, key: string) => `(() => {
     const by = e.submitter || e.target.querySelector('button,[type=submit]') || e.target
     if (!p) return
     e.preventDefault()
-    if (pressed(e.target)) go(e, p, labelOf(e.submitter) || labelOf(e.target.querySelector('button,[type=submit]')), describe(by))
+    if (pressed()) go(p, labelOf(e.submitter) || labelOf(e.target.querySelector('button,[type=submit]')), describe(by))
   }, true)
   // A sandboxed submit would blank the frame; the model's handlers run first.
   window.addEventListener('submit', (e) => e.preventDefault())

@@ -308,8 +308,9 @@ A mock is a frame of fixed size, like a real device, drawn as a white card with 
   At the top of a long mock the bottom is flat and fades; at its end the top is; in the middle both.
 - **It works**: controls that open another mock are blue, in both themes; everything else keeps
   the theme's own ink. Filters and inputs work inside the mock. Only a real click or tap opens a
-  mock (a paid draw): the mock's own script cannot. A form opens one only when sent right after a
-  real press on its own button or Enter in its field.
+  mock (a paid draw): the mock's own script cannot do it alone. For a second after a real press on a
+  form's own button, or Enter in its field, the form or the mock's script (one that checks the fields
+  first) may open one mock, and only one.
 - **Drawing**: a new mock streams into its place while a note at the bottom of the canvas says
   *Drawing Care log…*. Until it is done its controls do nothing, and 🎲 ✏️ ⏪ are grey; ℹ️ works.
   While it is drawn, it sits where it will stay in the tree.

@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'bun:test'
+import { describe, expect, test, spyOn } from 'bun:test'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { fromClick } from '../packages/web/src/canvas.ts'
@@ -153,7 +153,7 @@ test('spec/prompt-screen.md holds the exact system prompt the app sends', () => 
 test('the frame script parses, and finds a part again by its words, its tag and its place among equals', () => {
   const script = framePage('', '', true).match(/<script>([\s\S]*?)<\/script>/)![1]!
   expect(() => new Function(script)).not.toThrow()
-  for (const s of ["uxwoz: 'located'", "uxwoz: 'part'", "d.uxwoz === 'locate'", 'd.off', 'describe(el))', "uxwoz: 'located', n: d.n"]) expect(script).toContain(s)
+  for (const s of ["uxwoz: 'located'", "uxwoz: 'part'", "d.uxwoz === 'locate'", 'd.off', 'describe(by))', "uxwoz: 'located', n: d.n"]) expect(script).toContain(s)
   // The matching helpers as the browser sees them, run against fake elements.
   const lines = ['labelOf', 'PARTS', 'textOf'].map((n) => script.match(new RegExp(`const ${n} = [^\\n]*`))![0])
   const find = script.match(/const find = [\s\S]*?\n {2}\}\n/)![0]
@@ -376,14 +376,14 @@ describe('a mock scrolls inside its frame', () => {
     expect(page.indexOf('"k3"')).toBeLessThan(page.indexOf('steal()'))
   })
 
-  test('a form opens its mock only on a submit right after a real press on its own button or Enter in its field', () => {
+  test('a form opens its mock only on a submit right after a real press on a form\'s own button or Enter in its field', () => {
     const f = fakeFrame({ key: 'k' })
     const form = Object.assign(new El('FORM', { 'data-action': '@results: matching trips' }), { querySelector: () => go })
-    const field = new El('INPUT', { type: 'text' }), go = new El('BUTTON', {}, 'Search'), other = new El('FORM')
-    const other_go = new El('BUTTON', {}, 'Other')
-    field.parentElement = form; go.parentElement = form; other_go.parentElement = other
-    // A script's requestSubmit() after a real click elsewhere: a trusted submit, but no press on this form.
-    f.fire('click', { target: other_go })
+    const field = new El('INPUT', { type: 'text' }), go = new El('BUTTON', {}, 'Search')
+    const plain = new El('BUTTON', { type: 'button' }, 'Other')
+    field.parentElement = form; go.parentElement = form; plain.parentElement = form
+    // A script's requestSubmit() after a real click elsewhere: a trusted submit, but no press on a form's own button.
+    f.fire('click', { target: plain })
     expect(f.fire('submit', { target: form }).defaultPrevented).toBe(true)
     f.fire('submit', { target: form })
     // A click in the form's field is no submit.
@@ -404,6 +404,45 @@ describe('a mock scrolls inside its frame', () => {
     f.fire('keydown', { target: field, key: 'Enter' })
     f.fire('submit', { target: form })
     expect(f.of('action')).toHaveLength(2)
+  })
+
+  test('right after a real press on a form\'s button its mock\'s script may open one mock, and only one (XWZ069)', () => {
+    let now = 5000
+    const clock = spyOn(performance, 'now').mockImplementation(() => now)
+    try {
+      const f = fakeFrame({ key: 'k' })
+      const go = new El('BUTTON', { type: 'submit' }, 'Continue'), field = new El('INPUT')
+      const form = Object.assign(new El('FORM'), { querySelector: () => go })
+      go.parentElement = field.parentElement = form
+      const next = new El('A', { hidden: '', 'data-action': '@details: what happened' }), own = new El('BUTTON', { 'data-action': '@send' }, 'Send')
+      own.parentElement = form
+      const script = () => { f.fire('click', { target: next, isTrusted: false }); return f.of('action').length }
+      // Without a press, never; nor after a press a script made, or on what is no submit control.
+      expect(script()).toBe(0)
+      f.fire('click', { target: go, isTrusted: false })
+      f.fire('click', { target: field })
+      expect(script()).toBe(0)
+      // After a real press, once, with the words of the button the person pressed.
+      f.fire('click', { target: go })
+      f.fire('submit', { target: form, submitter: go })
+      now += 900
+      expect(script()).toBe(1)
+      expect(f.of('action')[0]).toMatchObject({ prompt: '@details: what happened', label: 'Continue', part: { text: 'Continue' }, key: 'k' })
+      expect(script()).toBe(1)
+      // Enter in its field is a press too; a second later it is none.
+      f.fire('keydown', { target: field, key: 'Enter' })
+      expect(script()).toBe(2)
+      f.fire('click', { target: go })
+      now += 1001
+      expect(script()).toBe(2)
+      // A press that opened a mock itself is used up, and a mock still being drawn opens none.
+      f.fire('click', { target: own })
+      expect(script()).toBe(3)
+      const streaming = fakeFrame({ final: false })
+      streaming.fire('click', { target: go })
+      streaming.fire('click', { target: next, isTrusted: false })
+      expect(streaming.of('action')).toHaveLength(0)
+    } finally { clock.mockRestore() }
   })
 
   test('the app takes a click or a link only with the key of the page it loaded', () => {
