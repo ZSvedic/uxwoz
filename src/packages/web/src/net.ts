@@ -183,7 +183,7 @@ addEventListener('keydown', endHint, true)
 /** A refusal the account card or the red pill already answered (account-ui.ts): no "Could not" pill on top. */
 class Answered extends Error {}
 
-async function* readEvents(res: Response): AsyncGenerator<ScreenEvent> {
+async function* readEvents(res: Response, heard: () => void): AsyncGenerator<ScreenEvent> {
   if (!res.ok || !res.body) {
     const b = await res.json().catch(() => ({}))
     if (refused(res.status, b)) throw new Answered()
@@ -192,6 +192,7 @@ async function* readEvents(res: Response): AsyncGenerator<ScreenEvent> {
   const decoder = new TextDecoder()
   let buf = ''
   for await (const bytes of res.body as unknown as AsyncIterable<Uint8Array>) {
+    heard()
     buf += decoder.decode(bytes, { stream: true })
     let nl: number
     while ((nl = buf.indexOf('\n')) >= 0) {
@@ -209,26 +210,36 @@ export const post = (url: string, body: object, signal?: AbortSignal) =>
 /**
  * Stream a screen request as the one busy job: each event to `on` (with the theme's CSS), an error or
  * a stream that ends early to the red pill (`failed`), then `after(failed, answered, why)`,
- * `why` for the counts.
+ * `why` for the counts. The server gives up after 20 s; when nothing at all comes for `SILENT_MS`, the connection is
+ * dead without an error (a tunnel), and the page gives up too.
  */
+const SILENT_MS = 30_000
 export async function stream(url: string, body: object, what: string, on: (ev: ScreenEvent, css: string) => unknown, after: (failed: boolean, answered: boolean, why: FailedWhy) => void) {
   showError(null)
   state.busy?.abort()
   const ctrl = new AbortController()
   state.busy = ctrl
   draw() // the buttons and the cards wait while busy
-  let bad = false, answered = false, why: FailedWhy = 'other'
+  let bad = false, answered = false, why: FailedWhy = 'other', finished = false, silent = false
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const heard = () => {
+    clearTimeout(timer)
+    const at = Date.now()
+    // Far too late: the page slept (a locked phone), and what came meanwhile is not read yet.
+    timer = setTimeout(() => { if (Date.now() - at > SILENT_MS + 2000) return heard(); silent = true; ctrl.abort() }, SILENT_MS)
+  }
   try {
     const css = await themeCss(state.theme)
-    let finished = false
-    for await (const ev of readEvents(await post(url, body, ctrl.signal))) {
+    heard()
+    for await (const ev of readEvents(await post(url, body, ctrl.signal), heard)) {
       if (ev.type === 'error') throw new Said(ev.message)
       finished ||= ev.type === 'done'
       await on(ev, css)
     }
     if (!finished && !ctrl.signal.aborted) throw new Said('the connection dropped, try again')
-  } catch (err) {
-    bad = !ctrl.signal.aborted
+  } catch (e) {
+    const err = silent ? new Said('the connection dropped, try again') : e
+    bad = silent ? !finished : !ctrl.signal.aborted
     const msg = err instanceof Said ? err.message : ''
     // Both sides refused by the meter: the account card, as for a refusal at the door.
     const act = bad && !(err instanceof Answered) ? sideAct(msg) : undefined
@@ -237,6 +248,7 @@ export async function stream(url: string, body: object, what: string, on: (ev: S
     if (act) act.run()
     else if (bad && !answered) failed(what, err)
   } finally {
+    clearTimeout(timer)
     after(bad, answered, why)
     if (state.busy === ctrl) state.busy = null
     // An example's sentence, shown while its Home drew: it goes now, or once it has been up 5 s.
