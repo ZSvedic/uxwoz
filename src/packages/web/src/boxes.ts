@@ -80,7 +80,7 @@ function editable<E extends HTMLElement>(e: E, id: string, save: (text: string, 
   if (held) { e.textContent = held.text; e.classList.add('kept') }
   let entered = false
   const fromKeys = () => {
-    if (e.isContentEditable || !e.closest('.box.current')) return false
+    if (e.isContentEditable || e.dataset.sent || !e.closest('.box.current')) return false
     e.contentEditable = 'plaintext-only'
     getSelection()?.selectAllChildren(e)
     getSelection()?.collapseToEnd()
@@ -107,7 +107,9 @@ function editable<E extends HTMLElement>(e: E, id: string, save: (text: string, 
     kept.drop(of, id)
     e.classList.remove('kept')
     if (held && !t) return void (e.textContent = was())
-    if (t !== was().trim()) save(t, () => { if (t) kept.put(of, id, t, was()) })
+    if (t === was().trim()) return
+    e.dataset.sent = 'yes' // on its way: it does not open again until the box is drawn with it, or it is refused
+    save(t, () => { delete e.dataset.sent; if (t) kept.put(of, id, t, was()) })
   })
   return e
 }
@@ -115,7 +117,7 @@ function editable<E extends HTMLElement>(e: E, id: string, save: (text: string, 
 /** A press on a field of the current box: the field takes typing, and the press puts the cursor in it. */
 export function openField(target: Element) {
   const f = target.closest<HTMLElement>('.field')
-  if (!f || f.isContentEditable) return
+  if (!f || f.isContentEditable || f.dataset.sent) return
   // Focused already by the press that made its box current: let go, so this press focuses it again and a phone
   // shows its keyboard.
   if (f === document.activeElement) f.blur()

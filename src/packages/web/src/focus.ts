@@ -16,6 +16,10 @@ let keys = true
 let last: Element | null = null, pop: Element | null = null
 /** Where it was put back to when the last one closed. */
 let returned: Element | null = null
+/** For the red pill, which opens over a card or a panel: the field last typed in, and what had the focus before it. */
+let field: Element | null = null, before: EventTarget | null = null
+/** The mock's frame that had the focus went with its project; the next one is not drawn yet. */
+let gone = false
 let quiet = false
 
 export const byKeys = () => keys
@@ -56,24 +60,32 @@ function guard() {
   for (const id of ['toolbar', 'stage', ...PANELS]) { const e = $(id); if (e) e.inert = keys && !!top && e !== top && !e.hidden }
 }
 
-/** The focus was in something that closed or went: back to what opened it, else to the current mock's buttons. */
+/** The focus was in something that closed or went: back to what opened it, else to the current mock's buttons. The pill
+ *  gives it back to the field below it; closed with a mouse or a finger, it leaves the focus alone (a phone's keyboard). */
 export function putBack() {
   guard()
   if (!lost()) return
-  const top = over()
-  returned = top ? firstIn(top) : usable(last) ? last : [...document.querySelectorAll('.acts .act')].find(usable) ?? null
+  const top = over(), pill = !!pop?.matches('.error-pill')
+  if (pill && !keys) { pop = null; return }
+  const under = pill ? [field, before].find((e) => usable(e as Element | null)) as Element | undefined : undefined
+  returned = under ?? (top ? firstIn(top) : usable(last) ? last : [...document.querySelectorAll('.acts .act')].find(usable) ?? null)
   put(returned)
 }
 
 /** The same a frame later, when what opens in the place of what closed has taken the focus itself. */
 export function closedSoon() { requestAnimationFrame(() => { if (dropped()) putBack(); else guard() }) }
 
-/** Draw a list or a card again: the focus stays at its place in it. */
+const nameOf = (e: Element) => e.getAttribute('aria-label') ?? e.textContent
+/** Draw a list or a card again: from the keyboard, the focus stays at its place in it, else goes to the nearest before
+ *  it. Never on to another rule's ✕: one more press would delete that rule too. */
 export function keepPlace(box: () => Element | null, rebuild: () => void) {
   const a = document.activeElement, was = box(), at = a && was?.contains(a) ? stops(was).indexOf(a) : -1
   rebuild()
   if (at < 0 || !lost()) return
-  const now = stops(box()), to = now.slice(at).find(usable) ?? now.reverse().find(usable)
+  if (!keys) { pop = null; return }
+  const now = stops(box())
+  const to = [now[at], ...now.slice(0, at).reverse(), ...now.slice(at + 1)]
+    .find((e) => usable(e) && (!e.matches('.rule button') || nameOf(e) === nameOf(a!)))
   if (to) put(to)
   else putBack()
 }
@@ -82,8 +94,11 @@ export function keepPlace(box: () => Element | null, rebuild: () => void) {
  *  or panel it was chosen in, for the keyboard, and only while the focus is still where that left it. */
 export function toMock(walked = false) {
   const a = document.activeElement, frame = document.querySelector('.card.current iframe')
-  if (!frame || frame.parentElement!.contains(a)) return
-  if (walked || (keys && (dropped() || (a && a === returned)))) put(frame)
+  if (!frame) { gone ||= walked; return }
+  const lostIt = gone && lost()
+  gone = false
+  if (frame.parentElement!.contains(a)) return
+  if (walked || lostIt || (keys && (dropped() || (a && a === returned)))) put(frame)
 }
 
 export function initFocus() {
@@ -91,9 +106,14 @@ export function initFocus() {
     const t = e.target as Element
     pop = t.closest(POP)
     if (!pop) last = t
+    if (t.matches('input, textarea')) field = t
+    if (pop?.matches('.error-pill')) before = (e as FocusEvent).relatedTarget
   })
+  let at = '' // a move that goes nowhere is the page moving under a mouse at rest
   const pointer = (e: PointerEvent) => {
-    if (!e.isTrusted || (e.type === 'pointermove' && !e.movementX && !e.movementY)) return
+    const was = at
+    at = `${e.screenX},${e.screenY}`
+    if (!e.isTrusted || (e.type === 'pointermove' && at === was)) return
     if (e.type === 'pointerdown' && !(e.target as Element).closest?.(POP)) pop = null // the person went elsewhere
     if (keys) { keys = false; guard() }
   }

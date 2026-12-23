@@ -77,7 +77,9 @@ Menus close on Esc, on a press outside them, on Tab out of them, or on a click i
 
 - **What opens takes the focus**, a menu, a panel, a page of the menu or a card. When it closes, the focus goes back to
   the button that opened it, or to the buttons under the current mock when that is gone. A list drawn
-  again keeps the focus at its place.
+  again keeps the focus at its place. The red pill's ✕ gives it back to the field below it.
+  After a rule is deleted it is on the words of the next rule (the one before after the last), never on another ✕.
+  With a mouse or a finger, a list drawn again and the pill's ✕ move the focus nowhere.
 - **Into the mock.** A link in a mock, or a mock or project chosen in a menu or panel, puts the
   focus in the frame of the mock it leads to: the next Tab is its first control. Nothing scrolls. Never while the person is in a field.
 - **Tab** goes through the current mock only, and stays inside an open panel (and the red pill over it).
@@ -442,7 +444,7 @@ into the parchment. A tap in it, or on its button in the dropdown or the bar, ma
 gold ring, the top bar's name (*📐 Rules*), and its buttons under it. A tap on a rule while the box
 is not current only makes the box current; the next tap edits the rule. From the keyboard, Tab to a
 rule of the current box edits it, and Enter edits one already focused; Enter or Esc in it leaves the
-focus on the rule. Its buttons are three:
+focus on the rule. While a rule is being saved it does not open again. Its buttons are three:
 ➕ **Add rule**, ⏪ **History**, ℹ️ **Info**.
 
 - **⏪ History** flips to **Undo** and the changes it can take back, newest first, each with
