@@ -369,6 +369,8 @@ export class Canvas {
   moved = 0
   /** The last view was 100% of the current mock or box, and nothing moved by hand since: a resize shows it so again. */
   private fitted = false
+  /** The zoom of the last fit: while it is still the zoom, nobody zoomed by hand. A phone turned then fits again, also after a pan. */
+  private fitZ = 0
   /** The current mock is too large to fit and its buttons follow the view (`buttonsAt`). */
   private holding = false
   /** The last view was Fit all, and nothing moved by hand since: a resize fits all again. */
@@ -402,6 +404,7 @@ export class Canvas {
     addEventListener('resize', () => {
       const typing = document.activeElement?.matches('input, textarea, select, [contenteditable], iframe')
       const across = innerWidth !== w0, down = innerHeight !== h0
+      if (across && 'ontouchstart' in window && (innerWidth > innerHeight) !== (w0 > h0) && Math.abs(this.z - this.fitZ) < 0.001 && !this.whole) this.fitted = true
       w0 = innerWidth
       h0 = innerHeight
       if (across || (down && !typing)) resized()
@@ -673,6 +676,7 @@ export class Canvas {
     this.stopGlide()
     st.scrollTo({ left: to.left, top: to.top })
     this.fitted = true
+    this.fitZ = this.z
     this.whole = false
   }
 
@@ -720,6 +724,7 @@ export class Canvas {
     this.near = false
     const h = glideZoom(this.z, this.hundredOf(key), this.fitted, near)
     if (Math.abs(h - this.z) >= 0.001) this.zoomAround(h, st.clientWidth / 2, st.clientHeight / 2)
+    if (this.fitted) this.fitZ = this.z
     const f = this.frame(key)
     if (!f) return
     const to = landing(f, this.z, st.clientWidth, this.roomH())
