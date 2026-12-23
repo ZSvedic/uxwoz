@@ -1,10 +1,13 @@
 /* The player at /s/<token>: one screen of a mockup in an ivory frame on the night sky, a parchment strip at the top,
-   the feedback buttons on the wooden bar. A light F: no tilt, sparks, sounds or animation. Loaded after base.css. */
+   the feedback buttons on the wooden bar. A light F: no tilt, sparks, sounds or animation. After base.css: imported here,
+   since the dev server put it last when the page linked it. */
+@import "./tokens.css";
+@import "./base.css";
 
 /* The page scrolls (the app's body does not); the sky and its stars stay put behind it and do not zoom. */
 /* A card scrolled or focused into view stays clear of the strip at the top and the dock with its toast. */
 html { scroll-padding: 72px 0 128px; }
-body { height: auto; min-height: 100vh; display: block; overflow: visible; padding-bottom: 0; }
+body { height: auto; min-height: 100vh; display: block; overflow: visible; padding: 0; }
 body::before { content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
   background: url("./brand/stars-1.svg") 0 0 / 547px 547px, url("./brand/stars-2.svg") 131px 71px / 443px 443px,
     url("./brand/stars-3.svg") 257px 193px / 389px 389px, radial-gradient(40% 40% at 85% 5%, var(--violet-glow), transparent),
@@ -47,7 +50,7 @@ body::before { content: ''; position: fixed; inset: 0; z-index: -1; pointer-even
   background: linear-gradient(var(--wood1), var(--wood2)); box-shadow: var(--wood-shadow);
   color: var(--bar-text); font: 500 15px/1.4 Fredoka, system-ui, sans-serif; }
 .tools button { padding: 6px 12px; border-color: transparent; border-radius: 12px; background: none; }
-.tools button:not(.primary):hover { background: var(--wood-hover); }
+.tools button:not(.primary, .on):hover { background: var(--wood-hover); }
 .tools button.on { background: var(--badge); color: var(--on-badge); }
 .tools .primary, .slip .primary { padding: 6px 18px; border-radius: 99px; background: var(--pick); color: var(--on-pick);
   box-shadow: var(--pick-shadow); }
