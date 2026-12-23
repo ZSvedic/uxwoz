@@ -312,7 +312,8 @@ A mock is a frame of fixed size, like a real device, drawn as a white card with 
   real press on its own button or Enter in its field.
 - **Drawing**: a new mock streams into its place while a note at the bottom of the canvas says
   *Drawing Care log…*. Until it is done its controls do nothing, and 🎲 ✏️ ⏪ are grey; ℹ️ works.
-  While it is drawn, it sits where it will stay in the tree.
+  While it is drawn, it sits where it will stay in the tree. Another mock or box chosen meanwhile is
+  current and stays so when the draw ends.
 - **A new version** (Edit, Another, Draw again, Redraw) does not stream: the old design stays, dimmed,
   until the new one arrives, and stays as it was if the draw fails.
 - **What it is drawn from**: every draw of a mock gets Rules, the list of mocks, Home as it shows
@@ -485,7 +486,8 @@ project, or the tour when there is none.
   `/m/<project>` alone opens it at Home. A mock deleted since opens the project at Home, whose
   address replaces it, with the brief hint *That mock is not here.*
 - **What the address names**: the mock or box that became current last. A new mock's address comes
-  once its first design is stored; a mock that merely redraws keeps its address. While a new
+  once its first design is stored, but it is a step from the start of its draw: Back meanwhile goes
+  to the mock clicked in, and the draw goes on. A mock that merely redraws keeps its address. While a new
   project's Home is drawn the address stays what it was, and the project's own is written when
   its ID arrives.
 - **Back and Forward** of the browser walk the mocks and boxes that became current, each one a

@@ -68,6 +68,17 @@ export function addStep(t: Trail, s: string): Trail {
   return { steps, at: steps.length - 1 }
 }
 
+/** The steps after a mock that was begun was not made: each of its steps is the one before it again. */
+export function undrawnStep(t: Trail, key: string): Trail {
+  let last = key
+  return { ...t, steps: t.steps.map((s) => (last = s === key ? last : s)) }
+}
+
+/** Which step an address of `s` is: the first of `tries` (where ← or → went to, the index its history entry keeps)
+ *  that is `s`, else the last one that is; -1 with none. */
+export const stepOf = (t: Trail, s: string, tries: unknown[]): number =>
+  (tries.find((i) => typeof i === 'number' && t.steps[i] === s) as number | undefined) ?? t.steps.lastIndexOf(s)
+
 /** The index of the nearest step in a direction that is still `there` and is not the one showing (`now`); null with none. */
 export function stepTo(t: Trail, dir: 1 | -1, now: string | null, there: (s: string) => boolean): number | null {
   for (let i = t.at + dir; i >= 0 && i < t.steps.length; i += dir) {

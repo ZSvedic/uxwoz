@@ -18,7 +18,7 @@ import { closeMenus, initBar } from './bar.ts'
 import { closeMenu, drawAgain, initMenu, loadRecent, openMenu, recent } from './menu.ts'
 import { editLinkApp, loadShared, shareToken } from './sharing.ts'
 import { initAccount } from './account-ui.ts'
-import { $, generate, state, store } from './state.ts'
+import { $, drawing, generate, state, store } from './state.ts'
 import './design/fx.ts' // the speaker and the whoosh
 
 export const side = createSide()
@@ -171,9 +171,9 @@ async function init() {
     walk: (dir) => { const next = dir === 1 && trailStep(1) == null ? tourNext() : null; if (next) goTo(next); else walkTrail(dir) },
     look: showBox,
     go: goTo,
-    make: (e) => { if (state.tour) return; if (state.busy) return hint(); openScreen(`@${e.name}`, e.parent!.key, e.parent!.label) },
+    make: (e) => { if (state.tour) return; if (state.making?.key === e.key) return goTo(e.key); if (state.busy) return hint(); openScreen(`@${e.name}`, e.parent!.key, e.parent!.label) },
     view: () => ({
-      app: state.app, current: state.current, box: state.box, making: state.making && (state.making.version?.name || state.making.name), hasBoxes: !!state.boxes && !side.el.hidden,
+      app: state.app, current: state.current, box: state.box, making: drawing() && (drawing()!.version?.name || drawing()!.name), hasBoxes: !!state.boxes && !side.el.hidden,
       mocks: [...all(), ...plannedScreens(all()).map((e) => ({ ...e, planned: true }))],
     }),
     parentOf: treeParent,
