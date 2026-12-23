@@ -226,15 +226,17 @@ only from a card's own frame.
 ```ts
 { uxwoz: 'action', prompt, label, part, key } // a real click on a control with an action prompt
 { uxwoz: 'open', url, key }               // a real click on a link to a full web address (http or https): the app opens it in a new tab
-{ uxwoz: 'nowhere', key }                 // a real click on a link that leads nowhere and that no script of the mock listens to
+{ uxwoz: 'nowhere', key }                 // a real click on a link that leads nowhere and that no script of the mock listens to,
+                                     // or on a button or clickable row after which nothing happened for 250 ms
 // `key`: the one the app gave `framePage` for this load; the app drops these three without it. The frame's
 // script holds it out of the mock's script's reach and sends these only for a trusted event (`isTrusted`), or once within a
 // second of a real press on a form's own button or Enter in its field (then `label` and `part` are that button's).
 { uxwoz: 'touch' }                   // any press in the screen: it becomes the current screen
 { uxwoz: 'key', key, code, shift, mod } // a zoom key (⌘/Ctrl with + − 0), ⌘[ ⌘], ⇧1 outside a text field,
                                      // or Esc: the app handles it as if pressed outside the screen
-{ uxwoz: 'scroll', above, below }   // whether content lies beyond the frame's top and bottom edge, at
-                                     // load and as it changes: the card's scroll corners, and the pins asked for again
+{ uxwoz: 'scroll', above, below, top } // whether content lies beyond the frame's top and bottom edge, at
+                                     // load and as it changes: the card's scroll corners, and the pins asked for again;
+                                     // `top`: how far it is scrolled, for the next version of the mock
 { uxwoz: 'wheel', dx, dy }           // a scroll over the screen that nothing in it can take: the canvas pans;
                                      // also the rest of a one-finger swipe once the page under it is at its
                                      // end, its steps measured on the device's screen (swipeStep)
@@ -269,8 +271,9 @@ back, so the page drops a late answer about the screen before. While a screen st
 grows into its `main` in place (`growInto`). The frame keeps the parts it was last given and compares
 those with the new ones, not its live page: a node whose source did not change is kept as it is (a
 `details` opened while streaming stays open), so what shows neither moves nor flashes. A streaming page is loaded once, at its first
-parts; a page that has not loaded yet gets the latest parts when it does; the final page and a new theme
-load a page again. A final page ignores `stream`. The frame accepts these from its parent only and
+parts; a page that has not loaded yet gets the latest parts when it does; the final page
+is loaded again. A final page ignores `stream`. `{ uxwoz: 'theme', css }` puts another theme's text into the page as it is, and
+`{ uxwoz: 'scroll-to', top }` scrolls a page just loaded to where the version before it was. The frame accepts these from its parent only and
 does nothing until asked.
 
 ## Types

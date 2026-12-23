@@ -4,7 +4,7 @@
 import { readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import {
-  DEVICES, HOME_NAME, LEGACY_WIDTH, VIEWPORT_H, NAV_CSS, SCREEN_CSS, contentPolicy, modelLabel, normalizePrompt, plannedScreens, screenKey, screenName,
+  DEVICES, HOME_NAME, LEGACY_WIDTH, VIEWPORT_H, NAV_CSS, SCREEN_CSS, contentPolicy, dirOf, modelLabel, normalizePrompt, plannedScreens, screenKey, screenName,
   screenRef, screenTree, zip, type Boxes, type CacheEntry, type ScreenCache, type ZipFile,
 } from '@uxwoz/core'
 
@@ -70,8 +70,11 @@ const linkScript = (files: Record<string, string>, back: string | null) => `(() 
     if (e.target.closest('a[href]')) e.preventDefault()
   }, true)
   document.addEventListener('submit', (e) => {
+    const action = e.target.getAttribute('data-action') || (e.submitter && e.submitter.getAttribute('data-action'))
+    // A form that only closes its dialog may.
+    if (!action && ((e.submitter && e.submitter.getAttribute('formmethod')) || e.target.getAttribute('method') || '').toLowerCase() === 'dialog') return
     e.preventDefault()
-    go(e.target.getAttribute('data-action') || (e.submitter && e.submitter.getAttribute('data-action')))
+    go(action)
   }, true)
 })()`
 
@@ -88,7 +91,7 @@ body > main { max-width: ${d ? d.width : LEGACY_WIDTH}px; margin: 0 auto; transf
   return `<!doctype html><html data-theme="light"><head><meta charset="utf-8">${contentPolicy()}`
     + `<meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(titleOf(e))}</title>`
     + `<style>${css.replace(/<\/style/gi, '<\\/style')}</style><style>${SCREEN_CSS}\n${NAV_CSS}\n${size}</style>`
-    + `<script>${linkScript(files, back)}</script></head><body><main>${html}</main></body></html>\n`
+    + `<script>${linkScript(files, back)}</script></head><body><main${dirOf(html) && ' dir="rtl"'}>${html}</main></body></html>\n`
 }
 
 /** vh units in the screen's styles become pixels of the device's height, as the app's frame turns them, so the page looks the same on any window. */
