@@ -15,6 +15,7 @@ import { shareToken, showPage } from './sharing.ts'
 import { beginHint, endHintNow, failed, hint, lift, showError, showLasting, themeCss } from './net.ts'
 import { draw, refusedFirst } from './screens.ts'
 import { NewProject, cutHeight, examplesLine, type Panel } from './new-project.ts'
+import { firstIn, keepPlace, put } from './focus.ts'
 import { exportHint } from './export-hint.ts'
 import { Said, whyNot } from './plain.ts'
 import { MODELS_HEAD, fieldWords, needsAccount, ownBefore, renderAccountLine, type ModelOption } from './account-ui.ts'
@@ -32,7 +33,7 @@ export function openMenu() {
   if (shareToken) for (const id of EDIT_HIDES) $(id).hidden = true
   showPage(null)
   panel.hidden = false
-  panel.querySelector<HTMLElement>('.item')?.focus({ preventScroll: true })
+  put(firstIn(panel))
 }
 export const closeMenu = () => { panel.hidden = true; showLasting() }
 /** What an edit link's menu leaves out, with the whole of This project (`renderMenu`). */
@@ -70,13 +71,13 @@ export async function loadRecent() {
 function renderRecent() {
   const now = state.app && !state.tour && normalizePrompt(state.app)
   const rows = recentApps.slice(0, 10), labels = recentLabels(rows)
-  $('menuRecent').replaceChildren(...rows.map((a, i) => {
+  keepPlace(() => $('menuRecent'), () => $('menuRecent').replaceChildren(...rows.map((a, i) => {
     const here = normalizePrompt(a.app) === now
     const b = item(`${here ? '✓ ' : ''}${labels[i]}`, () => { if (!here) open(a.app) })
     b.title = a.app
     b.classList.toggle('current', here)
     return b
-  }))
+  })))
   $('menuRecentHead').hidden = !recentApps.length
 }
 
@@ -325,7 +326,7 @@ export function giveBack(app: string) {
 
 /** The prompt box takes the focus only where the device can hover: on a touch screen the keyboard would cover the
  *  panel. Else the open panel's heading has it. */
-const focusPanel = () => (openNow === 'own' && matchMedia('(hover: hover)').matches ? promptInput : heads[openNow]).focus({ preventScroll: true })
+const focusPanel = () => put(openNow === 'own' && matchMedia('(hover: hover)').matches ? promptInput : heads[openNow])
 
 /** Closed with nothing open under it: what `/` opens. */
 export function closeGenerate() {

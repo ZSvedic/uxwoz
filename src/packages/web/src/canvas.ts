@@ -8,6 +8,7 @@
 import { DEVICES, FRAME_SANDBOX, LEGACY_WIDTH, VIEWPORT_H, framePage, type Device } from '@uxwoz/core/frame'
 import { el } from './boxes.ts'
 import { MOCK_BUTTONS } from './flip.ts'
+import { toMock } from './focus.ts'
 import { showPage } from './mock-frame.ts'
 
 /** Gaps between columns and between a row's buttons and the next row's names, in canvas pixels. */
@@ -310,7 +311,6 @@ function newCard(key: string) {
   const name = el('b', 'name')
   const frame = el('iframe')
   frame.setAttribute('sandbox', FRAME_SANDBOX)
-  frame.title = 'Generated mock'
   // A mock is laid out at its real size and only scaled: its text wraps the same at every zoom.
   Object.assign(frame.style, { position: 'absolute', left: '0', top: '0', transformOrigin: '0 0' })
   const pins = el('div', 'pins')
@@ -754,7 +754,7 @@ export class Canvas {
   /** Draw the mocks. Cards are kept and only moved, so unchanged mocks do not reload. */
   render(screens: ScreenView[], busy: boolean) {
     if (this.surface.parentElement !== this.stage) this.stage.replaceChildren(this.surface)
-    const before = this.currentTarget()
+    const before = this.currentTarget(), walked = document.activeElement?.matches('.card iframe')
     this.screens = screens
     this.busy = busy
     const first = screens.find((s) => !s.parent) ?? screens[0]
@@ -773,11 +773,15 @@ export class Canvas {
       c.name.title = s.name
       c.name.hidden = !s.name
       c.pins.hidden = s.streaming
+      // Tab goes through the current mock only, and not while a card lies over it.
+      for (const f of c.screen.getElementsByTagName('iframe')) { f.title = `${s.name}, mock`; f.tabIndex = s.current && !s.pressed ? 0 : -1 }
     }
     // Something else became current: the sky's tap is forgotten.
     if (this.currentTarget() !== before) this.setLoose(false)
     this.layout()
     if (sized) this.on.zoomed(this.z / this.base())
+    // Whoever is in a mock's frame goes along to the mock that became current.
+    if (walked) toMock(true)
   }
 
   /** Put a mock into its card's frame, unless it shows it already. A streaming mock's page loads once, at its first

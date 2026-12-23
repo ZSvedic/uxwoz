@@ -18,6 +18,7 @@ import { closeMenus, initBar } from './bar.ts'
 import { bringBack, closeMenu, drawAgain, initMenu, loadRecent, openMenu, recent, tellBack } from './menu.ts'
 import { editLinkApp, loadShared, renderPage, shareToken } from './sharing.ts'
 import { initAccount } from './account-ui.ts'
+import { initFocus, toMock } from './focus.ts'
 import { $, drawing, generate, state, store } from './state.ts'
 import './design/fx.ts' // the speaker and the whoosh
 
@@ -95,6 +96,7 @@ async function openProject(app: string, make: boolean, sid: string | null | unde
   // The current mock at 100%.
   canvas.fit(state.current ?? root)
   if (box) showBox(box)
+  else toMock()
 }
 
 /** The tour: a read-only project from /api/tour, at the mock (by name) or box its address names, else its first mock. */
@@ -120,6 +122,7 @@ export async function openTour(at: { at?: string | null; box?: Box | null } = {}
     resetTrail()
     if (l) { setCurrent(l.entry.key); canvas.fit(l.entry.key) } else await draw()
     if (at.box) showBox(at.box)
+    else toMock()
   } finally { address.hold--; syncAddress(inPlace) }
 }
 
@@ -167,6 +170,7 @@ async function deleteApp(again: boolean) {
 
 async function init() {
   bringBack()
+  initFocus()
   const cfg = await (await fetch('/api/config')).json()
   if (cfg.warning) showError(cfg.warning)
   initBar({
@@ -174,7 +178,7 @@ async function init() {
     canStep: (dir) => trailStep(dir) != null || (dir === 1 && tourNext() != null),
     walk: (dir) => { const next = dir === 1 && trailStep(1) == null ? tourNext() : null; if (next) goTo(next); else walkTrail(dir) },
     look: showBox,
-    go: goTo,
+    go: (key) => { goTo(key); toMock() },
     make: (e) => { if (state.tour) return; if (state.making?.key === e.key) return goTo(e.key); if (state.busy) return hint(); openScreen(`@${e.name}`, e.parent!.key, e.parent!.label) },
     view: () => ({
       app: state.app, current: state.current, box: state.box, making: drawing() && (drawing()!.version?.name || drawing()!.name), hasBoxes: !!state.boxes && !side.el.hidden,

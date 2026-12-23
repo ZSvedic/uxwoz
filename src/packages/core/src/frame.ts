@@ -499,12 +499,17 @@ ${FLOW} > :where(main > a, a[role="button"], button:not([type]))${UNPLACED} + :i
 :root { --pico-font-size: 100%; --pico-spacing: .75rem; --pico-typography-spacing-vertical: .75rem;
   --pico-block-spacing-vertical: .75rem; --pico-block-spacing-horizontal: 1rem;
   --pico-form-element-spacing-vertical: .5rem; --pico-form-element-spacing-horizontal: .75rem; }`
+// The keyboard's ring: dark with white inside, so it shows on any background (Pico's is a pale grey). A field keeps its
+// own, which a click shows too. A mock's own outline wins; the white must beat the theme's `!important` button shadow.
+// In the frame only, not in the export.
+const TYPED = ':not(input:not([type=checkbox], [type=radio], [type=range], [type=submit], [type=button], [type=reset], [type=image]), textarea, [contenteditable])'
+const RING_CSS = `main :focus-visible:where(${TYPED}), main details summary:focus-visible:not([role]) { outline: 3px solid #1f2329; outline-offset: 2px; box-shadow: 0 0 0 2px #fff !important; }`
 // In the frame the page scrolls inside the device's size and fills it at least, so a bar pinned to the bottom sits
 // at the frame's bottom; vh units are the frame's own. A screen's own-look wrapper grows to fill the frame. A fieldset is
 // as wide as its screen, not as its widest row (the browser's default), so a row in it wraps or scrolls inside it.
 const FRAME_CSS = `html { overscroll-behavior: contain; }\nhtml, body { margin: 0; }\nbody > main { min-height: 100vh; }
 body > main:has(> :is(:is(main, div, section)[data-theme], main[style*="background"])) { display: flex; flex-direction: column; }
-${OWN_LOOK} { flex-grow: 1; }\nfieldset { min-inline-size: 0; }\n${SCREEN_CSS}`
+${OWN_LOOK} { flex-grow: 1; }\nfieldset { min-inline-size: 0; }\n${RING_CSS}\n${SCREEN_CSS}`
 
 /** What a mock's page may load: what is inside it, `data:` and `blob:` images, and fonts from `fonts`. Nothing else. */
 export const contentPolicy = (fonts = "'none'") => `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; `

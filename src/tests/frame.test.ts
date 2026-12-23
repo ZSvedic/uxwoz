@@ -2,7 +2,7 @@ import { describe, expect, test, spyOn } from 'bun:test'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { fromClick } from '../packages/web/src/canvas.ts'
-import { FRAME_SANDBOX, SEED_RULES, SYSTEM_PROMPT, extractFragment, finishedParts, framePage, growInto, hasVisibleText, inert, scrollsFirst, swipeStep, type Swipe } from '@uxwoz/core'
+import { FRAME_SANDBOX, NAV_CSS, SCREEN_CSS, SEED_RULES, SYSTEM_PROMPT, extractFragment, finishedParts, framePage, growInto, hasVisibleText, inert, scrollsFirst, swipeStep, type Swipe } from '@uxwoz/core'
 
 describe('the wheel over a screen', () => {
   const rail = { overflowX: 'auto', overflowY: 'hidden', scrollLeft: 0, scrollTop: 0, scrollWidth: 900, scrollHeight: 200, clientWidth: 340, clientHeight: 200 }
@@ -139,6 +139,13 @@ describe('frame page', () => {
     expect(streaming).toContain('const final = false')
     expect(framePage('<h1>Hi</h1>', '', true)).toContain('const final = true')
     expect(FRAME_SANDBOX).toBe('allow-scripts allow-forms')
+  })
+
+  test("the keyboard's ring is the frame's own: after the theme, not on text fields, not in the export (XWZ079)", () => {
+    const page = framePage('<h1>Hi</h1>', 'main{color:red}', true), at = page.indexOf('main :focus-visible')
+    expect(at).toBeGreaterThan(page.indexOf('main{color:red}'))
+    expect(page.slice(at, page.indexOf('{', at))).toContain('textarea')
+    expect(SCREEN_CSS + NAV_CSS).not.toContain(':focus-visible')
   })
 })
 

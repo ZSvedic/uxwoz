@@ -41,6 +41,8 @@ every theme.
   screens as `<form>`, and both OpenUI and CopilotKit failed the todo task by blocking submit. The sandbox
   also refuses `localStorage` and `sessionStorage`: reading one throws and would stop a mock's script, so the
   frame's own script gives each an in-memory store that lasts as long as the frame (GPT-6.2 Sol reaches for them).
+- **The keyboard's ring** in the frame is ours (`RING_CSS`), as Pico's is a pale grey: dark with white inside, not on text
+  fields, which keep the theme's. The export keeps Pico's.
 - **Content policy:** the frame's page and each exported page carry one (`contentPolicy`): inline scripts and
   styles, `data:` and `blob:` images and, in the frame, the theme's font. A mock's script cannot fetch or load
   anything else, and a form cannot be sent. The app's and the player's pages say `frame-src 'self'`, so a mock's

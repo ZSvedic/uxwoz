@@ -71,7 +71,19 @@ least 36 px high. A thin groove parts the menu, the steps (← the name →), Ru
   the zoom's menu and on ⇧1. When its word does not fit, the button shows its icon and count alone;
   when that does not fit either, Rules stays in the dropdown only. The bar never scrolls sideways. Hovering the zoom says what 100% is.
 
-Menus close on Esc, on a press outside them, or on a click into a mock.
+Menus close on Esc, on a press outside them, on Tab out of them, or on a click into a mock.
+
+### From the keyboard
+
+- **What opens takes the focus**, a menu, a panel, a page of the menu or a card. When it closes, the focus goes back to
+  the button that opened it, or to the buttons under the current mock when that is gone. A list drawn
+  again keeps the focus at its place.
+- **Into the mock.** A link in a mock, or a mock or project chosen in a menu or panel, puts the
+  focus in the frame of the mock it leads to: the next Tab is its first control. Nothing scrolls. Never while the person is in a field.
+- **Tab** goes through the current mock only, and stays inside an open panel (and the red pill over it).
+- **The ring** shows for the keyboard only: gold and dark in the app, dark and white in a mock.
+- **A screen reader** hears each mock by its name (*Weekly Schedule, mock*), and once each: what is being
+  drawn, *Weekly Schedule is ready*, a hint, a failure.
 
 ## The menu
 
@@ -429,7 +441,8 @@ Flipped to History or Info it shows a parchment card of its size; where it scrol
 into the parchment. A tap in it, or on its button in the dropdown or the bar, makes it current: a
 gold ring, the top bar's name (*📐 Rules*), and its buttons under it. A tap on a rule while the box
 is not current only makes the box current; the next tap edits the rule. From the keyboard, Tab to a
-rule of the current box edits it, and Enter edits one already focused. Its buttons are three:
+rule of the current box edits it, and Enter edits one already focused; Enter or Esc in it leaves the
+focus on the rule. Its buttons are three:
 ➕ **Add rule**, ⏪ **History**, ℹ️ **Info**.
 
 - **⏪ History** flips to **Undo** and the changes it can take back, newest first, each with

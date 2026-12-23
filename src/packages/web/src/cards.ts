@@ -10,7 +10,7 @@ import { modelLabel } from '@uxwoz/core/models'
 import { count } from './analytics.ts'
 import { addEmpty, button, el, markBox, watchEdges, type Box, type BoxOp } from './boxes.ts'
 import { canvas, side } from './app.ts'
-import { hint, post, showError } from './net.ts'
+import { hint, post, say, showError } from './net.ts'
 import { whyNot } from './plain.ts'
 import { refused } from './account-ui.ts'
 import { applyMap, setCurrent } from './nav.ts'
@@ -18,6 +18,7 @@ import { all, another, deleteQuestion, draw, hooks, labelOf, removeScreen, revis
 import { isShared, loadShared, screenFeedback, shareToken } from './sharing.ts'
 import { commentsList, commentsSig, showRing } from './comments.ts'
 import { talkButton } from './voice.ts'
+import { closedSoon, keepPlace, put } from './focus.ts'
 import { drawing, enterSubmits, state } from './state.ts'
 import {
   anotherAsks, boxButtons, boxFields, boxRows, BOX_TITLE, boxUndoLive, mockFields, pressedOf, redoAt, redrawNext, titleOf, undoLive, versionRows,
@@ -224,11 +225,11 @@ function layCard(t: Target | null): boolean {
   if (typing && shown!.sig.startsWith(`${idOf(t)}|${state.flip}|`)) return update(t) // a field being typed in stays as it is
   const scroll = shown?.host === host ? shown.el.scrollTop : 0
   const fresh = !shown || shown.host !== host || !shown.sig.startsWith(`${idOf(t)}|${state.flip}|`)
-  drop()
-  const card = el('div', 'flip')
-  card.append(...build(t, state.flip))
+  const tool = state.flip, card = el('div', 'flip')
+  card.setAttribute('role', 'group')
+  card.setAttribute('aria-label', titleOf(tool, nameOf(t)))
   if (fresh && !reduced()) card.classList.add('turn')
-  host.append(card)
+  keepPlace(() => host.querySelector(':scope > .flip'), () => { drop(); card.append(...build(t, tool)); host.append(card) })
   // The same card drawn again (Resolve, Reopen) keeps its scroll; a detached element cannot hold one.
   if (!fresh) card.scrollTop = scroll
   host.closest('.card, .box')?.classList.add('flipped')
@@ -236,7 +237,7 @@ function layCard(t: Target | null): boolean {
   shown = { host, sig, el: card, stop: watchEdges(card) }
   update(t)
   if (state.flip === 'info') showRing(card)
-  if (fresh) card.querySelector<HTMLTextAreaElement>('textarea')?.focus({ preventScroll: true })
+  if (fresh) put(card.querySelector('textarea') ?? card.querySelector('.close'))
   return fresh
 }
 
@@ -246,6 +247,7 @@ function drop() {
   shown.stop()
   shown.el.remove()
   shown = null
+  closedSoon()
   return false
 }
 
@@ -302,6 +304,7 @@ function build(t: Target, tool: Tool): Node[] {
 function fieldForm(t: Target, label: string, text: string, go: string, send: (text: string, by: 'typing' | 'voice', again: () => unknown) => Promise<boolean>, placeholder = '', empty = 'Say what should change first.') {
   const tool = state.flip!, id = `${idOf(t)}|${tool}`
   const field = el('textarea')
+  field.setAttribute('aria-label', label)
   Object.assign(field, { rows: 4, maxLength: tool === 'describe' ? 500 : 1000, placeholder, value: drafts.get(id) ?? text })
   field.addEventListener('input', (e) => {
     drafts.set(id, field.value)
@@ -341,9 +344,14 @@ function editCard(t: Target): Node[] {
   const home = !!state.app && e.key === screenKey(state.app, null)
   if (home) return [form]
   const del = el('div', 'del')
-  const ask = () => del.replaceChildren(el('p', '', deleteQuestion(e.key)),
-    el('div', 'row', button('Delete', 'Delete this mock', () => { closeCard(); removeScreen(e.key, true) }, 'danger'), button('Cancel', 'Keep it', offer)))
-  const offer = () => del.replaceChildren(button('Delete this mock…', `Asks first`, ask, 'link'))
+  // The focus goes on to Cancel, so Enter twice deletes nothing; a screen reader hears the question.
+  const ask = () => {
+    const q = deleteQuestion(e.key), keep = button('Cancel', 'Keep it', offer)
+    del.replaceChildren(el('p', '', q), el('div', 'row', button('Delete', 'Delete this mock', () => { closeCard(); removeScreen(e.key, true) }, 'danger'), keep))
+    say(q)
+    put(keep)
+  }
+  const offer = () => keepPlace(() => del, () => del.replaceChildren(button('Delete this mock…', `Asks first`, ask, 'link')))
   offer()
   return [form, del]
 }
@@ -402,7 +410,8 @@ function renderBoxButtons() {
   if (!state.box) { if (acts.childElementCount) acts.replaceChildren(); delete acts.dataset.sig; return }
   const name = state.box, pressed = pressedOf(state.flip)
   const list = boxButtons(name)
-  const sig = JSON.stringify([name, pressed, state.tour])
+  const sig = JSON.stringify([name, state.tour])
+  for (const b of acts.querySelectorAll<HTMLElement>('.act')) b.classList.toggle('on', pressed === b.dataset.act)
   if (acts.dataset.sig === sig) return
   acts.dataset.sig = sig
   acts.replaceChildren(...list.map(([tool, icon, label, title]) => {

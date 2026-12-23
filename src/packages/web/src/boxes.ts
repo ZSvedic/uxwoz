@@ -5,6 +5,7 @@
 
 import type { Boxes } from '@uxwoz/core'
 import { LIMITS } from '@uxwoz/core/keys'
+import { byKeys, isQuiet, keepPlace, put, putBack } from './focus.ts'
 import { BOX_TITLE, REDRAW_BUTTON, edgesOf, oldLine } from './flip.ts'
 
 /** A box: Rules is the only one. */
@@ -22,6 +23,7 @@ export const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', ...k
 export function button(text: string, title: string, run: () => void, cls = 'box-btn') {
   const b = el('button', cls, text)
   b.title = title
+  if (text === '✕') b.setAttribute('aria-label', title)
   b.addEventListener('click', run)
   return b
 }
@@ -68,6 +70,8 @@ function editable<E extends HTMLElement>(e: E, id: string, save: (text: string, 
   if (readOnly) return e
   e.classList.add('field')
   e.tabIndex = 0
+  e.setAttribute('role', 'textbox')
+  e.setAttribute('aria-label', id.startsWith('+') ? 'New rule' : `Rule ${id}`)
   if (open) e.contentEditable = 'plaintext-only'
   e.spellcheck = false
   const was = () => e.dataset.was ?? ''
@@ -82,15 +86,18 @@ function editable<E extends HTMLElement>(e: E, id: string, save: (text: string, 
     getSelection()?.collapseToEnd()
     return true
   }
-  e.addEventListener('focus', () => { if (e.matches(':focus-visible')) fromKeys() })
+  e.addEventListener('focus', () => { if (!isQuiet() && e.matches(':focus-visible')) fromKeys() })
+  // Done with the field: the keyboard stays on the rule, or goes to Add rule when an empty one went.
+  const leave = () => { e.blur(); if (byKeys()) { if (e.isConnected) put(e); else putBack() } }
   e.addEventListener('keydown', (k) => {
     if (!e.isContentEditable) { if (k.key === 'Enter' && fromKeys()) k.preventDefault(); return }
-    if (k.key === 'Enter') { k.preventDefault(); entered = true; e.blur() }
+    if (k.key === 'Enter') { k.preventDefault(); entered = true; leave() }
     // Select all selects the field's text, not the page's: typing then replaces it (some browsers did nothing).
     if ((k.metaKey || k.ctrlKey) && !k.altKey && k.key.toLowerCase() === 'a') { k.preventDefault(); getSelection()?.selectAllChildren(e) }
-    if (k.key === 'Escape') { e.textContent = was(); e.blur(); k.stopPropagation() }
+    if (k.key === 'Escape') { e.textContent = was(); leave(); k.stopPropagation() }
   })
   e.addEventListener('blur', () => {
+    if (!e.isContentEditable) return // nothing was typed: its words may be on their way already
     e.removeAttribute('contenteditable')
     const t = (e.textContent ?? '').replace(/\s+/g, ' ').trim()
     const again = entered
@@ -198,16 +205,16 @@ export function renderSide(side: ReturnType<typeof createSide>, v: { project: st
   if (typing(rules)) return
   const news = kept.news(project, v.boxes.rules)
   s.querySelector<HTMLElement>('.box-hint:not(.box-old)')!.hidden = count + news.length > 0
-  rules.replaceChildren(...v.boxes.rules.map((r) => el('div', `rule${fresh(r)}`, el('b', '', `${r.id}:`), ' ',
+  keepPlace(() => rules, () => rules.replaceChildren(...v.boxes.rules.map((r) => el('div', `rule${fresh(r)}`, el('b', '', `${r.id}:`), ' ',
     editable(el('span', 'rule-text', r.text), r.id, (t, refused) => op(t ? { op: 'set', box: 'rules', id: r.id, text: t } : { op: 'delete', box: 'rules', id: r.id }, refused)),
     ...changes([button('✕', `Delete rule ${r.id}`, () => op({ op: 'delete', box: 'rules', id: r.id }))]))),
-  ...news.map((id) => newRow(s, op, id).row))
+  ...news.map((id) => newRow(s, op, id).row)))
   // The cursor goes back into the words just refused, when nothing else has it.
   const ids = [...v.boxes.rules.map((r) => r.id), ...news], at = ids.findIndex((id) => kept.get(project, id)?.back)
   if (at < 0) return
   for (const id of ids) { const k = kept.get(project, id); if (k) k.back = false }
   const field = rules.children[at]!.querySelector<HTMLElement>('.field')!
-  if (!v.current || (document.activeElement && document.activeElement !== document.body)) return
+  if (!v.current || (document.activeElement && document.activeElement !== document.body && document.activeElement !== field)) return
   field.contentEditable = 'plaintext-only'
   field.focus()
   getSelection()?.selectAllChildren(field)

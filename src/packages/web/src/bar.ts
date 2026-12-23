@@ -7,6 +7,7 @@ import type { CacheEntry } from '@uxwoz/core'
 import { normalizePrompt } from '@uxwoz/core/keys'
 import type { Device } from '@uxwoz/core/frame'
 import type { Box } from './boxes.ts'
+import { keepPlace, put } from './focus.ts'
 
 /** A window this wide or wider has the wordmark, the boxes while they fit, and − + ⌖ (100%). */
 export const WIDE = 720
@@ -74,10 +75,11 @@ let d: BarDeps | null = null
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
 const MENUS: [string, string][] = [['nameButton', 'dropMenu'], ['zoomValue', 'zoomMenu']]
 
+const hideMenus = () => { for (const [b, m] of MENUS) { $(m).hidden = true; $(b).setAttribute('aria-expanded', 'false') } }
 /** Close the dropdown, the zoom menu and the menu panel. */
 export function closeMenus() {
   if (typeof document === 'undefined') return
-  for (const [b, m] of MENUS) { $(m).hidden = true; $(b).setAttribute('aria-expanded', 'false') }
+  hideMenus()
   d?.closeMenu()
 }
 
@@ -114,7 +116,7 @@ export function initBar(deps: BarDeps) {
     if (m === 'dropMenu') renderDrop()
     $(m).hidden = false
     $(b).setAttribute('aria-expanded', 'true')
-    $(m).querySelector<HTMLElement>('.current, .item')?.focus({ preventScroll: true })
+    put($(m).querySelector('.current, .item'))
   })
   $('logo').addEventListener('click', () => { const open = !$('menuPanel').hidden; closeMenus(); if (!open) d!.openMenu() })
   $('trailBack').addEventListener('click', () => d!.walk(-1))
@@ -128,12 +130,12 @@ export function initBar(deps: BarDeps) {
     if (k === 'back' || k === 'forward') d!.walk(k === 'back' ? -1 : 1)
     else zoomTo(k)
   })
-  // A press outside a menu closes it; so does a click into a mock (the page loses focus to the frame).
-  document.addEventListener('pointerdown', (e) => {
+  // A press outside a menu or Tab out of it closes it; so does a click into a mock (the page loses focus to the frame).
+  for (const ev of ['pointerdown', 'focusin']) document.addEventListener(ev, (e) => {
     const t = e.target as Node
-    if (!MENUS.some(([b, m]) => $(b).contains(t) || $(m).contains(t))) for (const [b, m] of MENUS) { $(m).hidden = true; $(b).setAttribute('aria-expanded', 'false') }
+    if (!MENUS.some(([b, m]) => $(b).contains(t) || $(m).contains(t))) hideMenus()
   })
-  addEventListener('blur', () => { for (const [, m] of MENUS) $(m).hidden = true })
+  addEventListener('blur', hideMenus)
   // The mouse's own back and forward buttons walk the steps, instead of leaving the page.
   addEventListener('mouseup', (e: MouseEvent) => {
     if (e.button !== 3 && e.button !== 4) return
@@ -156,6 +158,7 @@ export function renderToolbar() {
   $<HTMLButtonElement>('nameButton').disabled = !v.app
   $<HTMLButtonElement>('trailBack').disabled = !d.canStep(-1)
   $<HTMLButtonElement>('trailForward').disabled = !d.canStep(1)
+  if (document.activeElement?.matches('.trail:disabled')) put($('nameButton')) // no further step: the keyboard stays in the bar
   for (const b of document.querySelectorAll<HTMLButtonElement>('[data-look]')) {
     const n = d.unseen(b.dataset.look as Box)
     b.querySelector('b')!.textContent = n ? String(n) : ''
@@ -183,7 +186,7 @@ function renderDrop() {
   $('dropSentence').textContent = v.app ? projectLabel(v.app, home?.versions.length ? d!.nameOf(home) : null) : ''
   $('dropSentence').title = v.app ?? ''
   const rows = treeRows(v.mocks.map((e) => ({ key: e.key, planned: e.planned })), d!.parentOf, v.box ? null : v.current)
-  $('dropTree').replaceChildren(...rows.map((r) => {
+  keepPlace(() => $('dropTree'), () => $('dropTree').replaceChildren(...rows.map((r) => {
     const e = byKey.get(r.key)!
     const b = document.createElement('button')
     b.type = 'button'
@@ -198,7 +201,7 @@ function renderDrop() {
     b.title = label.textContent
     b.addEventListener('click', () => { closeMenus(); if (r.planned) d!.make(e); else d!.go(e.key) })
     return b
-  }))
+  })))
 }
 
 /** A wide window shows Rules in the bar while it fits beside the other buttons and the name's room: with its word,

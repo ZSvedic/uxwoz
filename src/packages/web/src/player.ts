@@ -86,6 +86,7 @@ function show(key: string, push = true) {
   if (push) history = visit(history, key, map.root)
   // The stored HTML, as it is.
   // A new frame is asked where its parts are once it has loaded.
+  frame.title = `${s.title}, mock`
   frame = showPage(frame, framePage(s.html, css, true), () => locate())
   $('name').textContent = s.title
   // The partner's tab: the mock's name and Home's, not the sentence the owner typed to start the project.
