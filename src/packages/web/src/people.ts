@@ -257,6 +257,7 @@ export function people(file: string, opts: { now?: () => Date } = {}) {
     db.query('UPDATE people SET steps = ? WHERE id = ?').run([...done, step].join(','), id)
     return true
   }
+  const unmark = (id: string, step: Step) => db.query('UPDATE people SET steps = ? WHERE id = ? AND email IS NULL').run((row(id)?.steps ?? '').split(',').filter((s) => s !== step).join(','), id)
   const tally = (step: Step) => db.query('INSERT INTO steps (day, step, n) VALUES (?, ?, 1) ON CONFLICT (day, step) DO UPDATE SET n = n + 1').run(day(), step)
   /** The step counts of the last `days` days, newest first; a day with none is left out. */
   function steps(days = 30): ({ day: string } & Partial<Record<Step, number>>)[] {
@@ -355,7 +356,8 @@ export function people(file: string, opts: { now?: () => Date } = {}) {
      * wrong tries, `soon` when it asked less than a minute ago. The email's counts are kept apart from the code, and
      * the day's mail is counted here, before the send, and never given back. It never depends on the address's
      * accounts or on whether the email has one: the accounts are checked at verify. It counts `asked`: once per person
-     * (the email's account, else the asker) and once a day per email, so somebody who is no person yet counts too. */
+     * (the email's account, else the asker) and once a day per email, so somebody who is no person yet counts too.
+     * `verify` keeps it from falling below `verified`. */
     makeCode(email: string, asker: string | null, address: string): { code: string } | 'email' | 'mail' | 'codes' | 'locked' | 'soon' {
       if (!validEmail(email)) return 'email'
       const e = normalEmail(email)
@@ -396,6 +398,7 @@ export function people(file: string, opts: { now?: () => Date } = {}) {
         if (isBlocked(e) || account?.blocked) { db.query('DELETE FROM codes WHERE email = ?').run(e); return 'blocked' }
         const a = addr(address)
         if (!account && a.accounts >= caps().addressAccounts) return 'address'
+        const asker = (db.query('SELECT person FROM codes WHERE email = ?').get(e) as { person: string | null }).person
         db.query('DELETE FROM codes WHERE email = ?').run(e)
         const v = visitor ? row(visitor) : null
         const fromVisitor = v && v.email === null ? v.id : null
@@ -407,6 +410,8 @@ export function people(file: string, opts: { now?: () => Date } = {}) {
         let id = fromVisitor
         if (id) db.query('UPDATE people SET email = ?, allowance = allowance + ? WHERE id = ?').run(e, micros(caps().topup), id)
         else id = insertPerson(e)
+        // A visitor's code that made somebody else's account: that ask is theirs now, and the visitor's next one counts.
+        if (asker === id) { if (mark(id, 'asked')) tally('asked') } else if (asker) unmark(asker, 'asked')
         return { person: byId(id)!, token: session(id), merged: null }
       })()
     },

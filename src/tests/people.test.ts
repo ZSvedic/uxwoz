@@ -526,6 +526,21 @@ describe('requests, steps, shares, the admin', () => {
     expect(counts()).toEqual([3, 2])
   })
 
+  test('XWZ077: a visitor whose first email is registered in another browser, and then registers a second, is two who asked', () => {
+    // The second email asked for after the first one is registered, and before.
+    for (const before of [false, true]) {
+      const { s, later } = store()
+      const ask = (email: string, who: string) => { later(CODE_AGAIN_MS); return (s.makeCode(email, who, IP) as { code: string }).code }
+      const enter = (email: string, code: string, who: string | null) => s.step((s.verify(email, code, who, IP) as { person: Person }).person.id, 'verified', IP)
+      const v = visitor(s), first = ask('a@example.com', v.id)
+      const early = before ? ask('b@example.com', v.id) : ''
+      enter('a@example.com', first, null)
+      expect(s.steps()[0]).toMatchObject({ asked: 1, verified: 1 })
+      enter('b@example.com', early || ask('b@example.com', v.id), v.id)
+      expect(s.steps()[0]).toMatchObject({ asked: 2, verified: 2 })
+    }
+  })
+
   test('XWZ077: an expired code takes its email with it, at the next code or the daily clean-up; a good one stays', () => {
     const { s, later } = store()
     const emails = () => (s.db.query('SELECT email FROM codes ORDER BY email').all() as { email: string }[]).map((r) => r.email)

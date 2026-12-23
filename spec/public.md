@@ -161,7 +161,7 @@ the index.
   true when a paid request would get `paused`.
 - `POST /api/step {step}` → 204 for `arrived` and `toured` (the tour's last mock came into view); another step
   is 400. The other steps (`starter`, `picked`, `own`, `limit`, `asked`, `verified`) the server counts itself,
-  each once per person (`asked` when the code is made, also for somebody who is no person yet: once a day per email then): `starter` and `own` at a `POST /api/screen` for a Home not in the person's cache, with
+  each once per person (`asked` when the code is made, also for somebody who is no person yet: once a day per email then; a visitor whose code registered somebody else's account counts again with their next email): `starter` and `own` at a `POST /api/screen` for a Home not in the person's cache, with
   a starter's prompt or another; `picked` (the admin's page calls it *clicked on from a mock*; the stored name
   stays) at the person's first click into a new screen (a `POST /api/screen` with `from`); `limit` at a 402 `allowance`. `arrived` and `toured` together are counted at most 50 times
   a day per address, and an `arrived` before the person exists counts for the day only.
