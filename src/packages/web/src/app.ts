@@ -13,7 +13,7 @@ import { accountClosed, focusBox, onTool, unseen } from './cards.ts'
 import { failed, hint, mapOf, post, settle, showError, showLasting, themeCss } from './net.ts'
 import { landing, readAddress } from './address.ts'
 import { address, applyMap, boxShown, currentKey, followAddress, goTo, notHere, resetTrail, setCurrent, showBox, syncAddress, tourNext, trailStep, undrawn, walkTrail } from './nav.ts'
-import { again, all, cardClosed, draw, labelOf, onAction, openScreen, stopMaking, treeParent } from './screens.ts'
+import { again, all, cardClosed, draw, echo, labelOf, onAction, openScreen, stopMaking, treeParent } from './screens.ts'
 import { closeMenus, initBar } from './bar.ts'
 import { bringBack, closeMenu, drawAgain, initMenu, loadRecent, openMenu, recent, tellBack } from './menu.ts'
 import { editLinkApp, loadShared, renderPage, shareToken } from './sharing.ts'
@@ -34,7 +34,7 @@ side.sections.rules.addEventListener('pointerdown', (e) => {
 })
 export const canvas = new Canvas($('stage'), {
   action: onAction,
-  focus: setCurrent,
+  focus: (key) => { if (!echo(key)) setCurrent(key) },
   tool: onTool,
   zoomed: (z) => { $('zoomPct').textContent = `${Math.round(z * 100)}%`; settle() },
 }, side.el)

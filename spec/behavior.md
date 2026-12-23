@@ -301,7 +301,7 @@ when the user branches.
   comes down to 100%, with no jump. Right of and below the tree there is room for any mock to come
   to the middle, and more while a zoom over a mock needs it. The canvas always fills the window.
 - **The window**: when its size really changes (or it moves to another display), the canvas shows
-  the current mock or box at 100% again, unless the user zoomed or panned by hand since (a tap is neither). When the
+  the current mock or box at 100% again, unless the user zoomed or panned by hand since (a tap is neither; a phone turned over fits it again after a pan too). When the
   current mock or box moves in the tree (a new mock finds its place, a box grows), the view moves
   with it. A
   keyboard that opens on a phone moves nothing. Nothing makes the page wider than the window.
@@ -338,8 +338,8 @@ A mock is a frame of fixed size, like a real device, drawn as a white card with 
   mock (a paid draw): the mock's own script cannot do it alone. For a second after a real press on a
   form's own button, or Enter in its field, the form or the mock's script (one that checks the fields
   first) may open one mock, and only one.
-- **Drawing**: a new mock streams into its place while a note at the bottom of the canvas says
-  *Drawing Care log…*. Until it is done its controls do nothing, and 🎲 ✏️ ⏪ are grey; ℹ️ works.
+- **Drawing**: a new mock streams into its place while a note at the bottom of the canvas says, from
+  the click on, *Drawing Care log…*. Until it is done its controls do nothing, and 🎲 ✏️ ⏪ are grey; ℹ️ works.
   While it is drawn, it sits where it will stay in the tree. Another mock or box chosen meanwhile is
   current and stays so when the draw ends.
 - **A new version** (Edit, Another, Draw again, Redraw) does not stream: the old design stays, dimmed,
@@ -513,7 +513,7 @@ click opens a mock.
 - A click that leads to a mock already drawn makes it current and glides to it, at no cost.
 - One mock is drawn at a time: while one is being drawn or changed, a click that would draw
   another does nothing, and a note says so for a moment at the bottom of the canvas. A second click
-  on the link being drawn (a double click) says nothing.
+  on the link being drawn (a double click) says nothing and changes nothing: the new mock stays current.
 
 ### The address
 
@@ -560,7 +560,8 @@ more. No script runs while it streams (no script element, no `on…` handler), s
 time and cost. Cost is the billed cost, reported by OpenRouter; a cost
 estimated from tokens is marked *~* (no model is estimated now).
 
-A design that is not complete after 20 s, stops early, or hits the token limit fails; nothing of
+A design that is not complete after 20 s, stops early, or hits the token limit fails, and so does one the page
+hears nothing of for 30 s (*the connection dropped, try again*); nothing of
 it is cached. A failed Edit, Another or Draw again leaves the mock as it was.
 
 ## Cache

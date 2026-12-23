@@ -19,7 +19,7 @@ export function setCurrent(key: string | null) {
   if (m ? stepNow() === key : state.current === key && !state.box) return
   if (m) m.left = key !== m.key
   // The mock being drawn is current by itself (`drawing`): it is no place to open the project at yet.
-  if (m && !m.left) addStep()
+  if (m && !m.left) { state.box = null; addStep() }
   else {
     state.current = key
     state.box = null

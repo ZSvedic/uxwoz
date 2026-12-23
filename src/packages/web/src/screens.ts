@@ -146,12 +146,13 @@ export async function openScreen(action: string | null, from: string | null, lab
   /** Another mock or box was chosen since. */
   const left = () => (m ? m.left : state.current !== was.current || state.box !== was.box)
   refused = null
+  const name = wordsOf(action ? screenRef(action)?.name : null)
+  note(`Drawing ${name}…`) // at once: a slow answer must not look like a dead link
   await stream('/api/screen', { app: state.app!, action, model: modelSelect.value, ...(!home && { device }), from, label }, 'draw this mock', async (ev, css) => {
     if (ev.type === 'meta' && !ev.cached) {
-      m = { key: ev.key, left: left(), parent: from, label, device, name: wordsOf(action ? screenRef(action)?.name : null), version: null, stream: streamInto(ev.key, css) }
+      m = { key: ev.key, left: left(), parent: from, label, device, name, version: null, stream: streamInto(ev.key, css) }
       state.making = m
-      if (!m.left) addStep()
-      note(`Drawing ${m.name}…`)
+      if (!m.left) { state.box = null; addStep() }
       const first = !state.entries.size
       await draw()
       if (first) canvas.fit(ev.key)
@@ -197,6 +198,7 @@ export async function openScreen(action: string | null, from: string | null, lab
       else if (app && app === state.app) { closeMockup(); giveBack(app) }
     } else if (!away && from && state.entries.get(from)?.versions.length) {
       if (!m) setCurrent(from)
+      else state.box = was.box
       canvas.reveal(state.box ? side.sections[state.box] : state.current ?? from)
     }
   })
@@ -257,7 +259,8 @@ function target(app: string, from: string, prompt: string): { to: string; prompt
  */
 export function onAction(from: string, action: string, label: string) {
   const app = state.app
-  if (!app) return
+  if (!app || echo(from)) return
+  clicked = { from, at: performance.now() }
   endHint()
   if (action.trim().toLowerCase() === 'new') return void document.dispatchEvent(new CustomEvent('uxwoz:new-project'))
   // A new mock's controls work once it is stored.
@@ -280,6 +283,10 @@ export function onAction(from: string, action: string, label: string) {
   asked = to
   openScreen(prompt, from, label).finally(() => { if (asked === to) asked = null })
 }
+/** The last click in a mock that asked for something. A press in the same mock within a double click's time is its
+ *  second half (the canvas may have moved under it): it chooses nothing, else it would leave the mock just opened. */
+let clicked = { from: '', at: -Infinity }
+export const echo = (from: string) => clicked.from === from && performance.now() - clicked.at < 500
 /** The mock a click in a mock asked for, until its draw ends. */
 let asked: string | null = null
 
