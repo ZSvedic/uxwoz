@@ -111,7 +111,7 @@ the bar has no room for. Esc, ✕ (on the same disc as a card's) or a press outs
     the project, then opens the newest other project, or the tour when there is none. Both ask
     first, but not while the first Home is drawn: there is nothing to delete yet.
 - **UXWoz**: **🎨 Theme** (see Choices), **🔈 Sound** (on or off), the account (the public's, see
-  The public), **About**, **Privacy**. Model is in New project, not here.
+  The public), **About**, **Privacy**, **GitHub** (the code, in a new tab). Model is in New project, not here.
 
 ### Project info
 
@@ -712,7 +712,7 @@ the browser and says what they think. Nothing is real-time and nobody signs in: 
   - **View** (*They click through the mocks.*): the player (below). A control with no drawn mock behind it says *Not designed yet*.
     Nothing is generated, so a viewer costs nothing.
   - **View and comment** (*They click through the mocks and leave comments.*): the player plus comments (below).
-  - **Edit** (*They change this project, up to the number of new mocks and changes you set.*; only the owner can make one): the whole app on that project only. Its menu has Theme, Sound, About and Privacy, and it
+  - **Edit** (*They change this project, up to the number of new mocks and changes you set.*; only the owner can make one): the whole app on that project only. Its menu has Theme, Sound, About, Privacy and GitHub, and it
     cannot delete Home. It has a budget (20 by default) of model calls (a new mock, Another, Draw
     again, an Edit), since they cost the owner's credits; the link shows how much is used. Past it, the red pill says *This link's budget is
     used up*.

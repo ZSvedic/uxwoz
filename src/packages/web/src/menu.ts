@@ -1,5 +1,5 @@
 // The menu (spec/behavior.md, The menu): the panel at the window's left edge that the logo opens, with New project,
-// Recent, Tour, This project and UXWoz (Theme, Sound, the account, Privacy); and New project: two panels, one
+// Recent, Tour, This project and UXWoz (Theme, Sound, the account, About, Privacy, GitHub); and New project: two panels, one
 // open (Try an example; Describe your own), new-project.ts says which. It also opens on `uxwoz:new-project`.
 
 import type { CacheEntry } from '@uxwoz/core'
@@ -28,7 +28,7 @@ export function openMenu() {
   renderRecent()
   renderMenu()
   renderAccountLine()
-  // An edit link's menu: Theme, Sound and Privacy.
+  // An edit link's menu: Theme, Sound, About, Privacy and GitHub.
   if (shareToken) for (const id of EDIT_HIDES) $(id).hidden = true
   showPage(null)
   panel.hidden = false
