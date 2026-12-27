@@ -205,6 +205,7 @@ export function gate(o: GateOptions) {
     const answer = (res: Response, after: (() => void) | null = null) => finish(res, cookie, after)
 
     const b = post ? await bodyOf(req) ?? null : null
+    desk.draw.settle(path, req, b)
     if (OWNERS.has(path)) return answer(fail('Only the owner can do this.', 403))
     if (path === '/api/share' && b?.role === 'edit') return answer(fail('Edit links are the owner\'s only.', 403))
     if (REGISTER.has(path) && !person.email) return answer(fail(path === '/api/export' ? 'Register to export it.' : 'Register to share a project.', 403, { reason: 'register' }))

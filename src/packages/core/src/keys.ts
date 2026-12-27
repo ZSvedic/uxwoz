@@ -40,8 +40,9 @@ const SIZE_CHARS = 3 + Math.max(...Object.keys(DEVICES).map((d) => d.length))
 /** Whether an `app` is within CHARS.app, a size after its sentence not counted. */
 export const appFits = (app: string) => { const n = app.trim().length; return n <= CHARS.app || (n <= CHARS.app + SIZE_CHARS && sentenceOf(app).trim().length <= CHARS.app) }
 
-/** The most characters of a project's name. */
+/** The most characters of a project's name, an emoji counted as one (`nameLength`). */
 export const NAME_CHARS = 60
+export const nameLength = (name: string) => [...name].length
 /** A project's name as stored: trimmed, on one line, single-spaced. */
 export const cleanName = (name: string) => name.replace(/\s+/g, ' ').trim()
 

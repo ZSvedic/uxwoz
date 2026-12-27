@@ -1,7 +1,7 @@
 // Projects of one sentence at several sizes (XWZ087) and a project's name (XWZ088): ids, the map's find or free id,
 // drawing, Draw again, moving into an account, share links, export. No cassette: a fake provider.
 import { afterEach, describe, expect, test } from 'bun:test'
-import { mkdtempSync, readFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import {
@@ -207,6 +207,48 @@ describe('the server', () => {
     expect((await last(drawn)).type).toBe('done')
   })
 
+  test('a Home asked for at another size than the one there, or being drawn, goes to its own project; an edit link\'s stays', async () => {
+    const cache = start(), phone = sizedApp(APP, 'small-phone'), ask = (device?: string, h: H = {}) => post('/api/screen', { app: APP, device }, h)
+    // Two tabs whose maps both gave the bare sentence, at once.
+    let go = () => {}
+    wait = new Promise((r) => { go = r })
+    const first = ask('monitor')
+    while (!sent.length) await Bun.sleep(1)
+    const second = ask('small-phone')
+    expect((await ask('monitor')).status).toBe(409)
+    while (sent.length < 2) await Bun.sleep(1)
+    go()
+    expect((await last(first)).entry).toMatchObject({ app: APP, versions: [{ device: 'monitor' }] })
+    expect((await last(second)).entry).toMatchObject({ app: phone, versions: [{ device: 'small-phone' }] })
+    // Asked again, each is there; with no size, the project named.
+    for (const [d, app] of [['small-phone', phone], ['monitor', APP], [undefined, APP]] as const) {
+      const evs = await lines(await ask(d))
+      expect([evs[0], evs[1].entry.app]).toEqual([{ type: 'meta', key: normalizePrompt(app), cached: true }, app])
+    }
+    expect(sent).toHaveLength(2)
+    const { token } = await (await post('/api/share', { app: APP, role: 'edit' })).json() as { token: string }
+    for (const d of ['small-phone', 'laptop']) expect((await last(ask(d, { 'x-uxwoz-share': token }))).entry.app).toBe(APP)
+    expect(cache.sharedOf(APP).shares[0]!.used).toBe(0)
+    expect(roots(cache)).toEqual([APP, phone])
+  })
+
+  test('a sentence stored with a size typed in it, drawn at another: its id is never given to a new project', async () => {
+    const cache = start(), typed = 'Notes [laptop]', id = 'Notes [laptop] [laptop]'
+    add(cache, typed, 'monitor', 'Typed')
+    add(cache, 'Notes', 'small-phone')
+    add(cache, 'A shop', 'laptop', 'Shop')
+    expect((await map('Notes', 'monitor')).app).toBe(typed)
+    expect(await map('Notes', 'laptop')).toMatchObject({ app: id, entries: [] })
+    expect([sentenceOf(id), sizeIn(id)]).toEqual(['Notes', 'laptop'])
+    // Draw again to these words, and a visitor's project that moves in, get it too.
+    expect((await last(post('/api/revise', { key: 'a shop', prompt: 'Notes' }))).entry).toMatchObject({ app: id, project: 'Shop' })
+    await post('/api/delete-app', { app: id })
+    const theirs = new ScreenCache()
+    add(theirs, 'Notes', 'laptop', 'Theirs')
+    expect(cache.takeIn(theirs)).toEqual([id])
+    expect(cache.apps().map((a) => [a.app, a.name, a.device]).sort((a, b) => a[0]!.length - b[0]!.length)).toEqual([['Notes', 'My plants', 'small-phone'], [typed, 'Typed', 'monitor'], [id, 'Theirs', 'laptop']])
+  })
+
   test('Draw again on Home moves it to the new sentence at its size; refused only for one at this size; the name stays', async () => {
     const cache = start(), shop = 'A garden shop'
     add(cache, APP, 'monitor', 'Plant care')
@@ -222,10 +264,13 @@ describe('the server', () => {
     add(cache, APP, 'monitor')
     for (const prompt of [shop, `${shop} [laptop]`]) expect((await post('/api/revise', { key, prompt })).status).toBe(409)
     expect(sent).toHaveLength(1)
-    // The same sentence, written otherwise: a sized project keeps its size though the bare id is free.
-    await post('/api/delete-app', { app: APP })
-    const again = (await last(post('/api/revise', { key: screenKey(sizedApp(APP, 'laptop'), null), prompt: 'A PLANT care app' }))).entry
+    // The same sentence, written otherwise: its size stays in the id while the bare one is taken.
+    const words = { prompt: 'A PLANT care app' }
+    let again = (await last(post('/api/revise', { key: screenKey(sizedApp(APP, 'laptop'), null), ...words }))).entry
     expect(again).toMatchObject({ app: 'A PLANT care app [laptop]', project: 'Laptop plants' })
+    await post('/api/delete-app', { app: APP })
+    again = (await last(post('/api/revise', { key: again.key, ...words }))).entry
+    expect(again).toMatchObject({ app: 'A PLANT care app', project: 'Laptop plants' })
     // The tour's name, a size after it or not.
     for (const prompt of [TOUR_APP, `${TOUR_APP} [laptop]`]) expect((await post('/api/revise', { key: again.key, prompt })).status).toBe(409)
   })
@@ -300,6 +345,46 @@ describe('the server', () => {
   })
 })
 
+describe('a visitor\'s projects at a sign-in', () => {
+  const ANA = 'a'.repeat(16), VISITOR = 'b'.repeat(16)
+  const open = () => {
+    const dir = mkdtempSync(join(tmpdir(), 'uxwoz-move-'))
+    start(new ScreenCache(), { usersDir: dir, who: (req: Request) => req.headers.get('x-person') ?? 'owner' })
+    return { file: join(dir, `${VISITOR}.json`), ana: server!.desks.desk(ANA)!.cache, visitor: server!.desks.desk(VISITOR)!.cache }
+  }
+
+  test('one that takes the id of a Home being drawn gets another: each keeps its own designs', async () => {
+    const { ana, visitor } = open(), app = sizedApp(APP, 'monitor')
+    add(visitor, APP, 'monitor', 'Theirs')
+    let go = () => {}
+    wait = new Promise((r) => { go = r })
+    const drawn = post('/api/screen', { app: APP, device: 'small-phone' }, { 'x-person': ANA })
+    while (!sent.length) await Bun.sleep(1)
+    expect(server!.desks.move(VISITOR, ANA)).toEqual([app])
+    go()
+    expect((await last(drawn)).entry).toMatchObject({ app: APP, versions: [{ device: 'small-phone' }] })
+    expect(ana.get(screenKey(APP, null))!.versions).toHaveLength(1)
+    expect(ana.get(screenKey(app, null))).toMatchObject({ project: 'Theirs', versions: [{ device: 'monitor' }] })
+  })
+
+  test('only one the account has at that very size is left out: a Home from before sizes hides none, nor does another of the visitor\'s', () => {
+    const { ana, visitor, file } = open()
+    add(ana, APP, undefined)
+    add(visitor, APP, 'laptop')
+    add(visitor, sizedApp(APP, 'monitor'), 'laptop') // two at one size, as an older page could make
+    expect(server!.desks.move(VISITOR, ANA)).toEqual([sizedApp(APP, 'laptop'), sizedApp(APP, 'monitor')])
+    expect(existsSync(file)).toBe(false)
+  })
+
+  test('while the account\'s file cannot be saved, nothing moves and the visitor\'s file stays', () => {
+    const { visitor, file } = open()
+    add(visitor, APP, 'laptop')
+    writeFileSync(join(file, '..', `${'c'.repeat(16)}.json`), JSON.stringify({ version: 99 }))
+    expect(server!.desks.move(VISITOR, 'c'.repeat(16))).toEqual([])
+    expect(existsSync(file)).toBe(true)
+  })
+})
+
 describe('the project\'s name', () => {
   test('a sample takes its label, live or recorded; another sentence takes none when the model gives none', async () => {
     const cache = start(), s = STARTERS[0]!
@@ -327,6 +412,13 @@ describe('the project\'s name', () => {
     expect((await draw(STARTERS[0]!.prompt)).project).toBe(STARTERS[0]!.label)
     project = 'x'.repeat(80)
     expect((await draw('Long')).project).toBe('x'.repeat(60))
+    // An emoji at the cut stays whole, and is one character here and in a rename.
+    project = `${'x'.repeat(59)}🌱🌱`
+    const cut = await draw('Emoji')
+    expect(cut.project).toBe(`${'x'.repeat(59)}🌱`)
+    start(cache)
+    expect((await post('/api/name', { app: 'Emoji', name: cut.project })).status).toBe(200)
+    expect((await post('/api/name', { app: 'Emoji', name: `${cut.project}x` })).status).toBe(400)
     project = '  '
     expect((await draw('Empty')).project).toBeUndefined()
   })
@@ -348,6 +440,28 @@ describe('the project\'s name', () => {
 })
 
 describe('the public', () => {
+  test('a Home the map gave another project\'s id is metered as the new one it is', async () => {
+    const store = people(':memory:'), s = STARTERS.find((x) => x.id === 'plants')!
+    const cache = start(new ScreenCache(), { public: true, owner: 'sesame', people: store })
+    const res = await post('/api/screen', { app: APP, device: 'monitor' }), cookie = res.headers.get('set-cookie')!.split(';')[0]!
+    await res.text()
+    const ask = (app: string, device: string) => post('/api/screen', { app, device }, { cookie })
+    const left = async () => (await (await get('/api/me', { cookie })).json() as any).left as number
+    const before = await left()
+    expect((await last(ask(APP, 'laptop'))).entry.app).toBe(sizedApp(APP, 'laptop'))
+    expect(await left()).toBeCloseTo(before - 0.01, 6)
+    // A sample at its second size: a sample still, and free.
+    await (await ask(s.prompt, 'monitor')).text()
+    expect((await last(ask(s.prompt, 'laptop'))).entry).toMatchObject({ app: sizedApp(s.prompt, 'laptop'), project: s.label, versions: [{ costUsd: 0 }] })
+    expect(await left()).toBeCloseTo(before - 0.01, 6)
+    expect(sent).toHaveLength(2)
+    // With no credit left the new one is refused; the one there still opens.
+    store.charge(store.byToken(cookie.split('=')[1]!)!, 100, DEFAULT_MODEL, 'x')
+    expect((await ask(APP, 'small-phone')).status).toBe(402)
+    expect((await last(ask(APP, 'laptop'))).type).toBe('done')
+    expect(cache.size).toBe(0)
+  })
+
   test('a sized sample replays for free and counts as a sample; a sized sentence of one\'s own is paid', async () => {
     const store = people(':memory:'), s = STARTERS.find((x) => x.id === 'plants')!
     start(new ScreenCache(), { public: true, owner: 'sesame', people: store })

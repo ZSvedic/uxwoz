@@ -3,7 +3,7 @@
 
 import { dirname, join, resolve } from 'node:path'
 import {
-  CHARS, DEFAULT_DEVICE, DEFAULT_MODEL, DEVICES, LIMITS, MODELS, NAME_CHARS, OFFERED_DEVICES, ScreenCache, appFits, canonicalAction, cleanName, isDevice, isModelId, isRetired, normalizePrompt,
+  CHARS, DEFAULT_DEVICE, DEFAULT_MODEL, DEVICES, LIMITS, MODELS, NAME_CHARS, OFFERED_DEVICES, ScreenCache, appFits, canonicalAction, cleanName, isDevice, nameLength, isModelId, isRetired, normalizePrompt,
   screenKey, screenRef, sentenceOf, STARTERS, startersCurrent, zip, type Io,
 } from '@uxwoz/core'
 import { accountRoutes, startAsks } from './account.ts'
@@ -293,7 +293,7 @@ export function createServer(opts: ServerOptions = {}) {
           const { cache, mapOf } = at(req)
           const app = appOf(b), name = typeof b?.name === 'string' ? cleanName(b.name) : ''
           if (badApp(app)) return badApp(app)!
-          if (!name || name.length > NAME_CHARS) return fail(`A name is 1 to ${NAME_CHARS} characters.`)
+          if (!name || nameLength(name) > NAME_CHARS) return fail(`A name is 1 to ${NAME_CHARS} characters.`)
           return cache.setProject(app, name) ? json(mapOf(app)) : fail('no such project', 404)
         }),
       },

@@ -182,7 +182,7 @@ the index.
   visitor's person (the mockups stay where they are) and adds the top-up (`topup`, $0.50) to its
   allowance at once; with no visitor it makes a person with the visitor's allowance and the top-up. An email with
   an account signs in to it: the visitor's mockups move in, except those whose sentence the account
-  already has at the same size (one it has at another size only comes in with its size in its id), and the visitor's person is deleted; signing in again adds nothing. 400 *That code is not right.* (each wrong one counts
+  already has at the same size (one whose id is not free there, or is being drawn, comes in with its size in its id), and the visitor's person is deleted; signing in again adds nothing. 400 *That code is not right.* (each wrong one counts
   toward the email's 15 a day), 429 *Too many codes…* past them, 403 *This account is closed. Write to …* (as above) for a
   blocked email (after the right code, so only its owner learns it), 429 when the address made its
   accounts and the email is new; the right code stays good then, to use from another network.

@@ -5,9 +5,10 @@
 import {
   DEFAULT_DEVICE, HOME_LINE, HOME_NAME, NAME_CHARS, REDRAW, REDRAW_HOME, STARTERS, canonicalAction, cleanName, drawRequest, editRequest, generateScreen,
   isDevice, normalizePrompt, plannedScreens, promptFromLabel, recordedDesign, ProviderError, recordingFor, screenKey, screenRef,
-  sentenceKey, sentenceOf, sizeIn, sizeOf, sizedApp,
+  sentenceKey, sentenceOf, sizeIn, sizeOf,
   type CacheEntry, type Device, type Io, type ModelId, type Recorded, type Recording, type ScreenCache, type Version,
 } from '@uxwoz/core'
+import { setBody } from './body.ts'
 
 /** One line of a /api/screen or /api/revise NDJSON stream (spec/code-contract.md): one design. */
 export type ScreenEvent =
@@ -104,14 +105,28 @@ export function drawing(cache: ScreenCache, io: Omit<Io, 'log'>, log: (m: string
     const have = cache.sized(app, device, not)
     if (have) return { id: have.app, there: true }
     for (const d of drawingNow.values()) if (d?.device === device && sentenceKey(d.app) === sentenceKey(app)) return { id: d.app, there: true }
-    return { id: cache.freeApp(app, device, (key) => drawingNow.has(key)), there: false }
+    return { id: cache.freeApp(app, device, (key) => drawingNow.has(key), not), there: false }
+  }
+  /**
+   * The id a request for a Home works on (`/api/screen` with no action and a `device`): the one it names, unless the
+   * Home there, or being drawn, has another size; then the sentence's project at that size, or a free id. A page's id is
+   * from its last map, and another tab may have taken it since.
+   */
+  function homeId(b: any): string | null {
+    if (typeof b?.app !== 'string' || !isDevice(b.device) || canonicalAction(typeof b.action === 'string' ? b.action : null) != null) return null
+    const app = b.app.trim(), key = normalizePrompt(app), size = sizeOf(cache.get(key)) ?? drawingNow.get(key)?.device
+    return size && size !== b.device ? idFor(app, b.device).id : null
+  }
+  /** Give the request that id, before anything reads its body: the gate, the meter and the route then see one project. */
+  function settle(path: string, req: Request, b: any) {
+    const app = path === '/api/screen' ? homeId(b) : null
+    if (app == null) return
+    b.app = app
+    setBody(req, b)
   }
   /** The id a project takes when Draw again gives its Home new words, at its own size; null when another project has it. */
   function renamed(home: CacheEntry, words: string): string | null {
-    // The same sentence, written otherwise: a size in its id stays.
-    const s = sentenceOf(words).trim(), size = sizeIn(home.app)
-    if (sentenceKey(s) === sentenceKey(home.app)) return size ? sizedApp(s, size) : s
-    const { id, there } = idFor(s, sizeOf(home) ?? DEFAULT_DEVICE, home.key)
+    const { id, there } = idFor(words, sizeOf(home) ?? DEFAULT_DEVICE, home.key)
     return there ? null : id
   }
   /** One mockup as every reply that carries it sends it: its screens, Rules and Rules' Undo. */
@@ -127,7 +142,7 @@ export function drawing(cache: ScreenCache, io: Omit<Io, 'log'>, log: (m: string
   }
 
   /** A new project's name: a starter's label, else the one the model wrote with Home, else none. */
-  const nameFor = (app: string, project?: string) => starterOf(app)?.label ?? (cleanName(project ?? '').slice(0, NAME_CHARS).trim() || undefined)
+  const nameFor = (app: string, project?: string) => starterOf(app)?.label ?? ([...cleanName(project ?? '')].slice(0, NAME_CHARS).join('').trim() || undefined)
 
   /** Mark a key as being drawn while `events` run. */
   async function* drawingKey<T>(key: string, events: AsyncGenerator<T>, home: { app: string; device: Device } | null = null): AsyncGenerator<T> {
@@ -255,7 +270,7 @@ export function drawing(cache: ScreenCache, io: Omit<Io, 'log'>, log: (m: string
   }
 
   return {
-    mapOf, idFor, renamed, replayed, drawingNow: (key: string) => drawingNow.has(key),
+    mapOf, idFor, settle, renamed, replayed, drawingNow: (key: string) => drawingNow.has(key),
     screenEvents: (...a: Parameters<typeof screenEvents>) => {
       const [app, asked, , device] = a, action = canonicalAction(asked)
       return drawingKey(screenKey(app, action), screenEvents(...a), action == null && !cache.find(app, null) ? { app, device: homeSize(app, device) } : null)

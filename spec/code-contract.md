@@ -61,7 +61,7 @@ scheme from `X-Forwarded-Proto` (its first value) when present, else the request
   newer app (it is left alone and nothing is saved).
 - **A project's id** (`app` everywhere; `keys.ts`): one sentence may have a project at each size. The first is the
   sentence alone; a further one is `sizedApp(sentence, device)`, `A plant care app. [small-phone]`. Requests, keys,
-  storage and share links go by the id; what a model or a person reads, and every comparison with a starter's
+  storage and share links go by the id (the first no project has: with the size twice when an older sentence has it typed in); what a model or a person reads, and every comparison with a starter's
   prompt, by `sentenceOf(app)`. An id and its key read the same (`sizeIn`, `sentenceKey`), and a sentence never
   ends in a size: one typed there is taken as the size. The length limits count the sentence (`appFits`).
 - `POST /api/screen {app, action?, model?, device?, from?, label?}`: a new screen, as an NDJSON
@@ -92,7 +92,10 @@ scheme from `X-Forwarded-Proto` (its first value) when present, else the request
   `@name: prompt`, `@name` alone (a screen the mockup has or plans; one with no plan is made from the
   name and `label`); anything else but `home` is 400. A screen with that name is a cache hit: `meta`
   (cached true) and `done` only. `device` counts for a first screen only: every later screen takes
-  the first screen's, and the first screen of an id with a size has that size, whatever `device` says. The first screen
+  the first screen's, and the first screen of an id with a size has that size, whatever `device` says. When the
+  first screen there, or being drawn, has another size than the `device` sent (another tab took the id), the request works on
+  the id `/api/map` would give now, in the gate and the meter too, and `done`'s `entry.app` says which; not through an
+  edit link, which keeps to its own. The first screen
   is stored with the project's name (`CacheEntry.project`): a starter's label, else the `project` of
   `generateScreen`'s `done`, cut to 60 characters, else none; no later design changes it. `from` is the key of the screen clicked in and `label` the control's text: they
   are the new screen's parent. The design is stored
@@ -141,7 +144,7 @@ scheme from `X-Forwarded-Proto` (its first value) when present, else the request
   shows, `projectName` in `tree.ts`: its own, else the one the model gave Home, else its sentence; `device`: Home's),
   most recently changed first, for the Recent mockups lists; `id` is the mockup's ID in its address,
   which the page looks up there.
-- `POST /api/name {app, name}`: name a project, 1 to 60 characters once trimmed and single-spaced (else 400); the whole
+- `POST /api/name {app, name}`: name a project, 1 to 60 characters (an emoji is one) once trimmed and single-spaced (else 400); the whole
   mockup as `/api/map` sends it, 404 for no such project. Its owner only (403 through an edit link), never metered.
 - `GET /m/:mockup`, `GET /m/:mockup/:screen`, `GET /tour` and `GET /tour/:name`: the app's page, as
   `/` serves it (the same gate); the page reads the IDs from its address (`web/src/address.ts`). A

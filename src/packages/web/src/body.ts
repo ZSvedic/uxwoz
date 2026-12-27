@@ -36,6 +36,9 @@ export async function bodyOf(req: Request): Promise<any> {
   try { return JSON.parse(await textOf(req) ?? '') } catch { return undefined }
 }
 
+/** Put another body in the request's place, for everything that reads it after. */
+export const setBody = (req: Request, b: unknown) => void bodies.set(req, Promise.resolve(JSON.stringify(b)))
+
 /** Every route, answering 413 to a body over the limit. */
 export function bounded<T extends Record<string, any>>(routes: T): T {
   const wrap = (run: (...a: any[]) => unknown) => async (req: Request, ...rest: unknown[]) =>

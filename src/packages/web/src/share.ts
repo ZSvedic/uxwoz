@@ -259,7 +259,13 @@ export function sharing(desks: Desks, api: Api, pages: { app: Route; player: Rou
     const t = req.headers.get('x-uxwoz-share')
     if (!t && scope.odd) return fail('app, key and from must be text')
     if (!t && pub && !pub.isOwner(req)) return pub.route(path, req, run, (b, cache) => costs(path, b, cache))
-    if (!t) return !isOwner(req) ? fail('This UXWoz is private.', 401) : desks.of(req) ? run(req) : fail('Who sent this is not known.', 400)
+    if (!t) {
+      if (!isOwner(req)) return fail('This UXWoz is private.', 401)
+      const desk = desks.of(req)
+      if (!desk) return fail('Who sent this is not known.', 400)
+      desk.draw.settle(path, req, scope.b)
+      return run(req)
+    }
     const f = desks.whose(t)
     if (!f || f.share.role !== 'edit') return fail('This link does not work any more.', 403)
     const cache = f.desk.cache

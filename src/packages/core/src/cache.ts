@@ -5,7 +5,7 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { VERSIONS, canonicalAction, nameWords, normalizePrompt, screenKey, screenRef, sentenceKey, sentenceOf, sizeIn, sizedApp } from './keys.ts'
-import type { Device } from './frame.ts'
+import { DEFAULT_DEVICE, type Device } from './frame.ts'
 import { readReply } from './reader.ts'
 import { HOME_NAME, projectName, screenTree } from './tree.ts'
 import type { BoxState, Boxes } from './cache-boxes.ts'
@@ -211,15 +211,30 @@ export abstract class ScreenCacheBase {
    * this key. A Home from before devices counts as every size; one of the very size is preferred.
    */
   sized(app: string, device: Device, not?: string): CacheEntry | undefined {
-    const s = sentenceKey(app)
-    const homes = [...this.entries.values()].filter((e) => e.key === normalizePrompt(e.app) && e.key !== not && e.versions.length && sentenceKey(e.app) === s)
+    const homes = this.homesOf(app).filter((e) => e.key !== not)
     return homes.find((e) => sizeOf(e) === device) ?? homes.find((e) => !sizeOf(e))
   }
 
-  /** The id for a new project of a sentence at a size: the bare sentence while no project has it (nor `taken` says so), else with its size. */
-  freeApp(app: string, device: Device, taken: (key: string) => boolean = () => false): string {
-    const s = sentenceOf(app).trim(), key = normalizePrompt(s)
-    return this.entries.has(key) || taken(key) ? sizedApp(s, device) : s
+  /** The Homes of a sentence's projects, one a size. */
+  private homesOf(app: string): CacheEntry[] {
+    const s = sentenceKey(app)
+    return [...this.entries.values()].filter((e) => e.key === normalizePrompt(e.app) && e.versions.length && sentenceKey(e.app) === s)
+  }
+
+  /** Whether anything is stored under a mockup's key. */
+  private holds(root: string): boolean {
+    return this.mockup(root).length > 0 || [this.boxes, this.states, this.shared].some((m) => m.has(root))
+  }
+
+  /**
+   * The id for a project of a sentence at a size: the bare sentence, else with its size, the first that nothing here has
+   * and `taken` does not name. A sentence stored with a size typed in it can hold the sized id: then the size is there twice.
+   * `own`: the key of the project that moves, free for it.
+   */
+  freeApp(app: string, device: Device, taken: (key: string) => boolean = () => false, own?: string): string {
+    let id = sentenceOf(app).trim()
+    for (let key = normalizePrompt(id); key !== own && (this.holds(key) || taken(key)); key = normalizePrompt(id)) id = sizedApp(id, device)
+    return id
   }
 
   now(): number {
@@ -394,7 +409,7 @@ export abstract class ScreenCacheBase {
     const from = normalizePrompt(app), to = normalizePrompt(newApp)
     const mine = this.mockup(from)
     if (!mine.length) throw new Error(`no mockup ${app}`)
-    if (to !== from && ([...this.entries.values()].some((e) => normalizePrompt(e.app) === to) || this.boxes.has(to) || this.states.has(to) || this.shared.has(to))) throw new Error(`a mockup ${newApp} exists already`)
+    if (to !== from && this.holds(to)) throw new Error(`a mockup ${newApp} exists already`)
     // A late design for an old key must not bring the old name back.
     for (const e of mine) if (to !== from) this.tomb(e.key)
     for (const e of mine) moveEntry(e, from, to, newApp)
@@ -407,24 +422,21 @@ export abstract class ScreenCacheBase {
 
   /**
    * Take in another cache's mockups (screens, Rules, states, share links, feedback), each mockup
-   * whole, skipping every mockup this cache already has: its sentence at its size. One whose sentence is here at another
-   * size only comes in with its size in its id. The ids of those taken, as they are here.
+   * whole. Only a mockup this cache already has, its sentence at its very size, is left out; any other whose id is not
+   * free (`busy`: one being drawn here) comes in with its size in it. The ids of those taken, as they are here.
    */
-  takeIn(other: ScreenCacheBase): string[] {
-    const have = new Set([...this.entries.values()].map((e) => normalizePrompt(e.app)))
-    for (const m of [this.boxes, this.states, this.shared]) for (const root of m.keys()) have.add(root)
+  takeIn(other: ScreenCacheBase, busy: (key: string) => boolean = () => false): string[] {
+    const had = new Set([...this.entries.values()].filter((e) => e.key === normalizePrompt(e.app)))
     const roots = new Set([...other.entries.values()].map((e) => normalizePrompt(e.app)))
     for (const m of [other.boxes, other.states, other.shared]) for (const root of m.keys()) roots.add(root)
     const taken: string[] = []
     for (const root of roots) {
       const all = structuredClone([...other.entries.values()].filter((e) => normalizePrompt(e.app) === root))
-      const home = all.find((e) => e.key === root), size = sizeOf(home) ?? sizeIn(root)
+      const home = all.find((e) => e.key === root)
       let app = (home ?? all[0])?.app ?? root
-      if (size && this.sized(app, size)) continue
-      if (size && have.has(root)) app = this.freeApp(app, size)
+      if (home && this.homesOf(app).some((e) => had.has(e) && sizeOf(e) === sizeOf(home))) continue
+      if (this.holds(root) || busy(root)) app = this.freeApp(app, sizeOf(home) ?? sizeIn(root) ?? DEFAULT_DEVICE, busy)
       const to = normalizePrompt(app)
-      if (have.has(to)) continue
-      have.add(to)
       if (to !== root) for (const e of all) moveEntry(e, root, to, app)
       for (const e of all) { this.entries.set(e.key, e); this.removed.delete(e.key) }
       this.removed.delete(to)

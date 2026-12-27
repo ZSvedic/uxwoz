@@ -70,7 +70,7 @@ src/packages/web/src/        the server
   server.ts      Bun.serve and every route's entry; request checks; each route works on the request's desk
   body.ts        a request's body, read once within its limit; `bounded` wraps every route
   drawing.ts     the work behind the routes: one design a stream (`drawnFrom` on each), the id of a sentence's project at a
-                 size (`idFor`), Home's picked rules, its name, Redraw,
+                 size (`idFor`, `settle`), Home's picked rules, its name, Redraw,
                  replays; a failure in
                  plain words (`plainOf`)
   desks.ts       a desk per person: their cache and drawing, opened on demand, closed when idle
