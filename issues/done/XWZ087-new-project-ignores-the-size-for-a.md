@@ -1,9 +1,10 @@
 ---
 type: decision
-status: todo
+status: done
 priority: high
 created: 2026-12-27
 picked: A
+closed: 2026-12-27
 ---
 # XWZ087 New project ignores the size for a sample opened before
 
@@ -39,5 +40,6 @@ A hint: *You already have this project, at Monitor size.* Small change, but the 
 `openProject` in `src/packages/web/src/app.ts` uses `device` only when there is no Home; `openFrom` and the samples' click in `menu.ts`; `screenKey` in `src/packages/core/src/keys.ts`; in `spec/behavior.md`, *A sentence the person already has a project for opens that project* and *Design for*.
 
 ## Thread
+- 2026-12-27 Claude: resolved. Another size makes another project. Live 2026-12-27: Plant care at Monitor and Small phone, both in Recent, each at its own size.
 - 2026-12-27 Zeljko: picked A (Another size makes another project), in chat. No code yet.
 - 2026-12-27 Claude: filed from Zel's feedback on the live site: "I have selected a small phone [...] but they still have the aspect ratio of a monitor." Reproduced.

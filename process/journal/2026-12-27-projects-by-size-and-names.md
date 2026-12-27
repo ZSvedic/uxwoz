@@ -15,7 +15,9 @@ On 27 December Zel tried the live site and filed five issues from the browser pa
 
 **The samples' review.** Seven reviewers looked at all 193 mocks: no broken mock and no brand as an app's name, but 13 of the 28 projects have something a visitor notices. Most often a deeper mock forgets what the person just did: a puzzle's result has no stars. It is XWZ091, for Zel to pick.
 
-**Money.** About $1.60 for the one recording and the trials.
+**Money.** About $2 for the one recording and the trials.
+
+**Released** the same day, at 13:59, after a backup that the new code opened with nothing changed. Two testers then walked the live site as new visitors: all five issues passed. Large phone and Laptop were not walked live.
 
 **Known.** Projects made before today keep the name of their first screen until someone renames them. Sample projects made before today count as the person's own, because the samples' words changed: a new mock in them uses credit.
 

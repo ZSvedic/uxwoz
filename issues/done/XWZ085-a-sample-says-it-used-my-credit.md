@@ -1,9 +1,10 @@
 ---
 type: decision
-status: todo
+status: done
 priority: mid
 created: 2026-12-27
 picked: C
+closed: 2026-12-27
 ---
 # XWZ085 A sample says it used my credit
 
@@ -34,5 +35,6 @@ Record two clicks deep, so most visitors never reach the end. It needs a new rec
 `LIVE_HINT` in `src/packages/web/src/account-ui.ts`, `liveDesign()` called in `screens.ts`, *Live designs* in `spec/behavior.md`.
 
 ## Thread
+- 2026-12-27 Claude: resolved. All 28 sample files recorded again, two clicks deep. Live 2026-12-27: 97 mocks opened, credit untouched.
 - 2026-12-27 Zeljko: picked C (Record the samples deeper).
 - 2026-12-27 Claude: filed from Zel's feedback on the live site: "I opened a sample, why it says I draw a fresh screen with my credits?"

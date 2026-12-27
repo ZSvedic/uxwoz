@@ -1,8 +1,9 @@
 ---
 type: bug
-status: todo
+status: done
 priority: high
 created: 2026-12-27
+closed: 2026-12-27
 ---
 # XWZ086 Samples use real brands as app names
 
@@ -33,4 +34,5 @@ No app was found called Split Together, Soundroom, Leaf & Day, Wordday or Word D
 **The recording waits for Zel's go**, as always. Zel picked C in XWZ085 (record deeper), so do both in one run: names first, then one recording. Deeper costs more than $2.
 
 ## Thread
+- 2026-12-27 Claude: resolved. Each sample's prompt names its app; no brand left. Checked live 2026-12-27. Not a trademark search.
 - 2026-12-27 Claude: filed from Zel's feedback on the live site: "Splitwise is a bad name, that is a registered trademark. Fix is simple, tell in a prompt to specify app name in the sample." Checked the other samples: Podroom, Invoice Desk and Split are real apps too.
