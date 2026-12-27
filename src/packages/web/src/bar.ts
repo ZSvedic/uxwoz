@@ -1,11 +1,12 @@
 // The top bar (spec/behavior.md, Top bar): the logo, ← the name →, the boxes while they fit, the zoom; the name's
-// dropdown (the boxes, the project's sentence, the tree); the zoom menu and its keys. What it shows is worked
+// dropdown (the boxes, the project's name, the tree); the zoom menu and its keys. What it shows is worked
 // out in functions with no DOM (bun test runs them); the page hands in what it needs at `initBar`, so nothing here
 // imports the page's other modules, and the DOM is touched only inside functions.
 
 import type { CacheEntry } from '@uxwoz/core'
-import { normalizePrompt } from '@uxwoz/core/keys'
-import type { Device } from '@uxwoz/core/frame'
+import { normalizePrompt, sentenceOf } from '@uxwoz/core/keys'
+import { projectName } from '@uxwoz/core/tree'
+import { DEVICES, type Device } from '@uxwoz/core/frame'
 import type { Box } from './boxes.ts'
 import { keepPlace, put } from './focus.ts'
 
@@ -170,21 +171,26 @@ export function renderToolbar() {
   fitBar()
 }
 
-/** A project's label in the dropdown and Recent: the name the model gave its Home, else the sentence typed. */
-export const projectLabel = (app: string, home?: string | null) => home?.trim() || app
-/** Recent's rows: each project's name, but its sentence where another row has the same name. */
-export function recentLabels(list: { app: string; name?: string }[]): string[] {
-  const names = list.map((a) => projectLabel(a.app, a.name)), same = names.map(normalizePrompt)
-  return names.map((n, i) => (same.indexOf(same[i]!) === same.lastIndexOf(same[i]!) ? n : list[i]!.app))
+/** Recent's rows: each project's name. Where another row has the same name, its size after it when that tells it from
+ *  them, else its sentence (with the size, where another row has that too). */
+export function recentLabels(list: { app: string; name?: string; device?: Device }[]): { text: string; size: string }[] {
+  const same = (a: string, b: string) => normalizePrompt(a) === normalizePrompt(b)
+  const name = (a: (typeof list)[number]) => a.name || sentenceOf(a.app)
+  return list.map((a) => {
+    const twins = list.filter((b) => b !== a && same(name(a), name(b))), size = a.device ? DEVICES[a.device]?.label ?? '' : ''
+    if (!twins.length) return { text: name(a), size: '' }
+    if (size && !twins.some((b) => b.device === a.device)) return { text: name(a), size }
+    return { text: sentenceOf(a.app), size: twins.some((b) => same(sentenceOf(a.app), sentenceOf(b.app))) ? size : '' }
+  })
 }
 
-/** The dropdown: the sentence, then the tree, the current mock marked; a planned mock is grey and says *not made yet*. */
+/** The dropdown: the project's name, then the tree, the current mock marked; a planned mock is grey and says *not made yet*. */
 function renderDrop() {
   const v = d!.view()
   const byKey = new Map(v.mocks.map((e) => [e.key, e]))
   const home = v.app ? byKey.get(normalizePrompt(v.app)) : undefined
-  $('dropSentence').textContent = v.app ? projectLabel(v.app, home?.versions.length ? d!.nameOf(home) : null) : ''
-  $('dropSentence').title = v.app ?? ''
+  $('dropSentence').textContent = v.app ? projectName(home, v.app) : ''
+  $('dropSentence').title = v.app ? sentenceOf(v.app) : ''
   const rows = treeRows(v.mocks.map((e) => ({ key: e.key, planned: e.planned })), d!.parentOf, v.box ? null : v.current)
   keepPlace(() => $('dropTree'), () => $('dropTree').replaceChildren(...rows.map((r) => {
     const e = byKey.get(r.key)!

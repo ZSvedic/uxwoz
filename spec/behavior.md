@@ -51,8 +51,7 @@ least 36 px high. A thin groove parts the menu, the steps (← the name →), Ru
   - **📐 Rules** at the top, always. A tap moves the view to the box and makes it current. A number
     on its corner counts the rules Home added since the user last looked. Three seconds after a look
     they count as seen and lose their *new* mark.
-  - **The project's name** on one line, cut short: the name the model gave Home, else the sentence
-    typed. Hovering it shows the sentence.
+  - **The project's name** on one line, cut short (see Project info). Hovering it shows the sentence.
   - **The tree** of mocks, scrolling under the row. A step in is one click further from Home. The
     current mock is marked. A planned mock (see Navigation) is grey and says *not made yet*;
     choosing it makes it, as its link would. Choosing a drawn mock makes it current and the canvas
@@ -93,11 +92,13 @@ A tap on the logo opens a panel at the window's left edge, over the dimmed canva
 the bar has no room for. Esc, ✕ (on the same disc as a card's) or a press outside closes it.
 
 - **➕ New project** opens the New project panel (below).
-- **🕘 Recent**: the last ten projects, each by the name the model gave its Home (else its sentence, also when another of the ten has the
-  same name), the open one ticked; choosing one opens it. The list comes
+- **🕘 Recent**: the last ten projects, each by its name (see Project info), the open one ticked; choosing one opens it.
+  When another of the ten has the same name, the size stands after it where that tells them apart (*Podcast editor ·
+  Small phone*), else the row shows the sentence. Hovering a row shows the sentence. The list comes
   from the server, so it is the same in every browser.
 - **🎓 Tour** opens the tour at its first mock.
-- **This project**, with a project open (not in the tour):
+- **This project**, with a project open (not in the tour, nor by an edit link):
+  - **ℹ️ Project info** turns the panel to its page (below).
   - **🔗 Share…** and **💬 Feedback** turn the panel to that page, with **←** back to the menu (see
     Sharing).
   - **⇩ Export project…** (a zip, see Export).
@@ -109,12 +110,31 @@ the bar has no room for. Esc, ✕ (on the same disc as a card's) or a press outs
 - **UXWoz**: **🎨 Theme** (see Choices), **🔈 Sound** (on or off), the account (the public's, see
   The public), **Privacy**. Model is in New project, not here.
 
+### Project info
+
+What the open project is, for everyone, visitors too. **←** goes back to the menu, as on the other pages. While the first
+Home is drawn there is nothing to tell yet, and the row says to wait.
+
+- **Name**, in a field with **Save** (Enter saves). A project is named once, when its Home is first drawn: an example
+  has its name in New project, any other the short name the model gives the product. One made before
+  names goes by the name of its Home, else by its sentence. Draw again, Another and Edit never change the name; only this
+  field does. A new name shows at once here, in Recent and in the dropdown. Empty, or over 60 characters, a hint
+  says so and nothing is saved; when saving fails, the red pill says why. What was typed stays in the field both times.
+- **Prompt**: the whole sentence as typed, with **Copy**.
+- **Size**: *Small phone, 360 × 500*.
+- **Model**: each one that drew something here, Home's first.
+- **Mocks**: how many are drawn, and what all their versions cost, the undone ones too (*4 drawn, $0.031 in all*;
+  *free* when all were recorded; *~* when a cost is an estimate). Deleted mocks do not count.
+- **Made**: the date of its oldest version.
+
+The page follows what happens: a mock drawn while it is open counts at once, and a name being typed stays as it is.
+
 ### Export
 
 Once a project is final, **Export project…** downloads it as one zip
-(*nicesnore-a-snore-app-with-recording-as.zip*, the sentence cut after a whole word) for a coding
+(*nicesnore.zip*, from the project's name, else its sentence cut after a whole word) for a coding
 agent or a design agent to build the real front end from. Once it is saved, a hint names the file
-and says what it is, for 8 s (*Saved nicesnore-….zip: the whole project, 6 mocks, for your
+and says what it is, for 8 s (*Saved nicesnore.zip: the whole project, 6 mocks, for your
 developer or your coding agent to build from.*). Export draws nothing: when the project links to mocks
 nobody has opened, the hint says so instead, for 14 s (*Saved recipe-box.zip: 2 mocks. 4 more are linked
 but not drawn, and your agent is told to design them in the same style. To decide how they look, open
@@ -151,7 +171,7 @@ shows what was open before. It is the same for everyone, with projects or withou
   which one is open.
 - **The box holds only what the person typed.** It stays while the examples are open and while New
   project is closed. **Draw it** takes the sentence out at once, with the words of a voice shown by
-  then; nothing heard later arrives. Once its project is drawn the sentence is gone for good, also
+  then; nothing heard later arrives. Once its project is drawn (at the size asked for) the sentence is gone for good, also
   when the project is deleted later. A sentence whose draw, or Start over, was left for another
   project comes back to the box, after what it holds.
 - **A first draw that fails or is refused** opens *Describe your own* with the sentence, also after
@@ -161,8 +181,8 @@ shows what was open before. It is the same for everyone, with projects or withou
   one when New project is closed and opened again, until its text is drawn or the person opens the
   other panel; a reload forgets it, but for the sentence below.
 - **The sentence sent is kept in this browser until its project is there**, so a page reloaded or
-  closed loses no words. On the next visit it is in the box before anyone can type, and with no
-  project of it in Recent, New project opens on it with the hint *Your project was not drawn, so your
+  closed loses no words. On the next visit it is in the box before anyone can type, Design for has the size it was
+  sent at, and with no project of it at that size in Recent, New project opens on it with the hint *Your project was not drawn, so your
   sentence is back here.*; not over something begun meanwhile. Once the person closed New project on
   it, later visits put it in the box without a word. Changed, the change is kept; emptied, nothing.
   A tab that has it keeps it while it is open: another tab leaves it alone.
@@ -183,8 +203,8 @@ shows what was open before. It is the same for everyone, with projects or withou
   each under its word.
 - **Design for**, one choice shown in both panels, picks the size of the project's mocks (see A
   mock). It starts at this window's size, so a laptop can design a phone app; a size picked by hand
-  stays until the page reloads, so New project after a failed first Home shows the size, the model
-  and the sentence as they were.
+  stays until the page reloads, so New project after a failed first Home (a Start over's too) shows the size, the model
+  and the sentence as they were. The same sentence, or example, at another size makes another project.
 - **Model** picks the model that draws (see Choices). Everyone sees it, in *Describe your own* only.
 - **Draw it** makes the project and draws Home. With the box empty it draws nothing and a hint
   says *Type what your product does first, or pick an example.*
@@ -195,8 +215,11 @@ shows what was open before. It is the same for everyone, with projects or withou
   them. Later mocks, Another and Edits add no rules. A rule Rules refuses (a bad ID, over 120 characters, a full box)
   is left out; Home is drawn all the same. Projects made before have no picked rules.
 
-A sentence the person already has a project for opens that project, at no cost, at the mock it showed last in this
-browser.
+A sentence, or an example, the person already has a project for **at the size in Design for** opens that project, at no
+cost, at the mock it showed last in this browser. At another size it makes a second project beside the first, and nothing of
+the first changes. A project from before sizes opens at any. Recent, an address, a reload and Start over always mean the one
+project they name. Signing in to an account that has the open project's sentence at another size keeps both, and the
+open one stays open at its address; where the account has it at the same size, the account's own opens instead.
 
 ## The tour
 
@@ -382,8 +405,8 @@ mock flips back first.
   same words, the next press flips to **Describe it differently**: *Neither design fits? Say what
   this mock should be.*, the mock's words in a field, **Draw again** and 🎙️ **Hold to talk**, which
   draws a design from the new words. Then 🎲 gives one more, and the press after that asks again.
-  An Edit does not reset the count. For Home the words are the project's sentence, and the project
-  takes the new sentence as its name; a sentence another project already has is refused.
+  An Edit does not reset the count. For Home the words are the project's sentence: the project
+  has the new sentence from then on, and keeps its name and size. A sentence another project already has at this size is refused.
 - **✏️ Edit**: *What should change?*, a field (its example: *e.g. Make the main button bigger*),
   **Make the change** (or Enter) and 🎙️ **Hold to talk**. Sent empty, it says *Say what should
   change first.* The card flips back, the mock's note says *Making the change…*, and the model
@@ -590,7 +613,8 @@ it is cached. A failed Edit, Another or Draw again leaves the mock as it was.
 ## Cache
 
 Every mock is stored under its name (`product » @sleep-report`), Home under the normalized
-sentence: lowercase, single spaces, no trailing punctuation. A mock holds its versions and which
+sentence: lowercase, single spaces, no trailing punctuation. A second project of a sentence, at another size, has the size
+after it (`a plant care app. [small-phone]`); nobody is shown that. A mock holds its versions and which
 one shows. Opening a stored mock makes no model call and costs nothing. The cache lives on the
 server and survives restarts, so every browser shares it. Each mock also stores its name and the
 mock and click that first made it; rows are worked out, never stored. A design is stored as soon
@@ -655,7 +679,7 @@ the browser and says what they think. Nothing is real-time and nobody signs in: 
 - **The player** shows one mock at a time in its frame, in the theme the owner works in, its stored HTML as it is, on
   the night sky; on a parchment strip at the top, the logo, **← Back**, its name and the trail of
   names (each one clickable); Home has no **← Back** and no trail. The tab says the mock's name and
-  Home's (*Stats · Today*; on Home *Today · UXWoz*), never the sentence the project began with. A
+  the project's (*Stats · Habits*; *UXWoz* where the two are the same), never the sentence the project began with. A
   link revoked or never made opens a page in the same look that says *This link does not work any
   more.*, with **Go to UXWoz**, and nothing else. The mock scrolls inside its
   frame as in the app. It plays no sounds and no animation. A click on a control opens the mock it

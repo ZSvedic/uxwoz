@@ -2,7 +2,7 @@
 // Undo, delete.
 
 import type { Device } from '@uxwoz/core/frame'
-import { canonicalAction, isBack, nameWords, normalizePrompt, screenKey, screenRef } from '@uxwoz/core/keys'
+import { canonicalAction, isBack, nameWords, normalizePrompt, screenKey, screenRef, sentenceOf } from '@uxwoz/core/keys'
 import { namesOf, screenTree } from '@uxwoz/core/tree'
 import type { CacheEntry, Version } from '@uxwoz/core'
 import { STARTERS } from '../../core/src/starters.ts'
@@ -18,8 +18,9 @@ import { endHint, failed, liveDesign, mapOf, showLasting, post, showError, hint,
 import { addStep, applyMap, saveCurrent, setCurrent, syncAddress, undrawn, walkBack } from './nav.ts'
 import { renderToolbar } from './bar.ts'
 import { toMock } from './focus.ts'
-import { drawn, giveBack, loadRecent, settled } from './menu.ts'
-import { $, deviceSelect, drawing, generate, modelSelect, state, type Making } from './state.ts'
+import { renderInfo } from './sharing.ts'
+import { askAgain, drawn, giveBack, loadRecent, settled } from './menu.ts'
+import { $, deviceSelect, drawing, generate, modelSelect, state, store, type Making } from './state.ts'
 
 // ---- Views
 
@@ -29,7 +30,7 @@ function nameOf(e: CacheEntry, v: Version): string {
   const h = v.html.match(/<h[12][^>]*>([\s\S]*?)<\/h[12]>/i)?.[1]
   // Parsed, not just stripped of tags, so entities like &amp; read as text.
   const text = h && new DOMParser().parseFromString(h, 'text/html').body.textContent?.trim()
-  return (text || e.action || e.app).slice(0, 60)
+  return (text || e.action || sentenceOf(e.app)).slice(0, 60)
 }
 
 /** A link's name as words, for a mock not drawn yet: `care-log` is *Care log*; none is Home. */
@@ -80,6 +81,7 @@ export async function draw() {
   generate.hidden = !!state.app && !generate.classList.contains('open')
   renderCards()
   renderToolbar()
+  renderInfo()
   showLasting()
   const theme = state.theme
   const css = await themeCss(theme)
@@ -96,7 +98,7 @@ export async function draw() {
 // ---- Mocks
 
 /** The example a project is, by its sentence. */
-const exampleOf = (app: string) => STARTERS.find((s) => normalizePrompt(s.prompt) === normalizePrompt(app))
+const exampleOf = (app: string) => STARTERS.find((s) => normalizePrompt(s.prompt) === normalizePrompt(sentenceOf(app)))
 
 /** A new mock or a Home is finished: counted, by its kind alone. */
 function countDrawn(e: CacheEntry) {
@@ -138,8 +140,16 @@ async function keepAsking(app: string) {
  */
 export async function openScreen(action: string | null, from: string | null, label: string | null, size?: Device, link = false) {
   if (state.tour) return
+  from = from && nowKey(from)
   // A project keeps the size its Home was drawn at; the size picked (or the one Start over keeps) counts for a first Home only.
-  const app = state.app, home = app ? state.entries.get(screenKey(app, null)) : undefined
+  const sent = state.app, home = sent ? state.entries.get(screenKey(sent, null)) : undefined
+  // The server may store a first Home under another id (its sentence at two sizes, in two tabs at once): the project is that one.
+  let app = sent
+  const follows = (id: string) => {
+    if (action != null || !app || id === app) return
+    if (state.app === app) { state.app = id; store.set('uxwoz:app', id) }
+    app = id
+  }
   const device = home ? home.versions[0]?.device : size ?? deviceSelect.value as Device
   let m: Making | null = null
   const was = { current: state.current, box: state.box }
@@ -150,6 +160,7 @@ export async function openScreen(action: string | null, from: string | null, lab
   note(`Drawing ${name}…`) // at once: a slow answer must not look like a dead link
   await stream('/api/screen', { app: state.app!, action, model: modelSelect.value, ...(!home && { device }), from, label }, 'draw this mock', async (ev, css) => {
     if (ev.type === 'meta' && !ev.cached) {
+      if (app && ev.key !== screenKey(app, null)) follows(ev.key)
       m = { key: ev.key, left: left(), parent: from, label, device, name, version: null, stream: streamInto(ev.key, css) }
       state.making = m
       if (!m.left) { state.box = null; addStep(link) }
@@ -166,11 +177,12 @@ export async function openScreen(action: string | null, from: string | null, lab
       if (ev.version.costUsd !== 0) liveDesign() // a replayed design costs 0
       draw()
     } else if (ev.type === 'done') {
+      follows(ev.entry.app)
       keep(ev.entry)
       const away = left()
       if (m) countDrawn(ev.entry) // not one that was there already
       if (state.making === m) state.making = null
-      if (action == null && app) drawn(app)
+      if (action == null && sent) drawn(sent, device)
       loadRecent()
       note(null)
       if (!away) {
@@ -186,11 +198,13 @@ export async function openScreen(action: string | null, from: string | null, lab
     }
   }, (failed, answered, why) => {
     if (!failed) return
+    if (sent) follows(sent) // nothing was stored under the other id
     count('draw-failed', { what: action == null ? 'home' : 'mock', why })
     const away = left()
     stopMaking()
     if (m && state.entries.size) undrawn(m.key) // a first Home's step gets the address of what shows instead
-    if (answered) refused = { app, run: () => openScreen(action, from, label, size, link) }
+    // A first Home asks for its project again: the account signed in to may have the sentence, at this size or another.
+    if (answered) refused = { app, run: () => (action == null && app && device ? askAgain(app, device) : openScreen(action, from, label, size, link)) }
     if (action == null && !state.entries.size) {
       // A first Home: New project opens (after the account card, if that opened), a typed sentence back in its box.
       if (answered && !$('account').hidden) refusedFirst = app
@@ -201,7 +215,7 @@ export async function openScreen(action: string | null, from: string | null, lab
       canvas.reveal(state.box ? side.sections[state.box] : state.current ?? from)
     }
   })
-  if (action == null && app) settled(app)
+  if (action == null && sent) settled(sent, device)
 }
 
 /** The project whose first Home was refused for lack of free mocks, until a sign-up or the card is closed. */
@@ -209,11 +223,16 @@ export let refusedFirst: string | null = null
 /** The last request the meter refused, in its project, until the next request: sent again after a sign-up. */
 let refused: { app: string | null; run: () => unknown } | null = null
 
+/** The open project has a new id since a sign-in: what was refused in it still names its mocks by the old one. */
+let moved: { from: string; to: string } | null = null
+export const movedTo = (from: string, to: string) => { moved = { from: screenKey(from, null), to: screenKey(to, null) } }
+const nowKey = (k: string) => (moved && !state.entries.has(k) && (k === moved.from || k.startsWith(`${moved.from} » `)) ? moved.to + k.slice(moved.from.length) : k)
+
 /** After a sign-up: the last refused request is sent again (a first Home, a click, an Edit, Another). */
 export async function again() {
   const r = refused, first = refusedFirst
   refused = refusedFirst = null
-  if (r && r.app === state.app && state.app) await r.run()
+  if (r?.app && state.app && nowKey(screenKey(r.app, null)) === screenKey(state.app, null)) await r.run()
   else if (first) settled(first)
 }
 
@@ -312,6 +331,7 @@ export function another(key: string) {
  *  key changed, so the project opens again under it (also when the request is sent again after a sign-up). `by`: how
  *  an Edit's words came, for the counts. */
 export async function revise(key: string, change: string | null, prompt?: string, redraw = false, again?: () => unknown, by: 'typing' | 'voice' = 'typing'): Promise<CacheEntry | null> {
+  key = nowKey(key)
   const e = state.entries.get(key)
   if (!e?.versions.length || state.tour) return null
   if (state.busy) { hint(); return null }

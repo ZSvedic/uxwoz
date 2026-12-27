@@ -3,7 +3,7 @@
 // and why the card opened, in functions with no DOM (bun test runs them). The page hands in what it needs from the
 // other modules at `initAccount`, so nothing here imports them (only analytics.ts, focus.ts and plain.ts, which import nothing); the DOM is touched only inside functions.
 
-import { normalizePrompt } from '@uxwoz/core/keys'
+import { normalizePrompt, sentenceOf } from '@uxwoz/core/keys'
 import { count, isRole } from './analytics.ts'
 import { keepPlace, put } from './focus.ts'
 import { whyNot } from './plain.ts'
@@ -185,18 +185,18 @@ export function liveHint(was: string | null, event: 'live' | 'act' | 'veteran'):
   return was ?? (event === 'live' ? 'due' : 'done')
 }
 
-/** Recent (`apps`, the sentences) holds more than examples: those are free, so they teach nothing about credit. */
-export const ownBefore = (apps: string[], examples: string[]) => apps.some((a) => !examples.some((e) => normalizePrompt(e) === normalizePrompt(a)))
+/** Recent (`apps`) holds more than examples: those are free, so they teach nothing about credit. */
+export const ownBefore = (apps: string[], examples: string[]) => apps.some((a) => !examples.some((e) => normalizePrompt(e) === normalizePrompt(sentenceOf(a))))
 
 // ---- The page
 
 export interface AccountDeps {
   post: (url: string, body: object) => Promise<Response>
   showError: (msg: string | null) => void
-  loadRecent: () => unknown
   closeMenus: () => void
   /** A code verified: what the meter refused may be drawn now. */
-  signedUp: () => void
+  /** Recent and the open project follow the account, then the refused request is sent again (not waited for). */
+  signedUp: () => Promise<void>
   /** The card closed by Esc, a press outside or Cancel, or the thanks that left by itself. */
   dismissed: () => void
   /** /api/me says another role than before (or its first): the open Share page offers what this person may make. */
@@ -516,14 +516,12 @@ function verify() {
       if (thanks) deps!.say(thanks)
       card.step = 'email'
       closeCard()
-      deps!.loadRecent()
-      deps!.signedUp()
+      await deps!.signedUp() // the open project may have a new id
       return next(thanks)
     }
     if (card.step === 'email') { closeCard(); deps!.say(SIGNED_IN) }
     else setTimeout(() => { if (card.step === 'thanks' && !$('account').hidden) dismiss() }, THANKS_MS)
-    deps!.loadRecent()
-    deps!.signedUp()
+    void deps!.signedUp()
   })
 }
 

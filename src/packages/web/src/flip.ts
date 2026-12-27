@@ -2,7 +2,7 @@
 // Undo and Redo are live, when 🎲 asks for new words, Info's fields, a box's buttons, a box's name, the scroll edges.
 // No DOM: cards.ts and boxes.ts draw them.
 
-import { BOX_STATES, LIMITS } from '@uxwoz/core/keys'
+import { BOX_STATES, LIMITS, sentenceOf } from '@uxwoz/core/keys'
 import { oldMocks } from '@uxwoz/core/tree'
 import type { Boxes, CacheEntry, Past, Version } from '@uxwoz/core'
 import type { Box } from './boxes.ts'
@@ -82,7 +82,7 @@ export const boxUndoLive = (past: Past[]) => past.length > 0
 export type Fields = [string, string][]
 
 const fmtS = (ms: number) => `${(ms / 1000).toFixed(1)} s`
-const fmtUsd = (v: number) => `$${v < 0.01 ? v.toFixed(4) : v.toFixed(3)}`
+export const fmtUsd = (v: number) => `$${v < 0.01 ? v.toFixed(4) : v.toFixed(3)}`
 
 /** A mock's Info: Asked for, Drawn as, Link ID, Reached by, Model, and Old when it is (isOld); before its first design
  *  only what its link says. `parent`: its tree
@@ -91,7 +91,7 @@ export function mockFields(e: CacheEntry, parent: { name: string; label: string 
   const v = e.versions.at(-1)
   const home = e.action == null
   return [
-    ['Asked for', v?.prompt ?? e.action ?? e.app],
+    ['Asked for', v?.prompt ?? e.action ?? sentenceOf(e.app)],
     ...v ? [['Drawn as', v.idea || '–'] as [string, string]] : [],
     ['Link ID', `@${e.name ?? 'home'}`],
     ['Reached by', parent ? `${parent.label || 'A click'} in ${parent.name}` : e.action ? '–' : 'Home: the project opens here'],

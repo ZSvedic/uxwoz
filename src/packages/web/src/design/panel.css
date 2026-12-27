@@ -72,6 +72,12 @@ select.pick.long { max-width: 100%; }
 .page-head .back { width: auto; font-size: 18px; }
 .page-head h2 { margin: 0; font-size: 19px; font-weight: 600; }
 .menu-page .primary { align-self: flex-start; padding: 6px 18px; border-radius: 99px; box-shadow: var(--pick-shadow); }
+/* Project info: the name's field with Save beside it, the prompt as it was typed, then Info's list (cards.css). */
+.info-name { display: flex; align-items: end; gap: 8px; }
+.menu-page .info-name .primary { align-self: end; }
+.info-name label { flex: 1; min-width: 0; color: var(--label); font-size: 12px; font-weight: 600; }
+.info-name input { display: block; width: 100%; min-height: 36px; font: 14px/1.4 system-ui, -apple-system, sans-serif; }
+.info .words { white-space: pre-wrap; } .menu-page .info button { min-height: 36px; margin-top: 4px; }
 /* The Share and Feedback pages: links per role, then the feedback by mock and the trips. */
 .share-pane select { width: 100%; background-color: var(--field); }
 .share-pane input { font: inherit; padding: 4px 6px; border: 1px solid var(--border); border-radius: 6px; background: var(--field); color: var(--text); }

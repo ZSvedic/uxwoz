@@ -111,7 +111,8 @@ src/packages/web/src/        the page
   plain.ts       a failure in plain words (`Said`, `couldNot`); how high a pill stands (no DOM, tested)
   account-ui.ts  the public's account line and card in dollars, the Model select's mocks per $1, a field's words
                  when empty or wrong; what each shows as functions (no DOM, tested)
-  sharing.ts     the menu's Share and Feedback pages, an edit link's token on every call, the theme the links show
+  project-info.ts what Project info says: the name's check, the size, models, cost, date (no DOM, tested)
+  sharing.ts     the menu's Project info, Share and Feedback pages, an edit link's token on every call, the theme the links show
   comments.ts    the owner's comments: pins on the canvas, the list in Info, the jump to one
   pins.ts        anchors, pin numbers, the pin layer and where pins sit, the player's frame size and theme files, trail,
                  tab title and when it scrolls to a card; how Copy hands a link over and says Copied (no DOM, tested)

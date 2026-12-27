@@ -1,6 +1,6 @@
 // Talking to the server: fetches, the NDJSON screen streams, a streaming frame, and the red pill and the hint.
 
-import { REBUILD_MS, extractFragment, finishedParts, hasVisibleText, inert } from '@uxwoz/core/frame'
+import { REBUILD_MS, extractFragment, finishedParts, hasVisibleText, inert, type Device } from '@uxwoz/core/frame'
 import { whyOf, type FailedWhy } from './analytics.ts'
 import type { DrawEvent as ScreenEvent } from './server.ts'
 import { canvas } from './app.ts'
@@ -214,7 +214,8 @@ async function* readEvents(res: Response, heard: () => void): AsyncGenerator<Scr
   }
 }
 
-export const mapOf = (app: string) => fetch(`/api/map?app=${encodeURIComponent(app)}`)
+/** A project's map by its id; with `device`, by its sentence: the project of it at that size, or the id one would get (`app` in the answer). */
+export const mapOf = (app: string, device?: Device) => fetch(`/api/map?app=${encodeURIComponent(app)}${device ? `&device=${device}` : ''}`)
 export const post = (url: string, body: object, signal?: AbortSignal) =>
   fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal })
 

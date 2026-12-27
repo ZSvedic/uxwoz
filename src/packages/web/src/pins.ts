@@ -132,9 +132,8 @@ export const scrollToCard = (r: { top: number; bottom: number }, room: { top: nu
  */
 export const playerThemeFiles = (theme?: string) => (theme === 'clean' ? ['pico'] : ['pico', 'mockup'])
 
-/** The player's tab title: the mock's name and Home's name, never the sentence the project was started with. Home
- * itself: its name and UXWoz. */
-export const tabTitle = (mock: string, home: string) => `${mock} · ${home && home !== mock ? home : 'UXWoz'}`
+/** The player's tab title: the mock's name and the project's; UXWoz where they are the same. */
+export const tabTitle = (mock: string, project: string) => `${mock} · ${project && project !== mock ? project : 'UXWoz'}`
 
 /** How Copy on a share link hands it over: the system's share sheet on a phone that has one, else the clipboard,
  * else the link selected in its field for the person to copy. */

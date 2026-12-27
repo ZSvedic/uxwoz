@@ -1,7 +1,9 @@
 // The top bar (spec/behavior.md, Top bar and New project), with no DOM: the dropdown's rows, the size a window is
 // offered, when the boxes fit the bar.
 import { describe, expect, test } from 'bun:test'
-import { NAME_ROOM, projectLabel, recentLabels, boxesShow, keyOf, sizeFor, treeRows } from '../packages/web/src/bar.ts'
+import { projectName } from '@uxwoz/core/tree'
+import type { CacheEntry } from '@uxwoz/core'
+import { NAME_ROOM, recentLabels, boxesShow, keyOf, sizeFor, treeRows } from '../packages/web/src/bar.ts'
 
 describe('the dropdown\'s tree', () => {
   // Home → Monstera → Care log (planned); Home → Schedule; Home → Add a plant → Scan a label (planned).
@@ -52,14 +54,30 @@ describe('the keys', () => {
   })
 })
 
-test('a project is labelled by the name the model gave Home, else by the sentence typed', () => {
-  expect(projectLabel('an app for tracking how many glasses of water I drink each day', 'Water log')).toBe('Water log')
-  expect(projectLabel('an app for tracking water', null)).toBe('an app for tracking water')
-  expect(projectLabel('an app for tracking water', '  ')).toBe('an app for tracking water')
+test('a project\'s own name goes before Home\'s, whichever version of Home shows', () => {
+  const versions = [{ name: 'Water log' }, { name: 'Today' }] as CacheEntry['versions']
+  expect(projectName({ project: 'Sip', versions } as CacheEntry, 'A water app')).toBe('Sip')
+  expect(projectName({ versions } as CacheEntry, 'A water app')).toBe('Today')
+  expect(projectName({ versions: [] as CacheEntry['versions'] } as CacheEntry, 'A water app [laptop]')).toBe('A water app')
+  expect(projectName(undefined, 'A water app')).toBe('A water app')
 })
 
-test('in Recent, projects with one name show their sentences instead, the others their names', () => {
+const rows = (list: Parameters<typeof recentLabels>[0]) => recentLabels(list).map((l) => l.text + (l.size && ` · ${l.size}`))
+test('in Recent, projects with one name show the size too when that tells them apart, else their sentences', () => {
+  const pod = 'A podcast editor.', name = 'Podcast editor'
+  const mon = { app: pod, name, device: 'monitor' as const }, phone = { app: `${pod} [small-phone]`, name, device: 'small-phone' as const }
+  expect(rows([mon, phone, { app: 'A bee app', name: 'Bees', device: 'laptop' }])).toEqual(['Podcast editor · Monitor', 'Podcast editor · Small phone', 'Bees'])
+  // Another sentence with the name, at a size one of them has.
+  const other = { app: 'Cut my show', name: 'podcast editor', device: 'small-phone' as const }
+  expect(rows([mon, phone, other])).toEqual(['Podcast editor · Monitor', pod + ' · Small phone', 'Cut my show'])
+  // Never two rows alike.
+  expect(rows([mon, phone, other, { ...other, app: 'Edit audio', device: 'monitor' }])).toEqual([pod + ' · Monitor', pod + ' · Small phone', 'Cut my show', 'Edit audio'])
+  // One from before sizes has no size to say.
+  expect(rows([{ app: 'Old', name }, phone])).toEqual(['Old', 'Podcast editor · Small phone'])
+})
+
+test('in Recent, projects with one name and no size show their sentences instead, the others their names', () => {
   const list = [{ app: 'A hotel app', name: 'Home' }, { app: 'A water log', name: 'Water log' }, { app: 'An insurance claim', name: 'home ' }, { app: 'A bee app' }]
-  expect(recentLabels(list)).toEqual(['A hotel app', 'Water log', 'An insurance claim', 'A bee app'])
-  expect(recentLabels(list.slice(0, 2))).toEqual(['Home', 'Water log'])
+  expect(rows(list)).toEqual(['A hotel app', 'Water log', 'An insurance claim', 'A bee app'])
+  expect(rows(list.slice(0, 2))).toEqual(['Home', 'Water log'])
 })
