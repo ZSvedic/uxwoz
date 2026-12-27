@@ -109,7 +109,7 @@ the bar has no room for. Esc, ✕ (on the same disc as a card's) or a press outs
     the project, then opens the newest other project, or the tour when there is none. Both ask
     first, but not while the first Home is drawn: there is nothing to delete yet.
 - **UXWoz**: **🎨 Theme** (see Choices), **🔈 Sound** (on or off), the account (the public's, see
-  The public), **Privacy**. Model is in New project, not here.
+  The public), **About**, **Privacy**. Model is in New project, not here.
 
 ### Project info
 
@@ -671,7 +671,7 @@ the browser and says what they think. Nothing is real-time and nobody signs in: 
   - **View**: the player (below). A control with no drawn mock behind it says *Not designed yet*.
     Nothing is generated, so a viewer costs nothing.
   - **Comment**: the player plus feedback (below).
-  - **Edit**: the whole app on that project only. Its menu has Theme, Sound and Privacy, and it
+  - **Edit**: the whole app on that project only. Its menu has Theme, Sound, About and Privacy, and it
     cannot delete Home. It has a budget (20 by default) of model calls (a new mock, Another, Draw
     again, an Edit), since they cost the owner's credits; the link shows how much is used. Past it, the red pill says *This link's budget is
     used up*.
@@ -844,13 +844,25 @@ page before it, so the app teaches itself. Shapes and limits: [public.md](public
   scrambled network address for one day, counts of steps, one cookie, counts of visits and features with a link to the public numbers), who else handles it (Railway the
   host, Resend the mail service, OpenRouter and the company whose model draws, the browser's maker for
   Hold to talk), how long (a visitor's projects 30 days after the last visit, an account's until it is
-  deleted, backup copies 60 days, visit counts 2 years), and where to ask: GitHub Issues. No name and no email of the owner.
+  deleted, backup copies 60 days, visit counts 2 years), and where to ask: GitHub Issues. No name and no email of the owner. It links to About.
+- **About** (`/about`, everyone, on a local copy too): what UXWoz is, in text a person or a search engine reads
+  with no script, in the privacy page's look but narrower. It says what a Wizard of Oz test is (with a link to
+  Nielsen Norman Group's article), how a model plays the wizard, who it is for, what it costs to try (no
+  amounts, since the owner can change them), and answers five questions. Three pictures show the Plant care
+  example: the canvas, a mock on a phone and Rules. It links to the app, the tour, GitHub and Privacy.
+
+### Search engines
+
+A search engine lists three pages: the app, About and Privacy. The app's title is *UXWoz: UX Wizard of Oz,
+clickable app mocks from one sentence*. The tour and every project's address are the app's page, and name
+`https://app.uxwoz.com/` as the main one, so they are not listed apart. Share links are never listed: each
+answer at `/s/…`, a dead link's too, says `noindex`. A chat still shows a share link's preview.
 
 ### Visit counts
 
 The public site, app.uxwoz.com, counts its visits in our own Umami at stats.uxwoz.com. Nothing shows
 on the page. A visit says which kind of page was open (the tour's mock, a project, Rules, a share link,
-Privacy), the kind of device and browser, the country and city, and the site the person came from. It never
+Privacy, About), the kind of device and browser, the country and city, and the site the person came from. It never
 says which project, mock or link it was, nor anything a person typed or made. Walking from mock to mock in a
 project is one view. The owner is never counted, nor is a local copy or anybody else's copy. When the
 counting is blocked, slow or down, the person notices nothing.
@@ -873,7 +885,7 @@ of the current mock or box. The sparkle of the logo is yellow. Ropes are tan wit
 ## Look
 
 UXWoz has one look. It does not follow the system's dark setting: the app, the player, the
-admin's page and the privacy page look the same with it on or off.
+admin's page, the privacy page and About look the same with it on or off.
 
 **Too old a browser** (a 10-year-old iPad) cannot run the app at all. Rather than a broken page,
 the app's page and the player show one plain line: *This browser is too old for UXWoz. Please open

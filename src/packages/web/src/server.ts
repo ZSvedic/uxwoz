@@ -7,7 +7,7 @@ import {
   screenKey, screenRef, sentenceOf, STARTERS, startersCurrent, zip, type Io,
 } from '@uxwoz/core'
 import { accountRoutes, startAsks } from './account.ts'
-import { adminRoutes, privacyRoute, privacyScript } from './admin.ts'
+import { aboutPicture, aboutRoute, adminRoutes, privacyRoute, privacyScript } from './admin.ts'
 import { BODY_MAX, bodyOf, bounded } from './body.ts'
 import { desks } from './desks.ts'
 import { WORDS_TAKEN, drawing, ndjson } from './drawing.ts'
@@ -55,6 +55,12 @@ interface ServerOptions extends Io {
 
 /** The app's address in emails: UXWOZ_URL, else the public app's. */
 export const APP_URL = 'https://app.uxwoz.com/'
+/** The public site's pages with text of their own; a copy of UXWoz elsewhere names them too, as its pages' canonical links do. */
+const SITEMAP = `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${['', 'about', 'privacy'].map((p) => `  <url><loc>${APP_URL}${p}</loc></url>`).join('\n')}
+</urlset>
+`
 /** How often idle visitors are looked for (spec/public.md, What a role may do). */
 export const IDLE_SWEEP_MS = 24 * 3600_000
 
@@ -193,6 +199,11 @@ export function createServer(opts: ServerOptions = {}) {
       // Open to everyone, on a local copy too.
       '/privacy': privacyRoute,
       '/privacy.js': privacyScript,
+      '/about': aboutRoute,
+      '/about/:picture': aboutPicture,
+      // For search engines. Share links are not blocked here: a crawler must open one to see its noindex (share.ts).
+      '/robots.txt': () => new Response(`User-agent: *\nAllow: /\n\nSitemap: ${APP_URL}sitemap.xml\n`, { headers: { 'Content-Type': 'text/plain; charset=utf-8' } }),
+      '/sitemap.xml': () => new Response(SITEMAP, { headers: { 'Content-Type': 'application/xml; charset=utf-8' } }),
       // Our copy of the script that counts visits (analytics.ts), byte for byte as our Umami serves it.
       '/umami.js': () => new Response(Bun.file(UMAMI_SCRIPT), { headers: { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'public, max-age=86400' } }),
       ...publicRoutes,

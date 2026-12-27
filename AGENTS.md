@@ -79,7 +79,7 @@ src/packages/web/src/        the server
                  public's three models and what a mock is taken to cost with each
   people.ts      people and money over bun:sqlite: sessions, the meter, codes, caps, steps, share index; no routes
   account.ts     /api/signin, verify, signout, delete-account, ask; the owner's mail of requests
-  admin.ts       /api/admin, /admin, /privacy and its script
+  admin.ts       /api/admin, /admin, /privacy and its script, /about and its pictures
   mail.ts        mail through Resend and the emails' texts
   share.ts       share links per role, the player's map and theme, feedback and trips, an edit link's scope and budget,
                  the owner's gate; `guard` wraps every route
@@ -121,10 +121,11 @@ src/packages/web/src/        the page
                  (imports nothing, tested)
   player.html, player.ts       the player at /s/<token>
   admin.html, admin-page.ts    the admin's page
-  index.html, privacy.html     the app's page, the privacy page (its script: privacy-page.ts)
+  index.html, privacy.html, about.html   the app's page, the privacy page, /about (the script of both: privacy-page.ts)
   design/        the look: tokens.css (every colour), base.css, one file per part, motion.css, index.css;
                  fx.ts (sound); player.css and admin.css apart; sheet.html and sheet.ts (/design); brand/ (logo, icons)
 src/packages/web/themes/     pico.css (vendored), mockup.css (the sketch theme), its font Playpen Sans (woff2, OFL; made by make-font.sh)
+src/packages/web/about/      /about's three pictures (WebP, from the demo)
 src/packages/web/umami/      our copy of Umami's script (vendored; its version in its name)
 src/tests/                   bun tests; cassette.ts replays cassettes/, no-network.ts blocks the rest;
                              fixtures/demo-cache.json is the demo project
@@ -231,7 +232,7 @@ same time only in different parts.
 |---|---|---|---|
 | Engine | core: `models`, `prompt`, `providers`, `generate`, `reader`, `starters`, `recordings`; scripts: `mock-check` | `generate-screen`, `one-screen`, `cut-off`, `reader`, `recordings`, `mock-check` | `prompt-screen.md`, `ui-generation.md` |
 | Cache | core: `cache`, `cache-boxes`, `keys`, `tree` | `cache`, `keys`, `sizes`, `boxes`, `tree`, `demo-cache` | contract: Types |
-| Server | web: `server`, `body`, `drawing`, `desks`, `public`, `export`, `export-hint`, `people`, `mail`, `admin`, `admin-page`, `account`, `tour`; core: `zip` | `server`, `body`, `races`, `export`, `desks`, `public`, `people`, `mail`, `admin`, `account`, `signin`, `privacy`, `backup`, `replay`, `journey`, `bursts`, `tour` | contract: HTTP API, `public.md` |
+| Server | web: `server`, `body`, `drawing`, `desks`, `public`, `export`, `export-hint`, `people`, `mail`, `admin`, `admin-page`, `account`, `tour`; core: `zip` | `server`, `body`, `races`, `export`, `desks`, `public`, `people`, `mail`, `admin`, `account`, `signin`, `privacy`, `search`, `backup`, `replay`, `journey`, `bursts`, `tour` | contract: HTTP API, `public.md` |
 | Canvas | web: `app`, `state`, `screens`, `nav`, `address`, `canvas`, `bar`, `menu`, `new-project`, `net`, `plain`, `mock-frame`, `account-ui`, `analytics`, `privacy-page`; core: `frame` | `ropes`, `frame`, `bar`, `address`, `account-ui`, `new-project`, `plain`, `mock-frame`, `analytics`, `old-browser` | behavior: Top bar to A mock, Navigation |
 | Boxes and cards | web: `boxes`, `cards`, `flip`, `voice` | `boxes`, `cards`, `voice` | behavior: The buttons under a mock, Voice, Boxes |
 | Sharing | web: `share`, `sharing`, `project-info`, `comments`, `pins`, `player.*` | `share`, `project-info`, `comments`, `pins` | behavior: Sharing |

@@ -56,7 +56,7 @@ const ADDRESSES: [string, string | null][] = [
   [`/s/${TOKEN}`, '/review'], [`/s/${TOKEN}?utm_source=Ana#x`, '/review'],
   [`/m/${PROJECT}`, '/project'], [`/m/${PROJECT}/${MOCK}`, '/project'], [`/m/${PROJECT}/box-rules`, '/project/rules'],
   ['/tour', '/tour/home'], ['/tour/meet-woz', '/tour/meet-woz'], ['/tour/box-rules', '/tour/rules'],
-  ['/privacy', '/privacy'],
+  ['/privacy', '/privacy'], ['/about', '/about'],
   ['/tour/divorce', null], ['/admin', null], ['/design', null], [`/s/${TOKEN}/more`, null], [`/api/s/${TOKEN}/map`, null], ['/hunter2', null],
 ]
 

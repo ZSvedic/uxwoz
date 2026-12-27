@@ -208,7 +208,7 @@ the index.
   `answer` amount of 0 or less), an unknown person or request 404, an answered request 409. `answer`
   emails the answer; each sent email counts toward the day's.
 - `GET /admin` (owner: anyone else gets 403, as at `/design`; the page itself is served from a path with a
-  secret made per process, which only the server's own fetch knows), `GET /privacy` (everyone): pages. The privacy page
+  secret made per process, which only the server's own fetch knows), `GET /privacy` and `GET /about` (everyone; [code-contract.md](code-contract.md#http-api)): pages. The privacy page
   is one fixed text (`web/src/privacy.html`), served with public mode on or off. It names the owner's GitHub
   profile as who runs the site, GitHub Issues as where to write, and who handles the data: Railway (the host),
   Resend (mail), OpenRouter and the company whose model draws, and the browser's maker for Hold to talk. No page
@@ -258,7 +258,7 @@ POST https://stats.uxwoz.com/api/send
   `clean` builds what is sent from lists. A field on no list is left out, and an address or a word on no list means
   nothing is sent. It runs before a count waits for the script, and again inside the script (`data-before-send`).
 - **The address** is one of `/`, `/tour/<mock>` (the names in `tour/`), `/tour/rules`, `/project`, `/project/rules`,
-  `/review` (every share link, an edit link too) and `/privacy`. The title is always *UXWoz*. The page before is
+  `/review` (every share link, an edit link too), `/privacy` and `/about`. The title is always *UXWoz*. The page before is
   another site's name alone, on the first view only; our own pages, IP addresses and
   names inside a private network are left out. The screen is one of four sizes, for the kind of device; its real size and
   the browser's language are not sent.
@@ -267,7 +267,7 @@ POST https://stats.uxwoz.com/api/send
 - **Events**: `count(name, words)` takes only what the list `EVENTS` holds, so a typo does not compile, and `clean`
   checks it again. An event is sent when the thing worked; names and words stay as they are once live.
 - **Who**: only on the host `app.uxwoz.com`, and only once `/api/me` says `visitor`, `user` or `new`; the script loads
-  after that. The app reads `/api/me` anyway; the player and the privacy page ask it for this. An `owner`, or no
+  after that. The app reads `/api/me` anyway; the player, the privacy page and `/about` ask it for this. An `owner`, or no
   answer, means nothing is sent. The admin's page and `/design` have no counting code.
 - **The script** is our copy, `web/umami/script-3.5.1.js`, served at `/umami.js`, so nobody who gets into Umami can
   change what runs on our pages. Each page has the referrer policy `strict-origin-when-cross-origin`, so the

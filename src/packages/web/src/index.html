@@ -19,17 +19,21 @@
   }
 })()
 </script>
-<title>UXWoz</title>
+<title>UXWoz: UX Wizard of Oz, clickable app mocks from one sentence</title>
+<meta name="description" content="UX Wizard of Oz, played by AI. You say it, we mock it: turn one sentence into a clickable mock of an app, share it for comments, export it for your coding agent.">
+<!-- `/`, `/tour` and `/m/…` are this one page: search engines list it at one address. share.ts takes the line out of an edit link. -->
+<link rel="canonical" href="https://app.uxwoz.com/">
 <!-- What a chat shows for a link to the app. The picture's address is the public site's: a chat app ignores a relative one. -->
-<meta name="description" content="You say it. We mock it. Turn one sentence into a clickable mock of an app.">
-<meta property="og:title" content="UXWoz">
-<meta property="og:description" content="You say it. We mock it. Turn one sentence into a clickable mock of an app.">
+<meta property="og:title" content="UXWoz: UX Wizard of Oz, clickable app mocks from one sentence">
+<meta property="og:description" content="UX Wizard of Oz, played by AI. You say it, we mock it: turn one sentence into a clickable mock of an app, share it for comments, export it for your coding agent.">
 <meta property="og:image" content="https://app.uxwoz.com/og-app.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="The UXWoz logo on a night sky">
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="UXWoz: UX Wizard of Oz, clickable app mocks from one sentence">
+<meta name="twitter:description" content="UX Wizard of Oz, played by AI. You say it, we mock it: turn one sentence into a clickable mock of an app, share it for comments, export it for your coding agent.">
 <link rel="icon" type="image/svg+xml" href="./design/brand/favicon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="./design/brand/favicon-32.png">
 <link rel="apple-touch-icon" href="./design/brand/apple-touch-icon.png">
@@ -93,6 +97,7 @@
   <label class="item"><i>🎨</i> Theme <select id="themeSelect" class="pick"></select></label>
   <button id="sound" class="item sound off" aria-pressed="false"><i>🔈</i> Sound: <span id="soundState">off</span></button>
   <div id="accountLine" class="account-line" hidden></div>
+  <a class="item" href="/about" target="_blank">About</a>
   <a class="item" href="/privacy" target="_blank">Privacy</a>
   <section id="menuPage" class="menu-page share-pane" hidden>
     <div class="page-head"><button id="menuPageBack" class="item back" title="Back to the menu" aria-label="Back to the menu">←</button><h2 id="menuPageTitle"></h2></div>
