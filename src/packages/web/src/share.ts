@@ -1,11 +1,11 @@
 // Sharing: a link per role (view, comment, edit), the player's map, feedback and trips, the edit link's
 // cap, and the owner's gate (UXWOZ_OWNER). server.ts registers it with `sharing(...)` and `guard(...)`.
 
-import { CHARS, HOME_NAME, canonicalAction, normalizePrompt, screenTree, type CacheEntry, type Feedback, type ScreenCache, type Share, type Trip } from '@uxwoz/core'
+import { CHARS, HOME_NAME, appFits, canonicalAction, normalizePrompt, projectName, screenTree, sentenceOf, type CacheEntry, type Feedback, type ScreenCache, type Share, type Trip } from '@uxwoz/core'
 import { bodyOf } from './body.ts'
 import type { Desks } from './desks.ts'
 import type { Gate } from './public.ts'
-import { TOUR_APP } from './tour.ts'
+import { isTour } from './tour.ts'
 import { numbers } from './pins.ts'
 
 /** How many of each kind a mockup keeps (comments, thumbs, answers, trips; the oldest go), the most screens and dead clicks
@@ -19,14 +19,13 @@ export const SHARE_THEMES = ['mockup', 'clean']
 /** A theme a body names, if it is one of them. */
 const themeOf = (v: unknown) => (SHARE_THEMES.includes(String(v)) ? String(v) : undefined)
 const ROLES = ['view', 'comment', 'edit'] as const
-/** The routes an edit link may not use: the share links themselves, resolving feedback, deleting the whole mockup, the backup, the admin's. */
-const OWNER_ONLY = new Set(['/api/share', '/api/shares', '/api/share-theme', '/api/unshare', '/api/feedback', '/api/delete-app', '/api/backup', '/api/admin'])
+/** The routes an edit link may not use: the share links themselves, resolving feedback, the project's name, deleting the whole mockup, the backup, the admin's. */
+const OWNER_ONLY = new Set(['/api/share', '/api/shares', '/api/share-theme', '/api/unshare', '/api/feedback', '/api/name', '/api/delete-app', '/api/backup', '/api/admin'])
 /** The routes that call a model when an edit link uses them (a new screen only when it is not in the cache). */
 const PAID = new Set(['/api/screen', '/api/revise'])
-const TOUR = normalizePrompt(TOUR_APP)
 /** What each route works on: an edit link's request must name it (`?app`, or the body's `app` or `key`). */
 const NAMES: Record<string, '?app' | 'app' | 'key'> = {
-  '/api/map': '?app', '/api/export': '?app', '/api/screen': 'app', '/api/box': 'app', '/api/revise': 'key', '/api/undo': 'key', '/api/delete': 'key',
+  '/api/map': '?app', '/api/export': '?app', '/api/screen': 'app', '/api/box': 'app', '/api/name': 'app', '/api/revise': 'key', '/api/undo': 'key', '/api/delete': 'key',
 }
 
 type Api = (run: (b: any, req: Request) => Response | Promise<Response>) => (req: Request) => Promise<Response>
@@ -34,6 +33,8 @@ type Route = any
 const json = (data: unknown, status = 200) => Response.json(data, { status })
 const fail = (error: string, status = 400) => json({ error }, status)
 const str = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0, max) : '')
+/** A body's `app` (`scopeOf` checked its length). */
+const appOf = (b: any) => (typeof b?.app === 'string' ? b.app.trim() : '')
 const hex = (bytes: number) => [...crypto.getRandomValues(new Uint8Array(bytes))].map((b) => b.toString(16).padStart(2, '0')).join('')
 /** Where the owner's pages hide in this process: made new at each start, never sent to a browser. */
 const PAGE_SECRET = hex(16)
@@ -126,7 +127,7 @@ export function sharing(desks: Desks, api: Api, pages: { app: Route; player: Rou
       // Counted in memory; the next save keeps it (a GET never writes the file).
       f.share.opens++
       const c = f.desk.cache
-      return json({ role: f.share.role, app: c.get(f.root)?.app ?? f.root, theme: c.sharedOf(f.root).theme ?? SHARE_THEMES[0], ...playerMap(c, f.root) })
+      return json({ role: f.share.role, app: sentenceOf(c.get(f.root)?.app ?? f.root), name: projectName(c.get(f.root), f.root), theme: c.sharedOf(f.root).theme ?? SHARE_THEMES[0], ...playerMap(c, f.root) })
     },
     '/api/s/:token/feedback': { POST: visitor((b, root, who, cache) => {
       const kind = b?.kind
@@ -174,7 +175,7 @@ export function sharing(desks: Desks, api: Api, pages: { app: Route; player: Rou
       return json({ ok: true })
     }) },
     '/api/share': { POST: api((b, req) => {
-      const cache = cacheOf(req), app = str(b?.app, 2000), role = b?.role
+      const cache = cacheOf(req), app = appOf(b), role = b?.role
       if (!cache.get(normalizePrompt(app))?.versions.length) return fail('no such project, or its Home is not drawn yet', 404)
       if (!ROLES.includes(role)) return fail('role must be view, comment or edit')
       const cap = role === 'edit' ? Math.max(1, Math.min(1000, Math.round(Number(b?.cap) || EDIT_CAP))) : undefined
@@ -194,7 +195,7 @@ export function sharing(desks: Desks, api: Api, pages: { app: Route; player: Rou
     },
     // The theme the owner works in now, for every link of the project; nothing is stored for a project with no links.
     '/api/share-theme': { POST: api((b, req) => {
-      const cache = cacheOf(req), app = str(b?.app, 2000), theme = themeOf(b?.theme)
+      const cache = cacheOf(req), app = appOf(b), theme = themeOf(b?.theme)
       if (!theme) return fail(`theme must be ${SHARE_THEMES.join(' or ')}`)
       if (!cache.sharedOf(app).shares.length) return json({ ok: true })
       const own = cache.ownShared(app)
@@ -202,7 +203,7 @@ export function sharing(desks: Desks, api: Api, pages: { app: Route; player: Rou
       return json({ ok: true })
     }) },
     '/api/feedback': { POST: api((b, req) => {
-      const cache = cacheOf(req), f = cache.sharedOf(str(b?.app, 2000)).feedback.find((x) => x.id === b?.id)
+      const cache = cacheOf(req), f = cache.sharedOf(appOf(b)).feedback.find((x) => x.id === b?.id)
       if (!f) return fail('no such feedback', 404)
       if (b?.resolved) f.resolved = new Date().toISOString()
       else delete f.resolved
@@ -231,7 +232,7 @@ export function sharing(desks: Desks, api: Api, pages: { app: Route; player: Rou
     const sent = (k: string): unknown => (b != null && typeof b === 'object' && Object.hasOwn(b, k) ? b[k] : undefined)
     const text = (v: unknown) => (typeof v === 'string' ? v : '')
     const app = sent('app'), key = sent('key'), from = sent('from') ?? undefined
-    if ([text(q), text(app)].some((v) => v.trim().length > CHARS.app)) return fail(`app must be 1-${CHARS.app} characters`)
+    if ([text(q), text(app)].some((v) => !appFits(v))) return fail(`app must be 1-${CHARS.app} characters`)
     if ([text(key), text(from)].some((v) => v.length > CHARS.key)) return fail(`a mock's key must be at most ${CHARS.key} characters`)
     if (text(sent('action')).trim().length > CHARS.action) return fail(`action must be at most ${CHARS.action} characters`)
     const isText = (v: unknown): v is string => typeof v === 'string'
@@ -254,11 +255,17 @@ export function sharing(desks: Desks, api: Api, pages: { app: Route; player: Rou
     // The tour is read through /api/tour only: no route reads or changes it as a mockup.
     const scope = await scopeOf(req)
     if (scope instanceof Response) return scope
-    if (scope.roots.includes(TOUR)) return fail('The tour cannot be changed.', 404)
+    if (scope.roots.some(isTour)) return fail('The tour cannot be changed.', 404)
     const t = req.headers.get('x-uxwoz-share')
     if (!t && scope.odd) return fail('app, key and from must be text')
     if (!t && pub && !pub.isOwner(req)) return pub.route(path, req, run, (b, cache) => costs(path, b, cache))
-    if (!t) return !isOwner(req) ? fail('This UXWoz is private.', 401) : desks.of(req) ? run(req) : fail('Who sent this is not known.', 400)
+    if (!t) {
+      if (!isOwner(req)) return fail('This UXWoz is private.', 401)
+      const desk = desks.of(req)
+      if (!desk) return fail('Who sent this is not known.', 400)
+      desk.draw.settle(path, req, scope.b)
+      return run(req)
+    }
     const f = desks.whose(t)
     if (!f || f.share.role !== 'edit') return fail('This link does not work any more.', 403)
     const cache = f.desk.cache

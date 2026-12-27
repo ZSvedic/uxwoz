@@ -1,7 +1,7 @@
 // Cache keys: how a screen's prompts become the key it is stored under.
 // Runs in the browser as well as on the server, so it uses no Node or Bun APIs.
 
-import { isDevice, type Device } from './frame.ts'
+import { DEVICES, isDevice, type Device } from './frame.ts'
 
 /**
  * The most characters a request may send: a project's prompt (`app`), a mock's `key` (a click's `from` too), an action.
@@ -15,11 +15,36 @@ export const CHARS = { app: 2000, normal: 30_000, key: 31_000, action: 500 }
  * reads, and the samples, go by the sentence (`sentenceOf`).
  */
 export const sizedApp = (sentence: string, device: Device) => `${sentence} [${device}]`
-/** An `app`'s sentence, its size left out. */
-export function sentenceOf(app: string): string {
-  const m = /^([\s\S]*\S)\s*\[([a-z-]+)\]$/.exec(app.trim())
-  return m && isDevice(m[2]) ? m[1]! : app
+/** An `app`'s sentence and the size after it, read as its normal form reads, so an app and its key always agree. */
+function split(app: string): { sentence: string; size: Device | null } {
+  let s = app.trim(), size: Device | null = null
+  // Every size at the end goes, should a person have typed one too: a sentence never ends in a size.
+  for (;;) {
+    // NFKC makes a [ of the two wide ones.
+    const i = Math.max(s.lastIndexOf('['), s.lastIndexOf('\uff3b'), s.lastIndexOf('\ufe47'))
+    const m = i > 0 && /^\[([a-z-]+)\]$/.exec(normalizePrompt(s.slice(i)))
+    if (!m || !isDevice(m[1])) break
+    size ??= m[1]
+    s = s.slice(0, i).trimEnd()
+  }
+  return size && normalizePrompt(s) ? { sentence: s, size } : { sentence: app, size: null }
 }
+/** An `app`'s sentence, its size left out. */
+export const sentenceOf = (app: string) => split(app).sentence
+/** The size an `app` has after its sentence; null for none. */
+export const sizeIn = (app: string) => split(app).size
+/** What two apps of one sentence share, whatever their sizes: the sentence, normalized. */
+export const sentenceKey = (app: string) => normalizePrompt(sentenceOf(app))
+/** The most a size adds to a sentence: a space, the brackets and the longest size. */
+const SIZE_CHARS = 3 + Math.max(...Object.keys(DEVICES).map((d) => d.length))
+/** Whether an `app` is within CHARS.app, a size after its sentence not counted. */
+export const appFits = (app: string) => { const n = app.trim().length; return n <= CHARS.app || (n <= CHARS.app + SIZE_CHARS && sentenceOf(app).trim().length <= CHARS.app) }
+
+/** The most characters of a project's name, an emoji counted as one (`nameLength`). */
+export const NAME_CHARS = 60
+export const nameLength = (name: string) => [...name].length
+/** A project's name as stored: trimmed, on one line, single-spaced. */
+export const cleanName = (name: string) => name.replace(/\s+/g, ' ').trim()
 
 /** Lowercase, Unicode-normalized, single-spaced, without trailing punctuation. » becomes >, as it separates key parts. */
 export function normalizePrompt(s: string): string {

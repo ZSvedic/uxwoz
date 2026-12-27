@@ -59,6 +59,11 @@ scheme from `X-Forwarded-Proto` (its first value) when present, else the request
 - `GET /api/config`: models (id, label, costEstimated), themes (`mockup`, `clean`), devices (id,
   label, width: the four sizes; the two older ones are not offered), and the default model, theme and device; `warning` when the cache file is from a
   newer app (it is left alone and nothing is saved).
+- **A project's id** (`app` everywhere; `keys.ts`): one sentence may have a project at each size. The first is the
+  sentence alone; a further one is `sizedApp(sentence, device)`, `A plant care app. [small-phone]`. Requests, keys,
+  storage and share links go by the id (the first no project has: with the size twice when an older sentence has it typed in); what a model or a person reads, and every comparison with a starter's
+  prompt, by `sentenceOf(app)`. An id and its key read the same (`sizeIn`, `sentenceKey`), and a sentence never
+  ends in a size: one typed there is taken as the size. The length limits count the sentence (`appFits`).
 - `POST /api/screen {app, action?, model?, device?, from?, label?}`: a new screen, as an NDJSON
   stream of one design: `meta`, `chunk`*, `version`, `done` with the screen, or `error`. A project's
   first screen (no `action`) is asked with the app, the device and `SEED_RULES` only (`drawRequest`'s
@@ -87,7 +92,12 @@ scheme from `X-Forwarded-Proto` (its first value) when present, else the request
   `@name: prompt`, `@name` alone (a screen the mockup has or plans; one with no plan is made from the
   name and `label`); anything else but `home` is 400. A screen with that name is a cache hit: `meta`
   (cached true) and `done` only. `device` counts for a first screen only: every later screen takes
-  the first screen's. `from` is the key of the screen clicked in and `label` the control's text: they
+  the first screen's, and the first screen of an id with a size has that size, whatever `device` says. When the
+  first screen there, or being drawn, has another size than the `device` sent (another tab took the id), the request works on
+  the id `/api/map` would give now, in the gate and the meter too, and `done`'s `entry.app` says which; not through an
+  edit link, which keeps to its own. The first screen
+  is stored with the project's name (`CacheEntry.project`): a starter's label, else the `project` of
+  `generateScreen`'s `done`, cut to 60 characters, else none; no later design changes it. `from` is the key of the screen clicked in and `label` the control's text: they
   are the new screen's parent. The design is stored
   when it finishes and makes the screen. One that finishes after the screen clicked in or its mockup
   was deleted (the cache remembers when each key was deleted) is dropped. A `from` that is not a
@@ -112,8 +122,9 @@ scheme from `X-Forwarded-Proto` (its first value) when present, else the request
   Another: a design from the screen's own prompt, with the showing version's HTML and `ALTERNATIVE_REQUEST` added, and
   `CacheEntry.draws` goes up by one. With `prompt` (1-500 characters) it is Draw again: the prompt
   becomes the screen's `action`, the design is drawn from it, and `draws` is 1; for the first
-  screen the mockup takes the prompt as its name (every key of the mockup changes, the IDs in its
-  address stay), 409 when the person has another mockup of that name. A new version goes to the end
+  screen the mockup takes the prompt as its sentence, at its own size, with the id `/api/map` would give (every key of
+  the mockup changes; the IDs in its address and its name stay), 409 when the person has another mockup of that
+  sentence at this size. A new version goes to the end
   of `versions` after any `redo` ones, and the oldest goes past 10 (`VERSIONS`). All keep the
   screen's device. 400 on a bad `change`, `prompt` or model, 404 for an unknown screen, 409 while
   the screen is being drawn; `error` if the model fails or the screen was deleted meanwhile.
@@ -121,14 +132,20 @@ scheme from `X-Forwarded-Proto` (its first value) when present, else the request
   with `at` (a version's `createdAt`), that one, so Redo sends the next one's. Versions newer than
   the one showing move to `redo`, so the last of `versions` is always the one showing. `{entry, root, entries,
   boxes, past}` (the entry and the map), or 404 when there is no such version.
-- `GET /api/map?app=…`: `{root, entries: CacheEntry[], boxes: Boxes, past}`
+- `GET /api/map?app=…&device=…`: `{app, root, entries: CacheEntry[], boxes: Boxes, past}`
   (`past`: Rules' changes that Undo can take back, oldest first, `{what, at}`, under `rules`)
   for one mockup, oldest first. Levels, the
   tree and planned screens are not stored: `screenTree` and `plannedScreens` in `core/src/tree.ts`
-  work them out (server and browser).
-- `GET /api/apps`: `{apps: {app, id, name?, screens, updatedAt}[]}`, every mockup once as first typed (`name`: the name the model gave Home, while it has one),
+  work them out (server and browser). With `device`, `app` is a sentence (or any of its ids) and the answer is its
+  project at that size, or an empty one: `app` is the id to use from then on, the bare sentence while no project has
+  it, else the sized id. A first screen being drawn counts as there; one from before devices counts as every size. 400 for
+  an unknown device. Without `device`, or through an edit link, `app` is the id as asked.
+- `GET /api/apps`: `{apps: {app, id, name, device?, screens, updatedAt}[]}`, every mockup once by its id (`name`: the name it
+  shows, `projectName` in `tree.ts`: its own, else the one the model gave Home, else its sentence; `device`: Home's),
   most recently changed first, for the Recent mockups lists; `id` is the mockup's ID in its address,
   which the page looks up there.
+- `POST /api/name {app, name}`: name a project, 1 to 60 characters (an emoji is one) once trimmed and single-spaced (else 400); the whole
+  mockup as `/api/map` sends it, 404 for no such project. Its owner only (403 through an edit link), never metered.
 - `GET /m/:mockup`, `GET /m/:mockup/:screen`, `GET /tour` and `GET /tour/:name`: the app's page, as
   `/` serves it (the same gate); the page reads the IDs from its address (`web/src/address.ts`). A
   `:screen` that starts with `box-` names a box.
@@ -139,7 +156,7 @@ scheme from `X-Forwarded-Proto` (its first value) when present, else the request
   (404), so nothing changes it.
 - `GET /api/export?app=…`: the mockup as a zip (`application/zip`, stored entries, written by
   `core/src/zip.ts`), `Content-Disposition: attachment; filename="<slug>.zip"`, the slug being the
-  prompt's letters, digits and dashes (40 at most, cut after a whole word when that keeps 20 or more; else cut at 40). It holds one folder, `<slug>/`, with `HANDOFF.md`,
+  letters, digits and dashes of the project's own name, else of its sentence (40 at most, cut after a whole word when that keeps 20 or more; else cut at 40). It holds one folder, `<slug>/`, with `HANDOFF.md`,
   `README.md`, `rules.md` and `screens/<name>.html` per drawn screen
   (the showing version as stored, Pico and `mockup.css` inlined, vh as pixels of the device's
   height, centred on a grey page, our link script in place of the frame's); see
@@ -173,8 +190,8 @@ scheme from `X-Forwarded-Proto` (its first value) when present, else the request
   load in another theme. `theme` is `mockup` where none is kept. `POST /api/unshare
   {token}` (404 if unknown). `GET /s/:token` serves the player (`player.html`), or the app for an
   edit link, from the hidden routes `/_player` and `/_app`; 404 for a revoked link. A visitor's
-  routes: `GET /api/s/:token/map` → `{role, app, theme, root, screens: {key, name, title, html,
-  device, parent}[]}` (drawn screens' showing versions and their tree parents only; it counts an
+  routes: `GET /api/s/:token/map` → `{role, app, name, theme, root, screens: {key, name, title, html,
+  device, parent}[]}` (`app` the sentence, `name` the name the project shows; drawn screens' showing versions and their tree parents only; it counts an
   open in memory; a GET never writes the file), `POST /api/s/:token/feedback {visitor, name, kind,
   screen, text?, about?, tag?, nth?, up?, label?}` → `{ok, id, n?}` (`n` is a comment's number on its mock; `kind` comment, thumb or done; 400
   *Type your name first.* without a `name`, for a text over 1,000 characters, or an empty one but a
@@ -193,11 +210,11 @@ scheme from `X-Forwarded-Proto` (its first value) when present, else the request
   400, and so is a new mockup's `app` over 30,000 once normalized (`CHARS` in `keys.ts`; an edit link gets 403 for one that is not a string).
 - **An edit link**: its page sends `x-uxwoz-share: <token>` on every `/api` call. It may use
   `/api/config`, `/api/apps` (its mockup only), `/api/map`, `/api/screen`,
-  `/api/revise`, `/api/undo`, `/api/box` and `/api/delete`, each for its own mockup only, and `/api/export`
+  `/api/revise`, `/api/undo`, `/api/box` and `/api/delete`, each for its own mockup only (not the same sentence at another size), and `/api/export`
   of it: everything a request names (`?app=`, and a POST body's `app`, `key` and `from`) is checked on its own, and
   one that is outside the link's mockup, or is not a string, is 403. So is a request without the one its route works
   on: `?app=` for map and export, `app` for screen and box, `key` for revise, undo and delete. It may not use
-  `/api/share`, `/api/shares`, `/api/share-theme`, `/api/unshare`, `/api/feedback`, `/api/delete-app`, `/api/backup`, `/api/admin`, or `/api/delete` of
+  `/api/share`, `/api/shares`, `/api/share-theme`, `/api/unshare`, `/api/feedback`, `/api/name`, `/api/delete-app`, `/api/backup`, `/api/admin`, or `/api/delete` of
   its first screen (all 403). Its budget (`cap`) counts each call that makes a model work: a new
   screen that is not a cache hit and `/api/revise`. A unit is taken before the call and given back when the call is refused; past the cap,
   429 *This link's budget is used up.*
@@ -282,6 +299,7 @@ does nothing until asked.
 CacheEntry { key; app; action: string | null; name?: string; parent: { key; label } | null;
              versions: Version[]; redo?: Version[]; draws?: number }
              // mid (the first screen only): the mockup's ID in its address, 6 of [a-z0-9], unique in the cache;
+             // project (the first screen only): the project's name, by the model or a person; none on older ones;
              // sid: the entry's ID in the address, 2-4 of [a-z0-9], unique in its mockup. Made from a hash
              // (the prompt and its first design's time; the key) where missing or taken twice, at load and save.
              // name never changes: "home" for the first screen, else the one in the link that

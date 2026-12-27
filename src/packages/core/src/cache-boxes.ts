@@ -1,7 +1,7 @@
 // The screen cache's one box, Rules: its rules within the limits, its last states for Undo, and the paper every model
 // call reads. The screens and the file are in cache.ts.
 
-import { BOX_STATES, LIMITS, isId, normalizePrompt } from './keys.ts'
+import { BOX_STATES, LIMITS, isId, normalizePrompt, sentenceOf } from './keys.ts'
 import type { Device } from './frame.ts'
 import { nameFrom, screenList, uniqueName } from './tree.ts'
 import type { Paper } from './prompt.ts'
@@ -87,10 +87,10 @@ export class ScreenCache extends ScreenCacheBase {
   }
 
   /** The paper every model call reads: the screens' titles and lines, Rules, and Home's showing HTML with no rule tags
-   *  (one from before kept them), so a rule is said in Rules alone. */
+   *  (one from before kept them), so a rule is said in Rules alone. The app is its sentence: the size is `device`. */
   paper(app: string, device?: Device): Paper {
     const home = this.get(normalizePrompt(app))?.versions.at(-1)?.html
-    return { app, device, ...screenList(this.mockup(app)), rules: this.boxesOf(app).rules, ...(home != null && { home: withoutRules(home) }) }
+    return { app: sentenceOf(app), device, ...screenList(this.mockup(app)), rules: this.boxesOf(app).rules, ...(home != null && { home: withoutRules(home) }) }
   }
 
   map(app: string): { root: string; entries: CacheEntry[]; boxes: Boxes } {

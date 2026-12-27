@@ -96,11 +96,13 @@ export function desks(owner: ScreenCache, opts: DeskOptions) {
     const f = fileOf(id)
     if (f) rmSync(f, { force: true })
   }
-  /** A visitor's mockups into an account's cache (the prompts the account has stay its own); the visitor's desk and file go. The prompts moved. */
+  /** A visitor's mockups into an account's cache (a sentence the account has at that size stays its own); the visitor's
+   *  desk and file go. The ids moved. Nothing moves, and the file stays, while a cache cannot be read or saved. */
   function move(from: string, to: string): string[] {
     const src = desk(from), dst = desk(to)
     if (!src || !dst || src === dst) return []
-    const taken = dst.cache.takeIn(src.cache)
+    if (src.cache.warning || dst.cache.warning) return []
+    const taken = dst.cache.takeIn(src.cache, dst.draw.drawingNow)
     remove(from)
     return taken
   }

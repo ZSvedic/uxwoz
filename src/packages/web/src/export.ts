@@ -4,14 +4,14 @@
 import { readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import {
-  DEVICES, HOME_NAME, LEGACY_WIDTH, VIEWPORT_H, NAV_CSS, SCREEN_CSS, contentPolicy, dirOf, modelLabel, normalizePrompt, plannedScreens, screenKey, screenName,
-  screenRef, screenTree, zip, type Boxes, type CacheEntry, type ScreenCache, type ZipFile,
+  CHARS, DEVICES, HOME_NAME, LEGACY_WIDTH, VIEWPORT_H, NAV_CSS, SCREEN_CSS, appFits, contentPolicy, dirOf, modelLabel, normalizePrompt, plannedScreens, screenKey, screenName,
+  screenRef, screenTree, sentenceOf, zip, type Boxes, type CacheEntry, type ScreenCache, type ZipFile,
 } from '@uxwoz/core'
 
 const THEMES_DIR = resolve(import.meta.dir, '../themes')
 
 const SLUG_MAX = 40
-/** The file name of a mockup: letters, digits and dashes from its prompt, at most 40, cut at a whole word; accents go,
+/** The file name of a mockup: letters, digits and dashes from its name or its sentence, at most 40, cut at a whole word; accents go,
  *  as in nameFrom ("čišćenje" is "ciscenje"). */
 export function slugOf(app: string): string {
   const s = app.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
@@ -106,7 +106,7 @@ export function vhToPx(html: string, height: number): string {
 }
 
 /** README.md: the prompt, devices and models, the screen tree with the controls that lead to each screen, the screens not drawn yet. */
-function readme(app: string, all: CacheEntry[], screens: CacheEntry[]): string {
+function readme(app: string, name: string, all: CacheEntry[], screens: CacheEntry[]): string {
   const tree = screenTree(all), byKey = new Map(screens.map((e) => [e.key, e]))
   const versions = screens.map((e) => e.versions.at(-1)!)
   const devices = [...new Set(versions.map((v) => (v.device ? `${DEVICES[v.device].label} (${DEVICES[v.device].width} px wide)` : `${LEGACY_WIDTH} px wide`)))]
@@ -130,8 +130,8 @@ function readme(app: string, all: CacheEntry[], screens: CacheEntry[]): string {
   const unreached = screens.filter((e) => !seen.has(e.key))
   const planned = plannedScreens(all)
   return [
-    `# ${short(app, 80)}`, '', 'A clickable mockup made with UXWoz. Read HANDOFF.md first.', '',
-    '## Prompt', '', 'As the user typed it:', '', '```text', app, '```', '',
+    `# ${name}`, '', 'A clickable mockup made with UXWoz. Read HANDOFF.md first.', '',
+    '## Prompt', '', 'As the user typed it:', '', '```text', sentenceOf(app), '```', '',
     `- Device: ${devices.join(', ')}`, `- Drawn by: ${models.join(', ')}`, `- Screens: ${screens.length} drawn, ${planned.length} not drawn yet`, '',
     '## Screens', '', 'Each screen hangs under the screen with the fewest clicks to it, starting at Home.', '', ...out, '',
     ...unreached.length ? ['## Not reached from Home', '', ...unreached.map((e) => line(e, 0)), ''] : [],
@@ -140,7 +140,7 @@ function readme(app: string, all: CacheEntry[], screens: CacheEntry[]): string {
   ].join('\n')
 }
 
-/** `app` whole, on one line, so the block to paste stays one block. */
+/** The sentence whole, on one line, so the block to paste stays one block. */
 const HANDOFF = (app: string) => `# Handoff
 
 This folder is a clickable mockup of one app, made with UXWoz. Build the real front end from it.
@@ -168,7 +168,7 @@ Controls that lead to a screen under "Not drawn yet" in \`README.md\` only say s
 ## Prompt to paste
 
 \`\`\`text
-In this folder is a clickable mockup of "${app.trim().replace(/\s+/g, ' ')}". Read HANDOFF.md and README.md,
+In this folder is a clickable mockup of "${sentenceOf(app).trim().replace(/\s+/g, ' ')}". Read HANDOFF.md and README.md,
 then build the real front end: follow rules.md, build the parts the screens share once, then
 every screen in screens/ from Home outward, with the same structure, labels and navigation. Use a real theme instead of the sketch look.
 \`\`\`
@@ -183,7 +183,7 @@ export function exportFiles(app: string, entries: CacheEntry[], boxes: Boxes, cs
   const tree = screenTree(entries)
   return [
     { name: 'HANDOFF.md', data: HANDOFF(app) },
-    { name: 'README.md', data: readme(app, entries, screens) },
+    { name: 'README.md', data: readme(app, root.project ?? short(sentenceOf(app), 80), entries, screens) },
     { name: 'rules.md', data: ['# Rules', '', 'Every screen follows these.', '', ...boxes.rules.map((r) => `- ${r.id}: ${r.text}`), ''].join('\n') },
     ...screens.map((e) => ({ name: `screens/${nameOf(e)}.html`, data: screenPage(e, css, files, backOf(e)) })),
   ]
@@ -202,13 +202,13 @@ const themeCss = () => ['pico', 'mockup'].map((n) => readFileSync(join(THEMES_DI
 export const exportRoute = (cacheOf: (req: Request) => ScreenCache) => (req: Request): Response => {
   const cache = cacheOf(req)
   const app = new URL(req.url).searchParams.get('app')?.trim() ?? ''
-  if (!app || app.length > 2000) return Response.json({ error: 'app must be 1-2000 characters' }, { status: 400 })
+  if (!app || !appFits(app)) return Response.json({ error: `app must be 1-${CHARS.app} characters` }, { status: 400 })
   const { entries, boxes } = cache.map(app)
   const first = entries.find((e) => e.key === screenKey(app, null))
   const files = first && exportFiles(first.app, entries, boxes, themeCss())
   if (!files) return Response.json({ error: 'no such project' }, { status: 404 })
   // One folder named like the zip, so unzip makes one folder.
-  const slug = slugOf(first.app)
+  const slug = slugOf(first.project ?? sentenceOf(first.app))
   return new Response(zip(files.map((f) => ({ ...f, name: `${slug}/${f.name}` }))), { headers: {
     'Content-Type': 'application/zip', 'Content-Disposition': `attachment; filename="${slug}.zip"`, 'Cache-Control': 'no-store',
     // For the page's hint: the screens in this zip, and those they link to that are not drawn.

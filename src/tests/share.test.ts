@@ -67,7 +67,7 @@ describe('sharing', () => {
     const map = await (await fetch(url(`/api/s/${token}/map`))).json()
     expect(map).toMatchObject({ role: 'view', app: APP, root: home })
     expect(map.screens.map((s: any) => [s.key, s.name, s.title, s.parent])).toEqual([[home, 'home', 'Home', null], [nights, 'nights', 'Nights', home]])
-    expect(Object.keys(map)).toEqual(['role', 'app', 'theme', 'root', 'screens'])
+    expect(Object.keys(map)).toEqual(['role', 'app', 'name', 'theme', 'root', 'screens'])
     expect(Object.keys(map.screens[0])).toEqual(['key', 'name', 'title', 'html', 'device', 'parent'])
     expect(map.screens[1].html).toBe('<h1>Nights</h1><button data-action="back">Back</button>')
   })

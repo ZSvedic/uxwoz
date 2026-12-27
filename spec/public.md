@@ -162,7 +162,7 @@ the index.
 - `POST /api/step {step}` → 204 for `arrived` and `toured` (the tour's last mock came into view); another step
   is 400. The other steps (`starter`, `picked`, `own`, `limit`, `asked`, `verified`) the server counts itself,
   each once per person (`asked` when the code is made, also for somebody who is no person yet: once a day per email then; a visitor whose code registered somebody else's account counts again with their next email): `starter` and `own` at a `POST /api/screen` for a Home not in the person's cache, with
-  a starter's prompt or another; `picked` (the admin's page calls it *clicked on from a mock*; the stored name
+  a starter's prompt (at any size) or another; `picked` (the admin's page calls it *clicked on from a mock*; the stored name
   stays) at the person's first click into a new screen (a `POST /api/screen` with `from`); `limit` at a 402 `allowance`. `arrived` and `toured` together are counted at most 50 times
   a day per address, and an `arrived` before the person exists counts for the day only.
 - `POST /api/signin {email}` → 204, and a code is sent: six digits, good for 15 minutes, dead after 5
@@ -181,8 +181,8 @@ the index.
   new account (the card thanks it; for an account that existed it closes). A new email takes over the
   visitor's person (the mockups stay where they are) and adds the top-up (`topup`, $0.50) to its
   allowance at once; with no visitor it makes a person with the visitor's allowance and the top-up. An email with
-  an account signs in to it: the visitor's mockups move in, except those whose prompt the account
-  already has, and the visitor's person is deleted; signing in again adds nothing. 400 *That code is not right.* (each wrong one counts
+  an account signs in to it: the visitor's mockups move in, except those whose sentence the account
+  already has at the same size (one whose id is not free there, or is being drawn, comes in with its size in its id), and the visitor's person is deleted; signing in again adds nothing. 400 *That code is not right.* (each wrong one counts
   toward the email's 15 a day), 429 *Too many codes…* past them, 403 *This account is closed. Write to …* (as above) for a
   blocked email (after the right code, so only its owner learns it), 429 when the address made its
   accounts and the email is new; the right code stays good then, to use from another network.
@@ -314,7 +314,7 @@ Recorded = {events: [ms, text][], final: FinalEvent}   // ms since the call bega
 - `Io.record?: (r: Recorded, call: {model, user}) => void` captures a live call; `recorded?: Recorded`
   on a call replays one: the same events at twice the recorded speed (each after half its recorded
   delay, `REPLAY_SPEED`), no network, no `spent`.
-- In a mockup whose normalized prompt is a starter's and whose device has a recording: a recorded
+- In a mockup whose sentence, normalized, is a starter's and whose device has a recording: a recorded
   screen's first design is `designs[0]`, and Another on it, while its prompt is the recorded one and
   one design shows in its History, is `designs[1]`. Anything else (a screen with no recording, Draw
   again, a third design, an Edit) is a live, paid call.
