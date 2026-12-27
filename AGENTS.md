@@ -10,6 +10,7 @@
 | How to run, test, re-record | [README.md](README.md) |
 | How to write any markdown you add | [process/writing-style.md](process/writing-style.md) |
 | The product idea, who it is for, what Zel wants it to be | [process/uxwoz-product-brief.md](process/uxwoz-product-brief.md) |
+| Where to post UXWoz, on which day, with which text | [process/marketing-plan.md](process/marketing-plan.md) |
 | Working alone for an hour or more, when Zel's prompt names it | [process/autonomous-sessions.md](process/autonomous-sessions.md) |
 | Past decisions and status reports | [process/journal/](process/journal/): read, don't rewrite |
 
