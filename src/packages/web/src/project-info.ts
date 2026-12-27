@@ -2,14 +2,11 @@
 // size, the models used, the mocks and their cost, the date. sharing.ts draws it.
 
 import { DEVICES, LEGACY_WIDTH, type Device } from '@uxwoz/core/frame'
+import { NAME_CHARS, cleanName } from '@uxwoz/core/keys'
 import type { CacheEntry } from '@uxwoz/core'
 import { fmtUsd, type Fields } from './flip.ts'
 import { dayOf } from './pins.ts'
 
-/** The longest name the server takes. */
-export const NAME_CHARS = 60
-/** A name as it is kept: single spaces, none around it. */
-export const cleanName = (typed: string) => typed.replace(/\s+/g, ' ').trim()
 /** The words for a name left empty or too long; '' when it may go. */
 export function nameWrong(typed: string): string {
   const n = cleanName(typed)

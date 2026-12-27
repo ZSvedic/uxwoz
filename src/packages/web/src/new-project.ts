@@ -1,7 +1,7 @@
 // New project's two panels, worked out with no page (spec/behavior.md, New project): which one is open and what
 // the prompt box holds (`NewProject`), the grey line of the closed examples, and where their list is cut. menu.ts runs them.
 
-import { normalizePrompt, sentenceOf } from '@uxwoz/core/keys'
+import { sentenceKey, sentenceOf } from '@uxwoz/core/keys'
 
 /** Try an example, or Describe your own: one of the two is always open. */
 export type Panel = 'examples' | 'own'
@@ -13,8 +13,7 @@ const KEY = 'uxwoz:panel', KEPT = 'uxwoz:first'
 export type Kept = { text: string; tab: string; seen: boolean; size?: string }
 /** The kept sentence's project is in Recent: the same sentence at the same size (a project with no size is every size). */
 export const isThere = (k: Pick<Kept, 'text' | 'size'>, recent: { app: string; device?: string }[]) => {
-  const norm = (s: string) => normalizePrompt(sentenceOf(s))
-  return recent.some((a) => norm(a.app) === norm(k.text) && (!k.size || !a.device || a.device === k.size))
+  return recent.some((a) => sentenceKey(a.app) === sentenceKey(k.text) && (!k.size || !a.device || a.device === k.size))
 }
 
 /**

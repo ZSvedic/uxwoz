@@ -5,6 +5,7 @@
 
 import type { CacheEntry } from '@uxwoz/core'
 import { normalizePrompt, sentenceOf } from '@uxwoz/core/keys'
+import { projectName } from '@uxwoz/core/tree'
 import { DEVICES, type Device } from '@uxwoz/core/frame'
 import type { Box } from './boxes.ts'
 import { keepPlace, put } from './focus.ts'
@@ -170,16 +171,11 @@ export function renderToolbar() {
   fitBar()
 }
 
-/** A project's name, else (before names) the one the model gave its Home, else the sentence typed. */
-export const projectLabel = (app: string, name?: string | null) => name?.trim() || sentenceOf(app)
-/** The same from its Home, as the server works it out for Recent. */
-export const projectName = (app: string, home?: Pick<CacheEntry, 'project' | 'versions'>) =>
-  projectLabel(app, home?.project?.trim() || home?.versions.at(-1)?.name)
 /** Recent's rows: each project's name. Where another row has the same name, its size after it when that tells it from
  *  them, else its sentence (with the size, where another row has that too). */
 export function recentLabels(list: { app: string; name?: string; device?: Device }[]): { text: string; size: string }[] {
   const same = (a: string, b: string) => normalizePrompt(a) === normalizePrompt(b)
-  const name = (a: (typeof list)[number]) => projectLabel(a.app, a.name)
+  const name = (a: (typeof list)[number]) => a.name || sentenceOf(a.app)
   return list.map((a) => {
     const twins = list.filter((b) => b !== a && same(name(a), name(b))), size = a.device ? DEVICES[a.device]?.label ?? '' : ''
     if (!twins.length) return { text: name(a), size: '' }
@@ -193,7 +189,7 @@ function renderDrop() {
   const v = d!.view()
   const byKey = new Map(v.mocks.map((e) => [e.key, e]))
   const home = v.app ? byKey.get(normalizePrompt(v.app)) : undefined
-  $('dropSentence').textContent = v.app ? projectName(v.app, home) : ''
+  $('dropSentence').textContent = v.app ? projectName(home, v.app) : ''
   $('dropSentence').title = v.app ? sentenceOf(v.app) : ''
   const rows = treeRows(v.mocks.map((e) => ({ key: e.key, planned: e.planned })), d!.parentOf, v.box ? null : v.current)
   keepPlace(() => $('dropTree'), () => $('dropTree').replaceChildren(...rows.map((r) => {

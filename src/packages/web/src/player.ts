@@ -13,7 +13,7 @@ import { anchorOf, numbered, partLabel, pinLayer, playerFit, playerThemeFiles, s
 import { couldNot, whyNot } from './plain.ts'
 
 interface Screen { key: string; name: string; title: string; html: string; device?: Device; parent: string | null }
-interface PlayerMap { role: 'view' | 'comment'; app: string; theme?: string; root: string; screens: Screen[] }
+interface PlayerMap { role: 'view' | 'comment'; app: string; name: string; theme?: string; root: string; screens: Screen[] }
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
 const token = location.pathname.split('/')[2] ?? ''
@@ -93,7 +93,7 @@ function show(key: string, push = true) {
   frame = showPage(frame, framePage(s.html, css, true), () => locate())
   $('name').textContent = s.title
   // The partner's tab: the mock's name and Home's, not the sentence the owner typed to start the project.
-  document.title = tabTitle(s.title, byKey.get(map.root)?.title ?? '')
+  document.title = tabTitle(s.title, map.name !== map.app ? map.name : byKey.get(map.root)?.title ?? '')
   // Home has no Back and no trail: it would only say its name again.
   $('back').hidden = history.length < 2
   $('trail').replaceChildren(...trailOf(history).flatMap((k, i) => {

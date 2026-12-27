@@ -19,7 +19,7 @@ import { addStep, applyMap, saveCurrent, setCurrent, syncAddress, undrawn, walkB
 import { renderToolbar } from './bar.ts'
 import { toMock } from './focus.ts'
 import { renderInfo } from './sharing.ts'
-import { drawn, giveBack, loadRecent, settled } from './menu.ts'
+import { askAgain, drawn, giveBack, loadRecent, settled } from './menu.ts'
 import { $, deviceSelect, drawing, generate, modelSelect, state, type Making } from './state.ts'
 
 // ---- Views
@@ -140,6 +140,7 @@ async function keepAsking(app: string) {
  */
 export async function openScreen(action: string | null, from: string | null, label: string | null, size?: Device, link = false) {
   if (state.tour) return
+  from = from && nowKey(from)
   // A project keeps the size its Home was drawn at; the size picked (or the one Start over keeps) counts for a first Home only.
   const app = state.app, home = app ? state.entries.get(screenKey(app, null)) : undefined
   const device = home ? home.versions[0]?.device : size ?? deviceSelect.value as Device
@@ -192,7 +193,8 @@ export async function openScreen(action: string | null, from: string | null, lab
     const away = left()
     stopMaking()
     if (m && state.entries.size) undrawn(m.key) // a first Home's step gets the address of what shows instead
-    if (answered) refused = { app, run: () => openScreen(action, from, label, size, link) }
+    // A first Home asks for its project again: the account signed in to may have the sentence, at this size or another.
+    if (answered) refused = { app, run: () => (action == null && app && device ? askAgain(app, device) : openScreen(action, from, label, size, link)) }
     if (action == null && !state.entries.size) {
       // A first Home: New project opens (after the account card, if that opened), a typed sentence back in its box.
       if (answered && !$('account').hidden) refusedFirst = app
@@ -211,11 +213,16 @@ export let refusedFirst: string | null = null
 /** The last request the meter refused, in its project, until the next request: sent again after a sign-up. */
 let refused: { app: string | null; run: () => unknown } | null = null
 
+/** The open project has a new id since a sign-in: what was refused in it still names its mocks by the old one. */
+let moved: { from: string; to: string } | null = null
+export const movedTo = (from: string, to: string) => { moved = { from: screenKey(from, null), to: screenKey(to, null) } }
+const nowKey = (k: string) => (moved && !state.entries.has(k) && (k === moved.from || k.startsWith(`${moved.from} » `)) ? moved.to + k.slice(moved.from.length) : k)
+
 /** After a sign-up: the last refused request is sent again (a first Home, a click, an Edit, Another). */
 export async function again() {
   const r = refused, first = refusedFirst
   refused = refusedFirst = null
-  if (r && r.app === state.app && state.app) await r.run()
+  if (r?.app && state.app && nowKey(screenKey(r.app, null)) === screenKey(state.app, null)) await r.run()
   else if (first) settled(first)
 }
 
@@ -314,6 +321,7 @@ export function another(key: string) {
  *  key changed, so the project opens again under it (also when the request is sent again after a sign-up). `by`: how
  *  an Edit's words came, for the counts. */
 export async function revise(key: string, change: string | null, prompt?: string, redraw = false, again?: () => unknown, by: 'typing' | 'voice' = 'typing'): Promise<CacheEntry | null> {
+  key = nowKey(key)
   const e = state.entries.get(key)
   if (!e?.versions.length || state.tour) return null
   if (state.busy) { hint(); return null }

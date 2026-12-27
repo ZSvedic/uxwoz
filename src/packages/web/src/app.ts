@@ -14,9 +14,10 @@ import { endExampleHint, failed, hint, mapOf, post, settle, showError, showLasti
 import { Said, whyNot } from './plain.ts'
 import { landing, readAddress } from './address.ts'
 import { address, applyMap, boxShown, currentKey, follow, goTo, notHere, resetTrail, setCurrent, showBox, syncAddress, tourNext, trailStep, undrawn, walkTrail } from './nav.ts'
-import { again, all, cardClosed, draw, echo, labelOf, onAction, openScreen, stopMaking, treeParent } from './screens.ts'
+import { again, movedTo, all, cardClosed, draw, echo, labelOf, onAction, openScreen, stopMaking, treeParent } from './screens.ts'
 import { closeMenus, initBar } from './bar.ts'
 import { bringBack, closeMenu, drawAgain, initMenu, loadRecent, openMenu, recent, tellBack } from './menu.ts'
+import { isThere } from './new-project.ts'
 import { editLinkApp, loadShared, renderPage, shareToken } from './sharing.ts'
 import { initAccount } from './account-ui.ts'
 import { initFocus, toMock } from './focus.ts'
@@ -68,7 +69,8 @@ async function openProject(asked: string, make: boolean, sid: string | null | un
   if (!res.ok && res.status !== 401) throw new Said(whyNot(res, null))
   const map = res.ok ? await res.json() as { app?: string; entries: CacheEntry[] } : { entries: [] }
   if (n !== state.starts) return null // a newer project was opened meanwhile
-  const app = bySize ? map.app ?? asked : asked
+  // Its id: as its Home has it, else (none yet) as the server says.
+  const id = bySize ? map.app ?? asked : asked, app = map.entries.find((e) => e.key === screenKey(id, null))?.app ?? id
   if (!make && !map.entries.length) {
     store.set('uxwoz:app', '')
     if (sid !== undefined) await notHere()
@@ -149,6 +151,26 @@ export async function openLast(inPlace = false, except?: string) {
   await openTour({}, inPlace)
 }
 
+/**
+ * Signed in: Recent is the account's. The open project came along with its address, but under a new id when the account
+ * had its sentence at another size, or gave way to the account's own of that sentence and size: opened again from there,
+ * where it was. Then the request the meter refused is sent again.
+ */
+async function signedIn() {
+  const app = state.app, home = app && !state.tour ? state.entries.get(screenKey(app, null)) : undefined
+  await loadRecent()
+  if (app && home && app === state.app) {
+    const size = home.versions[0]?.device
+    const now = (recent().find((a) => a.id === home.mid) ?? recent().find((a) => isThere({ text: app, size }, [a])))
+    if (now && (now.app !== app || now.id !== home.mid)) {
+      const at = readAddress(location.pathname)
+      movedTo(app, now.app)
+      await start(now.app, false, { sid: now.id === home.mid ? at?.at : null, box: at?.box, inPlace: true }).catch((e) => failed('open the project', e))
+    }
+  }
+  void again()
+}
+
 export function closeMockup() {
   state.busy?.abort()
   store.set('uxwoz:app', '')
@@ -205,7 +227,7 @@ async function init() {
     closeMenu,
   })
   initMenu(cfg)
-  initAccount({ post, showError, loadRecent, closeMenus, signedUp: again, dismissed: () => { cardClosed(); accountClosed(); showLasting() }, roleChanged: () => { renderPage(); loadShared() }, say: (t) => hint(t) }, cfg)
+  initAccount({ post, showError, closeMenus, signedUp: signedIn, dismissed: () => { cardClosed(); accountClosed(); showLasting() }, roleChanged: () => { renderPage(); loadShared() }, say: (t) => hint(t) }, cfg)
   state.themes = cfg.themes
   const theme = store.get('uxwoz:theme')
   state.theme = state.themes.some((t) => t.id === theme) ? theme! : cfg.defaultTheme

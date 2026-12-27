@@ -124,7 +124,7 @@ test('XWZ022: Copied ✓ shows for a moment, and a second click inside it still 
 })
 
 test('XWZ022: the player\'s tab says the mock and Home, never the sentence the project began with', () => {
-  expect(tabTitle('Stats', 'Today')).toBe('Stats · Today')
+  expect(tabTitle('Stats', 'Habits')).toBe('Stats · Habits')
   expect(tabTitle('Today', 'Today')).toBe('Today · UXWoz')
   expect(tabTitle('Today', '')).toBe('Today · UXWoz')
 })

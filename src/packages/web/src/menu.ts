@@ -221,10 +221,16 @@ document.addEventListener('uxwoz:new-project', () => openGenerate(state.tour ? '
 /** Open a project from here: one that exists already is as good as drawn. */
 function openFrom(app: string, at: { device?: Device; bySize?: boolean; inPlace?: boolean }, undone = () => {}) {
   const text = sentenceOf(app) // as it was sent: the id the server has may be written otherwise
-  start(app, true, at).then((id) => {
+  return start(app, true, at).then((id) => {
     if (id && state.app === id && state.entries.size) drawn(text, at.device)
     else if (!id || refusedFirst !== id) project.left(text, at.device)
   }, (err) => { undone(); failed('open the project', err) })
+}
+
+/** A first Home the meter refused, after a sign-in: its sentence at its size, as New project asks. */
+export function askAgain(app: string, device: Device) {
+  const text = sentenceOf(app)
+  return openFrom(text, { device, bySize: true }, () => { if (project.sent(text, device)) giveBack(text) })
 }
 
 const isExample = (text: string) => STARTERS.some((s) => s.prompt === text)

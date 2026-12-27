@@ -1,10 +1,9 @@
 // The menu's Project info page (spec/behavior.md, The menu), with no page: the name's check, the size, the facts.
 import { expect, test } from 'bun:test'
 import type { CacheEntry, Version } from '@uxwoz/core'
-import { cleanName, nameWrong, projectFacts, sizeLine } from '../packages/web/src/project-info.ts'
+import { nameWrong, projectFacts, sizeLine } from '../packages/web/src/project-info.ts'
 
-test('a name is kept with single spaces, and one left empty or over 60 characters says so', () => {
-  expect(cleanName('  Cat \n  box ')).toBe('Cat box')
+test('a name left empty or over 60 characters says so', () => {
   expect(nameWrong('  ')).toBe('Type a name first.')
   expect([nameWrong('x'.repeat(60)), nameWrong(` ${'x'.repeat(60)}  `)]).toEqual(['', ''])
   expect(nameWrong('x'.repeat(61))).toBe('That is over 60 characters: make it shorter.')

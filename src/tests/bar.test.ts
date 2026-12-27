@@ -1,8 +1,9 @@
 // The top bar (spec/behavior.md, Top bar and New project), with no DOM: the dropdown's rows, the size a window is
 // offered, when the boxes fit the bar.
 import { describe, expect, test } from 'bun:test'
+import { projectName } from '@uxwoz/core/tree'
 import type { CacheEntry } from '@uxwoz/core'
-import { NAME_ROOM, projectLabel, projectName, recentLabels, boxesShow, keyOf, sizeFor, treeRows } from '../packages/web/src/bar.ts'
+import { NAME_ROOM, recentLabels, boxesShow, keyOf, sizeFor, treeRows } from '../packages/web/src/bar.ts'
 
 describe('the dropdown\'s tree', () => {
   // Home → Monstera → Care log (planned); Home → Schedule; Home → Add a plant → Scan a label (planned).
@@ -53,19 +54,12 @@ describe('the keys', () => {
   })
 })
 
-test('a project is labelled by the name the model gave Home, else by the sentence typed', () => {
-  expect(projectLabel('an app for tracking how many glasses of water I drink each day', 'Water log')).toBe('Water log')
-  expect(projectLabel('an app for tracking water', null)).toBe('an app for tracking water')
-  expect(projectLabel('an app for tracking water', '  ')).toBe('an app for tracking water')
-  expect(projectLabel('An app for tracking water. [small-phone]')).toBe('An app for tracking water.') // never its id
-})
-
 test('a project\'s own name goes before Home\'s, whichever version of Home shows', () => {
   const versions = [{ name: 'Water log' }, { name: 'Today' }] as CacheEntry['versions']
-  expect(projectName('A water app', { project: 'Sip', versions })).toBe('Sip')
-  expect(projectName('A water app', { versions })).toBe('Today')
-  expect(projectName('A water app [laptop]', { versions: [] })).toBe('A water app')
-  expect(projectName('A water app')).toBe('A water app')
+  expect(projectName({ project: 'Sip', versions } as CacheEntry, 'A water app')).toBe('Sip')
+  expect(projectName({ versions } as CacheEntry, 'A water app')).toBe('Today')
+  expect(projectName({ versions: [] as CacheEntry['versions'] } as CacheEntry, 'A water app [laptop]')).toBe('A water app')
+  expect(projectName(undefined, 'A water app')).toBe('A water app')
 })
 
 const rows = (list: Parameters<typeof recentLabels>[0]) => recentLabels(list).map((l) => l.text + (l.size && ` · ${l.size}`))

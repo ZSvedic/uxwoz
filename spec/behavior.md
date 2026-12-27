@@ -132,9 +132,9 @@ The page follows what happens: a mock drawn while it is open counts at once, and
 ### Export
 
 Once a project is final, **Export project…** downloads it as one zip
-(*nicesnore-a-snore-app-with-recording-as.zip*, the sentence cut after a whole word) for a coding
+(*nicesnore.zip*, from the project's name, else its sentence cut after a whole word) for a coding
 agent or a design agent to build the real front end from. Once it is saved, a hint names the file
-and says what it is, for 8 s (*Saved nicesnore-….zip: the whole project, 6 mocks, for your
+and says what it is, for 8 s (*Saved nicesnore.zip: the whole project, 6 mocks, for your
 developer or your coding agent to build from.*). Export draws nothing: when the project links to mocks
 nobody has opened, the hint says so instead, for 14 s (*Saved recipe-box.zip: 2 mocks. 4 more are linked
 but not drawn, and your agent is told to design them in the same style. To decide how they look, open
@@ -678,7 +678,7 @@ the browser and says what they think. Nothing is real-time and nobody signs in: 
 - **The player** shows one mock at a time in its frame, in the theme the owner works in, its stored HTML as it is, on
   the night sky; on a parchment strip at the top, the logo, **← Back**, its name and the trail of
   names (each one clickable); Home has no **← Back** and no trail. The tab says the mock's name and
-  Home's (*Stats · Today*; on Home *Today · UXWoz*), never the sentence the project began with. A
+  the project's (*Stats · Habits*; *UXWoz* where the two are the same), never the sentence the project began with. A
   link revoked or never made opens a page in the same look that says *This link does not work any
   more.*, with **Go to UXWoz**, and nothing else. The mock scrolls inside its
   frame as in the app. It plays no sounds and no animation. A click on a control opens the mock it

@@ -2,7 +2,8 @@
 // Feedback page (what came back, by mock; a comment shows it on its mock), with the trips. An edit link opens this app
 // on one project: every API call then carries its token.
 
-import { screenKey, sentenceOf } from '@uxwoz/core/keys'
+import { cleanName, screenKey, sentenceOf } from '@uxwoz/core/keys'
+import { projectName } from '@uxwoz/core/tree'
 import { modelLabel } from '@uxwoz/core/models'
 import type { CacheEntry, Feedback, Share, Trip } from '@uxwoz/core'
 import { EVENTS, count, oneOf } from './analytics.ts'
@@ -12,10 +13,10 @@ import { applyMap, setCurrent } from './nav.ts'
 import { failed, hint, post, showError } from './net.ts'
 import { Said, whyNot } from './plain.ts'
 import { draw, labelOf } from './screens.ts'
-import { closeMenus, projectName } from './bar.ts'
+import { closeMenus } from './bar.ts'
 import { locked, mayShareEdit, needsAccount, whoKnown } from './account-ui.ts'
 import { openMenu, renamed } from './menu.ts'
-import { cleanName, nameWrong, projectFacts } from './project-info.ts'
+import { nameWrong, projectFacts } from './project-info.ts'
 import { keepPlace, put } from './focus.ts'
 import { $, state } from './state.ts'
 import { copyWay, dayOf, flash, SHARE_REFRESH_MS, whileOpen } from './pins.ts'
@@ -35,12 +36,12 @@ if (shareToken) {
   for (const id of ['menuNew', 'shareMenu', 'feedbackMenu']) $(id).hidden = true
 }
 
-/** The project an edit link opens, and the theme its owner works in. */
+/** The project an edit link opens, by its Home's key (the link's `app` is its sentence alone), and the theme its owner works in. */
 export async function editLinkApp(): Promise<{ app: string; theme: string } | null> {
   const res = await fetch(`/api/s/${shareToken}/map`)
   if (!res.ok) { showError('This link does not work any more.'); return null }
-  const { app, theme } = await res.json()
-  return { app, theme }
+  const { root, theme } = await res.json()
+  return { app: root, theme }
 }
 
 type Link = Share & { url: string }
@@ -148,7 +149,7 @@ export function renderInfo() {
   if (page !== 'info' || panel.hidden) return
   const app = state.app, key = screenKey(app ?? '', null), home = state.entries.get(key)
   if (!app || state.tour || !home?.versions.length) return closeMenus()
-  const name = projectName(app, home), facts = projectFacts([...state.entries.values()], key, modelLabel)
+  const name = projectName(home, app), facts = projectFacts([...state.entries.values()], key, modelLabel)
   const now = JSON.stringify([app, name, facts])
   if (now === infoSaid) return
   if (infoSaid && JSON.parse(infoSaid)[0] !== app) typed = null
@@ -182,7 +183,7 @@ async function saveName(field: HTMLInputElement) {
   const map = await res?.json().catch(() => null)
   if (!res?.ok || !map?.entries) return failed('rename the project', new Said(whyNot(res, map)))
   const home = (map.entries as CacheEntry[]).find((e) => e.key === screenKey(app, null))
-  renamed(app, projectName(app, home))
+  renamed(app, projectName(home, app))
   if (app === state.app) {
     if (field.value === text) { typed = null; infoSaid = '' } // else more was typed since
     applyMap(map)
