@@ -253,6 +253,7 @@ scheme from `X-Forwarded-Proto` (its first value) when present, else the request
   script of the privacy page and `/about` (`privacy-page.ts`, built once). Both serve the visit counts ([public.md](public.md#what-the-counts-send)).
 - `GET /about`: one fixed text (`web/src/about.html`), served as `/privacy` is, its styles inlined.
   `GET /about/{canvas,mock,rules}.webp`: its pictures (`web/about/`, under 150 KB each, kept a day); any other name is 404.
+- An address with a slash at its end (`/about/`) answers 301 to the one without.
 - `GET /robots.txt` allows everything and names the sitemap. Do not block `/s/` there: a crawler that may not open a
   share link never sees its `noindex`. `GET /sitemap.xml` lists `/`, `/about` and `/privacy` at `https://app.uxwoz.com`, whatever the host.
 - **For crawlers**: these four answer everyone, with the owner's gate on or off, and set no cookie and make no

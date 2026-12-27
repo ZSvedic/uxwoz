@@ -358,7 +358,12 @@ export function createServer(opts: ServerOptions = {}) {
         }),
       },
     })),
-    fetch: () => new Response('Not found', { status: 404 }),
+    // An address typed with a slash at its end goes to the one without. Plain names only, so never to another site.
+    fetch: (req) => {
+      const { pathname, search } = new URL(req.url)
+      const to = /^(GET|HEAD)$/.test(req.method) && /^((?:\/[\w-]+)+)\/$/.exec(pathname)?.[1]
+      return to ? new Response(null, { status: 301, headers: { Location: to + search } }) : new Response('Not found', { status: 404 })
+    },
   })
   const stop = server.stop.bind(server)
   return Object.assign(server, {

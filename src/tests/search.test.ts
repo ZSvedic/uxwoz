@@ -53,6 +53,19 @@ describe('search engines', () => {
     }
   })
 
+  test('an address with a slash at its end goes to the one without, never to another site', async () => {
+    start()
+    for (const [path, to] of [['/about/', '/about'], ['/privacy/?a=1', '/privacy?a=1'], ['/m/abc123/home/', '/m/abc123/home']] as const) {
+      const res = await get(path)
+      expect([path, res.status, res.headers.get('location')]).toEqual([path, 301, to])
+    }
+    for (const path of ['//evil.example/', '/%5Cevil.example/', '/nothing']) {
+      const res = await fetch(server!.url.origin + path, { redirect: 'manual' })
+      expect([path, res.status, res.headers.get('location')]).toEqual([path, 404, null])
+    }
+    expect((await fetch(new URL('/about/', server!.url), { method: 'POST', redirect: 'manual' })).status).toBe(404)
+  })
+
   test('robots.txt blocks nothing, so the noindex of share links is seen, and names the sitemap', async () => {
     start()
     const robots = await get('/robots.txt')
