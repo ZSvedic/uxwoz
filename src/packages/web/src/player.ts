@@ -1,9 +1,9 @@
 // The player of a share link: one mock at a time in a frame of its own size that scrolls inside, Back and the trail
 // of names. A comment link asks for a name first, then adds comments: a tap uses the app, a hold on a part (the frame
 // says which) opens the one sheet, just above the keyboard, with the part in a gold frame over it. A sent comment is a
-// numbered pin on its part, which shows the words; one with no place on the mock has its pin in the strip at the top.
-// One dialog: before words being typed are dropped. Each visit sends its trip (the mocks seen, the dead controls
-// clicked) as it changes.
+// numbered pin on its part, which opens the same sheet with its words, to change or delete; *Your 3 comments* lists them
+// all in that sheet. Browser dialogs: before words being typed are dropped, and before a comment is deleted. Each visit
+// sends its trip (the mocks seen, the dead controls clicked) as it changes.
 
 import type { Feedback } from '@uxwoz/core'
 import { FRAME_SANDBOX, framePage, type Device } from '@uxwoz/core/frame'
@@ -11,7 +11,7 @@ import { linkTarget } from '@uxwoz/core/keys'
 import { askRole, count, viewed } from './analytics.ts'
 import { el } from './boxes.ts'
 import { showPage } from './mock-frame.ts'
-import { aboutOf, anchorOf, bubbleAt, earlier, liftFor, numbered, pinLayer, playerFit, playerThemeFiles, sideOf, tabTitle, trailOf, visit, type Spot } from './pins.ts'
+import { aboutOf, anchorOf, earlier, liftFor, numbered, pinLayer, playerFit, playerThemeFiles, tabTitle, trailOf, visit, type Spot } from './pins.ts'
 import { couldNot, whyNot } from './plain.ts'
 
 interface Screen { key: string; name: string; title: string; html: string; device?: Device; parent: string | null }
@@ -28,7 +28,8 @@ const random = () => [...crypto.getRandomValues(new Uint8Array(12))].map((b) => 
 // blocks it can still comment (as a new visitor on each load).
 const visitor = store.get('uxwoz:visitor') ?? random()
 store.set('uxwoz:visitor', visitor)
-let name = store.get('uxwoz:visitor-name') ?? ''
+// Under `uxwoz:visitor-name` the page before XWZ096 sometimes kept a comment as the name: nobody's is read from there.
+let name = store.get('uxwoz:reviewer') ?? ''
 
 let frame = $<HTMLIFrameElement>('frame')
 frame.setAttribute('sandbox', FRAME_SANDBOX)
@@ -44,8 +45,9 @@ const addTo = (list: string[], v: string) => { if (list.length < 50) list.push(v
 let mine: Feedback[] = []
 const current = () => byKey.get(history.at(-1) ?? '')
 
+/** No answer in 15 s is a failure, so a sheet that is sending never stays locked. */
 const post = (what: string, body: object) =>
-  fetch(`/api/s/${token}/${what}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ visitor, name, ...body }) })
+  fetch(`/api/s/${token}/${what}`, { method: 'POST', signal: AbortSignal.timeout?.(15_000), headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ visitor, name, ...body }) })
 
 let toastTimer: ReturnType<typeof setTimeout> | undefined
 function toast(text: string, ms = 2500) {
@@ -83,8 +85,12 @@ function layout() {
   Object.assign($('fit').style, { width: `${fit.w * k}px`, height: `${fit.h * k}px` })
   settle()
   drawPins()
+  // The frame may be another size, and `k`: where its parts are is asked again.
+  locate()
 }
 addEventListener('resize', layout)
+// The strip at the top may grow (its letters load late): the mock moves down and gets that much less.
+new ResizeObserver(layout).observe(document.querySelector('.bar')!)
 
 function show(key: string, push = true) {
   const s = byKey.get(key)
@@ -94,7 +100,7 @@ function show(key: string, push = true) {
   // A new frame is asked where its parts are once it has loaded.
   frame.title = `${s.title}, mock`
   frame = showPage(frame, framePage(s.html, css, true), () => {
-    if (map.role === 'comment') frame.contentWindow?.postMessage({ uxwoz: 'hold' }, '*')
+    tellFrame()
     locate()
   })
   $('name').textContent = s.title
@@ -108,13 +114,11 @@ function show(key: string, push = true) {
     if (b instanceof HTMLButtonElement) b.addEventListener('click', () => { if (!leave()) return; history = history.slice(0, i + 1); show(k, false) })
     return i ? [' → ', b] : [b]
   }))
-  // A new mock: no sheet, no words shown, its pins once the frame says where its parts are.
+  // A new mock: no sheet, its pins once the frame says where its parts are.
   closeSheet()
-  opened = ''
   located = null
   spots = []
   asked++
-  $('hint').textContent = HINT
   addTo(trip.screens, s.title)
   sendTrip()
   layout()
@@ -142,8 +146,8 @@ const nowhere = (words: string) => (map.role === 'comment' ? toast('Not designed
 
 /** A click in the mock: open the mock it names, else it is a dead control. */
 function go(action: string, label: string) {
-  // While a comment is written the mock is behind the sheet: only its own script could have sent this.
-  if (!current() || draft) return
+  // While the sheet is open a press uses nothing: only the mock's own script could have sent this.
+  if (!current() || sheetOpen()) return
   const t = linkTarget(action)
   // Back is the page's own ← Back: to the mock the visitor came from.
   if (t && 'back' in t && history.length > 1) return back()
@@ -153,6 +157,10 @@ function go(action: string, label: string) {
   sendTrip()
   nowhere('Not designed yet')
 }
+
+// Does nothing itself: without one in the page, an iPhone gives the frame's script no finger going down, only clicks, so
+// no hold (seen in Safari on iOS, 2026-12-27).
+addEventListener('pointerdown', () => {})
 
 addEventListener('message', (e) => {
   const d = e.data
@@ -164,26 +172,25 @@ addEventListener('message', (e) => {
     $('device').classList.toggle('below', !!d.below)
     locate()
   }
-  else if (d.uxwoz === 'open' && typeof d.url === 'string' && /^https?:\/\/\S+$/i.test(d.url) && d.url.length <= 2000) open(d.url, '_blank', 'noopener,noreferrer')
-  else if (d.uxwoz === 'nowhere') { if (!draft) nowhere('This control leads nowhere yet.') }
+  else if (d.uxwoz === 'open' && !sheetOpen() && typeof d.url === 'string' && /^https?:\/\/\S+$/i.test(d.url) && d.url.length <= 2000) open(d.url, '_blank', 'noopener,noreferrer')
+  else if (d.uxwoz === 'nowhere') { if (!sheetOpen()) nowhere('This control leads nowhere yet.') }
   else if (d.uxwoz === 'wheel') scrollBy(Number(d.dx) || 0, Number(d.dy) || 0)
   else if (d.uxwoz === 'action' && typeof d.prompt === 'string') go(d.prompt, typeof d.label === 'string' ? d.label.slice(0, 80) : '')
-  else if (d.uxwoz === 'touch') showWords('')
-  else if (d.uxwoz === 'hold' && map.role === 'comment' && !draft) {
-    const part = partOf(d.part), dead = part && typeof d.action === 'string' && d.action && !target(d.action)
-    openSheet({ ...part && { part }, ...dead && { label: part.text.slice(0, 80) } })
-    // An iPhone opens its keyboard only as a finger goes up (`released`); a focus before that would spoil it.
-    if (matchMedia('(pointer: fine)').matches) $('words').focus({ preventScroll: true })
-  }
-  else if (d.uxwoz === 'released' && draft) $('words').focus({ preventScroll: true })
+  // A tap beside the sheet closes it while nothing is typed in it.
+  else if (d.uxwoz === 'tapped') { if (!typing()) cancel() }
+  else if (d.uxwoz === 'hold' && map.role === 'comment') held(partOf(d.part), d.dead === true || typeof d.action === 'string' && !!d.action && !target(d.action))
+  // A mouse goes on to the field. A finger does not: an iPhone would ring the field and open no keyboard.
+  else if (d.uxwoz === 'released' && draft && !draft.f) words.focus({ preventScroll: true })
   else if (d.uxwoz === 'located' && d.n === asked && Array.isArray(d.spots)) {
-    spots = d.spots.filter((x: any) => typeof x?.id === 'string').map((x: any) => { const p = partOf({ ...x, text: '-' })!; return { id: x.id as string, x: p.x * k, y: p.y * k, w: p.w * k, h: p.h * k, side: sideOf(x.side) } })
+    spots = d.spots.filter((x: any) => typeof x?.id === 'string').map((x: any) => { const p = partOf({ ...x, text: '-' })!; return { id: x.id as string, x: p.x * k, y: p.y * k, w: p.w * k, h: p.h * k } })
     // Found counts a part scrolled out of view too: only a part not in the mock any more is about an earlier version.
     located = new Set([...spots.map((x) => x.id), ...Array.isArray(d.away) ? d.away.filter((x: unknown) => typeof x === 'string') : []])
+    if (located.has(reach)) reach = ''
+    drawAbout()
     settle()
     drawPins()
   }
-  else if (d.uxwoz === 'key' && d.key === 'Escape') escape()
+  else if (d.uxwoz === 'key' && d.key === 'Escape') cancel()
 })
 
 function back() {
@@ -195,20 +202,22 @@ $('back').addEventListener('click', back)
 
 // ---- Feedback (comment links only)
 
-const HINT = 'Hold any part to comment.'
-/** The comment being written, on a part, a control not designed yet (`label`) or the whole screen. While it is
- * `sending`, its button says so and a second Send does nothing. */
-interface Draft { part?: Part; label?: string; sending?: boolean }
+/** What the sheet is about: a new comment on a part, a control not designed yet (`label`) or the whole screen, or one of
+ * the reviewer's own (`f`). While it is `sending`, its button says so and a second Send does nothing. */
+interface Draft { part?: Part; label?: string; f?: Feedback; sending?: boolean }
 let draft: Draft | null = null
+/** Whether the sheet lists the reviewer's comments. */
+let listing = false
+const sheetOpen = () => !!draft || listing
 /** Where the page was scrolled to before the sheet, for after: a phone's keyboard moves it. */
 let before = 0
-/** Whether Whole screen was pressed with the keyboard: its place is given back after. */
-let byKeys = false
+/** What opened the sheet by a key, as a selector: the keyboard's place is given back to it after. */
+let opener = ''
 /** Words whose sending failed after the visitor left their mock (`key`): the sheet opens with them again there, one at a
  * time. */
 let unsent: { key: string; draft: Draft; text: string }[] = []
-/** The comment whose words show at its pin; '' for none. */
-let opened = ''
+/** The comment to scroll to in its mock, once the frame finds it. */
+let reach = ''
 /** The ids of this mock's comments the frame found, and where; null until it answers. */
 let located: Set<string> | null = null
 let spots: Spot[] = []
@@ -216,76 +225,120 @@ let spots: Spot[] = []
 let asked = 0
 
 const words = $<HTMLTextAreaElement>('words')
-/** Whether the open sheet has words typed in it. */
-const typing = () => !!draft && !!words.value.trim()
-/** Closing the sheet or leaving the mock drops the comment being written: ask first when it has words that are not on
- * their way already. */
-const leave = () => !typing() || !!draft?.sending || confirm('Drop the comment you are writing?')
-addEventListener('beforeunload', (e) => { if (typing()) e.preventDefault() })
+/** Whether the open sheet has words that are not kept anywhere yet. */
+const typing = () => !!draft && words.value.trim() !== (draft.f?.text ?? '').trim() && (!!draft.f || !!words.value.trim())
+/** Closing the sheet or leaving the mock loses the words being written: ask first, unless they are on their way. */
+const leave = () => !typing() || !!draft?.sending || confirm('Discard what you wrote?')
+addEventListener('beforeunload', (e) => { if (typing() || unsent.length) e.preventDefault() })
 
-const comments = () => numbered(mine.filter((f) => f.screen === current()?.key))
+/** The reviewer's own comments on the whole project, numbered. */
+const own = () => numbered(mine)
+/** The frame says what is held in it (a comment link only); with the sheet open a press there uses nothing. */
+const tellFrame = () => { if (map.role === 'comment') frame.contentWindow?.postMessage({ uxwoz: 'hold', only: sheetOpen() }, '*') }
 
-/** Open the sheet; with `text`, words that were not sent. */
-function openSheet(d: Draft, text = '') {
+/** A part held (`dead`: a control not designed yet), or none: the page itself. A new comment being written moves to it and keeps its words. */
+function held(part: Part | null, dead: boolean) {
+  if (draft?.sending || draft?.f && typing()) return
+  const d: Draft = { ...part && { part }, ...part && dead && { label: part.text.slice(0, 80) } }
+  if (draft && !draft.f) {
+    draft = d
+    drawSheet()
+    drawPins()
+    locate()
+  } else openSheet(d)
+}
+
+/** Open the sheet; with `text`, words that were not sent. `by`: what a key pressed to open it. */
+function openSheet(d: Draft | null, text = d?.f?.text ?? '', by = '') {
   // Why the words were not sent stays.
-  if (!text) $('toast').hidden = true
+  if (!text || d?.f) $('toast').hidden = true
+  if (!sheetOpen()) before = scrollY
   draft = d
-  before = scrollY
-  opened = ''
+  listing = !d
+  if (by) opener = by
   words.value = text
-  $('aboutWhat').textContent = aboutOf({ about: d.part?.text })
   $('foot').hidden = true
   $('sheet').hidden = false
-  $('pins').classList.add('holding')
   drawSheet()
+  // Not the field: a phone's keyboard comes when it is tapped.
+  $('sheet').focus({ preventScroll: true })
+  tellFrame()
   drawPins()
   locate()
 }
 /** Close the sheet; what it held is gone. */
 function closeSheet() {
-  if (!draft) return
+  if (!sheetOpen()) return
   draft = null
+  listing = false
+  reach = ''
   words.blur()
   $('sheet').hidden = true
-  $('foot').hidden = false
-  if (byKeys) $('whole').focus({ preventScroll: true })
-  byKeys = false
-  $('pins').classList.remove('holding')
+  tellFrame()
   scrollTo(0, before)
   settle()
   drawPins()
+  if (opener) document.querySelector<HTMLElement>(opener)?.focus({ preventScroll: true })
+  opener = ''
 }
-/** ✕ and Esc. */
+/** ✕, Esc and a tap beside the sheet. */
 function cancel() {
-  if (!draft || draft.sending || !leave()) return
+  if (!sheetOpen() || draft?.sending || !leave()) return
   closeSheet()
   bringUnsent()
 }
 $('close').addEventListener('click', cancel)
-const escape = () => (draft ? cancel() : showWords(''))
-addEventListener('keydown', (e: KeyboardEvent) => { if (e.key === 'Escape' && !e.isComposing) escape() })
-$('whole').addEventListener('click', (e) => { openSheet({}); byKeys = !e.detail; words.focus({ preventScroll: true }) })
-// A tap beside the sheet closes it while it is empty, and any tap puts away the words of a pin.
-$('pins').addEventListener('click', (e) => { if (e.target === $('pins') && !typing()) cancel() })
-addEventListener('pointerdown', (e) => { if (e.target instanceof Element && !e.target.closest('.bubble, .pins button, .loose button')) showWords('') })
+addEventListener('keydown', (e: KeyboardEvent) => { if (e.key === 'Escape' && !e.isComposing) cancel() })
+$('whole').addEventListener('click', (e) => { openSheet({}, '', e.detail ? '' : '#whole'); words.focus({ preventScroll: true }) })
+$('mine').addEventListener('click', (e) => openSheet(null, '', e.detail ? '' : '#mine'))
 
-/** The sheet's button and field as they are now, the field as tall as its words. */
+/** One of the reviewer's own comments in the sheet, on its mock. */
+function openMine(f: Feedback, by = '') {
+  if (f.screen !== current()?.key && byKey.has(f.screen)) show(f.screen)
+  // Words that were not sent wait on that mock: they come first.
+  if (draft) return
+  reach = f.id
+  openSheet({ f }, f.text, by)
+}
+
+/** What the sheet is about, in its first line. */
+function drawAbout() {
+  const f = draft?.f, gone = f && (!byKey.has(f.screen) || anchorOf(f) && located && !located.has(f.id))
+  $('about').replaceChildren(...draft ? ['About ', el('b', '', aboutOf(f ?? { about: draft.part?.text })), `${gone ? earlier : ''}${f?.resolved ? ' · Resolved' : ''}`] : [el('b', '', 'Your comments')])
+}
+
+/** The sheet as it is now: the field, as tall as its words, and its buttons; or the list. */
 function drawSheet() {
-  const send = $<HTMLButtonElement>('send')
-  // What is on its way can be neither called back nor changed.
-  send.disabled = $<HTMLButtonElement>('close').disabled = words.readOnly = !!draft?.sending
-  send.textContent = send.disabled ? 'Sending…' : 'Send'
+  const send = $<HTMLButtonElement>('send'), f = draft?.f, busy = !!draft?.sending
+  // What is on its way can be neither called back nor changed; what the owner resolved stays.
+  words.readOnly = busy || !!f?.resolved
+  send.disabled = $<HTMLButtonElement>('close').disabled = $<HTMLButtonElement>('remove').disabled = busy
+  send.textContent = busy ? 'Sending…' : f ? 'Save' : 'Send'
+  send.hidden = !!f?.resolved
+  $('remove').hidden = !f || !!f.resolved
+  $('composer').hidden = listing
+  $('list').hidden = !listing
+  $('list').replaceChildren(...listing ? own().map(({ f, n }) => {
+    const b = el('button', '', el('span', 'dot', String(n)),
+      el('div', '', el('b', '', f.text ?? ''), el('small', '', `${byKey.get(f.screen)?.title ?? f.title}${f.resolved ? ' · Resolved' : ''}`)))
+    b.addEventListener('click', () => { const by = opener; closeSheet(); openMine(f, by) })
+    return b
+  }) : [], el('p', '', 'Hold any part to comment.'))
+  drawAbout()
   words.style.height = ''
   words.style.height = `${Math.min(120, words.scrollHeight + 4)}px`
   settle()
 }
 words.addEventListener('input', drawSheet)
 
-/** The box of the part being commented on, in the pins' layer; for the whole screen the layer, less its gold frame. */
-function heldBox(): Omit<Spot, 'id'> {
-  const W = $('pins').clientWidth, H = $('pins').clientHeight
-  if (!draft?.part) return { x: 7, y: 7, w: W - 14, h: H - 14 }
-  const s = spots.find((x) => x.id === 'new') ?? { ...draft.part, x: draft.part.x * k, y: draft.part.y * k, w: draft.part.w * k, h: draft.part.h * k }
+/** The box of the part the sheet is about, in the pins' layer; for the whole screen the layer, less its gold frame; null
+ * for the list and for a part that is not in sight. */
+function heldBox(): Omit<Spot, 'id'> | null {
+  if (!draft) return null
+  const W = $('pins').clientWidth, H = $('pins').clientHeight, p = draft.part, f = draft.f
+  if (f ? !anchorOf(f) : !p) return f && !byKey.has(f.screen) ? null : { x: 7, y: 7, w: W - 14, h: H - 14 }
+  const s = spots.find((x) => x.id === (f?.id ?? 'new')) ?? (p && { ...p, x: p.x * k, y: p.y * k, w: p.w * k, h: p.h * k })
+  if (!s) return null
   const y = Math.max(0, s.y), x = Math.max(0, s.x)
   return { x, y, w: Math.min(W, s.x + s.w) - x, h: Math.min(H, s.y + s.h) - y }
 }
@@ -295,8 +348,9 @@ function settle() {
   const keys = draft && v ? Math.max(0, document.documentElement.clientHeight - v.height - v.offsetTop) : 0
   $('dock').style.bottom = `${keys}px`
   let lift = 0
-  if (draft?.part) {
-    const top = $('stage').getBoundingClientRect().top + EDGE, b = heldBox()
+  const b = draft && (draft.part || draft.f && anchorOf(draft.f)) ? heldBox() : null
+  if (b) {
+    const top = $('stage').getBoundingClientRect().top + EDGE
     // An open keyboard shows a piece of the page, which it may have moved: the piece's top, where rectangles are measured.
     const room = { top: Math.max(v ? v.pageTop - scrollY : 0, document.querySelector('.bar')!.getBoundingClientRect().bottom) + 12, bottom: $('sheet').getBoundingClientRect().top - 12 }
     lift = liftFor({ top: top + b.y, bottom: top + b.y + b.h }, room)
@@ -308,90 +362,92 @@ for (const n of ['resize', 'scroll']) window.visualViewport?.addEventListener(n,
 /** This mock's words that were not sent open in the sheet again, once it is free. */
 function bringUnsent() {
   const key = current()?.key, u = unsent.find((x) => x.key === key)
-  if (!u || draft) return
+  if (!u || sheetOpen()) return
   unsent = unsent.filter((x) => x !== u)
   openSheet(u.draft, u.text)
+}
+/** Send what the sheet holds; the server's answer, or null when it did not go: why is said, and the words stay. */
+async function deliver(d: Draft, key: string, title: string, body: object, text: string, could: string) {
+  d.sending = true
+  drawSheet()
+  const res = await post('feedback', body).catch(() => null)
+  const b = await res?.json().catch(() => null)
+  d.sending = false
+  if (draft === d) drawSheet()
+  if (res?.ok) return b ?? {}
+  // Its mock was left meanwhile: the words wait there.
+  const left = draft !== d
+  toast(`Could not ${could}: ${whyNot(res, b)}${left ? `. Your words are kept on ${title}.` : ''}`, 8000)
+  if (left) { unsent.push({ key, draft: d, text }); bringUnsent() }
+  return null
 }
 // Enter sends, Shift+Enter adds a line.
 words.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); $<HTMLFormElement>('composer').requestSubmit() } })
 $('composer').addEventListener('submit', async (e) => {
   e.preventDefault()
   const d = draft, s = current(), text = words.value.trim()
-  if (!d || !s || d.sending) return
+  if (!d || !s || d.sending || d.f?.resolved) return
   if (!text) return words.focus()
-  const f = { kind: 'comment', screen: s.key, title: s.title, text, ...d.label && { label: d.label }, ...d.part && { about: d.part.text, tag: d.part.tag, nth: d.part.nth } }
-  d.sending = true
-  drawSheet()
-  const res = await post('feedback', f).catch(() => null)
-  const b = await res?.json().catch(() => null)
-  d.sending = false
-  if (draft === d) drawSheet()
-  if (!res?.ok) {
-    // Its mock was left meanwhile: the words wait there.
-    const left = draft !== d
-    toast(`Could not send: ${whyNot(res, b)}${left ? `. Your words are kept on ${s.title}.` : ''}`, 8000)
-    if (left) { unsent.push({ key: s.key, draft: d, text }); bringUnsent() }
+  if (d.f) {
+    if (typing() && !await deliver(d, s.key, s.title, { id: d.f.id, text }, text, 'save')) return
+    d.f.text = text
+    done(d, 'Saved.')
     return
   }
+  // Holding another part made another draft: `d` is this one.
+  const f = { kind: 'comment', screen: s.key, title: s.title, text, ...d.label && { label: d.label }, ...d.part && { about: d.part.text, tag: d.part.tag, nth: d.part.nth } }
+  const b = await deliver(d, s.key, s.title, f, text, 'send')
+  if (!b) return
   count('review-comment')
-  mine.push({ id: String(b?.id ?? ''), at: new Date().toISOString(), visitor, name, ...f, ...Number.isInteger(b?.n) && { n: b.n } } as Feedback)
+  mine.push({ at: new Date().toISOString(), ...b, visitor, name, ...f } as Feedback)
+  done(d, 'Sent. Hold another part to comment.')
+})
+$('remove').addEventListener('click', async () => {
+  const d = draft, s = current(), f = d?.f
+  if (!d || !f || !s || d.sending || !confirm('Delete this comment?')) return
+  if (!await deliver(d, s.key, s.title, { id: f.id, remove: true }, words.value, 'delete')) return
+  mine = mine.filter((x) => x !== f)
+  done(d, 'Deleted.')
+})
+/** The server has it: the sheet closes, if it is still about it, and the pins follow. */
+function done(d: Draft, said: string) {
   if (draft === d) closeSheet()
-  $('hint').textContent = 'Sent. Hold another part to comment.'
+  toast(said, 4000)
   locate()
   drawPins()
-})
+  bringUnsent()
+}
 
-/** Ask the frame where this mock's open, anchored comments are, and the part being commented on; what shows follows
+/** Ask the frame where this mock's open, anchored comments are, and the part the sheet is about; what shows follows
  * its answer. */
 function locate() {
   if (map.role !== 'comment') return
-  const anchors = comments().filter((x) => x.open).map((x) => anchorOf(x.f)).filter((a) => a != null)
+  const anchors = own().filter((x) => x.f.screen === current()?.key && (x.open || x.f === draft?.f)).map((x) => anchorOf(x.f)).filter((a) => a != null)
   if (draft?.part) anchors.push({ id: 'new', text: draft.part.text, tag: draft.part.tag, nth: draft.part.nth })
-  frame.contentWindow?.postMessage({ uxwoz: 'locate', n: ++asked, anchors }, '*')
+  frame.contentWindow?.postMessage({ uxwoz: 'locate', n: ++asked, anchors, show: reach }, '*')
 }
 
-/** Show a comment's words at its pin; the same pin again, or '', puts them away. */
-function showWords(id: string) {
-  if (!id && !opened) return
-  opened = id === opened ? '' : id
-  drawPins()
-}
-
-/** The pins: one on each part with an open comment; in the strip at the top those with no place on the mock (about the
- * whole screen, about a part that is gone, resolved). Then the words of the one opened, and the part being commented on. */
+/** The pins, one on each part with an open comment, none while the sheet is open; the gold frame on the part it is about;
+ * and the line at the bottom. */
 function drawPins() {
   if (map.role !== 'comment') return
-  const layer = $('pins'), all = comments()
-  const onPart = all.filter(({ f, open }) => open && anchorOf(f) && (!located || located.has(f.id)))
-  pinLayer(layer, draft ? [] : spots, new Map(onPart.map((x) => [x.f.id, x.n])), showWords)
-  // Drawn again only when they change, so the one pressed keeps the keyboard's place.
-  const loose = all.filter((x) => !onPart.includes(x)), strip = $('loose')
-  if ([...strip.children].map((b) => (b as HTMLElement).dataset.id).join() !== loose.map((x) => x.f.id).join()) strip.replaceChildren(...loose.map(({ f, n }) => {
-    const b = el('button', 'dot', String(n))
-    b.dataset.id = f.id
-    b.addEventListener('click', () => showWords(f.id))
-    return b
-  }))
-  strip.hidden = !!draft
-  for (const { f, n } of all) {
-    const b = document.querySelector<HTMLElement>(`:is(.pins, .loose) [data-id="${f.id}"]`)
-    b?.setAttribute('aria-label', `Comment ${n}: ${f.text}`)
-    b?.setAttribute('aria-expanded', String(opened === f.id))
-  }
+  const layer = $('pins'), all = own(), here = all.filter((x) => x.open && x.f.screen === current()?.key)
+  pinLayer(layer, sheetOpen() ? [] : spots, new Map(here.map((x) => [x.f.id, x.n])), (id) => {
+    const f = mine.find((x) => x.id === id)
+    if (f) openMine(f, document.activeElement?.matches(`[data-id="${id}"]:focus-visible`) ? `[data-id="${id}"]` : '')
+  })
+  for (const { f, n } of here) layer.querySelector(`[data-id="${f.id}"]`)?.setAttribute('aria-label', `Comment ${n}: ${f.text}`)
   layer.querySelector('.held')?.remove()
-  if (draft) {
-    const held = el('div', 'held'), b = heldBox()
-    Object.assign(held.style, { left: `${b.x}px`, top: `${b.y}px`, width: `${b.w}px`, height: `${b.h}px` })
-    layer.append(held)
+  const b = heldBox()
+  if (b) {
+    const ring = el('div', 'held')
+    Object.assign(ring.style, { left: `${b.x}px`, top: `${b.y}px`, width: `${b.w}px`, height: `${b.h}px` })
+    layer.append(ring)
   }
-  const said = all.find((x) => x.f.id === opened)?.f, bubble = $('bubble'), at = spots.find((x) => x.id === opened)
-  const off = loose.some((x) => x.f === said)
-  bubble.hidden = !said || !off && !at
-  if (!said || bubble.hidden) return
-  const small = `About ${aboutOf(said)}${said.resolved ? ' · Resolved' : anchorOf(said) ? earlier : ''}`
-  bubble.replaceChildren(el('p', '', said.text ?? ''), ...off ? [el('small', '', small)] : [])
-  const p = bubbleAt(off ? null : at!, { w: bubble.offsetWidth, h: bubble.offsetHeight }, layer.clientWidth, layer.clientHeight)
-  Object.assign(bubble.style, { left: `${p.left}px`, top: `${p.top}px` })
+  $('foot').hidden = sheetOpen()
+  $('hint').hidden = !!all.length
+  $('mine').hidden = !all.length
+  $('mine').textContent = `Your ${all.length} comment${all.length > 1 ? 's' : ''}`
 }
 
 // ---- Start
@@ -425,7 +481,6 @@ async function init() {
 
 function start() {
   $('stage').hidden = false
-  $('foot').hidden = map.role !== 'comment'
   show(map.root)
 }
 
@@ -441,7 +496,7 @@ $('hello').addEventListener('submit', (e) => {
   e.preventDefault()
   name = $<HTMLInputElement>('who').value.trim()
   if (!name) return $('who').focus()
-  store.set('uxwoz:visitor-name', name)
+  store.set('uxwoz:reviewer', name)
   $('hello').hidden = true
   $('who').blur()
   start()

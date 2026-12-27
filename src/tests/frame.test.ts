@@ -171,7 +171,7 @@ test('the frame script parses, and finds a part again by its words, its tag and 
   expect(() => new Function(script)).not.toThrow()
   for (const s of ["uxwoz: 'located'", "uxwoz: 'hold'", "d.uxwoz === 'locate'", 'describe(by))', "uxwoz: 'located', n: d.n"]) expect(script).toContain(s)
   // The matching helpers as the browser sees them, run against fake elements.
-  const lines = ['labelOf', 'PARTS', 'FIELDS', 'KINDS', 'bareOf', 'fieldOf', 'short', 'plainOf', 'textOf'].map((n) => script.match(new RegExp(`const ${n} = [^\\n]*`))![0])
+  const lines = ['labelOf', 'PARTS', 'FIELDS', 'KINDS', 'bareOf', 'fieldOf', 'headOf', 'short', 'altOf', 'plainOf', 'textOf'].map((n) => script.match(new RegExp(`const ${n} = (?:[^\\n]*\\{\\n[\\s\\S]*?\\n {2}\\}\\n|[^\\n]*)`))![0])
   const find = script.match(/const find = [\s\S]*?\n {2}\}\n/)![0]
   const run = new Function(`${lines.join('\n')}\n${find}\nreturn { find, PARTS }`)() as { find: (q: (s: string) => unknown[], a: object) => unknown; PARTS: string }
   const node = (tag: string, text: string) => ({ tagName: tag.toUpperCase(), getAttribute: () => null, textContent: text })
@@ -188,7 +188,7 @@ test('the frame script parses, and finds a part again by its words, its tag and 
 
 test('a clicked control or a part is named by its words, whitespace collapsed, a space between its elements; an anchor from when they ran together still matches', () => {
   const script = framePage('', '', true).match(/<script>([\s\S]*?)<\/script>/)![1]!
-  const lines = ['labelOf', 'PARTS', 'FIELDS', 'KINDS', 'bareOf', 'fieldOf', 'short', 'plainOf', 'textOf'].map((n) => script.match(new RegExp(`const ${n} = [^\\n]*`))![0])
+  const lines = ['labelOf', 'PARTS', 'FIELDS', 'KINDS', 'bareOf', 'fieldOf', 'headOf', 'short', 'altOf', 'plainOf', 'textOf'].map((n) => script.match(new RegExp(`const ${n} = (?:[^\\n]*\\{\\n[\\s\\S]*?\\n {2}\\}\\n|[^\\n]*)`))![0])
   const find = script.match(/const find = [\s\S]*?\n {2}\}\n/)![0]
   const run = new Function(`${lines.join('\n')}\n${find}\nreturn { find, labelOf, textOf }`)() as { find: (q: (s: string) => unknown[], a: object) => unknown; labelOf: (el: unknown) => string; textOf: (el: unknown) => string }
   const text = (t: string) => ({ nodeType: 3, childNodes: [], textContent: t })
@@ -202,6 +202,12 @@ test('a clicked control or a part is named by its words, whitespace collapsed, a
   const label = { ...cell('Search'), tagName: 'LABEL', getAttribute: () => null, querySelectorAll: () => [], cloneNode() { return this } }
   expect([field('INPUT', { labels: [label] }), field('INPUT', {}, { placeholder: 'Find a dish' }), field('TEXTAREA'), field('SELECT'), field('INPUT', { type: 'checkbox' }), label].map(run.textOf))
     .toEqual(['Search', 'Find a dish', 'Text field', 'Dropdown', 'Checkbox', 'Search'])
+  // A card is called by its heading, or by the bold words it starts with; one named by all its words before is still found.
+  const card = (words: string, heads: Record<string, string>, tagName = 'ARTICLE') => ({ ...cell(words), tagName, getAttribute: () => null, matches: () => false, querySelector: (q: string) => { const t = heads[q.slice(0, 2)]; return t ? { ...cell(t), getAttribute: () => null } : null } })
+  const episode = card('NEW Finding your voice 38 min Edit', { h1: 'Finding your voice' })
+  expect([episode, card('Northstar Due Jun 20', { st: 'Northstar' }), card('Salad Sam $10', { st: '$10' }), card('Total $10 due', { st: 'Total' }, 'P')].map(run.textOf))
+    .toEqual(['Finding your voice', 'Northstar', 'Salad Sam $10', 'Total $10 due'])
+  expect(run.find((s) => (s === 'article' ? [episode] : []), { text: 'NEW Finding your voice 38 min Edit', tag: 'article', nth: 0 })).toBe(episode)
   const notes = field('TEXTAREA', { value: '' })
   expect(run.find((s) => (s === 'textarea' ? [notes] : []), { text: 'textarea', tag: 'textarea', nth: 0 })).toBe(notes)
 })
@@ -210,6 +216,8 @@ test('a clicked control or a part is named by its words, whitespace collapsed, a
 type Msg = Record<string, unknown> & { uxwoz: string }
 class El {
   parentElement: El | null = null
+  disabled = false
+  get type() { return this.attrs.type ?? (this.tagName === 'BUTTON' ? 'submit' : 'text') }
   style: Record<string, string> = {}
   childNodes: unknown[] = []
   scrollLeft = 0; scrollTop = 0; scrollWidth = 300; scrollHeight = 100; clientWidth = 300; clientHeight = 100
@@ -224,6 +232,10 @@ class El {
   getBoundingClientRect() { const r = this.rect; return { ...r, right: r.left + r.width, bottom: r.top + r.height } }
   /** The selectors the frame's script asks for: a[href], [data-action], tag lists, and its submit controls. */
   matches(sel: string): boolean {
+    if (sel === ':disabled') return !!this.disabled
+    if (sel.startsWith('[type=reset],[popovertarget]')) return this.attrs['aria-disabled'] === 'true'
+    if (sel.startsWith('button,[role=button]')) return this.tagName === 'BUTTON'
+    if (sel === 'select,input[type=range],[role=slider]') return this.tagName === 'SELECT' || this.attrs.type === 'range'
     if (sel === 'a[href]') return this.tagName === 'A' && 'href' in this.attrs
     if (sel === '[data-action]') return 'data-action' in this.attrs
     if (sel.startsWith('textarea,select,input:not(')) return ['TEXTAREA', 'SELECT'].includes(this.tagName) || (this.tagName === 'INPUT' && !['button', 'submit', 'reset', 'image'].includes(this.attrs.type ?? ''))
@@ -252,7 +264,8 @@ function fakeFrame(opts: { final?: boolean; page?: Partial<El>; parts?: El[]; ac
     scrollingElement: page, documentElement: html, body, addEventListener: add,
     querySelector: (sel: string) => (sel === 'style' ? theme : null), elementFromPoint: (_x: number, y: number) => opts.at?.(y) ?? null,
     getElementById: (id: string) => parts.find((p) => p.attrs.id === id) ?? null,
-    querySelectorAll: (sel: string) => parts.filter((p) => sel.includes(',') || p.tagName.toLowerCase() === sel),
+    activeElement: null as El | null, hasFocus: () => true,
+    querySelectorAll: (sel: string) => parts.filter((p) => sel === ':disabled' ? p.disabled : sel.includes(',') || p.tagName.toLowerCase() === sel),
   }
   // As in a browser: the window's own addEventListener is the prototype's, so a replaced one hears this script's too.
   class Target { addEventListener(type: string, f: (e: any) => void) { if ((this as unknown) === win) add(type, f) } }
@@ -270,7 +283,7 @@ function fakeFrame(opts: { final?: boolean; page?: Partial<El>; parts?: El[]; ac
   }
   /** What the page's script did to the page, and the wait after a click, over. */
   const mutate = (m: object = {}) => { for (const f of watching) f([m]) }, wait = () => { for (const f of later.splice(0)) f() }
-  return { sent, fire, page, parent, theme, mutate, wait, listen: (el: El, type: string) => new Target().addEventListener.call(el, type, () => {}), of: (k: string) => sent.filter((m) => m.uxwoz === k) }
+  return { sent, fire, page, parent, document, theme, mutate, wait, listen: (el: El, type: string) => new Target().addEventListener.call(el, type, () => {}), of: (k: string) => sent.filter((m) => m.uxwoz === k) }
 }
 
 describe('XWZ096: holding a part comments on it, in a comment link\'s player only', () => {
@@ -284,11 +297,11 @@ describe('XWZ096: holding a part comments on it, in a comment link\'s player onl
     expect(f.fire('contextmenu').defaultPrevented).toBe(true)
     f.fire('pointermove', { ...press, screenX: 56, screenY: 54, target: a }) // a finger is never still
     f.wait()
-    expect(f.of('hold')).toEqual([{ uxwoz: 'hold', part: { text: 'Stats', tag: 'a', nth: 0, x: 10, y: 40, w: 80, h: 20 }, action: '@stats: this week' }])
+    expect(f.of('hold')).toEqual([{ uxwoz: 'hold', part: { text: 'Stats', tag: 'a', nth: 0, x: 10, y: 40, w: 80, h: 20 }, action: '@stats: this week', dead: false }])
     expect(f.fire('touchmove', { touches: [], cancelable: true, target: a }).defaultPrevented).toBe(true)
     f.fire('pointerup', { ...press, target: a })
     expect(f.fire('touchend', { touches: [], target: a }).defaultPrevented).toBe(true)
-    expect(f.of('released')).toHaveLength(1)
+    expect(f.of('released')).toHaveLength(0) // a finger: the page leaves its field alone
     f.fire('click', { target: a })
     expect(f.of('action')).toHaveLength(0)
     f.fire('pointerdown', { ...press, target: a }); f.fire('pointerup', { ...press, target: a }); f.wait()
@@ -310,6 +323,71 @@ describe('XWZ096: holding a part comments on it, in a comment link\'s player onl
     f.fire('pointerdown', { ...press, pointerType: 'pen', target: a })
     f.fire('pointermove', { ...press, screenX: 61, target: a }); f.wait()
     expect(f.of('hold')).toHaveLength(0)
+  })
+
+  const inside = (p: El, ...kids: El[]) => { for (const k of kids) k.parentElement = p; return p }
+  /** What a hold on `target` says, in a page of `parts`. */
+  const heldOn = (target: El, parts: El[] = [], more: object = {}) => {
+    const f = fakeFrame({ parts })
+    f.fire('message', { source: f.parent, data: { uxwoz: 'hold' } })
+    f.fire('pointerdown', { ...press, clientX: 20, clientY: 10, target, ...more }); f.wait()
+    const h = f.of('hold')[0] as { part?: { text: string }; action?: string; dead?: boolean } | undefined
+    return h && [h.part?.text ?? 'the whole screen', h.action || '', !!h.dead]
+  }
+
+  test('a control that leads nowhere says so (dead); one that works, one that is off and plain words do not; a form\'s action is its button\'s, not its fields\'', () => {
+    expect(heldOn(new El('BUTTON', { type: 'button' }, 'Share'))).toEqual(['Share', '', true])
+    expect(heldOn(new El('A', { href: '#' }, 'Help'))).toEqual(['Help', '', true])
+    expect(heldOn(new El('A', { href: 'https://example.com' }, 'Site'))).toEqual(['Site', '', false])
+    expect(heldOn(new El('P', {}, 'Words'))).toEqual(['Words', '', false])
+    expect(heldOn(Object.assign(new El('BUTTON', { type: 'button' }, 'Works'), { onclick: () => {} }))).toEqual(['Works', '', false])
+    const field = new El('INPUT', { placeholder: 'Your email' }), go = new El('BUTTON', {}, 'Join')
+    inside(new El('FORM', { 'data-action': '@joined' }), field, go)
+    expect(heldOn(field)).toEqual(['Your email', '', false])
+    expect(heldOn(go)).toEqual(['Join', '@joined', false])
+  })
+
+  test('a disabled button is held though it takes no press; a part with no words is called by its picture\'s alt, else by the part around it', () => {
+    const off = Object.assign(new El('BUTTON', { type: 'button' }, 'Send'), { disabled: true })
+    const row = inside(new El('DIV', {}, 'Total 3 Send', { left: 0, top: 0, width: 200, height: 40 }), off)
+    expect(heldOn(row, [row, off])).toEqual(['Send', '', false])
+    expect(heldOn(row, [row, off], { clientX: 150 })).toEqual(['Total 3 Send', '', false]) // beside it
+    expect(heldOn(new El('IMG', { alt: 'A red bike' }))).toEqual(['A red bike', '', false])
+    const cell = new El('TD'), line = inside(new El('TR', {}, 'Water 3'), cell)
+    expect(heldOn(cell, [line])).toEqual(['Water 3', '', false])
+    expect(heldOn(new El('CIRCLE'))).toEqual(['the whole screen', '', false])
+  })
+
+  test('no hold on a slider or a scrollbar with a mouse, nor in the field being typed in', () => {
+    const mouse = { pointerType: 'mouse' }, slider = new El('INPUT', { type: 'range', 'aria-label': 'Volume' }), a = link()
+    expect(heldOn(slider, [], mouse)).toBeUndefined()
+    expect(heldOn(slider)).toEqual(['Volume', '', false]) // a finger still on it is a hold
+    expect(heldOn(a, [], { ...mouse, clientX: 300 })).toBeUndefined() // the page's scrollbar
+    expect(heldOn(a, [], mouse)).toEqual(['Stats', '@stats: this week', false])
+    const f = asked(), field = new El('INPUT', { placeholder: 'Name' })
+    f.document.activeElement = field
+    f.fire('pointerdown', { ...press, target: field }); f.wait()
+    expect(f.of('hold')).toHaveLength(0)
+  })
+
+  test('a mouse tells when its button goes up, for the field to take the keyboard', () => {
+    const f = asked(), mouse = { ...press, pointerType: 'mouse', target: link(), clientX: 50, clientY: 50, buttons: 1 }
+    f.fire('pointerdown', mouse); f.wait(); f.fire('pointerup', mouse)
+    expect([f.of('hold').length, f.of('released').length]).toEqual([1, 1])
+  })
+
+  test('with the sheet open a click uses nothing and is told, a field takes no keyboard, and a hold still names its part', () => {
+    const f = asked(), a = link()
+    f.fire('message', { source: f.parent, data: { uxwoz: 'hold', only: true } })
+    expect(f.fire('mousedown', { target: a }).defaultPrevented).toBe(true)
+    expect(f.fire('click', { target: a }).defaultPrevented).toBe(true)
+    expect([f.of('tapped').length, f.of('action').length]).toEqual([1, 0])
+    f.fire('pointerdown', { ...press, target: a }); f.wait(); f.fire('click', { target: a })
+    expect([f.of('hold').length, f.of('tapped').length]).toEqual([1, 1])
+    f.fire('message', { source: f.parent, data: { uxwoz: 'hold', only: false } })
+    expect(f.fire('mousedown', { target: a }).defaultPrevented).toBe(false)
+    f.fire('click', { target: a })
+    expect(f.of('action')).toHaveLength(1)
   })
 
   test('the page itself, or a wrapper as tall as it, is no part: the whole screen', () => {
@@ -626,44 +704,16 @@ describe('a mock scrolls inside its frame', () => {
     const f = fakeFrame({ parts: [shown, below, above] })
     const anchors = [{ id: 1, text: 'Save', tag: 'button', nth: 0 }, { id: 2, text: 'Delete', tag: 'button', nth: 0 }, { id: 3, text: 'Title', tag: 'h2', nth: 0 }]
     f.fire('message', { source: f.parent, data: { uxwoz: 'locate', n: 4, anchors } })
-    expect(f.of('located')).toEqual([{ uxwoz: 'located', n: 4, spots: [{ id: 1, x: 10, y: 400, w: 80, h: 30, side: 'tr' }], away: [2, 3] }])
+    expect(f.of('located')).toEqual([{ uxwoz: 'located', n: 4, spots: [{ id: 1, x: 10, y: 400, w: 80, h: 30 }], away: [2, 3] }])
   })
 
-  // The frame is 300 × 500. A part's spot names the corner its pin sits on.
-  const sides = (parts: El[], anchors: { id: number; text: string; tag: string; nth: number }[]) => {
-    const f = fakeFrame({ parts })
-    f.fire('message', { source: f.parent, data: { uxwoz: 'locate', n: 1, anchors } })
-    return Object.fromEntries((f.of('located')[0]!.spots as { id: number; side: string }[]).map((s) => [s.id, s.side]))
-  }
-  const at = (tag: string, text: string, left: number, top: number, width: number, height: number) => new El(tag, {}, text, { left, top, width, height })
-
-  test('XWZ025: a pin takes the first of its part\'s corners (top left, top right, bottom left, bottom right) that stays inside the mock and off other parts; with none free, top left', () => {
-    // Settings, right of Add a habit: Settings' top right, not a corner on the button.
-    const add = at('BUTTON', 'Add a habit', 40, 300, 100, 34), settings = at('A', 'Settings', 144, 306, 70, 22)
-    expect(sides([add, settings], [{ id: 1, text: 'Add a habit', tag: 'button', nth: 0 }, { id: 2, text: 'Settings', tag: 'a', nth: 0 }]))
-      .toEqual({ 1: 'tl', 2: 'tr' })
-    // A part in each corner of the mock: the corner that keeps its pin inside the mock.
-    const parts = [at('H1', 'A', 0, 0, 60, 20), at('H2', 'B', 240, 0, 60, 20), at('H3', 'C', 0, 480, 60, 20), at('H4', 'D', 240, 480, 60, 20)]
-    expect(sides(parts, ['h1', 'h2', 'h3', 'h4'].map((tag, i) => ({ id: i + 1, text: 'ABCD'[i]!, tag, nth: 0 }))))
-      .toEqual({ 1: 'br', 2: 'bl', 3: 'tr', 4: 'tl' })
-    // All four corners taken by other parts: top left.
-    const mid = at('BUTTON', 'Go', 100, 200, 60, 30)
-    const round = [at('P', 'a', 70, 170, 40, 40), at('P', 'b', 150, 170, 40, 40), at('P', 'c', 70, 220, 40, 40), at('P', 'd', 150, 220, 40, 40)]
-    expect(sides([mid, ...round], [{ id: 1, text: 'Go', tag: 'button', nth: 0 }])).toEqual({ 1: 'tl' })
-    // Take one away: the pin goes there.
-    expect(sides([mid, ...round.slice(0, 3)], [{ id: 1, text: 'Go', tag: 'button', nth: 0 }])).toEqual({ 1: 'br' })
-    // A pin that only grazes a part (a row 3 px above with the same left edge) or the mock's edge keeps top left.
-    const row = at('LI', 'Stretch', 40, 60, 200, 37), add2 = at('BUTTON', 'Add a habit', 40, 100, 80, 30)
-    expect(sides([row, add2], [{ id: 1, text: 'Add a habit', tag: 'button', nth: 0 }])).toEqual({ 1: 'tl' })
-    // The demo's button, 16 px from the mock's left edge: its pin pokes 4 px past it, still top left.
-    expect(sides([at('BUTTON', 'Add a habit', 16, 300, 100, 44)], [{ id: 1, text: 'Add a habit', tag: 'button', nth: 0 }])).toEqual({ 1: 'tl' })
-    // A row that reaches well left of the part is covered, and its top right too: bottom left.
-    expect(sides([at('LI', 'Stretch', 10, 60, 230, 37), add2], [{ id: 1, text: 'Add a habit', tag: 'button', nth: 0 }])).toEqual({ 1: 'bl' })
-    // Nested parts sharing a corner (a row and its first cell): the cell's pin leaves the row's pin alone.
-    const wrow = at('LI', 'Water Details', 40, 100, 200, 40), cell = at('A', 'Water', 40, 100, 50, 40)
-    cell.parentElement = wrow
-    expect(sides([wrow, cell], [{ id: 1, text: 'Water Details', tag: 'li', nth: 0 }, { id: 2, text: 'Water', tag: 'a', nth: 0 }]))
-      .toEqual({ 1: 'tl', 2: 'tr' })
+  test('XWZ096: the part asked to show is scrolled to before it is measured', () => {
+    const below = new El('BUTTON', {}, 'Delete', { left: 10, top: 900, width: 80, height: 30 })
+    Object.assign(below, { scrollIntoView() { below.rect = { ...below.rect, top: 235 } } })
+    const f = fakeFrame({ parts: [below] }), anchors = [{ id: 'd', text: 'Delete', tag: 'button', nth: 0 }]
+    f.fire('message', { source: f.parent, data: { uxwoz: 'locate', n: 1, anchors, show: '' } })
+    f.fire('message', { source: f.parent, data: { uxwoz: 'locate', n: 2, anchors, show: 'd' } })
+    expect(f.of('located')).toEqual([{ uxwoz: 'located', n: 1, spots: [], away: ['d'] }, { uxwoz: 'located', n: 2, spots: [{ id: 'd', x: 10, y: 235, w: 80, h: 30 }], away: [] }])
   })
 
   test('a press marks the page until the next key, so a pressed select has no ring (XWZ079)', () => {

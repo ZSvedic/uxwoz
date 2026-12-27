@@ -732,47 +732,54 @@ the browser and says what they think. Nothing is real-time and nobody signs in: 
   nowhere, as in the app. A mock wider than the window shrinks to fit, and a taller one gets the window's height and
   scrolls inside, so the page itself stays still and the line at the bottom covers none of the mock.
 - **A name first, once** (comment links): the first time a comment link is opened, before the mock, a card says
-  *Try Habits. This is a mock of an app. Click through it, and comment on anything you like or miss.* and asks
+  *Try Habits. This is a mock of an app. Click through it. Press and hold any part to comment on it.* and asks
   *Your name, so the owner knows who said it*, with **Start**. The browser keeps the name for every comment link, so it is
-  never asked again. Nothing is stored about a visitor without a name: no comment, no trip. A view link asks nothing.
+  never asked again (once more since XWZ096: the page before it sometimes kept a comment as the name). Nothing is stored about a visitor without a name: no comment, no trip. A view link asks nothing.
 - **A tap uses the app, a hold comments on it** (comment links): a finger or a mouse button held still for half a
   second on a part of the mock picks that part, and the click that would follow opens nothing. A finger that moves is
   scrolling. Holding the page itself, beside every part, picks the whole screen. The part gets a gold frame and the rest
-  of the mock dims. A mouse cannot hold a chooser (it opens as the button goes down): its label can be held. In the
-  app's own canvas and in a view link a hold does nothing.
-- **One line** at the bottom says how: *Hold any part to comment.* (after a comment, *Sent. Hold another part to
-  comment.*), with **💬 Whole screen**, which is also the way in for the keyboard and a screen reader.
+  of the mock dims. A control that is off can be held too. A mouse does not hold a chooser (its label can be held), a
+  slider or a scrollbar, and a hold in the field being typed in is the browser's own. In the app's own canvas and in a
+  view link a hold does nothing.
+- **One line** at the bottom says how: *Hold any part to comment.*, with **💬 General comment**, about the whole
+  screen, which is also the way in for the keyboard and a screen reader. Once the reviewer has commented the words give
+  way to a button, **Your 3 comments**; the hint is then said after each comment (*Sent. Hold another part to comment.*)
+  and at the end of the list.
 - **The comment sheet** takes that line's place, just above the phone's keyboard, the same in a wide window: *About
   Finding Your Voice* (or *About the whole screen*), one field, **Send** and ✕. The mock moves up so the part stays in
-  view over it. Enter sends, Shift+Enter adds a line. The button says *Sending…* until the comment is in, and meanwhile
-  ✕ waits and the words cannot be changed. An iPhone opens its keyboard after a hold only once the field is tapped;
-  **💬 Whole screen** opens it at once.
-- **Words typed are never lost**: ✕, Esc and leaving the mock ask *Drop the comment you are writing?* first, and
-  closing the page asks in the browser's own words; a tap beside the sheet closes it only while it is empty. If the
+  view over it. While it is open a press on the mock uses nothing: a tap closes the sheet while no words are typed in it,
+  a finger scrolls, and holding another part moves the comment there and keeps the words. Enter sends, Shift+Enter adds a
+  line. The button says *Sending…* until the comment is in, and meanwhile ✕ waits and the words cannot be changed; no
+  answer in 15 seconds is a failure. After a finger's hold the field waits for a tap, with no ring, since an iPhone opens
+  its keyboard only then; after a mouse's hold and **💬 General comment** it is ready to type in.
+- **Words typed are never lost**: ✕, Esc and leaving the mock ask *Discard what you wrote?* first, and
+  closing the page asks in the browser's own words. If the
   sending fails the words stay in the sheet and a message says why; if the reviewer went on to another mock meanwhile, it
-  names the mock where the words are kept, and the sheet opens with them again there.
-- **A control not designed yet** says *Not designed yet. Hold it to say what you expected.* and opens nothing; the
-  comment on it says so to the owner.
-- **A sent comment is a numbered pin** on its part; a tap on it shows the words there, and a tap elsewhere puts them
-  away. A comment with no place on the mock (about the whole screen, about a part that is not in the mock any more, or
-  resolved) has its number in the strip at the top, and its words then say what it is about, *in an earlier version* or
-  *Resolved*. There is no list. A reviewer sees only their own comments, which load with the page; nothing
+  names the mock where the words are kept, and the sheet opens with them again there, once it is free.
+- **A control not designed yet** (its mock is not drawn, or it leads nowhere) says *Not designed yet. Hold it to say what
+  you expected.* and opens nothing; the comment on it says so to the owner. A field in a form is no such control.
+- **A sent comment is a numbered pin** on its part. A tap on it opens the same sheet: the part in its gold frame, *About
+  Finding Your Voice*, the words in the field, **Save** and a small **Delete**, which asks *Delete this comment?*. A
+  comment the owner resolved has no pin, says *Resolved*, and can be neither changed nor deleted.
+- **Your 3 comments** lists them in the sheet: the number, the words, the mock's name, and *Resolved*. A tap goes to that
+  mock, scrolls to the part and opens the comment. One about the whole screen, or about a part that is not in the mock any
+  more (*in an earlier version*), is found here only. A reviewer's numbers run over the whole project, 1, 2, 3 by
+  time, and count only their own, so there is no gap; the owner's count every reviewer's on one mock (below).
+  A reviewer sees only their own comments, which load with the page; nothing
   polls. Why: a potential customer who reads the others' comments first is no longer a fresh pair
   of eyes.
 - **Letters in the player's fields are 16 px**, so an iPhone does not zoom in on them.
 - **A part's words** are the texts inside it joined by spaces (*Desk 1 Desk 2*); a label shows at
   most about 40 characters, then *…*. A field is called by its label, else its hint, else *Dropdown*, *Checkbox*,
-  *Option*, *Slider* or *Text field*, never by what is typed in it.
+  *Option*, *Slider* or *Text field*, never by what is typed in it. A card is called by its heading, or by the bold words
+  it starts with; a picture by its alt text; a part with no words is not held itself, but the nearest around it with words.
 - **An anchor** is the part's words, its tag and its place among the parts with the same tag and
   words. To find it again, the mock looks for the same tag and words, then the same words under
   any tag. The model rewrites the markup on every Edit; the words are what survive. A field a comment named by its tag
   before XWZ096 is still found.
-- **A pin points at its part**: a gold circle with one sharp corner, sitting outside the part with
-  that corner on one of the part's corners, so it covers none of its words. It tries top left, top
-  right, bottom left, bottom right, and takes the first that covers no other part and no pin placed
-  before it and stays inside the mock; with all four taken, top left; a pin that must step aside
-  from a pin already there is a plain circle. A row and its first cell share a corner: the cell's pin takes another. The numbers
-  in Info's list and in the player's strip stay plain circles.
+- **A pin sits on its part**, a gold circle inside the part's own top right corner, its own corner there sharp, so it
+  never lies over a neighbour; a pin that would cover one already there steps left inside the part, then a row down, and is
+  a plain circle. The same in the player and on the canvas. The numbers in the lists are plain circles.
 - **Pins follow their part**: a pin moves with its part as the mock scrolls and hides while the
   part is outside the frame, in the player and in the app.
 - **Trips** (comment links): once there is a name, the player sends each visit's mocks, in order, and the controls
@@ -788,13 +795,13 @@ the browser and says what they think. Nothing is real-time and nobody signs in: 
   the answers to *Would you use this?*. Deleting the project, or Start over, deletes its links and
   feedback.
 - **Pins on the canvas**: every drawn mock with open comments shows their gold pins on its parts,
-  numbered by time as in the player, at the canvas's scale. A mock being drawn or changed shows
+  numbered by time, at the canvas's scale. A mock being drawn or changed shows
   none; a comment about the whole screen, or whose part is gone, has no pin. A pin takes only its
   own tap: it makes its mock current and flips it to Info at its comment, which gets a gold ring
   for a moment. The comments load when a project opens and when Share, Feedback or Info opens.
-- **A comment's number** is its place by time among all of its mock's comments, on a part or the
-  whole screen, resolved or not, so Resolve and Reopen change no number; it is the same in the
-  player and the app. A comment on the whole screen has its number in the player's strip and in Info, and no pin on the mock.
+- **A comment's number**, for the owner, is its place by time among all of its mock's comments, on a part or the
+  whole screen, resolved or not, so Resolve and Reopen change no number (a comment its reviewer deletes does). It is not
+  the number its reviewer sees, who counts only their own. A comment on the whole screen has its number in Info, and no pin.
 - **Comments in Info** lists the mock's comments from every reviewer: the open ones by number,
   then the resolved ones, muted. Each shows its number in a gold dot, the text, under it, small, the reviewer's name and
   the part (*Ana, about Finding Your Voice*, as in Feedback; *in an earlier version* when its part is not in

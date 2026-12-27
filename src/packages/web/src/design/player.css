@@ -8,7 +8,7 @@
    select: a finger still down as the sheet comes would select it. */
 html { background: var(--surface); }
 body { height: auto; min-height: 100dvh; display: flow-root; overflow: visible; padding: 0; -webkit-user-select: none; user-select: none; }
-:is(.bubble, .note) { -webkit-user-select: text; user-select: text; }
+.note { -webkit-user-select: text; user-select: text; }
 body::before { content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
   background: url("./brand/stars-1.svg") 0 0 / 547px 547px, url("./brand/stars-2.svg") 131px 71px / 443px 443px,
     url("./brand/stars-3.svg") 257px 193px / 389px 389px, radial-gradient(40% 40% at 85% 5%, var(--violet-glow), transparent),
@@ -16,7 +16,7 @@ body::before { content: ''; position: fixed; inset: 0; z-index: -1; pointer-even
 
 /* The top strip: a parchment plate with the hat, Back, the screen's name and the trail. */
 .bar { position: sticky; top: 8px; z-index: 2; display: flex; align-items: center; gap: 10px; margin: 8px; padding: 6px 12px; border-radius: 14px; }
-:is(.bar, .hello, .note, .bubble, .sheet, .toast) { background: var(--surface); border: 2px solid var(--border); box-shadow: var(--lift); }
+:is(.bar, .hello, .note, .sheet, .toast) { background: var(--surface); border: 2px solid var(--border); box-shadow: var(--lift); }
 :is(.bar, .hello, .note) { box-shadow: var(--halo), var(--lift); }
 .hat { flex: none; display: block; }
 .where { flex: 1; min-width: 0; }
@@ -24,12 +24,6 @@ body::before { content: ''; position: fixed; inset: 0; z-index: -1; pointer-even
   font: 600 17px/1.3 Fredoka, system-ui, sans-serif; }
 .trail { color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .trail button { border: 0; background: none; padding: 0; color: inherit; font: inherit; text-decoration: underline; }
-
-/* The pins with no place on the mock, at the strip's end. */
-.loose { max-width: 40%; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
-.loose .dot { position: relative; border: 0; }
-/* A finger needs over 22 px. */
-:is(.pin, .loose .dot)::after { content: ''; position: absolute; inset: -9px; }
 
 /* The screen, fitted to the window by player.ts: white paper in a 7 px ivory frame with the halo, as on the canvas. */
 .stage { padding: 16px; }
@@ -43,33 +37,38 @@ body::before { content: ''; position: fixed; inset: 0; z-index: -1; pointer-even
 .device.above.below { mask-image: linear-gradient(transparent 20px, black 46px, black calc(100% - 46px), transparent calc(100% - 20px)); }
 :is(.device.above, .device.below) { mask-position: 0 -20px; mask-size: 100% calc(100% + 40px); mask-repeat: repeat-x; mask-clip: no-clip; }
 
-/* The pins' layer, in the window's pixels. While a comment is written it takes the taps, and the part has a gold frame,
-   the rest of the mock dimmed. */
+/* The pins' layer, in the window's pixels. While a comment is written or read its part has a gold frame, the rest of the
+   mock dimmed. */
 .pins { overflow: hidden; border-radius: 10px; }
-.pins.holding { pointer-events: auto; }
 .held { position: absolute; box-sizing: content-box; margin: -4px; padding: 4px; border-radius: 4px; box-shadow: 0 0 0 3px var(--current), 0 0 0 9999px var(--dim); }
-/* A comment's words at its pin. */
-.bubble { position: absolute; z-index: 1; width: max-content; max-width: min(300px, calc(100% - 16px)); padding: 9px 12px; overflow-wrap: anywhere; border-radius: 14px; }
-.bubble p { margin: 0; font-size: 15px; white-space: pre-wrap; }
-.bubble small { color: var(--muted); font-size: 12px; }
+/* A finger needs over 22 px. */
+.pin::after { content: ''; position: absolute; inset: -9px; }
 
 /* The dock at the bottom, moved up by the keyboard: a toast, then the line or the comment sheet. */
 .dock { position: fixed; bottom: 0; left: 0; right: 0; z-index: 3; display: flex; flex-direction: column;
   align-items: center; gap: 8px; pointer-events: none; }
 .dock > * { pointer-events: auto; }
-.foot { width: min(100%, 560px); min-height: 64px; display: flex; align-items: center; gap: 12px; padding: 6px 16px; color: var(--sky-text); font-size: 15px; }
-.foot span { flex: 1; }
-.foot button { flex: none; padding: 9px 14px; border: 2px solid var(--border); border-radius: 99px; color: var(--text); font: 600 15px Fredoka, system-ui, sans-serif; }
-.sheet { width: min(100%, 560px); padding: 10px 14px 14px; border-width: 2px 0 0; border-radius: 18px 18px 0 0; box-shadow: 0 120px 0 var(--surface), var(--lift); }
+.foot { width: min(100%, 560px); min-height: 64px; display: flex; align-items: center; gap: 10px; padding: 6px 16px; color: var(--sky-text); font-size: 14px; justify-content: space-between; }
+/* The line and the button fit side by side on 375 px. */
+.foot button { flex: none; padding: 9px 11px; border: 2px solid var(--border); border-radius: 99px; color: var(--text); font: 600 14px Fredoka, system-ui, sans-serif; }
+/* An id: the focus ring is not for the sheet itself. */
+#sheet { width: min(100%, 560px); padding: 10px 14px 14px; border-width: 2px 0 0; border-radius: 18px 18px 0 0; outline: 0; box-shadow: 0 90px 0 var(--surface), 0 170px 0 var(--surface), var(--lift); }
 .line { display: flex; align-items: flex-end; gap: 10px; }
 .sheet .line:first-child { align-items: center; margin-bottom: 8px; }
-.sheet span { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: 15px; }
+#about { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: 15px; }
 #close { flex: none; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%; background: var(--close); }
 /* 16 px letters: an iPhone zooms in on a field with smaller ones. */
 .line :is(input, textarea) { flex: 1; min-width: 0; min-height: 46px; padding: 9px 12px; border: 2px solid var(--border); border-radius: 12px;
   background: var(--field); font-size: 16px; line-height: 24px; resize: none; }
 .line .primary { min-height: 44px; margin-bottom: 1px; padding: 6px 18px; border-radius: 99px; font-size: 16px; box-shadow: var(--pick-shadow); }
 .line .primary:focus-visible { box-shadow: 0 0 0 2px var(--focus-in), var(--pick-shadow); }
+/* Delete, and the reviewer's own comments: a row each, the words cut at two lines. */
+.quiet { flex: none; padding: 8px; border: 0; background: none; color: var(--muted); font-size: 14px; text-decoration: underline; }
+.list { max-height: 45dvh; overflow: auto; }
+.list button { width: 100%; display: flex; gap: 10px; padding: 10px 2px; border: 0; border-top: 1px solid var(--border); border-radius: 0; background: none; font-size: 15px; text-align: left; }
+.list b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-weight: 400; overflow-wrap: anywhere; }
+.list :is(small, p) { color: var(--muted); font-size: 13px; }
+.list p { margin: 8px 2px 0; }
 /* The first opening: what this is and the visitor's name, at the top, clear of the keyboard. */
 .hello { width: min(420px, calc(100% - 28px)); margin: 16px auto; padding: 16px; font-size: 15px; border-radius: 18px; }
 .hello h1 { margin: 0 0 6px; font: 600 22px/1.3 Fredoka, system-ui, sans-serif; overflow-wrap: anywhere; }

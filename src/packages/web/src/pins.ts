@@ -4,15 +4,12 @@
 // Also the labels and lines the player and the Share page show, and the player's frame size, kept here since they need no DOM.
 
 import type { Feedback } from '@uxwoz/core'
-import { DEVICES, LEGACY_WIDTH, VIEWPORT_H, pinBoxes, type Device, type PinSide } from '@uxwoz/core/frame'
+import { DEVICES, LEGACY_WIDTH, VIEWPORT_H, type Device } from '@uxwoz/core/frame'
 
 /** What a frame looks for: the part's words, its tag and its place among the parts with the same tag and words. */
 export interface Anchor { id: string; text: string; tag: string; nth: number }
-/** Where the frame found an anchor, in the frame's own pixels, and the corner of it the pin sits on (none: top left). */
-export interface Spot { id: string; x: number; y: number; w: number; h: number; side?: PinSide }
-
-/** The corner a frame named, if it is one of the four. */
-export const sideOf = (v: unknown): PinSide | undefined => (v === 'tl' || v === 'tr' || v === 'bl' || v === 'br' ? v : undefined)
+/** Where the frame found an anchor, in the frame's own pixels. */
+export interface Spot { id: string; x: number; y: number; w: number; h: number }
 
 /** A pin's size in the frame's pixels (design/ draws it this size), so it stays inside the layer. */
 export const PIN = 22
@@ -20,20 +17,13 @@ export const PIN = 22
 /** The anchor to locate for a feedback entry; null for one about the whole screen. Old entries have words only. */
 export const anchorOf = (f: Feedback): Anchor | null => (f.about ? { id: f.id, text: f.about, tag: f.tag ?? '', nth: f.nth ?? 0 } : null)
 
-/** A screen's comments (of the list given) by time, each with its number: its place by time among all of the mock's
- *  comments, resolved or not, on a part or the whole screen, so Resolve changes no number. A comment the server sent with
- *  its number (`n`: the player gets only the visitor's own) keeps it. `open`: not resolved. */
+/** The comments of the list given by time, each with its number, its place: for the owner, a mock's comments of every
+ *  reviewer; for a reviewer, all their own on the project. Resolved ones count, so Resolve changes no number. `open`: not
+ *  resolved. */
 export function numbered(list: Feedback[]): { f: Feedback; n: number; open: boolean }[] {
   return list.filter((f) => f.kind === 'comment' || f.kind === 'dead')
     .sort((a, b) => a.at.localeCompare(b.at))
-    .map((f, i) => ({ f, n: (f as Feedback & { n?: number }).n ?? i + 1, open: !f.resolved }))
-}
-
-/** Every comment's number by its id, each mock's counted on its own (the server sends them with the player's). */
-export function numbers(all: Feedback[]): Map<string, number> {
-  const out = new Map<string, number>()
-  for (const screen of new Set(all.map((f) => f.screen))) for (const { f, n } of numbered(all.filter((x) => x.screen === screen))) out.set(f.id, n)
-  return out
+    .map((f, i) => ({ f, n: i + 1, open: !f.resolved }))
 }
 
 /** A part's words as a label: one space between words, cut at about 40 characters with an ellipsis. */
@@ -100,28 +90,21 @@ export function playerFit(device: Device | undefined, room: number, tall = Infin
   return { w: d.width, h: Math.round(Math.min(d.height, Math.max(240, tall) / k)), k }
 }
 
-/** Where a pin sits by its part: outside it, its sharp corner on the part's corner the frame chose (`side`; none, as
- * from a frame made before corners: top left), so it covers none of the part's words, kept inside a layer W × H. */
-export function pinAt(s: Spot, W: number, H: number) {
-  const clamp = (v: number, max: number) => Math.max(0, Math.min(v, Math.max(0, max - PIN)))
-  const side = s.side ?? 'tl', b = pinBoxes(s, PIN).find((t) => t.side === side)!
-  return { left: clamp(b.x, W), top: clamp(b.y, H), side }
-}
-
-/** Every pin's place (`pinAt`), in the order given. The frame picks corners that cover no pin before; when all four
- * were taken (or a pin the frame did not see, the card being written, is there) a pin that would cover one placed
- * before it steps right, so each can be seen and clicked, and is a plain circle (no side). */
-export function pinSpots(spots: Spot[], W: number, H: number): Map<string, { left: number; top: number; side?: PinSide }> {
-  const out = new Map<string, { left: number; top: number; side?: PinSide }>()
-  const right = W ? Math.max(0, W - PIN) : Infinity
+/** Every pin's place in a layer W × H, in the order given: on its part, in the part's own top right corner (2 px in; in
+ * the middle of one no larger than the pin), so it never sits over a neighbour. A pin that would cover one placed before it steps left inside the part, then a row down, so each
+ * can be seen and pressed; it is a plain circle (`aside`), as its sharp corner would not be at the part's. */
+export function pinSpots(spots: Spot[], W: number, H: number): Map<string, { left: number; top: number; aside: boolean }> {
+  const out = new Map<string, { left: number; top: number; aside: boolean }>()
+  const clamp = (v: number, max: number) => Math.max(0, Math.min(v, max ? Math.max(0, max - PIN) : v))
   for (const s of spots) {
-    let at: { left: number; top: number; side?: PinSide } = pinAt(s, W, H)
-    const covers = (p: { left: number; top: number }) => [...out.values()].some((q) => Math.abs(q.left - p.left) < PIN && Math.abs(q.top - p.top) < PIN)
-    for (let i = 0; i < 50 && covers(at); i++) {
-      const left = at.left + PIN + 2
-      // At the right edge it goes back to the left side, one row lower.
-      // A pin moved off its part's corner is a plain circle: a sharp corner would point into the part's words.
-      at = left > right ? { left: 0, top: at.top + PIN + 2, side: undefined } : { left, top: at.top, side: undefined }
+    const inset = (size: number) => Math.min(2, (size - PIN) / 2)
+    const right = clamp(s.x + s.w - PIN - inset(s.w), W)
+    const at = { left: right, top: clamp(s.y + inset(s.h), H), aside: false }
+    const covers = () => [...out.values()].some((q) => Math.abs(q.left - at.left) < PIN && Math.abs(q.top - at.top) < PIN)
+    for (let i = 0; i < 50 && covers(); i++) {
+      at.aside = true
+      at.left -= PIN + 2
+      if (at.left < Math.max(0, s.x)) { at.left = right; at.top += PIN + 2 }
     }
     out.set(s.id, at)
   }
@@ -132,14 +115,6 @@ export function pinSpots(spots: Spot[], W: number, H: number): Map<string, { lef
  * top) and `bottom` (the sheet): a part taller than the room shows its top. Negative moves it down. */
 export const liftFor = (part: { top: number; bottom: number }, room: { top: number; bottom: number }) =>
   part.top < room.top ? part.top - room.top : Math.max(0, Math.min(part.bottom - room.bottom, part.top - room.top))
-
-/** Where the words of a pin go in a layer W × H: under its part, over it when there is no room below; with no part (a pin
- * in the strip at the top), the layer's top right. */
-export function bubbleAt(s: Omit<Spot, 'id'> | null, b: { w: number; h: number }, W: number, H: number) {
-  if (!s) return { left: Math.max(0, W - b.w - 8), top: 8 }
-  const under = s.y + s.h + 8, over = s.y - b.h - 8
-  return { left: Math.max(8, Math.min(s.x + 12, W - b.w - 8)), top: Math.max(8, under + b.h <= H || over < 0 ? Math.min(under, H - b.h - 8) : over) }
-}
 
 /**
  * The stylesheets the player's frame takes, in order, for the theme the owner works in: Clean is Pico alone, as on
@@ -167,8 +142,7 @@ export function flash(b: { textContent: string | null }, text: string, ms = 1500
   f.timer = setTimeout(() => { b.textContent = f.label; flashes.delete(b) }, ms)
 }
 
-/** Draw or update the pins in `host`, a layer over a frame: one per spot with a number, on its part's corner (`pinSpots`);
- * the class tl, tr, bl or br makes the pin's corner on the part sharp; a pin stepped aside has none. */
+/** Draw or update the pins in `host`, a layer over a frame: one per spot with a number, in its part's corner (`pinSpots`). */
 export function pinLayer(host: HTMLElement, spots: Spot[], numbers: Map<string, number>, onClick: (id: string) => void) {
   const old = new Map([...host.querySelectorAll<HTMLButtonElement>('button.pin')].map((b) => [b.dataset.id!, b]))
   const keep = new Set<string>()
@@ -192,7 +166,7 @@ export function pinLayer(host: HTMLElement, spots: Spot[], numbers: Map<string, 
     const at = places.get(s.id)!
     b.style.left = `${at.left}px`
     b.style.top = `${at.top}px`
-    if (!at.side || !b.classList.contains(at.side)) { b.classList.remove('tl', 'tr', 'bl', 'br'); if (at.side) b.classList.add(at.side) }
+    b.classList.toggle('aside', at.aside)
   }
   for (const [id, b] of old) if (!keep.has(id)) b.remove()
 }

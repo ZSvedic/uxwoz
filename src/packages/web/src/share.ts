@@ -6,7 +6,6 @@ import { bodyOf } from './body.ts'
 import type { Desks } from './desks.ts'
 import type { Gate } from './public.ts'
 import { isTour } from './tour.ts'
-import { numbers } from './pins.ts'
 
 /** How many comments and trips a mockup keeps (the oldest go; the thumbs and answers sent before XWZ096 stay), the most screens and dead clicks
  * a trip keeps, the longest text, an edit link's default cap. */
@@ -137,10 +136,26 @@ export function sharing(desks: Desks, api: Api, pages: { app: Route; player: Rou
       return json({ role: f.share.role, app: sentenceOf(c.get(f.root)?.app ?? f.root), name: projectName(c.get(f.root), f.root), theme: c.sharedOf(f.root).theme ?? SHARE_THEMES[0], ...playerMap(c, f.root) })
     },
     '/api/s/:token/feedback': { POST: visitor((b, root, who, cache) => {
-      if (b?.kind !== 'comment') return fail('unknown kind')
+      const list = cache.ownShared(root).feedback
+      // One of their own comments, by its id: new words, or gone. What the owner resolved stays as it was.
+      const mine = b?.id == null ? null : list.find((x) => x.id === b.id && x.visitor === who.visitor && VISITOR.test(x.visitor) && (x.kind === 'comment' || x.kind === 'dead'))
+      if (b?.id != null && !mine) return fail('This comment is not there any more.', 404)
+      if (mine?.resolved) return fail('The owner resolved this comment, so it stays as it is', 409)
+      if (mine && b.remove === true) {
+        list.splice(list.indexOf(mine), 1)
+        saveSoon(cache)
+        return json({ ok: true })
+      }
+      // A page from before XWZ096, still open, sends thumbs and answers.
+      if (!mine && b?.kind !== 'comment') return fail('Please reload the page.')
       const text = typeof b?.text === 'string' ? b.text.trim() : ''
       if (text.length > FEEDBACK_CHARS) return fail(`a text must be at most ${FEEDBACK_CHARS} characters`)
       if (!text) return fail('write something first')
+      if (mine) {
+        mine.text = text
+        saveSoon(cache)
+        return json({ ok: true })
+      }
       const screen = cache.get(String(b?.screen ?? ''))
       if (!screen || normalizePrompt(screen.app) !== root) return fail('no such mock', 404)
       const about = str(b?.about, 120), tag = str(b?.tag, 20), label = str(b?.label, 80)
@@ -148,21 +163,17 @@ export function sharing(desks: Desks, api: Api, pages: { app: Route; player: Rou
       const f: Feedback = { id: hex(8), at: new Date().toISOString(), ...who, screen: screen.key, title: titleOf(screen), kind: 'comment', text,
         ...(about && { about }), ...(about && /^[a-z][a-z0-9]*$/.test(tag) && { tag }), ...(about && nth != null && { nth }),
         ...(label && { label }) }
-      const list = cache.ownShared(root).feedback
       list.push(f)
       capped(list, (x) => x.kind === 'comment')
       saveSoon(cache)
-      // A comment's number: its place by time among all of its mock's comments, the same as the owner's.
-      return json({ ok: true, id: f.id, n: numbers(list).get(f.id) })
+      return json({ ok: true, id: f.id, at: f.at })
     }),
     // A visitor's own feedback, to show again on reload; never another visitor's.
     GET: (req: Request) => {
       const f = linkFor(req)
       if (f instanceof Response) return f
       const v = new URL(req.url).searchParams.get('visitor') ?? ''
-      const all = f.desk.cache.sharedOf(f.root).feedback, n = numbers(all)
-      // Each with its number among every visitor's comments on its mock, so the player shows the owner's numbers.
-      return json({ feedback: VISITOR.test(v) ? all.filter((x) => x.visitor === v).map((x) => (n.has(x.id) ? { ...x, n: n.get(x.id) } : x)) : [] })
+      return json({ feedback: VISITOR.test(v) ? f.desk.cache.sharedOf(f.root).feedback.filter((x) => x.visitor === v) : [] })
     } },
     '/api/s/:token/trip': { POST: visitor((b, root, who, cache) => {
       const id = VISITOR.test(String(b?.id)) ? String(b.id) : null
