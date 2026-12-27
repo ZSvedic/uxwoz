@@ -3,7 +3,7 @@
 // current box. The boxes' changes (`boxOp`) and what is new in a box.
 // What the cards say is worked out in flip.ts (no DOM).
 
-import { screenKey } from '@uxwoz/core/keys'
+import { screenKey, sentenceOf } from '@uxwoz/core/keys'
 import { isOld, plannedScreens } from '@uxwoz/core/tree'
 import type { CacheEntry } from '@uxwoz/core'
 import { modelLabel } from '@uxwoz/core/models'
@@ -368,7 +368,7 @@ function editCard(t: Target): Node[] {
 function describeCard(t: Target): Node[] {
   const e = entryOf(t)!
   const v = e.versions.at(-1)
-  return [el('p', '', 'Neither design fits? Say what this mock should be.'), fieldForm(t, 'The mock\'s words', v?.prompt ?? e.action ?? e.app, 'Draw again', (words, _by, again) => {
+  return [el('p', '', 'Neither design fits? Say what this mock should be.'), fieldForm(t, 'The mock\'s words', v?.prompt ?? e.action ?? sentenceOf(e.app), 'Draw again', (words, _by, again) => {
     closeCard()
     return revise(e.key, null, words, false, again).then((d) => !!d)
   }, '', 'Say what this mock should be first.')]

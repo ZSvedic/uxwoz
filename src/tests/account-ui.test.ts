@@ -193,6 +193,7 @@ describe('the live hint', () => {
     const examples = ['A plant care app.', 'A recipe box.']
     expect(ownBefore([], examples)).toBe(false)
     expect(ownBefore(['a recipe box'], examples)).toBe(false)
+    expect(ownBefore(['A recipe box. [small-phone]'], examples)).toBe(false) // the same example at a second size
     expect(ownBefore(['A recipe box.', 'A cat app'], examples)).toBe(true)
   })
 })

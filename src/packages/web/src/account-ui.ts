@@ -3,7 +3,7 @@
 // and why the card opened, in functions with no DOM (bun test runs them). The page hands in what it needs from the
 // other modules at `initAccount`, so nothing here imports them (only analytics.ts, focus.ts and plain.ts, which import nothing); the DOM is touched only inside functions.
 
-import { normalizePrompt } from '@uxwoz/core/keys'
+import { normalizePrompt, sentenceOf } from '@uxwoz/core/keys'
 import { count, isRole } from './analytics.ts'
 import { keepPlace, put } from './focus.ts'
 import { whyNot } from './plain.ts'
@@ -185,8 +185,8 @@ export function liveHint(was: string | null, event: 'live' | 'act' | 'veteran'):
   return was ?? (event === 'live' ? 'due' : 'done')
 }
 
-/** Recent (`apps`, the sentences) holds more than examples: those are free, so they teach nothing about credit. */
-export const ownBefore = (apps: string[], examples: string[]) => apps.some((a) => !examples.some((e) => normalizePrompt(e) === normalizePrompt(a)))
+/** Recent (`apps`) holds more than examples: those are free, so they teach nothing about credit. */
+export const ownBefore = (apps: string[], examples: string[]) => apps.some((a) => !examples.some((e) => normalizePrompt(e) === normalizePrompt(sentenceOf(a))))
 
 // ---- The page
 

@@ -1,18 +1,21 @@
-// Sharing, the owner's side: the menu panel's Share page (a link per role, copy, revoke, the cap used) and its
+// The menu panel's pages. Project info (its name in a field; what it says is in project-info.ts). Sharing, the owner's side: the Share page (a link per role, copy, revoke, the cap used) and its
 // Feedback page (what came back, by mock; a comment shows it on its mock), with the trips. An edit link opens this app
 // on one project: every API call then carries its token.
 
-import type { Feedback, Share, Trip } from '@uxwoz/core'
+import { screenKey, sentenceOf } from '@uxwoz/core/keys'
+import { modelLabel } from '@uxwoz/core/models'
+import type { CacheEntry, Feedback, Share, Trip } from '@uxwoz/core'
 import { EVENTS, count, oneOf } from './analytics.ts'
 import { button, el } from './boxes.ts'
 import { jump, relocate } from './comments.ts'
-import { setCurrent } from './nav.ts'
-import { hint, post, showError } from './net.ts'
-import { whyNot } from './plain.ts'
+import { applyMap, setCurrent } from './nav.ts'
+import { failed, hint, post, showError } from './net.ts'
+import { Said, whyNot } from './plain.ts'
 import { draw, labelOf } from './screens.ts'
-import { closeMenus } from './bar.ts'
+import { closeMenus, projectName } from './bar.ts'
 import { locked, mayShareEdit, needsAccount, whoKnown } from './account-ui.ts'
-import { openMenu } from './menu.ts'
+import { openMenu, renamed } from './menu.ts'
+import { cleanName, nameWrong, projectFacts } from './project-info.ts'
 import { keepPlace, put } from './focus.ts'
 import { $, state } from './state.ts'
 import { copyWay, dayOf, flash, SHARE_REFRESH_MS, whileOpen } from './pins.ts'
@@ -78,10 +81,11 @@ export const isShared = () => { const s = mine(); return !!s && (s.shares.length
 /** A comment in Feedback was chosen: its mock is current; it flips to Info at that comment (comments.ts's `jump`). */
 export const commentHook = { showComment: (key: string, id: string) => jump(key, id) }
 
-// ---- The two pages of the menu panel
+// ---- The pages of the menu panel
 
 const panel = $('menuPanel')
-type Page = 'share' | 'feedback'
+type Page = 'info' | 'share' | 'feedback'
+const TITLES: Record<Page, string> = { info: 'Project info', share: 'Share', feedback: 'Feedback' }
 /** The page the panel shows, or null for the menu. */
 let page: Page | null = null
 
@@ -92,13 +96,15 @@ export function showPage(p: Page | null) {
   panel.classList.toggle('paged', !!p)
   $('menuPage').hidden = !p
   if (!p) return put(was ? $(`${was}Menu`) : panel.querySelector('.item'))
-  $('menuPageTitle').textContent = p === 'share' ? 'Share' : 'Feedback'
+  $('menuPageTitle').textContent = TITLES[p]
+  typed = null
+  infoSaid = ''
   renderPage()
-  loadShared()
+  if (p !== 'info') loadShared()
   put($('menuPageBack'))
 }
 $('menuPageBack').addEventListener('click', () => showPage(null))
-const pageOpen = () => !!page && !panel.hidden
+const pageOpen = () => !!page && page !== 'info' && !panel.hidden
 
 // The open page reads its list again when the tab gets focus and every 10 seconds: a comment that came in shows.
 const refresh = whileOpen(pageOpen, () => { loadShared() })
@@ -129,7 +135,67 @@ export const tripLine = (t: Trip) => `${t.name}: ${t.screens.join(' → ') || 'n
 /** The open page, drawn from what is known now. */
 export function renderPage() {
   if (!page) return
+  if (page === 'info') return renderInfo()
   keepPlace(() => $('menuPageBody'), () => $('menuPageBody').replaceChildren(...page === 'share' ? sharePage() : feedbackPage()))
+}
+
+/** The name being typed, until it is saved or the page is left; what the page said last. */
+let typed: string | null = null, infoSaid = ''
+
+/** Project info: the name in a field, the prompt with Copy, the facts. Called at every draw: it is drawn again only when it
+ *  says something new (a mock just drawn), and the field stays as it is, so nobody loses the place while typing. */
+export function renderInfo() {
+  if (page !== 'info' || panel.hidden) return
+  const app = state.app, key = screenKey(app ?? '', null), home = state.entries.get(key)
+  if (!app || state.tour || !home?.versions.length) return closeMenus()
+  const name = projectName(app, home), facts = projectFacts([...state.entries.values()], key, modelLabel)
+  const now = JSON.stringify([app, name, facts])
+  if (now === infoSaid) return
+  if (infoSaid && JSON.parse(infoSaid)[0] !== app) typed = null
+  infoSaid = now
+  const words = el('div', 'words', sentenceOf(app))
+  const give: HTMLButtonElement = button('Copy', 'Copy the prompt', () => copyPrompt(words, give))
+  const list = el('dl', 'info', el('dt', '', 'Prompt'), el('dd', '', words, give), ...facts.flatMap(([k, v]) => [el('dt', '', k), el('dd', '', v)]))
+  const body = $('menuPageBody'), field = body.querySelector<HTMLInputElement>('.info-name input')
+  if (!field) return body.replaceChildren(nameForm(name), list)
+  if (typed == null) field.value = name
+  keepPlace(() => body, () => body.querySelector('dl')!.replaceWith(list))
+}
+
+function nameForm(name: string): HTMLElement {
+  const field = el('input'), save = el('button', 'primary', 'Save')
+  field.value = name
+  field.addEventListener('input', () => { typed = field.value })
+  save.title = 'Save the name'
+  const form = el('form', 'info-name', el('label', '', 'Name', field), save)
+  form.addEventListener('submit', (e) => { e.preventDefault(); saveName(field) })
+  return form
+}
+
+/** The name as typed is the project's from now on, everywhere it shows; one refused stays in the field. */
+async function saveName(field: HTMLInputElement) {
+  const app = state.app, text = field.value, wrong = nameWrong(text)
+  if (wrong) { put(field); return hint(wrong) }
+  if (!app) return
+  showError(null)
+  const res = await post('/api/name', { app, name: cleanName(text) }).catch(() => null)
+  const map = await res?.json().catch(() => null)
+  if (!res?.ok || !map?.entries) return failed('rename the project', new Said(whyNot(res, map)))
+  const home = (map.entries as CacheEntry[]).find((e) => e.key === screenKey(app, null))
+  renamed(app, projectName(app, home))
+  if (app === state.app) {
+    if (field.value === text) { typed = null; infoSaid = '' } // else more was typed since
+    applyMap(map)
+  }
+  hint('Name saved')
+}
+
+async function copyPrompt(words: HTMLElement, by: HTMLButtonElement) {
+  const done = () => { hint('Prompt copied'); flash(by, 'Copied ✓') }
+  if (await toClipboard(words.textContent!)) return done()
+  getSelection()?.selectAllChildren(words)
+  if (document.execCommand?.('copy')) return done()
+  hint('Select the prompt and copy it')
 }
 
 /** Share: make a link, then the links. */
@@ -246,6 +312,12 @@ async function copy(url: string, by: HTMLButtonElement, field: HTMLInputElement)
   hint('Select the link and copy it')
 }
 
+/** Project info is everyone's, visitors too; while the first Home is drawn there is nothing to tell yet. */
+$('infoMenu').addEventListener('click', () => {
+  if (state.app && state.entries.get(screenKey(state.app, null))?.versions.length) return showPage('info')
+  closeMenus()
+  hint()
+})
 /** Share… and Feedback in the menu turn the panel to their page; one who registers first lands on it after. */
 for (const [id, p] of [['shareMenu', 'share'], ['feedbackMenu', 'feedback']] as const) $(id).addEventListener('click', () => {
   if (needsAccount('share', () => { openMenu(); showPage(p) })) return closeMenus()

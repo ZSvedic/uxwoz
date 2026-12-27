@@ -3,7 +3,7 @@
 import { describe, expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
 import { STARTERS } from '@uxwoz/core'
-import { NewProject, cutHeight, examplesLine } from '../packages/web/src/new-project.ts'
+import { NewProject, cutHeight, examplesLine, isThere } from '../packages/web/src/new-project.ts'
 import { HoldToTalk, type Recognition } from '../packages/web/src/voice.ts'
 import { PROMPT_CHARS, fieldWords } from '../packages/web/src/account-ui.ts'
 
@@ -238,6 +238,60 @@ describe('the box holds only what the person typed', () => {
     expect(readFileSync(new URL('../packages/web/src/index.html', import.meta.url), 'utf8').match(/<textarea id="prompt"[^>]*>/)![0]).not.toContain('maxlength')
     expect(fieldWords('prompt', 'x'.repeat(PROMPT_CHARS))).toBe('')
     expect(fieldWords('prompt', 'x'.repeat(PROMPT_CHARS + 1))).toBe('That is over 2,000 characters: make it shorter.')
+  })
+})
+
+describe('one sentence at two sizes is two projects', () => {
+  const sized = (store = browser()) => {
+    const box = { value: '' }, at = { size: 'laptop' }
+    return { box, at, store, p: new NewProject(box, store, undefined, undefined, () => at.size) }
+  }
+
+  test('the end of the first size\'s draw leaves the sentence sent since at another alone, drawn or stopped', () => {
+    for (const end of ['drawn', 'left'] as const) {
+      const r = sized()
+      sendIt(r, 'A cat app')
+      r.at.size = 'small-phone'
+      sendIt(r, 'A cat app')
+      r.p[end]('A cat app', 'laptop')
+      expect([r.box.value, r.p.kept?.text, r.p.kept?.size]).toEqual(['', 'A cat app', 'small-phone'])
+      expect([r.p.sent('A cat app', 'laptop'), r.p.sent('A cat app', 'small-phone')]).toEqual([false, true])
+      r.p.drawn('A cat app', 'small-phone')
+      expect([r.box.value, r.p.kept, r.p.opening(null)]).toEqual(['', null, false])
+    }
+  })
+
+  test('with its laptop project open, a second Enter while the phone one opens is no news', () => {
+    const r = sized()
+    r.at.size = 'small-phone'
+    sendIt(r, 'A cat app')
+    expect([r.p.opening('A cat app', 'laptop'), r.p.opening('A cat app', 'small-phone'), r.p.opening('A cat app')]).toEqual([true, false, false])
+  })
+
+  test('the kept sentence is there only at its size; one with no size, or a project with none, is at every size', () => {
+    const k = { text: 'A cat app', size: 'small-phone' }
+    expect(isThere(k, [{ app: 'a cat app.', device: 'laptop' }])).toBe(false)
+    expect(isThere(k, [{ app: 'a cat app.', device: 'laptop' }, { app: 'A cat app [small-phone]', device: 'small-phone' }])).toBe(true)
+    expect(isThere(k, [{ app: 'A cat app' }])).toBe(true)
+    expect(isThere({ text: 'A cat app' }, [{ app: 'A cat app [laptop]', device: 'laptop' }])).toBe(true)
+    expect(isThere(k, [{ app: 'A dog app', device: 'small-phone' }])).toBe(false)
+  })
+
+  test('its size stays with it over reloads, and follows Design for once it is back in the box', () => {
+    let r = sized()
+    r.at.size = 'small-phone'
+    sendIt(r, 'A cat app')
+    r = sized(r.store) // a new page starts at the window's size
+    r.p.back(r.p.kept!)
+    r.p.closed()
+    expect([r.p.mine?.size, r.p.mine?.seen]).toEqual(['small-phone', true])
+    r.at.size = 'monitor'
+    r.p.edited()
+    expect(r.p.mine?.size).toBe('monitor')
+  })
+
+  test('a size typed as an id has it is no part of the sentence', () => {
+    expect(sendIt(rig(), 'A cat app [laptop]')).toBe('A cat app')
   })
 })
 

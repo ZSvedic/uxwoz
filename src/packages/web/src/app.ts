@@ -3,7 +3,7 @@
 // Those modules import each other in a circle, so the code at their top level (listeners, loops) may use only
 // its own module and state.ts; anything else waits inside a function. Bun's dev server fails the page otherwise.
 
-import { screenKey } from '@uxwoz/core/keys'
+import { screenKey, sentenceOf } from '@uxwoz/core/keys'
 import { plannedScreens } from '@uxwoz/core/tree'
 import type { CacheEntry } from '@uxwoz/core'
 import type { Device } from '@uxwoz/core/frame'
@@ -45,31 +45,34 @@ export const canvas = new Canvas($('stage'), {
 /**
  * Open a project: its mocks from the cache, else (unless `make` is false) its Home. `at`: the mock (`sid`) or box its
  * address names (else the mock last looked at here), whether the address changes in place, and the mock its history
- * entry was `begun` for: shown if it was stored since, else its step goes.
+ * entry was `begun` for: shown if it was stored since, else its step goes. `device`: the size of a Home drawn now;
+ * with `bySize` (New project), `app` is a sentence, and the project of it at that size opens, or is made. The id of the
+ * project opened; null when a newer open took over, or there was none.
  */
-export async function start(app: string, make = true, at: { sid?: string | null; box?: Box | null; inPlace?: boolean; device?: Device; begun?: string } = {}) {
+export async function start(app: string, make = true, at: { sid?: string | null; box?: Box | null; inPlace?: boolean; device?: Device; bySize?: boolean; begun?: string } = {}) {
   // Its draws write no address until it is open: then one, as a new step unless in place.
   address.hold++
-  try { await openProject(app, make, at.sid, at.box ?? null, at.device, !!at.inPlace, at.begun) } finally { address.hold--; syncAddress(at.inPlace) }
+  try { return await openProject(app, make, at.sid, at.box ?? null, at.device, !!at.bySize, !!at.inPlace, at.begun) } finally { address.hold--; syncAddress(at.inPlace) }
 }
 
 /** A project's boxes and their Undo, as none: the map of the project opened brings its own. */
 const noBoxes = () => { state.boxes = null; state.past = { rules: [] } }
 
 /** `restore`: opened by a reload or the browser's Back and Forward (in place), so the tab's steps come back. */
-async function openProject(app: string, make: boolean, sid: string | null | undefined, box: Box | null, device: Device | undefined, restore: boolean, begun?: string) {
+async function openProject(asked: string, make: boolean, sid: string | null | undefined, box: Box | null, device: Device | undefined, bySize: boolean, restore: boolean, begun?: string): Promise<string | null> {
   showError(null)
-  endExampleHint(app)
+  endExampleHint(sentenceOf(asked))
   const n = ++state.starts
-  const res = await mapOf(app)
+  const res = await mapOf(asked, bySize ? device : undefined)
   // 401: a first-time visitor of the public app, who has no person (and so no projects) until the first mock.
   if (!res.ok && res.status !== 401) throw new Said(whyNot(res, null))
-  const map = res.ok ? await res.json() as { entries: CacheEntry[] } : { entries: [] }
-  if (n !== state.starts) return // a newer project was opened meanwhile
+  const map = res.ok ? await res.json() as { app?: string; entries: CacheEntry[] } : { entries: [] }
+  if (n !== state.starts) return null // a newer project was opened meanwhile
+  const app = bySize ? map.app ?? asked : asked
   if (!make && !map.entries.length) {
     store.set('uxwoz:app', '')
     if (sid !== undefined) await notHere()
-    return
+    return null
   }
   // The project is there (or is to be made): a design still drawn for the one open before stops.
   stopMaking()
@@ -83,7 +86,7 @@ async function openProject(app: string, make: boolean, sid: string | null | unde
   const root = screenKey(app, null)
   // The mock the address names; one deleted since lands on Home, with a word why.
   const l = sid !== undefined && !box ? landing(app, state.entries, sid) : null
-  if (sid !== undefined && !box && !l) return notHere()
+  if (sid !== undefined && !box && !l) { await notHere(); return null }
   const made = begun && state.entries.get(begun)?.versions.length ? state.entries.get(begun) : undefined
   const named = made ?? l?.entry
   if (l?.why) hint(l.why)
@@ -95,7 +98,7 @@ async function openProject(app: string, make: boolean, sid: string | null | unde
   // address stays that one's until Home is stored.
   if (!state.entries.has(root)) {
     address.hold--
-    try { return await openScreen(null, null, null, device) } finally { address.hold++ }
+    try { await openScreen(null, null, null, device); return app } finally { address.hold++ }
   }
   await draw()
   loadShared()
@@ -103,6 +106,7 @@ async function openProject(app: string, make: boolean, sid: string | null | unde
   canvas.fit(state.current ?? root)
   if (box) showBox(box)
   else toMock()
+  return app
 }
 
 /** The tour: a read-only project from /api/tour, at the mock (by name) or box its address names, else its first mock. */

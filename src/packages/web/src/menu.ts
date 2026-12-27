@@ -3,7 +3,7 @@
 // open (Try an example; Describe your own), new-project.ts says which. It also opens on `uxwoz:new-project`.
 
 import type { Device } from '@uxwoz/core/frame'
-import { normalizePrompt } from '@uxwoz/core/keys'
+import { normalizePrompt, screenKey, sentenceOf } from '@uxwoz/core/keys'
 import { STARTERS } from '../../core/src/starters.ts'
 import { count } from './analytics.ts'
 import { el } from './boxes.ts'
@@ -14,7 +14,7 @@ import { TAKEN, talkButton } from './voice.ts'
 import { shareToken, showPage } from './sharing.ts'
 import { beginHint, endHintNow, failed, hint, lift, showError, showLasting, themeCss } from './net.ts'
 import { draw, refusedFirst } from './screens.ts'
-import { NewProject, cutHeight, examplesLine, type Panel } from './new-project.ts'
+import { NewProject, cutHeight, examplesLine, isThere, type Panel } from './new-project.ts'
 import { firstIn, keepPlace, put } from './focus.ts'
 import { exportHint } from './export-hint.ts'
 import { Said, whyNot } from './plain.ts'
@@ -54,7 +54,7 @@ function renderMenu() {
 $('sound').addEventListener('click', () => setTimeout(renderMenu))
 
 /** Every project, newest first. */
-let recentApps: { app: string; screens: number; id?: string; name?: string }[] = []
+let recentApps: { app: string; screens: number; id?: string; name?: string; device?: Device }[] = []
 export const recent = () => recentApps
 
 /** Fill Recent: false when the server did not say. */
@@ -67,14 +67,22 @@ export async function loadRecent() {
   return true
 }
 
+/** A project was renamed here: its row says so at once. */
+export function renamed(app: string, name: string) {
+  recentApps = recentApps.map((a) => (a.app === app ? { ...a, name } : a))
+  renderRecent()
+}
+
 /** The last ten projects, the open one ticked. */
 function renderRecent() {
   const now = state.app && !state.tour && normalizePrompt(state.app)
   const rows = recentApps.slice(0, 10), labels = recentLabels(rows)
   keepPlace(() => $('menuRecent'), () => $('menuRecent').replaceChildren(...rows.map((a, i) => {
     const here = normalizePrompt(a.app) === now
-    const b = item(`${here ? '✓ ' : ''}${labels[i]}`, () => { if (!here) open(a.app) })
-    b.title = a.app
+    const { text, size } = labels[i]!
+    const b = item(`${here ? '✓ ' : ''}${text}`, () => { if (!here) open(a.app) })
+    if (size) b.append(el('small', '', `· ${size}`))
+    b.title = sentenceOf(a.app)
     b.classList.toggle('current', here)
     return b
   })))
@@ -91,7 +99,7 @@ export function item(label: string, run: () => void): HTMLButtonElement {
   return b
 }
 
-/** Open a project by its sentence, as if typed. */
+/** Open a project by its id. */
 function open(app: string) {
   start(app, false).then(() => { if (!state.app) return openLast(true) }).catch((err) => failed('open the project', err))
 }
@@ -139,7 +147,13 @@ export function initMenu(cfg: { public?: boolean; models: ModelOption[]; default
 
 /** A size picked by hand in Design for: it stays until the page reloads (so a failed draw finds it again). */
 let picked = false
-deviceSelect.addEventListener('change', () => { picked = true })
+deviceSelect.addEventListener('change', () => { picked = true; project.edited() })
+/** The size a sentence that came back was sent at: Draw it asks for the same project again. */
+function sizeBack(size?: string) {
+  if (![...deviceSelect.options].some((o) => o.value === size)) return
+  deviceSelect.value = size!
+  picked = true
+}
 
 /** Design for starts at this window's size, so a laptop can design a phone app; a size picked by hand stays. */
 function sizeHere(fallback = deviceSelect.value) {
@@ -148,7 +162,7 @@ function sizeHere(fallback = deviceSelect.value) {
   deviceSelect.value = [...deviceSelect.options].some((o) => o.value === want) ? want : fallback
 }
 
-// ---- This project: Export project (Share… and Feedback are wired in sharing.ts)
+// ---- This project: Export project (Project info, Share… and Feedback are wired in sharing.ts)
 
 /** Export project: the whole project as a zip for a coding or design agent, from the server; a hint names the file,
  *  what it holds and the mocks it lacks (`exportHint`). One who registers first gets the zip after. */
@@ -177,7 +191,7 @@ function exportProject(thanks = '') {
 // ---- New project
 
 /** What the box holds and which panel is open (new-project.ts). */
-const project = new NewProject(promptInput, store, () => promptInput.dispatchEvent(new Event(TAKEN)))
+const project = new NewProject(promptInput, store, () => promptInput.dispatchEvent(new Event(TAKEN)), undefined, () => deviceSelect.value)
 promptInput.addEventListener('input', (e) => {
   project.edited()
   if (e.isTrusted) project.emptied() // a person's, not a voice's
@@ -187,15 +201,17 @@ promptInput.addEventListener('input', (e) => {
 generate.noValidate = true
 generate.addEventListener('submit', (e) => {
   e.preventDefault()
-  const app = promptInput.value.trim()
-  if (!app && project.opening(state.app)) return // Enter pressed twice
-  const wrong = fieldWords('prompt', app)
+  const typed = promptInput.value.trim(), device = deviceSelect.value as Device
+  if (!typed && project.opening(state.app && sentenceOf(state.app), openSize())) return // Enter pressed twice
+  const wrong = fieldWords('prompt', typed)
   if (wrong) { promptInput.focus(); return hint(wrong) }
   endHintNow() // an old hint about the box
-  project.send()
+  const app = project.send()
   drawsHere()
-  openFrom(app, () => { if (project.sent(app)) giveBack(app) })
+  openFrom(app, { device, bySize: true }, () => { if (project.sent(app, device)) giveBack(app) })
 })
+/** The open project's size, once its Home is there or drawn. */
+const openSize = () => (state.app ? state.entries.get(screenKey(state.app, null))?.versions[0]?.device : undefined) ?? state.making?.device
 enterSubmits(promptInput, generate)
 // 🎙️ Hold to talk under the prompt box, first in its row, where the browser can turn speech into text.
 $('promptTalk').prepend(...[talkButton(promptInput, (m) => showError(m))].filter((b) => b != null))
@@ -203,16 +219,22 @@ $('genClose').addEventListener('click', closeGenerate)
 document.addEventListener('uxwoz:new-project', () => openGenerate(state.tour ? 'tour' : undefined))
 
 /** Open a project from here: one that exists already is as good as drawn. */
-function openFrom(app: string, undone = () => {}, at: Parameters<typeof start>[2] = {}) {
-  start(app, true, at).then(() => { if (state.app === app && state.entries.size) drawn(app); else settled(app) },
-    (err) => { undone(); failed('open the project', err) })
+function openFrom(app: string, at: { device?: Device; bySize?: boolean; inPlace?: boolean }, undone = () => {}) {
+  const text = sentenceOf(app) // as it was sent: the id the server has may be written otherwise
+  start(app, true, at).then((id) => {
+    if (id && state.app === id && state.entries.size) drawn(text, at.device)
+    else if (!id || refusedFirst !== id) project.left(text, at.device)
+  }, (err) => { undone(); failed('open the project', err) })
 }
+
+const isExample = (text: string) => STARTERS.some((s) => s.prompt === text)
 
 /** Start over, its project deleted: Home is drawn again, in place of the dead address, and until it is, its sentence is
  *  as one sent from the box. An example's is not: it stays in the list. */
 export function drawAgain(app: string, device?: Device) {
-  if (!STARTERS.some((s) => s.prompt === app)) { project.again(app); drawsHere() }
-  openFrom(app, () => { if (project.sent(app)) giveBack(app) }, { inPlace: true, device })
+  const text = sentenceOf(app)
+  if (!isExample(text)) { project.again(text, device); drawsHere() }
+  openFrom(app, { inPlace: true, device }, () => { if (project.sent(text, device)) giveBack(app) })
 }
 
 /** From its first draw on, this tab holds a lock of its own for as long as it is open: the kept sentence is this tab's. */
@@ -231,21 +253,22 @@ export async function bringBack() {
 export async function tellBack() {
   const k = project.mine
   if (!k || !await loadRecent()) return
-  if (recentApps.some((a) => normalizePrompt(a.app) === normalizePrompt(k.text))) return drawn(k.text)
+  if (isThere(k, recentApps)) return drawn(k.text, k.size)
+  sizeBack(k.size)
   if (k.seen || state.busy || promptInput.value.trim() !== k.text) return
   giveBack(k.text)
   hint('Your project was not drawn, so your sentence is back here.', { ms: 8000 })
 }
 
 /** A project's Home is there: its sentence leaves New project for good. */
-export function drawn(app: string) {
-  project.drawn(app)
+export function drawn(app: string, size?: string) {
+  project.drawn(sentenceOf(app), size)
   if (!generate.classList.contains('open')) openPanel(project.panel)
 }
 
 /** A first draw ended: a sentence neither drawn nor failed (another project was opened) comes back to the box. One
  *  refused waits for the account card. */
-export function settled(app: string) { if (refusedFirst !== app) project.left(app) }
+export function settled(app: string, size?: string) { if (refusedFirst !== app) project.left(sentenceOf(app), size) }
 
 // The examples: a row opens its project at the size in Design for, and the server replays its recording.
 $('starters').replaceChildren(...STARTERS.map((s) => {
@@ -255,7 +278,7 @@ $('starters').replaceChildren(...STARTERS.map((s) => {
   b.addEventListener('click', () => {
     hint(`“${s.prompt}”`, { ms: 15_000, untilDrawn: s.prompt })
     project.closed()
-    openFrom(s.prompt)
+    openFrom(s.prompt, { device: deviceSelect.value as Device, bySize: true })
   })
   return b
 }))
@@ -316,7 +339,9 @@ export function openGenerate(from?: 'tour' | 'menu') {
 
 /** A first draw failed or was refused: New project opens where its sentence is, the box or the examples. */
 export function giveBack(app: string) {
-  project.failed(app, STARTERS.some((s) => s.prompt === app))
+  const text = sentenceOf(app), k = project.mine
+  project.failed(text, isExample(text))
+  if (k?.text === text) sizeBack(k.size)
   openGenerate()
   lift() // the red pill that says why
   openPanel(project.panel)

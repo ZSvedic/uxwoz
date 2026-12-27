@@ -2,7 +2,7 @@
 // Undo, delete.
 
 import type { Device } from '@uxwoz/core/frame'
-import { canonicalAction, isBack, nameWords, normalizePrompt, screenKey, screenRef } from '@uxwoz/core/keys'
+import { canonicalAction, isBack, nameWords, normalizePrompt, screenKey, screenRef, sentenceOf } from '@uxwoz/core/keys'
 import { namesOf, screenTree } from '@uxwoz/core/tree'
 import type { CacheEntry, Version } from '@uxwoz/core'
 import { STARTERS } from '../../core/src/starters.ts'
@@ -18,6 +18,7 @@ import { endHint, failed, liveDesign, mapOf, showLasting, post, showError, hint,
 import { addStep, applyMap, saveCurrent, setCurrent, syncAddress, undrawn, walkBack } from './nav.ts'
 import { renderToolbar } from './bar.ts'
 import { toMock } from './focus.ts'
+import { renderInfo } from './sharing.ts'
 import { drawn, giveBack, loadRecent, settled } from './menu.ts'
 import { $, deviceSelect, drawing, generate, modelSelect, state, type Making } from './state.ts'
 
@@ -29,7 +30,7 @@ function nameOf(e: CacheEntry, v: Version): string {
   const h = v.html.match(/<h[12][^>]*>([\s\S]*?)<\/h[12]>/i)?.[1]
   // Parsed, not just stripped of tags, so entities like &amp; read as text.
   const text = h && new DOMParser().parseFromString(h, 'text/html').body.textContent?.trim()
-  return (text || e.action || e.app).slice(0, 60)
+  return (text || e.action || sentenceOf(e.app)).slice(0, 60)
 }
 
 /** A link's name as words, for a mock not drawn yet: `care-log` is *Care log*; none is Home. */
@@ -80,6 +81,7 @@ export async function draw() {
   generate.hidden = !!state.app && !generate.classList.contains('open')
   renderCards()
   renderToolbar()
+  renderInfo()
   showLasting()
   const theme = state.theme
   const css = await themeCss(theme)
@@ -96,7 +98,7 @@ export async function draw() {
 // ---- Mocks
 
 /** The example a project is, by its sentence. */
-const exampleOf = (app: string) => STARTERS.find((s) => normalizePrompt(s.prompt) === normalizePrompt(app))
+const exampleOf = (app: string) => STARTERS.find((s) => normalizePrompt(s.prompt) === normalizePrompt(sentenceOf(app)))
 
 /** A new mock or a Home is finished: counted, by its kind alone. */
 function countDrawn(e: CacheEntry) {
@@ -170,7 +172,7 @@ export async function openScreen(action: string | null, from: string | null, lab
       const away = left()
       if (m) countDrawn(ev.entry) // not one that was there already
       if (state.making === m) state.making = null
-      if (action == null && app) drawn(app)
+      if (action == null && app) drawn(app, device)
       loadRecent()
       note(null)
       if (!away) {
@@ -201,7 +203,7 @@ export async function openScreen(action: string | null, from: string | null, lab
       canvas.reveal(state.box ? side.sections[state.box] : state.current ?? from)
     }
   })
-  if (action == null && app) settled(app)
+  if (action == null && app) settled(app, device)
 }
 
 /** The project whose first Home was refused for lack of free mocks, until a sign-up or the card is closed. */

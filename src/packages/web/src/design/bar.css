@@ -76,7 +76,7 @@
 .side-wm { width: 90px; height: 34px; }
 .side-menu h3 { margin: 10px 6px 2px; padding-top: 8px; border-top: 1px solid var(--border); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
 .side-menu #menuRecentHead { border: 0; padding: 0; text-transform: none; letter-spacing: 0; font-size: 15px; color: var(--text); font-weight: 400; margin: 2px 8px; }
-.menu-recent .item { padding-left: 30px; } .menu-recent .item.current { font-weight: 700; }
+.menu-recent .item { padding-left: 30px; } .menu-recent :has(small) > span { flex: 0 1 auto; } .menu-recent small { font: inherit; white-space: nowrap; } .menu-recent .item.current { font-weight: 700; }
 /* An icon before its word, apart from it. */
 :is(.side-menu, .drop-boxes, .bar-boxes) i { font-style: normal; }
 .side-menu:not(.paged) #menuRecentHead { display: flex; gap: 8px; }
