@@ -112,3 +112,16 @@ export function recordingProblems(rec: Recording, starter: Starter | undefined =
   }
   return out
 }
+
+/**
+ * Why a new design of mock `name` does not fit the file it goes into (`starters:record --only`), or null: it links to a
+ * mock with no recording that the old designs did not link to (`also`: names being recorded too), or it drops the only
+ * way to a recorded one.
+ */
+export function redrawProblem(rec: Recording, name: string, html: string, also: string[] = []): string | null {
+  const before = linkedFrom(rec.screens[name]), now = linkedNames(html)
+  const stray = now.find((n) => !rec.screens[n] && !before.includes(n) && !also.includes(n))
+  if (stray) return `links to @${stray}, which has no recording`
+  const lost = before.find((n) => rec.screens[n] && !now.includes(n) && !Object.entries(rec.screens).some(([k, s]) => k !== name && k !== n && linkedFrom(s).includes(n)))
+  return lost ? `no longer leads to @${lost}` : null
+}

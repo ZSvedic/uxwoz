@@ -1,4 +1,4 @@
-// `bun run starters:record [id…] [--device <id>] [--out <folder>]` (live calls): drives the real server on temporary
+// `bun run starters:record [id…] [--device <id>] [--out <folder>] [--only <names>]` (live calls): drives the real server on temporary
 // caches and writes <id>.<device>.json into recordings/, or into the folder named (spec/public.md, Recordings). No ids:
 // every starter; no --device: every size offered. One file is drawn one design after another, a few minutes; to make
 // many, run one process a file (`plants --device laptop`), all at once: each has its own server, caches and Chrome.
@@ -11,16 +11,22 @@
 // Each design is checked in headless Chrome right after it is drawn (scripts/mock-check.ts): a broken one is taken out
 // of the server's cache and drawn again, three tries; a call that fails is made again, three tries. Then the file fails
 // with the mock's name, nothing is written, and the exit code is 1. Each file's last line says what it cost.
+//
+// `--only <name[:from],…>`, with one id and one --device: draws only these mocks of a file that is there and keeps every
+// other mock as it is. The kept ones are replayed into the server's cache, then each name is clicked in turn from `from`
+// (else from the first mock that links to it) and drawn twice. A name may be new to the file: `cancel,cancelled:cancel`
+// lets @cancel link to a new @cancelled and records it. A design is also drawn again when it says that it does
+// not know something (`saysUnknown`) or its links do not fit the file (`redrawProblem`).
 
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import {
   DEFAULT_MODEL, OFFERED_DEVICES, RECORDINGS_DIR, STARTERS, ScreenCache, isDevice, linkedNames, linksIn, promptHash, recordedHtml,
-  recordingFile, recordingProblems, screenKey, setRecordings, screenRef, type Device, type Recorded, type Recording, type Starter, type Version,
+  loadRecordings, recordingFile, recordingFor, recordingProblems, redrawProblem, screenKey, setRecordings, screenRef, type Device, type Recorded, type Recording, type Starter, type Version,
 } from '@uxwoz/core'
 import { createServer, type DrawEvent as ScreenEvent } from '@uxwoz/web/src/server.ts'
-import { TRIES, checker, drawWhole, dropNewest, sleep } from './mock-check.ts'
+import { TRIES, checker, drawWhole, dropNewest, saysUnknown, sleep } from './mock-check.ts'
 
 // The script is the owner: no gate on its own temporary server. Every call is live: no old recording answers.
 delete process.env.UXWOZ_OWNER
@@ -36,10 +42,13 @@ const flag = (name: string) => {
   return value
 }
 const device = flag('--device'), out = resolve(flag('--out') ?? RECORDINGS_DIR)
+const only = flag('--only')?.split(',').map((x) => { const [name, from] = x.split(':'); return { name: name!, from } })
+if (only?.some((o) => o.name === 'home')) throw new Error('--only cannot draw Home: every mock of the file is drawn from it')
 if (device && !isDevice(device)) throw new Error(`no device ${device}; the sizes are ${OFFERED_DEVICES.join(', ')}`)
 const devices: Device[] = device ? [device as Device] : OFFERED_DEVICES
 const unknown = ids.filter((id) => !STARTERS.some((s) => s.id === id))
 if (unknown.length) throw new Error(`no starter ${unknown.join(', ')}; the starters are ${STARTERS.map((s) => s.id).join(', ')}`)
+if (only && (ids.length !== 1 || !device)) throw new Error('--only needs one starter and a --device')
 const chosen = ids.length ? STARTERS.filter((s) => ids.includes(s.id)) : STARTERS
 
 interface Call { r: Recorded; model: string; user: string }
@@ -51,7 +60,7 @@ let spent = 0
 function serve(file: string, size: Device) {
   const calls: Call[] = []
   const cache = new ScreenCache(file)
-  const server = createServer({ port: 0, cache, log: (m) => console.log(`  server: ${m}`), record: (r, c) => { calls.push({ r, ...c }); spent += r.final.costUsd ?? 0 } })
+  const server = createServer({ port: 0, cache, sleep: async () => {}, log: (m) => console.log(`  server: ${m}`), record: (r, c) => { calls.push({ r, ...c }); spent += r.final.costUsd ?? 0 } })
   const post = (path: string, body: unknown) => fetch(new URL(path, server.url), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
   /** One design over HTTP: the live call that made it. */
   const drawOnce = async (path: string, body: unknown): Promise<Recorded> => {
@@ -74,15 +83,20 @@ function serve(file: string, size: Device) {
       }
     }
   }
-  /** A whole design of the screen at `key` (`name` in the log): drawn again while broken, three tries. */
-  const design = (name: string, key: string, path: string, body: unknown) =>
-    drawWhole(name, () => drawSure(name, path, body), async (r) => (await chrome).check(recordedHtml(r), size), () => dropNewest(cache, key))
+  /** A whole design of the screen at `key` (`name` in the log): drawn again while broken or while `also` finds a fault, three tries. */
+  const design = (name: string, key: string, path: string, body: unknown, also: (html: string) => string | null = () => null) =>
+    drawWhole(name, () => drawSure(name, path, body), async (r) => also(recordedHtml(r)) ?? await (await chrome).check(recordedHtml(r), size), () => dropNewest(cache, key))
+  /** A recorded design put in the cache as a visitor's click puts it: no call. */
+  const replay = async (path: string, body: unknown) => {
+    const said = await (await post(path, body)).text()
+    if (!said.includes('"type":"done"')) throw new Error(`${path} replayed nothing: ${said.slice(0, 200)}`)
+  }
   const callFor = (v: Version): Recorded => {
     const c = calls.find((c) => recordedHtml(c.r) === v.html)
     if (!c) throw new Error('no recorded call made a design the server returned')
     return c.r
   }
-  return { cache, server, design }
+  return { cache, server, design, replay }
 }
 
 async function recordStarter(s: Starter, size: Device, dir: string): Promise<Recording> {
@@ -130,6 +144,46 @@ async function recordStarter(s: Starter, size: Device, dir: string): Promise<Rec
   }
 }
 
+/** The file in `out` with only the mocks `names` drawn again (or drawn for the first time), all others as they are. */
+async function redrawSome(s: Starter, size: Device, dir: string, names: { name: string; from?: string }[]): Promise<Recording> {
+  const all = loadRecordings(out), old = recordingFor(s.prompt, size, all)
+  if (!old) throw new Error(`no ${recordingFile(s.id, size)} in ${out}`)
+  const slot = [...all].find(([, r]) => r === old)![0]
+  const kept = Object.fromEntries(Object.entries(old.screens).filter(([n]) => !names.some((x) => x.name === n)))
+  // A file's key order is kept: a mock drawn again stays in its place, a new one goes last.
+  const rec: Recording = { ...old, screens: { ...old.screens } }
+  setRecordings(new Map([[slot, { ...old, screens: kept }]]))
+  const desk = serve(join(dir, 'a.json'), size), home = screenKey(s.prompt, null)
+  const body = { app: s.prompt, model: DEFAULT_MODEL, device: size }
+  try {
+    for (const [name, x] of Object.entries(kept)) await desk.replay('/api/screen', name === 'home' ? body : { ...body, action: x.action, from: home, label: name })
+    for (const { name, from: asked } of names) {
+      const leads = (n: string) => rec.screens[n]?.designs.findIndex((d) => linkedNames(recordedHtml(d)).includes(name)) ?? -1
+      const parent = asked ?? Object.keys(rec.screens).find((n) => leads(n) >= 0)
+      // A new mock's name is the model's to choose, so several may be named: one that nothing links to is left out.
+      if (!old.screens[name] && (!parent || leads(parent) < 0)) { console.log(`  nothing links to @${name}: left out`); continue }
+      if (!parent || leads(parent) < 0) throw new Error(`${parent ? `@${parent}` : 'no mock'} links to @${name}`)
+      // The design clicked in is the one the server draws from: it must show.
+      const from = screenKey(s.prompt, parent === 'home' ? null : `@${parent}`), html = recordedHtml(rec.screens[parent]!.designs[leads(parent)]!)
+      const entry = desk.cache.get(from)!
+      if (entry.versions.at(-1)!.html !== html) {
+        const other = entry.versions.find((v) => v.html === html)
+        if (other) desk.cache.undo(from, other.createdAt)
+        else await desk.replay('/api/revise', { key: from, model: DEFAULT_MODEL })
+      }
+      const link = linksIn(html).find((l) => screenRef(l.action)?.name === name)!, key = screenKey(s.prompt, `@${name}`)
+      const label = `${s.id} (${size}) @${name}`, fault = (h: string) => saysUnknown(h) ?? redrawProblem(old, name, h, names.map((x) => x.name))
+      console.log(`${label}, clicked from ${parent}`)
+      const first = await desk.design(label, key, '/api/screen', { ...body, action: link.action, from, label: link.label }, fault)
+      const second = await desk.design(`${label}, Another`, key, '/api/revise', { key, model: DEFAULT_MODEL }, fault)
+      rec.screens[name] = { action: `@${name}: ${desk.cache.get(key)!.action}`, designs: [first, second] }
+    }
+    return rec
+  } finally {
+    desk.server.stop(true)
+  }
+}
+
 mkdirSync(out, { recursive: true })
 // One headless Chrome for the whole run, started while the first design is drawn.
 const chrome = checker()
@@ -139,14 +193,14 @@ for (const s of chosen) for (const size of devices) {
   spent = 0
   const dir = mkdtempSync(join(tmpdir(), `uxwoz-starter-${s.id}-`))
   try {
-    const rec = await recordStarter(s, size, dir)
+    const rec = only ? await redrawSome(s, size, dir, only) : await recordStarter(s, size, dir)
     const problems = recordingProblems(rec, s)
     if (problems.length) throw new Error(`incomplete: ${problems.join('; ')}`)
     const file = join(out, recordingFile(s.id, size))
     writeFileSync(file, JSON.stringify(rec) + '\n')
     const designs = Object.values(rec.screens).reduce((n, x) => n + x.designs.length, 0)
     const cost = Object.values(rec.screens).flatMap((x) => x.designs).reduce((n, r) => n + (r.final.costUsd ?? 0), 0)
-    console.log(`${s.id} (${size}): ${Object.keys(rec.screens).length} screens, ${designs} designs, $${cost.toFixed(4)} recorded, $${spent.toFixed(4)} spent → ${file}`)
+    console.log(`${s.id} (${size}): ${Object.keys(rec.screens).length} screens, ${designs} designs, ${only ? 'only the named mocks drawn' : `$${cost.toFixed(4)} recorded`}, $${spent.toFixed(4)} spent → ${file}`)
   } catch (err) {
     failed++
     console.error(`${s.id} (${size}) failed, nothing written, $${spent.toFixed(4)} spent: ${err instanceof Error ? err.message : err}`)

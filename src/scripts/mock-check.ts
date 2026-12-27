@@ -33,6 +33,16 @@ export function brokenWhy(m: Measure): string | null {
   return null
 }
 
+/**
+ * The words with which a mock says that it does not know a fact (*Your score isn't available on this screen*), or null.
+ * For mocks drawn again on purpose (`starters:record --only`); no reason to call a recorded one broken.
+ */
+export function saysUnknown(html: string): string | null {
+  const text = html.replace(/<script[\s\S]*?<\/script>/gi, ' ').replace(/<[^>]*>/g, ' ').replace(/&#39;|&rsquo;|’/g, "'").replace(/\s+/g, ' ')
+  const m = /(?:\bnot|n't) (?:yet )?(?:available|known)\b|\b(?:unavailable|unknown)\b/i.exec(text)
+  return m && `says it does not know: "${text.slice(Math.max(0, m.index - 40), m.index + 40).trim()}"`
+}
+
 /** How many times a design is drawn before its example fails. */
 export const TRIES = 3
 
