@@ -131,6 +131,37 @@ const bootstrap = (final: boolean, key: string) => `(() => {
   const ua = navigator.userActivation, uaActive = ua && Object.getOwnPropertyDescriptor(Object.getPrototypeOf(ua), 'isActive')?.get
   const clicked = (e) => !!e.isTrusted && (!ua || (uaActive ? apply(uaActive, ua, []) : !!ua.isActive))
   const tell = (m) => host.postMessage(key ? { ...m, key } : m, '*')
+  // Holding a part comments on it (a comment link's player only: it sends { uxwoz: 'hold' }; until then this does
+  // nothing). A press that stays put for HOLD_MS names the part under it, or no part for the page itself, and the click,
+  // the scroll and the menu that would follow it are dropped, before any other listener. A finger that moves is
+  // scrolling, a mouse that moves is dragging. \`released\`: the finger went up, which lets the page open the keyboard.
+  const HOLD_MS = 500, later = setTimeout
+  let holds = false, hold = null, holding = false
+  addEventListener('click', (e) => { if (holding && e.isTrusted) { holding = false; e.preventDefault(); e.stopImmediatePropagation() } }, true)
+  addEventListener('pointerdown', (e) => {
+    holding = false
+    hold = null
+    const mouse = e.pointerType === 'mouse'
+    // A mouse opens a chooser as it goes down: its label is holding instead.
+    if (!holds || !e.isTrusted || !e.isPrimary || e.button !== 0 || e.ctrlKey || mouse && up(e.target, 'select')) return
+    const h = hold = { x: e.screenX, y: e.screenY, slack: mouse ? 4 : 10 }
+    later(() => {
+      if (hold !== h) return
+      hold = drag = swipe = null
+      holding = true
+      getSelection()?.removeAllRanges()
+      // The page itself, or a wrapper about as tall as it, is no part.
+      const t = partAt(e.target), whole = !t || !apply(matches, t, [PARTS]) && t.getBoundingClientRect().height > innerHeight * .7
+      tell(whole ? { uxwoz: 'hold' } : { uxwoz: 'hold', part: describe(t), action: up(t, '[data-action]')?.getAttribute('data-action') || '' })
+    }, HOLD_MS)
+  }, true)
+  addEventListener('pointermove', (e) => { if (hold && Math.hypot(e.screenX - hold.x, e.screenY - hold.y) > hold.slack) hold = null }, true)
+  addEventListener('pointercancel', () => { hold = null }, true)
+  addEventListener('pointerup', (e) => { hold = null; if (holding && e.pointerType === 'mouse') tell({ uxwoz: 'released' }) }, true)
+  addEventListener('touchend', (e) => { if (holding) { e.preventDefault(); tell({ uxwoz: 'released' }) } }, { capture: true, passive: false })
+  addEventListener('touchmove', (e) => { if (holding && e.cancelable) e.preventDefault() }, { capture: true, passive: false })
+  addEventListener('contextmenu', (e) => { if (hold || holding) e.preventDefault() }, true)
+  addEventListener('keydown', () => { holding = false }, true)
   // A form's press: a real press on one of its own submit controls (inside it, or tied to it by \`form\`), or Enter in
   // one of its fields. For a second after it the form's submit, or the mock's own script (it checked the form, then
   // clicks a control with an action or submits), may open one mock; then the press is used up. A script's click with no
@@ -192,9 +223,17 @@ const bootstrap = (final: boolean, key: string) => `(() => {
   for (const n of ['keydown', 'keyup']) addEventListener(n, () => document.documentElement.removeAttribute('data-pressed'), true)
   // A part of the screen, as the page pins a comment to it: its words, its tag, its place among the elements with the
   // same tag and words, and where it is in the frame's view (the page scrolls inside the frame).
-  const PARTS = '[data-action],[aria-label],button,a,label,h1,h2,h3,h4,li,td,th,p,input,select'
+  const PARTS = '[data-action],[aria-label],button,a,label,h1,h2,h3,h4,li,td,th,p,input,select,textarea'
   const all = (sel) => [...document.querySelectorAll(sel)]
-  const textOf = (el) => { const t = labelOf(el) || el.tagName.toLowerCase(); return t.length > 60 ? t.slice(0, 57) + '…' : t }
+  // A field is called by its label or its hint, never by what was typed in it; one with neither, by its kind. A label
+  // is called by its own words, not its field's.
+  const FIELDS = 'textarea,select,input:not([type=button]):not([type=submit]):not([type=reset]):not([type=image])'
+  const KINDS = { select: 'Dropdown', checkbox: 'Checkbox', radio: 'Option', range: 'Slider' }
+  const bareOf = (label) => { const c = label.cloneNode(true); for (const f of c.querySelectorAll('input,select,textarea')) f.remove(); return labelOf(c) }
+  const fieldOf = (el) => el.getAttribute('aria-label') || [...el.labels || []].map(bareOf).join(' ').trim() || el.getAttribute('placeholder') || KINDS[el.tagName.toLowerCase()] || KINDS[el.type] || 'Text field'
+  const short = (t) => t.length > 60 ? t.slice(0, 57) + '…' : t
+  const plainOf = (el) => short(labelOf(el) || el.tagName.toLowerCase())
+  const textOf = (el) => el.matches?.(FIELDS) ? short(fieldOf(el).trim().replace(/\\s+/g, ' ')) : el.tagName === 'LABEL' && short(bareOf(el)) || plainOf(el)
   const partAt = (t) => t instanceof Element ? t.closest(PARTS) || t : null
   const describe = (el) => {
     const text = textOf(el), tag = el.tagName.toLowerCase(), r = el.getBoundingClientRect()
@@ -203,22 +242,14 @@ const bootstrap = (final: boolean, key: string) => `(() => {
   }
   // An anchor found again: the nth with the same tag and words (the first if there are fewer), else any part with the words.
   const find = (q, a) => {
-    // A part's words were once run together ("Desk 1Desk 2"): an anchor from then still matches without its spaces.
-    const bare = (t) => t.replace(/\\s/g, ''), is = (x) => textOf(x) === a.text || bare(textOf(x)) === bare(a.text)
+    // A part's words were once run together ("Desk 1Desk 2"), and a field was called by its tag or what it held: an
+    // anchor from then still matches.
+    const bare = (t) => t.replace(/\\s/g, ''), is = (x) => [textOf(x), plainOf(x)].some((t) => bare(t) === bare(a.text))
     const same = /^[a-z][a-z0-9]*$/.test(a.tag) ? q(a.tag).filter(is) : []
     return same[a.nth] || same[0] || q(PARTS).find(is) || null
   }
   // A part scrolled out of the frame's view has no pin.
   const inView = (el) => { const r = el.getBoundingClientRect(); return r.bottom > 0 && r.right > 0 && r.top < innerHeight && r.left < innerWidth }
-  // The page's comment mode: after { uxwoz: 'name-part' }, the part under the pointer has an outline and the next
-  // click names it instead of using it; { uxwoz: 'name-part', off: true } stops it. Until then this does nothing.
-  let naming = false, lit = null, litStyle = ''
-  const light = (el) => {
-    if (el === lit) return
-    if (lit) lit.style.outline = litStyle
-    lit = el
-    if (el) { litStyle = el.style.outline; el.style.outline = '2px solid #f5c542' }
-  }
   // While the screen streams, the page sends { uxwoz: 'stream', html }: its finished parts so far, grown into the
   // page in place (growInto), so what shows does not move. Parsed in a template, so no script in it runs. \`source\`:
   // the parts the page now shows were made from, first taken as it loads, before anyone opens or types into anything.
@@ -246,7 +277,7 @@ const bootstrap = (final: boolean, key: string) => `(() => {
     if (d.uxwoz === 'theme' && theme && typeof d.css === 'string') { theme.textContent = d.css; unspillNow(); edges = ''; edgesSoon() }
     // The place the version before was scrolled to.
     if (d.uxwoz === 'scroll-to' && d.top > 0) { place = d.top; toPlace() }
-    if (d.uxwoz === 'name-part') { naming = !d.off; if (!naming) light(null) }
+    if (d.uxwoz === 'hold') { holds = true; document.documentElement.setAttribute('data-hold', '') }
     if (d.uxwoz === 'locate' && Array.isArray(d.anchors)) {
       // A part found but scrolled outside the view has no spot; its id is in away, so it is not taken for gone.
       // Each spot says the corner its pin sits on (pinSide): the first that covers no other part in view (not one
@@ -271,15 +302,6 @@ const bootstrap = (final: boolean, key: string) => `(() => {
       parent.postMessage({ uxwoz: 'located', n: d.n, spots, away }, '*')
     }
   })
-  addEventListener('pointerover', (e) => { if (naming) light(partAt(e.target)) }, true)
-  addEventListener('click', (e) => {
-    if (!naming) return
-    naming = false
-    light(null)
-    e.preventDefault(); e.stopImmediatePropagation()
-    const t = partAt(e.target)
-    if (t) parent.postMessage({ uxwoz: 'part', ...describe(t) }, '*')
-  }, true)
   // The app's keys work while a screen has the focus.
   addEventListener('keydown', (e) => {
     const mod = e.metaKey || e.ctrlKey
@@ -452,7 +474,7 @@ const bootstrap = (final: boolean, key: string) => `(() => {
   addEventListener('dragstart', (e) => { if (drag) e.preventDefault() }, true)
   addEventListener('pointerdown', (e) => {
     drag = null
-    if (e.pointerType !== 'mouse' || e.button !== 0 || naming || !(e.target instanceof Element) || up(e.target, FIRM) || onBar(e, e.target) || inSelection(e.target)) return
+    if (e.pointerType !== 'mouse' || e.button !== 0 || !(e.target instanceof Element) || up(e.target, FIRM) || onBar(e, e.target) || inSelection(e.target)) return
     drag = { s: { x: e.screenX, y: e.screenY, x0: e.screenX, y0: e.screenY, across: null, canvas: false }, t: e.target, on: false }
   }, true)
   addEventListener('pointermove', (e) => {
@@ -488,7 +510,7 @@ const bootstrap = (final: boolean, key: string) => `(() => {
   const CONTROL = 'button,[role=button],[role=link],[role=tab],[role=menuitem],[role=option],[role=switch],[role=checkbox],[role=radio]'
   const FIELD = 'a,summary,label,input,select,textarea,option,audio,video,[contenteditable]'
   const DOES = '[type=reset],[popovertarget],[commandfor],[aria-current],[aria-selected=true],[aria-pressed=true],[aria-checked=true],[aria-disabled=true]'
-  const later = setTimeout, QUIET_MS = 250
+  const QUIET_MS = 250
   let watch = null
   const acted = () => { if (watch) watch.acted = true }
   for (const n of ['scroll', 'input', 'change', 'invalid', 'toggle']) ours(n, acted)
@@ -585,12 +607,16 @@ ${FLOW} > :where(div, header)${UNPLACED}:where(:has(> :is(button:not([type]), a[
 // In the frame only, not in the export.
 const TYPED = ':not(input:not([type=checkbox], [type=radio], [type=range], [type=submit], [type=button], [type=reset], [type=image]), textarea, [contenteditable], [data-pressed] select)'
 const RING_CSS = `main :focus-visible:where(${TYPED}), main details summary:focus-visible:not([role]) { outline: 3px solid #1f2329; outline-offset: 2px; box-shadow: 0 0 0 2px #fff !important; }`
+// While holding comments (the script's `holds`), an iPhone's own answers to a long press stay away: a link's menu, the
+// text's selection and, on a field nobody types in, its loupe.
+const HOLD_CSS = `[data-hold], [data-hold] * { -webkit-touch-callout: none; }
+[data-hold], [data-hold] :is(input, textarea):not(:focus) { -webkit-user-select: none; user-select: none; }`
 // In the frame the page scrolls inside the device's size and fills it at least, so a bar pinned to the bottom sits
 // at the frame's bottom; vh units are the frame's own. A screen's own-look wrapper grows to fill the frame. A fieldset is
 // as wide as its screen, not as its widest row (the browser's default), so a row in it wraps or scrolls inside it.
 const FRAME_CSS = `html { overscroll-behavior: contain; }\nhtml, body { margin: 0; }\nbody > main { min-height: 100vh; }
 body > main:has(> :is(:is(main, div, section)[data-theme], main[style*="background"])) { display: flex; flex-direction: column; }
-${OWN_LOOK} { flex-grow: 1; }\nfieldset { min-inline-size: 0; }\n${RING_CSS}\n${SCREEN_CSS}`
+${OWN_LOOK} { flex-grow: 1; }\nfieldset { min-inline-size: 0; }\n${RING_CSS}\n${HOLD_CSS}\n${SCREEN_CSS}`
 
 /** What a mock's page may load: what is inside it, `data:` and `blob:` images, and fonts from `fonts`. Nothing else. */
 export const contentPolicy = (fonts = "'none'") => `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; `

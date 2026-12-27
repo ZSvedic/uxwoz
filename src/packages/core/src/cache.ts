@@ -76,8 +76,8 @@ export interface CacheEntry {
 export interface Share { token: string; role: 'view' | 'comment' | 'edit'; createdAt: string; cap?: number; used: number; opens: number }
 /**
  * What a visitor of a share link said: a comment (pinned by `about`, `tag` and `nth` to a part, by `label` to a dead
- * control), a thumb, or the closing answer. Kind `dead` is an answer at a dead control from before names: read, no
- * longer written. `resolved` is when the owner resolved it.
+ * control). Kinds read, no longer written: a thumb, `done` (the answer to *Would you use this?*), and `dead`, an answer
+ * at a dead control from before names. `resolved` is when the owner resolved it.
  */
 export interface Feedback {
   id: string; at: string; visitor: string; name: string; screen: string; title: string; kind: 'comment' | 'thumb' | 'dead' | 'done'

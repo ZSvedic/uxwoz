@@ -12,7 +12,7 @@ import { flipTo, renderCards } from './cards.ts'
 import { post, showError } from './net.ts'
 import { whyNot } from './plain.ts'
 import { setCurrent } from './nav.ts'
-import { anchorOf, commentRows, openCount, pinLayer, sideOf, type Spot } from './pins.ts'
+import { anchorOf, byLine, commentRows, earlier, openCount, pinLayer, sideOf, type Spot } from './pins.ts'
 import { feedbackOf, loadShared, shareToken } from './sharing.ts'
 import { state } from './state.ts'
 
@@ -79,24 +79,21 @@ export const commentCount = (key: string) => openCount(feedbackOf(), key, !!shar
 /** What Info's comments show, as a string: the card draws them again only when it changed. */
 export const commentsSig = (key: string) => JSON.stringify(rowsOf(key).map((r) => [r.f.id, r.n, r.pin, r.earlier, r.f.resolved ?? '']))
 
-const when = (at: string) => new Date(at).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' })
-
 /** A pin on the canvas lit while its comment is pointed at or focused. */
 function lightPin(key: string, id: string, on: boolean) {
   canvas.pinTarget(key)?.layer.querySelector(`[data-id="${id}"]`)?.classList.toggle('ring', on)
 }
 
 /** Info's comments: from every reviewer, the open ones by pin number, then the resolved ones, muted; each with its pin's
- *  number in a gold dot, the name, the part, the text, when, and Resolve or Reopen. Empty when there are none. */
+ *  number in a gold dot, the text, then small who said it and about what, and Resolve or Reopen. Empty when there are none. */
 export function commentsList(key: string): HTMLElement[] {
   for (const p of document.querySelectorAll('.pin.ring')) p.classList.remove('ring')
   const rows = rowsOf(key)
   if (!rows.length) return []
   const items = rows.map((r) => {
     const li = el('li', r.open ? '' : 'resolved',
-      el('div', 'head', el('span', 'dot', String(r.n)), el('b', '', r.f.name), el('small', '', r.where)),
-      el('p', '', r.f.text ?? ''),
-      el('small', '', `${when(r.f.at)}${r.earlier ? ' · About an earlier version' : ''}`),
+      el('div', 'head', el('span', 'dot', String(r.n)), el('p', '', r.f.text ?? '')),
+      el('small', '', `${byLine(r.f)}${r.earlier ? earlier : ''}`),
       r.f.resolved ? button('Reopen', 'Open this comment again: its pin comes back', () => resolve(r.f, false))
         : button('Resolve', 'Mark this comment done: its pin goes', () => resolve(r.f, true)))
     li.dataset.id = r.f.id

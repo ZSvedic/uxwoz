@@ -1,7 +1,7 @@
 // The pins' helpers: the anchor a comment sends its frame, and the pin numbers of a screen's comments.
 import { expect, test } from 'bun:test'
 import type { Feedback } from '@uxwoz/core'
-import { anchorOf, copyWay, dayOf, flash, inLayer, numbered, numbers, partLabel, PIN, pinAt, pinSpots, sideOf, playerFit, playerThemeFiles, scrollToCard, SHARE_REFRESH_MS, tabTitle, trailOf, visit, whereOf, whileOpen } from '../packages/web/src/pins.ts'
+import { aboutOf, anchorOf, bubbleAt, copyWay, dayOf, flash, inLayer, liftFor, numbered, numbers, partLabel, PIN, pinAt, pinSpots, sideOf, playerFit, playerThemeFiles, SHARE_REFRESH_MS, tabTitle, trailOf, visit, whileOpen } from '../packages/web/src/pins.ts'
 
 const f = (id: string, at: string, more: Partial<Feedback> = {}): Feedback =>
   ({ id, at, visitor: 'v', name: 'Ana', screen: 's', title: 'Home', kind: 'comment', text: id, ...more })
@@ -26,7 +26,7 @@ test('a part\'s words are joined by one space and cut at about 40 characters wit
   const long = partLabel('Desk 1 Desk 2 Desk 3 Desk 4 Desk 5 Desk 6 Desk 7 Desk 8')
   expect(long.length).toBeLessThanOrEqual(40)
   expect(long).toBe('Desk 1 Desk 2 Desk 3 Desk 4 Desk 5 Desk…')
-  expect(whereOf(f('a', '1', { about: 'x'.repeat(60) }))).toBe(`${'x'.repeat(39)}…`)
+  expect(aboutOf({ about: 'x'.repeat(60) })).toBe(`${'x'.repeat(39)}…`)
 })
 
 test('the player\'s trail shows once it says more than the name, back pops to it; a link\'s day reads Nov 12', () => {
@@ -68,6 +68,11 @@ test('the player\'s frame has the mock\'s size, old sizes too; a mock wider than
   expect(playerFit('phone', 1000)).toEqual({ w: 390, h: 844, k: 1 })
   expect(playerFit('desktop', 512)).toEqual({ w: 1024, h: 768, k: 0.5 })
   expect(playerFit(undefined, 1000)).toEqual({ w: 800, h: 800, k: 1 })
+  // No taller than the window has room for, in the window's own pixels; a shorter mock keeps its height.
+  expect(playerFit('phone', 1000, 600)).toEqual({ w: 390, h: 600, k: 1 })
+  expect(playerFit('desktop', 512, 300)).toEqual({ w: 1024, h: 600, k: 0.5 })
+  expect(playerFit('small-phone', 1000, 600).h).toBe(500)
+  expect(playerFit('phone', 1000, 50).h).toBe(240)
 })
 
 test('XWZ025: a pin sits outside its part, its sharp corner on the corner the frame chose; none is top left', () => {
@@ -100,15 +105,20 @@ test('XWZ015: pins the frame put on one spot (all four corners taken, or no side
   expect(pinSpots([{ ...row, side: 'tr' }, { ...row, id: 'r2', side: 'tr' }], 600, 800).get('r2')!.side).toBeUndefined()
 })
 
-test('XWZ015: a card opened is brought into view when any of it is outside the room between the strip and the dock', () => {
-  const room = { top: 63, bottom: 560 }
-  expect(scrollToCard({ top: 100, bottom: 300 }, room)).toBe(false)
-  // Above the viewport (the margin taller than the mock, scrolled), under the dock, or under the strip at the top.
-  expect(scrollToCard({ top: -300, bottom: -100 }, room)).toBe(true)
-  expect(scrollToCard({ top: 400, bottom: 600 }, room)).toBe(true)
-  expect(scrollToCard({ top: 30, bottom: 230 }, room)).toBe(true)
-  // The strip scrolled away (a narrow window): the top of the window is the limit.
-  expect(scrollToCard({ top: 30, bottom: 230 }, { top: 0, bottom: 560 })).toBe(false)
+test('XWZ096: the mock moves up just enough that the part shows above the sheet, and never past the strip', () => {
+  const room = { top: 70, bottom: 260 }
+  expect(liftFor({ top: 100, bottom: 140 }, room)).toBe(0)
+  expect(liftFor({ top: 400, bottom: 440 }, room)).toBe(180)
+  expect(liftFor({ top: 200, bottom: 700 }, room)).toBe(130) // taller than the room: its top shows
+  expect(liftFor({ top: 5, bottom: 25 }, room)).toBe(-65) // the keyboard moved the page: down again
+})
+
+test('XWZ096: a pin\'s words go under its part, over it at the bottom, inside the mock; a pin in the strip has them at the top right', () => {
+  const box = { w: 200, h: 60 }
+  expect(bubbleAt({ x: 40, y: 100, w: 300, h: 40 }, box, 360, 500)).toEqual({ left: 52, top: 148 })
+  expect(bubbleAt({ x: 300, y: 440, w: 50, h: 40 }, box, 360, 500)).toEqual({ left: 152, top: 372 })
+  expect(bubbleAt({ x: 0, y: 0, w: 360, h: 500 }, box, 360, 500)).toEqual({ left: 12, top: 432 })
+  expect(bubbleAt(null, box, 360, 500)).toEqual({ left: 152, top: 8 })
 })
 
 test('XWZ022: Copied ✓ shows for a moment, and a second click inside it still gives the button its own word back', async () => {

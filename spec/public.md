@@ -288,8 +288,7 @@ POST https://stats.uxwoz.com/api/send
 | `change-rule` | a rule is saved | `how`: add, change, delete |
 | `make-link` | a share link is made | `role`: view, comment, edit |
 | `export` | the zip is there | `all drawn`: yes, no |
-| `review-comment` | a reviewer's comment or thumb is stored | |
-| `review-done` | a reviewer's answer after Done is stored | |
+| `review-comment` | a reviewer's comment is stored | |
 | `limit-hit` | a design is refused because the person's own free credit is used up | `who`: visitor, user |
 | `ask-code` | a sign-in code is sent, a new one too | |
 | `signed-in` | the code is right | `new`: yes (a new account), no |

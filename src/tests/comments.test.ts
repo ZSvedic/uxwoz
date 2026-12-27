@@ -2,7 +2,7 @@
 // dead control, a comment whose part is gone, and nothing through an edit link.
 import { expect, test } from 'bun:test'
 import type { Feedback } from '@uxwoz/core'
-import { commentRows, openCount, whereOf } from '../packages/web/src/pins.ts'
+import { aboutOf, byLine, commentRows, openCount } from '../packages/web/src/pins.ts'
 
 const f = (id: string, at: string, more: Partial<Feedback> = {}): Feedback =>
   ({ id, at, visitor: 'v', name: 'Ana', screen: 'home', title: 'Home', kind: 'comment', text: id, ...more })
@@ -19,11 +19,14 @@ test('a screen shows its open comments, then the resolved ones, each numbered by
   expect(commentRows(list, 'home', null).map((r) => [r.f.id, r.n, r.open])).toEqual([['first', 2, true], ['late', 3, true], ['fixed', 1, false]])
 })
 
-test('a comment says where it is: the part\'s words, The whole screen, or a dead control not designed yet', () => {
-  expect(whereOf(f('a', '1', { about: 'Record' }))).toBe('Record')
-  expect(whereOf(f('b', '1'))).toBe('The whole screen')
-  expect(whereOf(f('c', '1', { label: 'Pair watch', about: 'Pair watch' }))).toBe('At "Pair watch", not designed yet')
-  expect(whereOf(f('d', '1', { kind: 'dead' }))).toBe('At "a control", not designed yet')
+test('under a comment: who said it and about what, the whole screen, or a control not designed yet; an old answer says who', () => {
+  expect(byLine(f('a', '1', { about: 'Finding Your Voice' }))).toBe('Ana, about Finding Your Voice')
+  expect(byLine(f('b', '1'))).toBe('Ana, about the whole screen')
+  expect(byLine(f('c', '1', { label: 'Pair watch', about: 'Pair watch' }))).toBe('Ana, about Pair watch, not designed yet')
+  expect(byLine(f('d', '1', { kind: 'dead', label: 'Export' }))).toBe('Ana, about Export, not designed yet')
+  expect(byLine(f('e', '1', { kind: 'done' }))).toBe('Ana')
+  // A field with no words was once called by its tag.
+  expect(['textarea', 'input', 'Input your name'].map((about) => aboutOf({ about }))).toEqual(['Text field', 'Text field', 'Input your name'])
 })
 
 test('a comment whose part the frame did not find is about an earlier version and has no pin; a found one has its pin', () => {

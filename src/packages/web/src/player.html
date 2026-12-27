@@ -35,36 +35,25 @@
   <svg class="brand mark hat" viewBox="0 0 50 48" width="32" height="32" role="img" aria-label="UXWoz"><polyline stroke-width="7" points="11.5,19 16.5,41 24,26 31.5,41 34.7,27"/><path transform="translate(37.6 14.2) scale(8.6)" d="M0-1C.1-.32.32-.1 1 0 .32.1.1.32 0 1-.1.32-.32.1-1 0-.32-.1-.1-.32 0-1z"/></svg>
   <button id="back" title="Back to the mock before" hidden>← Back</button>
   <div class="where"><b id="name">Loading…</b><div id="trail" class="trail"></div></div>
+  <div class="loose" id="loose"></div>
 </header>
+<form class="hello" id="hello" hidden>
+  <h1 id="helloTitle"></h1>
+  <p>This is a mock of an app. Click through it, and comment on anything you like or miss.</p>
+  <label for="who">Your name, so the owner knows who said it</label>
+  <div class="line"><input id="who" maxlength="60" autocomplete="name" placeholder="Your name" required><button class="primary">Start</button></div>
+</form>
 <main class="stage" id="stage">
-  <div class="fit" id="fit"><div class="device" id="device"><iframe id="frame" title="The mock"></iframe><div class="pins" id="pins"></div></div></div>
-  <aside class="margin" id="margin" hidden>
-    <p class="hint" id="hint">Comment pins what you say to a part of the screen.</p>
-    <button class="slip whole" id="whole" hidden>The whole screen</button>
-    <form class="slip" id="nameCard" hidden>
-      <p class="ask" id="nameWhy" hidden></p>
-      <label for="who">Your name, so the owner knows who said it</label>
-      <input id="who" maxlength="60" autocomplete="name">
-      <div class="actions"><button type="submit" class="primary">Continue</button></div>
-    </form>
-    <form class="slip" id="composer" hidden>
-      <div class="head"><span class="dot" id="composerPin"></span><small id="composerAbout"></small></div>
-      <p class="ask" id="composerQ"></p>
-      <textarea id="composerText" rows="3" maxlength="1000"></textarea>
-      <div class="actions"><button type="button" id="composerCancel">Cancel</button><button type="submit" id="composerSend" class="primary">Send</button></div>
-    </form>
-    <ol class="slips" id="slips"></ol>
-  </aside>
+  <div class="fit" id="fit"><div class="device" id="device"><iframe id="frame" title="The mock"></iframe></div><div class="pins" id="pins"></div><div class="bubble" id="bubble" hidden></div></div>
 </main>
 <div id="note" class="note" hidden></div>
-<div class="dock">
-<div id="toast" class="toast" role="status" hidden></div>
-<footer id="tools" class="tools" hidden>
-  <button id="up" title="I like this mock">👍</button>
-  <button id="down" title="I do not like this mock">👎</button>
-  <button id="comment" aria-pressed="false" title="Then click the part you mean">Comment</button>
-  <button id="done" class="primary">Done</button>
-</footer>
+<div class="dock" id="dock">
+  <div id="toast" class="toast" role="status" hidden></div>
+  <footer class="foot" id="foot" hidden><span id="hint" role="status">Hold any part to comment.</span><button id="whole">💬 Whole screen</button></footer>
+  <section class="sheet" id="sheet" role="dialog" aria-labelledby="about" hidden>
+    <div class="line"><span id="about">About <b id="aboutWhat"></b></span><button id="close" title="Close" aria-label="Close">✕</button></div>
+    <form class="line" id="composer"><textarea id="words" rows="1" maxlength="1000" placeholder="Your comment" aria-label="Your comment" enterkeyhint="send"></textarea><button class="primary" id="send">Send</button></form>
+  </section>
 </div>
 <script type="module" src="./player.ts"></script>
 </body>

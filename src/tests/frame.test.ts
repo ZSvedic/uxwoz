@@ -169,9 +169,9 @@ test('spec/prompt-screen.md holds the exact system prompt the app sends', () => 
 test('the frame script parses, and finds a part again by its words, its tag and its place among equals', () => {
   const script = framePage('', '', true).match(/<script>([\s\S]*?)<\/script>/)![1]!
   expect(() => new Function(script)).not.toThrow()
-  for (const s of ["uxwoz: 'located'", "uxwoz: 'part'", "d.uxwoz === 'locate'", 'd.off', 'describe(by))', "uxwoz: 'located', n: d.n"]) expect(script).toContain(s)
+  for (const s of ["uxwoz: 'located'", "uxwoz: 'hold'", "d.uxwoz === 'locate'", 'describe(by))', "uxwoz: 'located', n: d.n"]) expect(script).toContain(s)
   // The matching helpers as the browser sees them, run against fake elements.
-  const lines = ['labelOf', 'PARTS', 'textOf'].map((n) => script.match(new RegExp(`const ${n} = [^\\n]*`))![0])
+  const lines = ['labelOf', 'PARTS', 'FIELDS', 'KINDS', 'bareOf', 'fieldOf', 'short', 'plainOf', 'textOf'].map((n) => script.match(new RegExp(`const ${n} = [^\\n]*`))![0])
   const find = script.match(/const find = [\s\S]*?\n {2}\}\n/)![0]
   const run = new Function(`${lines.join('\n')}\n${find}\nreturn { find, PARTS }`)() as { find: (q: (s: string) => unknown[], a: object) => unknown; PARTS: string }
   const node = (tag: string, text: string) => ({ tagName: tag.toUpperCase(), getAttribute: () => null, textContent: text })
@@ -188,15 +188,22 @@ test('the frame script parses, and finds a part again by its words, its tag and 
 
 test('a clicked control or a part is named by its words, whitespace collapsed, a space between its elements; an anchor from when they ran together still matches', () => {
   const script = framePage('', '', true).match(/<script>([\s\S]*?)<\/script>/)![1]!
-  const lines = ['labelOf', 'PARTS', 'textOf'].map((n) => script.match(new RegExp(`const ${n} = [^\\n]*`))![0])
+  const lines = ['labelOf', 'PARTS', 'FIELDS', 'KINDS', 'bareOf', 'fieldOf', 'short', 'plainOf', 'textOf'].map((n) => script.match(new RegExp(`const ${n} = [^\\n]*`))![0])
   const find = script.match(/const find = [\s\S]*?\n {2}\}\n/)![0]
-  const run = new Function(`${lines.join('\n')}\n${find}\nreturn { find, labelOf }`)() as { find: (q: (s: string) => unknown[], a: object) => unknown; labelOf: (el: unknown) => string }
+  const run = new Function(`${lines.join('\n')}\n${find}\nreturn { find, labelOf, textOf }`)() as { find: (q: (s: string) => unknown[], a: object) => unknown; labelOf: (el: unknown) => string; textOf: (el: unknown) => string }
   const text = (t: string) => ({ nodeType: 3, childNodes: [], textContent: t })
   const cell = (t: string) => ({ nodeType: 1, childNodes: [text(t)], textContent: t })
   const row = { nodeType: 1, tagName: 'TR', getAttribute: () => null, childNodes: [cell('Desk 1'), { nodeType: 8, childNodes: [], textContent: 'note' }, cell('Desk 2')], textContent: 'Desk 1Desk 2' }
   expect(run.labelOf({ getAttribute: () => null, textContent: '  View   past orders ', value: '' })).toBe('View past orders')
   expect(run.labelOf(row)).toBe('Desk 1 Desk 2')
   expect(run.find((s) => (s === 'tr' ? [row] : []), { text: 'Desk 1Desk 2', tag: 'tr', nth: 0 })).toBe(row)
+  // A field is called by its label, its hint or its kind, never by what it holds; one named by its tag before is still found.
+  const field = (tagName: string, more: object = {}, attrs: Record<string, string> = {}) => ({ tagName, value: 'typed', textContent: '', matches: () => true, getAttribute: (n: string) => attrs[n] ?? null, ...more })
+  const label = { ...cell('Search'), tagName: 'LABEL', getAttribute: () => null, querySelectorAll: () => [], cloneNode() { return this } }
+  expect([field('INPUT', { labels: [label] }), field('INPUT', {}, { placeholder: 'Find a dish' }), field('TEXTAREA'), field('SELECT'), field('INPUT', { type: 'checkbox' }), label].map(run.textOf))
+    .toEqual(['Search', 'Find a dish', 'Text field', 'Dropdown', 'Checkbox', 'Search'])
+  const notes = field('TEXTAREA', { value: '' })
+  expect(run.find((s) => (s === 'textarea' ? [notes] : []), { text: 'textarea', tag: 'textarea', nth: 0 })).toBe(notes)
 })
 
 // The frame's script run against a small fake page: its listeners are called as the browser would call them.
@@ -219,6 +226,7 @@ class El {
   matches(sel: string): boolean {
     if (sel === 'a[href]') return this.tagName === 'A' && 'href' in this.attrs
     if (sel === '[data-action]') return 'data-action' in this.attrs
+    if (sel.startsWith('textarea,select,input:not(')) return ['TEXTAREA', 'SELECT'].includes(this.tagName) || (this.tagName === 'INPUT' && !['button', 'submit', 'reset', 'image'].includes(this.attrs.type ?? ''))
     if (sel.includes(':not(')) return (this.tagName === 'BUTTON' && !['button', 'reset'].includes(this.attrs.type ?? '')) || (this.tagName === 'INPUT' && ['submit', 'image'].includes(this.attrs.type ?? ''))
     return sel.split(',').some((t) => t.trim().toUpperCase() === this.tagName)
   }
@@ -252,9 +260,9 @@ function fakeFrame(opts: { final?: boolean; page?: Partial<El>; parts?: El[]; ac
   const style = (e: El) => ({ overflowX: e.style.overflowX ?? 'visible', overflowY: e.style.overflowY ?? 'visible', cursor: e.style.cursor, position: e.style.position ?? 'static' })
   const later: (() => void)[] = [], watching = new Set<(l: object[]) => void>()
   class Observer { constructor(public f: (l: object[]) => void) {} observe() { watching.add(this.f) } disconnect() { watching.delete(this.f) } }
-  new Function('addEventListener', 'window', 'document', 'parent', 'navigator', 'getComputedStyle', 'requestAnimationFrame', 'ResizeObserver', 'innerWidth', 'innerHeight', 'Element', 'EventTarget', 'MutationObserver', 'setTimeout', script)(
+  new Function('addEventListener', 'window', 'document', 'parent', 'navigator', 'getComputedStyle', 'requestAnimationFrame', 'ResizeObserver', 'innerWidth', 'innerHeight', 'Element', 'EventTarget', 'MutationObserver', 'setTimeout', 'getSelection', script)(
     (type: string, f: () => void) => win.addEventListener(type, f), win, document, parent, opts.navigator ?? { userActivation: { isActive: opts.active ?? true } }, style, (f: () => void) => f(),
-    class { observe() {} }, 300, 500, El, Target, Observer, (f: () => void) => later.push(f))
+    class { observe() {} }, 300, 500, El, Target, Observer, (f: () => void) => later.push(f), () => null)
   const fire = (n: string, e: Record<string, unknown> = {}) => {
     const ev = { isTrusted: true, defaultPrevented: false, stopped: false, preventDefault() { this.defaultPrevented = true }, stopImmediatePropagation() { this.stopped = true }, ...e }
     for (const f of on[n] ?? []) { if (ev.stopped) break; f(ev) }
@@ -264,6 +272,62 @@ function fakeFrame(opts: { final?: boolean; page?: Partial<El>; parts?: El[]; ac
   const mutate = (m: object = {}) => { for (const f of watching) f([m]) }, wait = () => { for (const f of later.splice(0)) f() }
   return { sent, fire, page, parent, theme, mutate, wait, listen: (el: El, type: string) => new Target().addEventListener.call(el, type, () => {}), of: (k: string) => sent.filter((m) => m.uxwoz === k) }
 }
+
+describe('XWZ096: holding a part comments on it, in a comment link\'s player only', () => {
+  const link = () => new El('A', { 'data-action': '@stats: this week' }, 'Stats', { left: 10, top: 40, width: 80, height: 20 })
+  const press = { isPrimary: true, button: 0, pointerType: 'touch', screenX: 50, screenY: 50 }
+  const asked = () => { const f = fakeFrame(); f.fire('message', { source: f.parent, data: { uxwoz: 'hold' } }); return f }
+
+  test('a press that stays put names the part and its action, and the click after it opens nothing; a tap still does', () => {
+    const f = asked(), a = link()
+    f.fire('pointerdown', { ...press, target: a })
+    expect(f.fire('contextmenu').defaultPrevented).toBe(true)
+    f.fire('pointermove', { ...press, screenX: 56, screenY: 54, target: a }) // a finger is never still
+    f.wait()
+    expect(f.of('hold')).toEqual([{ uxwoz: 'hold', part: { text: 'Stats', tag: 'a', nth: 0, x: 10, y: 40, w: 80, h: 20 }, action: '@stats: this week' }])
+    expect(f.fire('touchmove', { touches: [], cancelable: true, target: a }).defaultPrevented).toBe(true)
+    f.fire('pointerup', { ...press, target: a })
+    expect(f.fire('touchend', { touches: [], target: a }).defaultPrevented).toBe(true)
+    expect(f.of('released')).toHaveLength(1)
+    f.fire('click', { target: a })
+    expect(f.of('action')).toHaveLength(0)
+    f.fire('pointerdown', { ...press, target: a }); f.fire('pointerup', { ...press, target: a }); f.wait()
+    expect(f.fire('touchend', { touches: [], target: a }).defaultPrevented).toBe(false)
+    f.fire('click', { target: a })
+    expect([f.of('hold').length, f.of('action').length]).toEqual([1, 1])
+  })
+
+  test('a finger or a mouse that moves, a scroll, a second finger, another button or a script holds nothing', () => {
+    const f = asked(), a = link()
+    const tries: (() => void)[] = [
+      () => f.fire('pointermove', { ...press, screenY: 62, target: a }),
+      () => f.fire('pointercancel'),
+      () => f.fire('pointerup', { ...press, target: a }),
+      () => f.fire('pointerdown', { ...press, isPrimary: false, target: a }),
+    ]
+    for (const t of tries) { f.fire('pointerdown', { ...press, target: a }); t(); f.wait() }
+    for (const e of [{ button: 2 }, { isTrusted: false }, { ctrlKey: true }]) { f.fire('pointerdown', { ...press, target: a, ...e }); f.wait() }
+    f.fire('pointerdown', { ...press, pointerType: 'pen', target: a })
+    f.fire('pointermove', { ...press, screenX: 61, target: a }); f.wait()
+    expect(f.of('hold')).toHaveLength(0)
+  })
+
+  test('the page itself, or a wrapper as tall as it, is no part: the whole screen', () => {
+    const f = asked()
+    f.fire('pointerdown', { ...press, target: new El('DIV', {}, 'All of it', { left: 0, top: 0, width: 300, height: 460 }) }); f.wait()
+    expect(f.of('hold')).toEqual([{ uxwoz: 'hold' }])
+  })
+
+  test('nobody asked (the canvas, a view link): a hold does nothing, and its click works', () => {
+    const f = fakeFrame(), a = link()
+    f.fire('message', { source: {}, data: { uxwoz: 'hold' } }) // not from the page around it
+    f.fire('pointerdown', { ...press, target: a }); f.wait()
+    expect(f.fire('contextmenu').defaultPrevented).toBe(false)
+    expect(f.fire('touchend', { touches: [], target: a }).defaultPrevented).toBe(false)
+    f.fire('click', { target: a })
+    expect([f.of('hold').length, f.of('action').length]).toEqual([0, 1])
+  })
+})
 
 describe('a mock scrolls inside its frame', () => {
   test('a mock fills its frame and scrolls inside it, and reports no size', () => {
