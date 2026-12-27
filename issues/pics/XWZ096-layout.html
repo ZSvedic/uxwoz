@@ -1,0 +1,42 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>XWZ096: the new comment layout, a sketch</title>
+<style>
+@font-face{font-family:Fredoka;src:url("../../src/packages/web/src/design/brand/fredoka.woff2") format("woff2");font-weight:500 700}
+*{box-sizing:border-box}
+body{margin:0;padding:28px;background:#e9e7e1;font:15px/1.4 system-ui,-apple-system,sans-serif;color:#2a1f3d}
+.row{display:flex;gap:26px;width:1460px}
+figure{margin:0;width:345px} figcaption{margin:0 4px 12px;min-height:86px} figcaption b{display:block;font:600 19px/1.3 Fredoka;margin-bottom:3px}
+.ph{position:relative;height:700px;border-radius:34px;overflow:hidden;border:7px solid #16161a;background:radial-gradient(40% 35% at 5% 95%,#2ecc9a26,transparent),linear-gradient(#1b2160,#0b1030)}
+.strip{margin:10px 9px;padding:7px 13px;border-radius:13px;background:#f6ecd2;border:2px solid #c9ad72;font:600 17px/1.4 Fredoka}
+.mock{position:relative;margin:0 12px;height:548px;background:#fdfcf8;border-radius:10px;padding:16px;box-shadow:0 0 0 5px #fffdf6}
+.mock h1{margin:0 0 12px;font-size:23px} .card{position:relative;border:2px solid #222;border-radius:3px 6px 4px 7px;padding:11px 13px;margin-bottom:11px;background:#fff;box-shadow:3px 3px 0 #0002}
+.card b{color:#1f4fd0} .card small{display:block;color:#555} .card i{position:absolute;right:13px;top:20px;font-style:normal}
+.dim .mock>*:not(.held){opacity:.35} .held{outline:3px solid #f5c542;outline-offset:3px}
+.pill{position:absolute;left:12px;right:12px;bottom:14px;display:flex;align-items:center;gap:8px;color:#e6e4ff;font-size:15px}
+.pill span{flex:1;padding-left:6px} .talk{padding:9px 14px;border-radius:99px;background:#f6ecd2;color:#2a1f3d;border:2px solid #c9ad72;font:600 15px Fredoka}
+.sheet{position:absolute;left:0;right:0;bottom:250px;padding:13px 14px 14px;background:#f6ecd2;border-top:2px solid #c9ad72;border-radius:18px 18px 0 0;box-shadow:0 -10px 30px #0008}
+.sheet .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:9px} .x{width:32px;height:32px;border-radius:50%;background:#eadbb4;display:grid;place-items:center}
+.line{display:flex;gap:8px;align-items:end} .f{flex:1;min-height:44px;padding:10px 12px;border:2px solid #c9ad72;border-radius:12px;background:#fffdf6;font-size:16px} .f em{color:#85788f;font-style:normal}
+.send{padding:11px 18px;border-radius:99px;background:#ff6a2b;color:#3a1500;font:600 16px Fredoka;box-shadow:0 3px 0 #a8380e}
+.q{margin:0 0 9px;padding:8px 11px;border-left:3px solid #f5c542;background:#eadbb466;border-radius:0 8px 8px 0}
+.kb{position:absolute;left:0;right:0;bottom:0;height:250px;background:#d1d3d9;display:grid;place-items:center;color:#777;font-size:14px}
+.pin{position:absolute;left:-13px;top:-15px;width:27px;height:27px;border-radius:50% 50% 0 50%;background:#f5c542;color:#3a2600;font:600 14px/27px Fredoka;text-align:center;box-shadow:0 2px 5px #0006;z-index:2}
+.finger{position:absolute;right:62px;top:24px;width:46px;height:46px;border-radius:50%;background:#2f5bff33;border:3px solid #2f5bff99}
+.bub{position:relative;margin:-3px 0 12px 12px;padding:9px 12px;background:#f6ecd2;border:2px solid #c9ad72;border-radius:4px 14px 14px 14px;box-shadow:0 4px 12px #0004}
+</style></head><body><div class="row">
+<figure><figcaption><b>1. Look around</b>A tap always uses the app, as in a real one. One line at the bottom says how to comment. No bar.</figcaption>
+<div class="ph"><div class="strip">Episode library</div><div class="mock"><h1>Recent episodes</h1>
+<div class="card"><b>Finding Your Voice</b><small>Edited today · 32 min</small><i>Draft</i></div><div class="card"><b>The Creative Routine</b><small>Edited May 14 · 41 min</small><i>Ready</i></div><div class="card"><b>Starting Small</b><small>Edited May 8 · 28 min</small><i>Exported</i></div></div>
+<div class="pill"><span>Hold any part to comment.</span><div class="talk">💬 Whole screen</div></div></div></figure>
+<figure><figcaption><b>2. Hold a part</b>It gets a gold frame and stays in view. One field, one button, always just above the keyboard. ✕ closes it.</figcaption>
+<div class="ph dim"><div class="strip">Episode library</div><div class="mock"><h1>Recent episodes</h1>
+<div class="card held"><b>Finding Your Voice</b><small>Edited today · 32 min</small><i>Draft</i><div class="finger"></div></div><div class="card"><b>The Creative Routine</b><small>Edited May 14 · 41 min</small></div></div>
+<div class="sheet"><div class="top"><span>About <b>Finding Your Voice</b></span><span class="x">✕</span></div><div class="line"><div class="f">Make these rows tighter.</div><div class="send">Send</div></div></div><div class="kb">the phone's keyboard</div></div></figure>
+<figure><figcaption><b>3. The first time only: your name</b>Asked after the comment, with the comment still in view, so the two cannot be mixed up.</figcaption>
+<div class="ph dim"><div class="strip">Episode library</div><div class="mock"><h1>Recent episodes</h1>
+<div class="card held"><b>Finding Your Voice</b><small>Edited today · 32 min</small><i>Draft</i></div></div>
+<div class="sheet"><div class="top"><b>Who is this from?</b><span class="x">✕</span></div><p class="q">Make these rows tighter.</p><div class="line"><div class="f"><em>Your name</em></div><div class="send">Send</div></div></div><div class="kb">the phone's keyboard</div></div></figure>
+<figure><figcaption><b>4. Sent</b>A numbered pin stays on the part. Tap the pin to read the comment there. No list below the screen.</figcaption>
+<div class="ph"><div class="strip">Episode library</div><div class="mock"><h1>Recent episodes</h1>
+<div class="card"><span class="pin">1</span><b>Finding Your Voice</b><small>Edited today · 32 min</small><i>Draft</i></div><div class="bub">Make these rows tighter.</div><div class="card"><b>The Creative Routine</b><small>Edited May 14 · 41 min</small><i>Ready</i></div><div class="card"><b>Starting Small</b><small>Edited May 8 · 28 min</small><i>Exported</i></div></div>
+<div class="pill"><span>Sent. Hold another part to comment.</span><div class="talk">💬 Whole screen</div></div></div></figure>
+</div></body></html>
