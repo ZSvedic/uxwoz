@@ -19,8 +19,8 @@ export interface ModelConfig {
 
 // The screen models in the chooser's order, with the settings the design benchmark measured (2026-12-08, and round 4
 // on 2026-12-09). Terra goes through OpenRouter to OpenAI's own upstream, the way the benchmark called it. Every model is OpenRouter's, so the app needs one key. DeepSeek V4.1 Flash is the one
-// open-weight model, with one host: DeepInfra at fp8 (XWZ090, 2026-12-27), since Nebius, the host round 5 measured, stopped serving it.
-// The tag names the plain tier; `deepinfra/fp8/flex` is a cheaper one we do not use.
+// open-weight model. Its three hosts are tried in this order (XWZ090, 2026-12-27): with one, Nebius and then DeepInfra, a refusal there was
+// a failed mock.
 export const MODELS: Record<ModelId, ModelConfig> = {
   'gpt-6.1-terra-screens': { id: 'gpt-6.1-terra-screens', label: 'GPT-6.1 Terra', model: 'openai/gpt-6.1-terra', providerOrder: ['openai'],
     reasoning: { effort: 'low' }, maxTokens: 16_000, costEstimated: false },
@@ -32,7 +32,7 @@ export const MODELS: Record<ModelId, ModelConfig> = {
     reasoning: { effort: 'minimal' }, maxTokens: 16_000, costEstimated: false },
   'claude-haiku-5.5': { id: 'claude-haiku-5.5', label: 'Claude Haiku 5.5', model: 'anthropic/claude-haiku-5.5', providerOrder: ['anthropic'],
     reasoning: { enabled: false }, costEstimated: false },
-  'deepseek-v4.1-flash': { id: 'deepseek-v4.1-flash', label: 'DeepSeek V4.1 Flash', model: 'deepseek/deepseek-v4.1-flash-1017', providerOrder: ['deepinfra/fp8'],
+  'deepseek-v4.1-flash': { id: 'deepseek-v4.1-flash', label: 'DeepSeek V4.1 Flash', model: 'deepseek/deepseek-v4.1-flash-1017', providerOrder: ['fireworks', 'together', 'baseten'],
     reasoning: { effort: 'low' }, maxTokens: 16_000, costEstimated: false },
 }
 
