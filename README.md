@@ -17,7 +17,7 @@ You need [bun](https://bun.sh). Every `bun` command runs from `src/`.
 | Test and typecheck | `bun run check` | nothing: tests replay `cassettes/` offline |
 | Check two-finger pan and pinch | `bun run touch:check` (with `PORT=3131 bun run demo` running) | Google Chrome; prints PASS or FAIL |
 | Re-record after a prompt change | `bun run test:record` | the keys, a few cents |
-| Re-record the examples (when Zel says so, or once at the end of an [autonomous session](process/autonomous-sessions.md); not after each prompt change) | `bun run starters:record` (or `… plants --device laptop` for some): each mock is checked in headless Chrome and drawn again when broken, three tries | the keys, Google Chrome, about $2 for all 28 files |
+| Re-record the examples (when Zel says so, or once at the end of an [autonomous session](process/autonomous-sessions.md); not after each prompt change) | `bun run starters:record` (or `… plants --device laptop` for some; one process a file, all at once, is much faster): each mock is checked in headless Chrome and drawn again when broken, three tries | the keys, Google Chrome, about $0.0035 a design (10 designs or more a file, 28 files) |
 | Check the recorded examples for broken mocks | `bun run starters:check`: one line a broken design, then PASS or FAIL | Google Chrome |
 
 Your mockups are saved in `temp/screen-cache.json`. `PORT=3001` picks another port. Restart `bun run dev`

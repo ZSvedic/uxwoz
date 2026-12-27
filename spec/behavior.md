@@ -740,8 +740,9 @@ page before it, so the app teaches itself. Shapes and limits: [public.md](public
 
 - **Examples**: the seven in New project. Picking one opens its project and replays a
   recording: the mock draws at the speed it was first made, and no model is called. In an example,
-  Home and every mock Home links to are recorded at all four sizes, two designs each, so clicks
-  and the first 🎲 are free there.
+  Home, every mock Home links to and every mock those link to are recorded at all four sizes, two
+  designs each, so two clicks deep every click and the first 🎲 are free. Each example's sentence
+  names its app, so no model gives it a real product's name.
 - **Live designs.** They draw with the model chosen in New project, one of three (see Choices,
   Model); a stronger model's design costs more, so it uses more of the free credit. A visitor's own sentence, Draw again, an Edit, and a
   click or 🎲 with no recording behind it call the models, and are paid from the visitor's free

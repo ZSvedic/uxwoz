@@ -46,9 +46,9 @@ export async function* generateScreen(o: GenerateOptions): AsyncGenerator<Genera
       if (ev.finishReason !== 'stop') throw new ProviderError(`the screen was cut off (${ev.finishReason})`)
       const html = extractFragment(raw)
       if (!html.trim()) throw new ProviderError('the model returned an empty screen')
-      // The reply is read once, here: its name, summary and links are stored on the version, its rules go to Home's Rules
-      // and leave the stored HTML (a later reply's are taken by nothing and leave it too).
-      const { name, idea, rules, links } = readReply(html)
+      // The reply is read once, here: its name, summary and links are stored on the version, its rules go to Home's Rules,
+      // its product name to the project, and both leave the stored HTML (a later reply's are taken by nothing and leave it too).
+      const { name, idea, project, rules, links } = readReply(html)
       yield {
         type: 'done',
         version: {
@@ -56,7 +56,7 @@ export async function* generateScreen(o: GenerateOptions): AsyncGenerator<Genera
           firstChunkMs: firstChunkMs == null ? null : Math.round(firstChunkMs), totalMs: Math.round(performance.now() - t0), finishReason: ev.finishReason,
           ...(o.device && { device: o.device }), ...(name && { name }), ...(idea && { idea }), links,
         },
-        rules,
+        rules, ...(project && { project }),
       }
       return
     }

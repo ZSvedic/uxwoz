@@ -116,7 +116,7 @@ One purpose, one screen:
 A wrong screen costs the person one click on Draw again, so when unsure draw the simple thing.
 ```
 
-## The first screen's rules
+## The first screen's name and rules
 
 The project's first Draw adds this after *Draw this screen*. The model writes its rules as
 `<meta name="rule">` tags beside the idea's; code stores them in Rules and leaves them out of the
@@ -126,8 +126,14 @@ mocks kept the navigation picked. The trial asked for four short rules and a scr
 characters so that Terra's Home is no slower than before: a median of 6.9 s against 6.7 s. It added
 two seed lines: a way back near the top, and parts side by side on a laptop.
 
+Before the rules it writes the product's name as `<meta name="app">`, which names the project and
+leaves the stored HTML too (XWZ088): a project named after its first mock was *Home* or *Dashboard*.
+The words ask for a name that is no real product's, as a model left to itself called a bill-splitting
+app *Splitwise* (XWZ086). In the trial (4 sentences, 3 models, 2026-12-27) all 16 Homes gave a name and
+four rules, and Terra's median was 6.1 s against 5.9 s without these words.
+
 ```text
-This is the project's first screen. After the idea, write four rules as <meta name="rule" content="short-id: the rule">, each one short sentence. Every later screen is given this screen in full and keeps to its rules. Pick from the seed below or write your own. Keep this screen short: at most about 1,200 characters.
+This is the project's first screen. After the idea, write the product's name as <meta name="app" content="...">: the name the person gave it, else a short plain name of 1 to 3 words that is not a real product's or company's. Where the screen shows the app's name, it is this one. Then write four rules as <meta name="rule" content="short-id: the rule">, each one short sentence. Every later screen is given this screen in full and keeps to its rules. Pick from the seed below or write your own. Keep this screen short: at most about 1,200 characters.
 
 Moving around
 - The main screens are in one bar on every screen, the current one marked.

@@ -25,7 +25,7 @@ export interface Recording {
   prompt: string
   promptHash: string
   recordedAt: string
-  /** Home (as `home`) and every @name either Home design links to, by name. `action` is the screen's stored action, null for Home. */
+  /** Two clicks deep, by name: Home (as `home`), every @name a Home design links to, every @name those screens' designs link to. `action` opens the screen, null for Home. */
   screens: Record<string, { action: string | null; designs: Recorded[] }>
 }
 
@@ -47,6 +47,8 @@ export function linkedNames(html: string): string[] {
   const names = linksIn(html).map((l) => screenRef(l.action)?.name).filter((n): n is string => !!n && n !== HOME_NAME)
   return [...new Set(names)]
 }
+/** The names a recorded screen's designs link to. */
+const linkedFrom = (s: Recording['screens'][string] | undefined) => [...new Set((s?.designs ?? []).flatMap((d) => (d?.events ? linkedNames(recordedHtml(d)) : [])))]
 
 /** Every recording in `dir` by its starter's prompt and device; a file of no starter, misnamed or unreadable is left out with a log line. */
 export function loadRecordings(dir = RECORDINGS_DIR, log: (m: string) => void = console.warn): Map<string, Recording> {
@@ -103,6 +105,10 @@ export function recordingProblems(rec: Recording, starter: Starter | undefined =
     s.designs?.forEach((d, i) => { complete(d, `${name} design ${i}`); if (d?.events?.length && !recordedHtml(d).trim()) out.push(`${name} design ${i}: empty`) })
     if (name !== HOME_NAME && !screenRef(s.action ?? '')) out.push(`${name}: action is not an @name`)
   }
-  for (const n of new Set(home?.designs.flatMap((d) => (d?.events ? linkedNames(recordedHtml(d)) : [])) ?? [])) if (!rec.screens[n]) out.push(`home links to @${n}, which has no recording`)
+  // Two clicks deep (XWZ085): what Home links to, and what those screens link to.
+  const near = linkedFrom(home), missing = new Set<string>()
+  for (const [from, names] of [[HOME_NAME, near], ...near.map((n) => [`@${n}`, linkedFrom(rec.screens[n])] as const)] as const) {
+    for (const n of names) if (!rec.screens[n] && !missing.has(n)) { missing.add(n); out.push(`${from} links to @${n}, which has no recording`) }
+  }
   return out
 }
