@@ -16,7 +16,7 @@ import { draw, labelOf } from './screens.ts'
 import { closeMenus } from './bar.ts'
 import { locked, mayShareEdit, needsAccount, whoKnown } from './account-ui.ts'
 import { openMenu, renamed } from './menu.ts'
-import { nameWrong, projectFacts } from './project-info.ts'
+import { ROLES, nameWrong, projectFacts } from './project-info.ts'
 import { keepPlace, put } from './focus.ts'
 import { $, state } from './state.ts'
 import { copyWay, dayOf, flash, SHARE_REFRESH_MS, whileOpen } from './pins.ts'
@@ -114,7 +114,6 @@ addEventListener('focus', refresh)
 
 /** The role and budget being chosen, kept when the page draws again. */
 const making = { role: 'comment', cap: '20' }
-const ROLE_NAMES = { view: 'View: click through', comment: 'Comment: click through and leave feedback', edit: 'Edit: change this project' }
 const when = (at: string) => new Date(at).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' })
 const thumbsOf = (list: Feedback[]) => {
   const up = list.filter((f) => f.kind === 'thumb' && f.up).length, down = list.filter((f) => f.kind === 'thumb' && !f.up).length
@@ -188,27 +187,28 @@ async function saveName(field: HTMLInputElement) {
     if (field.value === text) { typed = null; infoSaid = '' } // else more was typed since
     applyMap(map)
   }
-  hint('Name saved')
+  hint('Name saved.')
 }
 
 async function copyPrompt(words: HTMLElement, by: HTMLButtonElement) {
-  const done = () => { hint('Prompt copied'); flash(by, 'Copied ✓') }
+  const done = () => { hint('Prompt copied.'); flash(by, 'Copied ✓') }
   if (await toClipboard(words.textContent!)) return done()
   getSelection()?.selectAllChildren(words)
   if (document.execCommand?.('copy')) return done()
-  hint('Select the prompt and copy it')
+  hint('Select the prompt and copy it.')
 }
 
 /** Share: make a link, then the links. */
 function sharePage(): HTMLElement[] {
   const s = mine()
   const role = el('select', 'pick')
-  role.setAttribute('aria-label', 'What the link allows')
-  // The role's word in the picker, what it lets the reviewer do under it: the whole of it fits a phone.
-  for (const [id, label] of Object.entries(ROLE_NAMES)) if (id !== 'edit' || mayShareEdit()) role.add(new Option(label.split(':')[0]!, id))
+  role.id = 'shareRole'
+  const can = el('label', '', 'People with the link can')
+  can.htmlFor = role.id
+  for (const [id, [name]] of Object.entries(ROLES)) if (id !== 'edit' || mayShareEdit()) role.add(new Option(name, id))
   role.value = making.role
   const what = el('small', '')
-  const say = () => { what.textContent = ROLE_NAMES[role.value as keyof typeof ROLE_NAMES]?.split(': ')[1] ?? '' }
+  const say = () => { what.textContent = ROLES[role.value as Share['role']]?.[1] ?? '' }
   say()
   role.addEventListener('change', say)
   const cap = el('input')
@@ -217,17 +217,18 @@ function sharePage(): HTMLElement[] {
   capRow.hidden = role.value !== 'edit'
   role.addEventListener('change', () => { making.role = role.value; capRow.hidden = role.value !== 'edit' })
   cap.addEventListener('input', () => { making.cap = cap.value })
-  const make = button('Make a link', 'Make a new link with this role (it is copied)', () => makeLink(role.value, Number(cap.value)), 'primary')
+  const make = button('Make a link', 'Make a new link and copy it', () => makeLink(role.value, Number(cap.value)), 'primary')
   const sheet = way() === 'share'
   const links = (s?.shares ?? []).map((x) => {
     const field = el('input', 'share-url')
-    field.setAttribute('aria-label', `The ${x.role} link`)
+    field.setAttribute('aria-label', `The link to ${ROLES[x.role][0].toLowerCase()}`)
     const give: HTMLButtonElement = button(sheet ? 'Share' : 'Copy', sheet ? 'Send the link' : 'Copy the link', () => copy(x.url, give, field))
-    return el('li', 'share-link', el('b', '', x.role), ` · made ${dayOf(x.createdAt)} · opened ${x.opens}×${x.cap ? ` · ${x.used} of ${x.cap} used` : ''}`,
+    return el('li', 'share-link', el('b', '', ROLES[x.role][0]), ` · made ${dayOf(x.createdAt)} · opened ${x.opens}×${x.cap ? ` · ${x.used} of ${x.cap} used` : ''}`,
       field, give, button('Revoke', 'This link stops working', () => revoke(x.token)))
   })
   links.forEach((li, i) => Object.assign(li.querySelector('input')!, { value: s!.shares[i]!.url, readOnly: true }))
-  return [role, what, capRow, make, el('ul', 'share-links', ...links.length ? links : [el('li', 'none', 'No links yet')])]
+  return [el('div', '', 'Send a link to this project. Nobody needs an account to open it.'), el('h4', '', can), role, what, capRow, make,
+    el('h4', '', 'Links you made'), links.length ? el('ul', 'share-links', ...links) : el('div', 'none', 'No links yet.')]
 }
 
 /** Feedback: by mock, the mock with the newest first; the closing answers and the trips after. */
@@ -276,11 +277,11 @@ async function makeLink(role: string, cap: number) {
   const url = (await res.json()).url
   const copied = await toClipboard(url)
   await loadShared()
-  if (copied) return hint('Link made and copied')
+  if (copied) return hint('Link made and copied.')
   const field = [...$('menuPageBody').querySelectorAll<HTMLInputElement>('input.share-url')].find((x) => x.value === url)
   field?.focus()
   field?.select()
-  hint(field ? 'Link made: it is selected below, copy it' : 'Link made: it is in the list below')
+  hint(field ? 'Link made: it is selected below, copy it.' : 'Link made: it is in the list below.')
 }
 
 async function revoke(token: string) {
@@ -294,13 +295,13 @@ async function revoke(token: string) {
 /** How Copy hands a link over here: a phone with a share sheet gets the sheet. */
 const way = () => copyWay(navigator, matchMedia('(pointer: coarse)').matches)
 
-/** Copy a link, and show it worked: the button says *Copied* for a moment, and the hint *Link copied*. On a phone with
+/** Copy a link, and show it worked: the button says *Copied* for a moment, and the hint *Link copied.* On a phone with
  * a share sheet the sheet opens instead. Where the clipboard is refused, the link is selected in its field to copy. */
 const toClipboard = async (url: string) => !!navigator.clipboard && await navigator.clipboard.writeText(url).then(() => true, () => false)
 
 async function copy(url: string, by: HTMLButtonElement, field: HTMLInputElement) {
   const done = () => {
-    hint('Link copied')
+    hint('Link copied.')
     flash(by, 'Copied ✓')
   }
   if (way() === 'share') {
@@ -310,7 +311,7 @@ async function copy(url: string, by: HTMLButtonElement, field: HTMLInputElement)
   field.focus()
   field.select()
   if (document.execCommand?.('copy')) return done()
-  hint('Select the link and copy it')
+  hint('Select the link and copy it.')
 }
 
 /** Project info is everyone's, visitors too; while the first Home is drawn there is nothing to tell yet. */

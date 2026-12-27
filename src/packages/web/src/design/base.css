@@ -20,6 +20,8 @@ button.primary { background: var(--pick); border-color: var(--pick); color: var(
 h2, .box h3, .flip h4, .fold-head, .toolbar, button.primary, .pick-hint, .or b, .card .name { font-family: Fredoka, system-ui, sans-serif; }
 /* Focus: a gold ring around a dark one, so it shows on parchment, wood and sky. */
 :focus-visible:not(.stage, [contenteditable]) { outline: 2px solid var(--focus); outline-offset: 2px; box-shadow: 0 0 0 2px var(--focus-in); }
+/* None by hand (focus.ts), but on a field. */
+.by-hand :focus-visible:not(input, textarea) { --focus: transparent; --focus-in: transparent; }
 /* Words for a screen reader only. */
 .said { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 /* Small uppercase headings of menus and a card. */

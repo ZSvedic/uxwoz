@@ -21,6 +21,9 @@ let field: Element | null = null, before: EventTarget | null = null
 /** The mock's frame that had the focus went with its project; the next one is not drawn yet. */
 let gone = false
 let quiet = false
+/** The ring's one switch (base.css): off after a press and for what this file puts the focus on then, on again with the
+ *  next key. The browser's own idea of it is not enough: an iPhone rings a dropdown when its list closes. */
+const byHand = (on: boolean) => document.documentElement.classList.toggle('by-hand', on)
 
 export const byKeys = () => keys
 /** The focus is being put somewhere by this file: a rule does not open for typing. */
@@ -44,6 +47,7 @@ export function firstIn(panel: Element) {
 export function put(e: Element | null | undefined) {
   if (!e) return
   guard() // a panel that has just closed leaves the page behind it open again
+  if (!keys) byHand(true)
   quiet = true
   // A field shows its ring for everyone, as the browser does it.
   const ring = e.matches('input, textarea') ? {} : { focusVisible: keys }
@@ -115,16 +119,27 @@ export function initFocus() {
     if (pop?.matches('.error-pill')) before = (e as FocusEvent).relatedTarget
   })
   let at = '' // a move that goes nowhere is the page moving under a mouse at rest
+  const byPointer = () => { if (keys) { keys = false; guard() } }
   const pointer = (e: PointerEvent) => {
     const was = at
     at = `${e.screenX},${e.screenY}`
     if (!e.isTrusted || (e.type === 'pointermove' && at === was)) return
-    if (e.type === 'pointerdown' && !(e.target as Element).closest?.(POP)) pop = null // the person went elsewhere
-    if (keys) { keys = false; guard() }
+    if (e.type === 'pointerdown') {
+      byHand(true)
+      if (!(e.target as Element).closest?.(POP)) pop = null // the person went elsewhere
+    }
+    byPointer()
   }
   addEventListener('pointermove', pointer, { capture: true, passive: true })
   addEventListener('pointerdown', pointer, true)
-  addEventListener('keydown', (e: KeyboardEvent) => { if (e.key === 'Tab' && !keys) { keys = true; guard() } }, true)
+  // A press in a mock never reaches the page: its frame says so.
+  addEventListener('message', (e) => { if (e.data?.uxwoz === 'touch') { byHand(true); byPointer() } })
+  // A device with no mouse starts with no ring: New project may open before the first press.
+  byHand(matchMedia('(hover: none)').matches)
+  addEventListener('keydown', (e: KeyboardEvent) => {
+    if (e.key === 'Tab' || !(e.target as Element).matches?.('input, textarea, [contenteditable]')) byHand(false)
+    if (e.key === 'Tab' && !keys) { keys = true; guard() }
+  }, true)
   const seen = new MutationObserver(closedSoon)
   for (const id of [...PANELS, 'dropMenu', 'zoomMenu', 'error']) seen.observe($(id)!, { attributes: true, attributeFilter: ['hidden', 'class'] })
 }
