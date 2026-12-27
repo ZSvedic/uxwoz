@@ -19,8 +19,8 @@ export const SHARE_THEMES = ['mockup', 'clean']
 /** A theme a body names, if it is one of them. */
 const themeOf = (v: unknown) => (SHARE_THEMES.includes(String(v)) ? String(v) : undefined)
 const ROLES = ['view', 'comment', 'edit'] as const
-/** The routes an edit link may not use: the share links themselves, resolving feedback, the project's name, deleting the whole mockup, the backup, the admin's. */
-const OWNER_ONLY = new Set(['/api/share', '/api/shares', '/api/share-theme', '/api/unshare', '/api/feedback', '/api/name', '/api/delete-app', '/api/backup', '/api/admin'])
+/** The routes an edit link may not use: the share links themselves, the handout, resolving feedback, the project's name, deleting the whole mockup, the backup, the admin's. */
+const OWNER_ONLY = new Set(['/api/share', '/api/handout', '/api/shares', '/api/share-theme', '/api/unshare', '/api/feedback', '/api/name', '/api/delete-app', '/api/backup', '/api/admin'])
 /** The routes that call a model when an edit link uses them (a new screen only when it is not in the cache). */
 const PAID = new Set(['/api/screen', '/api/revise'])
 /** What each route works on: an edit link's request must name it (`?app`, or the body's `app` or `key`). */

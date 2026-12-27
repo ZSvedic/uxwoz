@@ -53,6 +53,7 @@ export const EVENTS = {
   'change-rule': { how: ['add', 'change', 'delete'] },
   'make-link': { role: ['view', 'comment', 'edit'] },
   export: { 'all drawn': YES_NO },
+  'copy-prompt': { 'all drawn': YES_NO },
   'review-comment': {},
   'review-done': {},
   'limit-hit': { who: ['visitor', 'user'] },

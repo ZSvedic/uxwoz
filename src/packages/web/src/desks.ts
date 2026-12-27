@@ -4,7 +4,7 @@
 
 import { existsSync, readdirSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
-import { ScreenCache, type Share } from '@uxwoz/core'
+import { ScreenCache, type Handout, type Share } from '@uxwoz/core'
 import type { drawing } from './drawing.ts'
 
 /** A person's id other than `owner`: lowercase hex, 16 to 40 characters. */
@@ -50,11 +50,14 @@ export function desks(owner: ScreenCache, opts: DeskOptions) {
 
   /** The desk that holds a share link, its mockup and the link: the owner's, else the index's person's
    * (opened if closed), else, with no index, an open one's. */
-  function whose(token: string): { desk: Desk; root: string; share: Share } | undefined {
+  const whose = (token: string): { desk: Desk; root: string; share: Share } | undefined => holder(token, (c) => c.share(token))
+  /** The same for a handout's token. */
+  const handed = (token: string): { desk: Desk; root: string; handout: Handout } | undefined => holder(token, (c) => c.handed(token))
+  function holder<T extends object>(token: string, find: (cache: ScreenCache) => T | undefined): T & { desk: Desk } | undefined {
     const indexed = opts.shareOwner && /^[a-f0-9]{8,64}$/.test(token) ? opts.shareOwner(token) : null
     const person = indexed && indexed !== 'owner' ? desk(indexed) : null
     for (const d of opts.shareOwner ? [own, ...(person ? [person] : [])] : [own, ...open.values()]) {
-      const f = d.cache.share(token)
+      const f = find(d.cache)
       if (f) { d.used = Date.now(); return { desk: d, ...f } }
     }
     return undefined
@@ -119,6 +122,6 @@ export function desks(owner: ScreenCache, opts: DeskOptions) {
     return [...ids]
   }
 
-  return { owner: own, nobody, desk, whose, of, bind, sweep, remove, move, peek, people, open: () => [...open.keys()] }
+  return { owner: own, nobody, desk, whose, handed, of, bind, sweep, remove, move, peek, people, open: () => [...open.keys()] }
 }
 export type Desks = ReturnType<typeof desks>

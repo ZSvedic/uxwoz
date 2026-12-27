@@ -169,7 +169,7 @@ export function gate(o: GateOptions) {
 
   /** Paths a person may never use, and those a visitor must register for. */
   const OWNERS = new Set(['/api/backup', '/api/admin'])
-  const REGISTER = new Set(['/api/share', '/api/shares', '/api/unshare', '/api/feedback', '/api/export'])
+  const REGISTER = new Set(['/api/share', '/api/shares', '/api/unshare', '/api/feedback', '/api/export', '/api/handout'])
   /** The paths a request with no person yet may use: signing in needs none (a second browser). */
   const OPEN = new Set(['/api/config', '/api/me', '/api/step', '/api/tour', '/api/signin', '/api/verify', '/api/signout'])
 
@@ -208,7 +208,7 @@ export function gate(o: GateOptions) {
     desk.draw.settle(path, req, b)
     if (OWNERS.has(path)) return answer(fail('Only the owner can do this.', 403))
     if (path === '/api/share' && b?.role === 'edit') return answer(fail('Edit links are the owner\'s only.', 403))
-    if (REGISTER.has(path) && !person.email) return answer(fail(path === '/api/export' ? 'Register to export it.' : 'Register to share a project.', 403, { reason: 'register' }))
+    if (REGISTER.has(path) && !person.email) return answer(fail(path === '/api/export' || path === '/api/handout' ? 'Register to export it.' : 'Register to share a project.', 403, { reason: 'register' }))
     // The public draws with one of its three models (server.ts's pickers), any other with the default; an id nobody knows is refused.
     if (b?.model != null && !isModelId(b.model) && !isRetired(b.model)) return answer(fail('That model is not open to the public.', 403))
 

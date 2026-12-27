@@ -12,6 +12,7 @@ import { BODY_MAX, bodyOf, bounded } from './body.ts'
 import { desks } from './desks.ts'
 import { WORDS_TAKEN, drawing, ndjson } from './drawing.ts'
 import { exportRoute } from './export.ts'
+import { handouts } from './handout.ts'
 import index from './index.html'
 import player from './player.html'
 import sheet from './design/sheet.html'
@@ -100,8 +101,8 @@ export function createServer(opts: ServerOptions = {}) {
   })
   /** The request's desk: `guard` has refused a request without one. */
   const at = (req: Request) => { const d = all.of(req)!; return { cache: d.cache, ...d.draw } }
-  /** A mockup's share tokens, for the index to drop when the mockup goes. */
-  const tokensOf = (cache: ScreenCache, app: string) => cache.sharedOf(app).shares.map((s) => s.token)
+  /** A mockup's tokens, its share links' and its handout's, for the index to drop when the mockup goes. */
+  const tokensOf = (cache: ScreenCache, app: string) => { const s = cache.sharedOf(app); return [...s.shares, ...s.handout ? [s.handout] : []].map((x) => x.token) }
 
   const pickers = (b: { model?: unknown; device?: unknown } | null, req: Request) => {
     const asked = b?.model ?? DEFAULT_MODEL, device = b?.device ?? DEFAULT_DEVICE
@@ -317,6 +318,8 @@ export function createServer(opts: ServerOptions = {}) {
       },
       '/api/apps': (req) => json({ apps: at(req).cache.apps() }),
       '/api/export': exportRoute((req) => at(req).cache),
+      // The handout's prompt (`/api/handout`), and its pages under /h/, open to everyone as a share link is.
+      ...handouts(all, { api, cacheOf: (req) => at(req).cache, made: (t, req) => pub?.shared(t, all.of(req)!.id), ended: (t) => pub?.unshared([t]) }),
       // The whole cache file as it would be saved now, or the public's zip: the owner's only (see share.ts).
       '/api/backup': { GET: backup },
       // Returns the whole mockup: a delete can give other screens new parents.

@@ -16,6 +16,7 @@ import { draw, labelOf } from './screens.ts'
 import { closeMenus } from './bar.ts'
 import { locked, mayShareEdit, needsAccount, whoKnown } from './account-ui.ts'
 import { openMenu, renamed } from './menu.ts'
+import { exportPage } from './export-page.ts'
 import { nameWrong, projectFacts } from './project-info.ts'
 import { keepPlace, put } from './focus.ts'
 import { $, state } from './state.ts'
@@ -85,8 +86,8 @@ export const commentHook = { showComment: (key: string, id: string) => jump(key,
 // ---- The pages of the menu panel
 
 const panel = $('menuPanel')
-type Page = 'info' | 'share' | 'feedback'
-const TITLES: Record<Page, string> = { info: 'Project info', share: 'Share', feedback: 'Feedback' }
+type Page = 'info' | 'share' | 'feedback' | 'export'
+const TITLES: Record<Page, string> = { info: 'Project info', share: 'Share', feedback: 'Feedback', export: 'Export project' }
 /** The page the panel shows, or null for the menu. */
 let page: Page | null = null
 
@@ -96,16 +97,18 @@ export function showPage(p: Page | null) {
   page = p
   panel.classList.toggle('paged', !!p)
   $('menuPage').hidden = !p
-  if (!p) return put(was ? $(`${was}Menu`) : panel.querySelector('.item'))
+  if (!p) return put(was ? $(was === 'export' ? 'exportProject' : `${was}Menu`) : panel.querySelector('.item'))
   $('menuPageTitle').textContent = TITLES[p]
   typed = null
   infoSaid = ''
-  renderPage()
-  if (p !== 'info') loadShared()
+  if (p === 'export') $('menuPageBody').replaceChildren(...exportPage(state.app!))
+  else renderPage()
+  if (pageOpen()) loadShared()
   put($('menuPageBack'))
 }
 $('menuPageBack').addEventListener('click', () => showPage(null))
-const pageOpen = () => !!page && page !== 'info' && !panel.hidden
+/** Share or Feedback is open: the pages with a list of their own. */
+const pageOpen = () => (page === 'share' || page === 'feedback') && !panel.hidden
 
 // The open page reads its list again when the tab gets focus and every 10 seconds: a comment that came in shows.
 const refresh = whileOpen(pageOpen, () => { loadShared() })
@@ -133,9 +136,9 @@ export function screenFeedback(key: string): [string, string][] {
 /** A trip in one line: "Ana: Home → Nights → Settings, 1 dead click (Export)". */
 export const tripLine = (t: Trip) => `${t.name}: ${t.screens.join(' → ') || 'nothing yet'}${t.dead.length ? `, ${t.dead.length} dead click${t.dead.length === 1 ? '' : 's'} (${t.dead.join(', ')})` : ''}`
 
-/** The open page, drawn from what is known now. */
+/** The open page, drawn from what is known now; Export's stays as it opened. */
 export function renderPage() {
-  if (!page) return
+  if (!page || page === 'export') return
   if (page === 'info') return renderInfo()
   keepPlace(() => $('menuPageBody'), () => $('menuPageBody').replaceChildren(...page === 'share' ? sharePage() : feedbackPage()))
 }
@@ -191,12 +194,14 @@ async function saveName(field: HTMLInputElement) {
   hint('Name saved')
 }
 
-async function copyPrompt(words: HTMLElement, by: HTMLButtonElement) {
-  const done = () => { hint('Prompt copied'); flash(by, 'Copied ✓') }
+/** Copy a prompt that shows on the page, `said` once it is; where the clipboard is refused, its words are selected. True when copied. */
+export async function copyPrompt(words: HTMLElement, by: HTMLButtonElement, said = 'Prompt copied'): Promise<boolean> {
+  const done = () => { hint(said, { ms: said.length > 30 ? 8000 : undefined }); flash(by, 'Copied ✓'); return true }
   if (await toClipboard(words.textContent!)) return done()
   getSelection()?.selectAllChildren(words)
   if (document.execCommand?.('copy')) return done()
   hint('Select the prompt and copy it')
+  return false
 }
 
 /** Share: make a link, then the links. */
@@ -313,11 +318,19 @@ async function copy(url: string, by: HTMLButtonElement, field: HTMLInputElement)
   hint('Select the link and copy it')
 }
 
-/** Project info is everyone's, visitors too; while the first Home is drawn there is nothing to tell yet. */
-$('infoMenu').addEventListener('click', () => {
-  if (state.app && state.entries.get(screenKey(state.app, null))?.versions.length) return showPage('info')
+/** While the first Home is drawn there is nothing to tell of the project yet, nor to export: false, and a hint says to wait. */
+function homeDrawn(): boolean {
+  if (state.app && state.entries.get(screenKey(state.app, null))?.versions.length) return true
   closeMenus()
   hint()
+  return false
+}
+/** Project info is everyone's, visitors too. */
+$('infoMenu').addEventListener('click', () => { if (homeDrawn()) showPage('info') })
+$('exportProject').addEventListener('click', () => {
+  if (!homeDrawn()) return
+  if (needsAccount('export', () => { openMenu(); showPage('export') })) return closeMenus()
+  showPage('export')
 })
 /** Share… and Feedback in the menu turn the panel to their page; one who registers first lands on it after. */
 for (const [id, p] of [['shareMenu', 'share'], ['feedbackMenu', 'feedback']] as const) $(id).addEventListener('click', () => {

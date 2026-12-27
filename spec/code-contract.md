@@ -163,6 +163,22 @@ scheme from `X-Forwarded-Proto` (its first value) when present, else the request
   [behavior.md](behavior.md#export). 404 for a mockup with no drawn first screen.
   Two headers count for the page's hint: `X-UXWoz-Drawn`, the screens in the zip, and `X-UXWoz-Missing`, those
   they link to that are not drawn.
+- **The handout** (`web/src/handout.ts`; what it shows: [behavior.md](behavior.md#export)). `POST /api/handout {app}` →
+  `{url, until, prompt, missing}`: the project's link, the text to paste, and how many screens are linked but not drawn. One token a project (32 hex), kept as
+  `Shared.handout`; asked again while it works, the same token gets 7 new days, else a new one is made. 404 before the first
+  screen is drawn, 403 through a share link of any role. The pages answer everyone, with the owner's gate on too, set no
+  cookie, make no person and call no model:
+  - `GET /h/:token`: the page; no script in it.
+  - `GET /h/:token/screens/<name>.html`: a drawn screen; 404 for another name.
+  - `GET /h/:token/sketch.css` and `/h/:token/links.js`: the two files the screens share.
+  - `GET /h/:token/<any>.zip`: the zip, as `/api/export` sends it.
+
+  Every one is 410 with the same page, and names no project, for a token past its time (it is then deleted from the file and the index), of a deleted project, or
+  that never was one, a share link's too; `/s/` does not know a handout's token. Each answer has `X-Robots-Tag: noindex, nofollow`, `Referrer-Policy:
+  no-referrer`, `X-Content-Type-Options: nosniff` and `Cache-Control: no-store` (the stylesheet: an hour). A screen's `Content-Security-Policy`
+  is a header: `sandbox allow-scripts allow-forms`, then `contentPolicy`'s rules with `/h/<token>/` let in for the two
+  files. The page has no policy of its own, since a second one would shut them out. `allow-forms` only lets our script
+  hear a form's submit, as in the app's frame: `form-action 'none'` still stops the sending.
 - `GET /api/backup`: the whole screen cache, the same bytes `save()` would write to the cache file
   now (every mockup, the boxes, the shares, feedback and trips), as `application/json` with
   `Content-Disposition: attachment; filename="screen-cache.json"` and `Cache-Control: no-store`; it
@@ -214,12 +230,12 @@ scheme from `X-Forwarded-Proto` (its first value) when present, else the request
   of it: everything a request names (`?app=`, and a POST body's `app`, `key` and `from`) is checked on its own, and
   one that is outside the link's mockup, or is not a string, is 403. So is a request without the one its route works
   on: `?app=` for map and export, `app` for screen and box, `key` for revise, undo and delete. It may not use
-  `/api/share`, `/api/shares`, `/api/share-theme`, `/api/unshare`, `/api/feedback`, `/api/name`, `/api/delete-app`, `/api/backup`, `/api/admin`, or `/api/delete` of
+  `/api/share`, `/api/handout`, `/api/shares`, `/api/share-theme`, `/api/unshare`, `/api/feedback`, `/api/name`, `/api/delete-app`, `/api/backup`, `/api/admin`, or `/api/delete` of
   its first screen (all 403). Its budget (`cap`) counts each call that makes a model work: a new
   screen that is not a cache hit and `/api/revise`. A unit is taken before the call and given back when the call is refused; past the cap,
   429 *This link's budget is used up.*
 - **The owner**: with `UXWOZ_OWNER` set and public mode off, `/`, `/m/…`, `/tour/…`, `/design` and every `/api` route but `/api/s/*` need the cookie
-  `uxwoz_owner=<secret>`; in public mode `/design`, `/admin` and the owner's own routes do, and everyone else passes the gate in [public.md](public.md#who-a-request-is) (401 on the API, a one-line 403 page on `/` and `/design`; `/og.png`, `/og-app.png` and share links
+  `uxwoz_owner=<secret>`; in public mode `/design`, `/admin` and the owner's own routes do, and everyone else passes the gate in [public.md](public.md#who-a-request-is) (401 on the API, a one-line 403 page on `/` and `/design`; `/og.png`, `/og-app.png`, share links and handouts
   answer everyone); `/?owner=<secret>` sets it
   (`HttpOnly; SameSite=Lax`, and `Secure` when the public origin is https) and redirects to the same path without it. The server fetches the
   pages it proxies from itself (`127.0.0.1` and its port), never from the request's Host.
@@ -336,7 +352,7 @@ Link       { action; label }
            // its text in the reply), in the order they come. The reply is read as a browser reads it:
            // comments, <textarea> and <noscript> hold no links or rules, a <meta> takes its attributes in any order,
            // an element with no end tag ends with its parent; a script's text is read too, as a script writes it
-Shared     { shares: Share[]; feedback: Feedback[]; trips: Trip[]; theme? }   // per mockup, in the cache file under `shared`;
+Shared     { shares: Share[]; feedback: Feedback[]; trips: Trip[]; theme?; handout?: { token; until } }   // per mockup, in the cache file under `shared`;
            // theme: the one the owner works in, which the links show (none: mockup)
 Share      { token; role: 'view' | 'comment' | 'edit'; createdAt; cap?; used; opens }   // token: 32 hex characters
 Feedback   { id; at; visitor; name; screen: key; title; kind: 'comment' | 'thumb' | 'dead' | 'done'; text?; about?; tag?; nth?;
