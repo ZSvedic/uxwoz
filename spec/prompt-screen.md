@@ -17,7 +17,7 @@ then opens the first item's screen.
 the mock clicked from, and Home was drawn before the person did anything: a finished puzzle's result had no
 stars and said its score was not available. With it, on the puzzle, a clinic and a yoga studio, a phone and a laptop,
 results had stars, a streak and words, a cancelled visit got a screen that says *Cancelled*, and a cancelled
-class was back on the pass; new forms stayed empty and Terra was no slower (24 mocks, median 5.1 s). One
+class was back on the pass; new forms stayed empty, a barber's taken times stayed *Taken* and Terra was no slower (24 mocks, median 5.1 s). One
 ID is still one drawing: a list drawn before the click shows the old state when a person goes back to it.
 
 ## Example
@@ -113,7 +113,7 @@ A control with no data-action opens no screen.
 
 Nothing is shared between screens but what you write. So a part that belongs on every screen, such as the row of links the first screen has, is written again on each screen, the same as the first screen has it, with the link to the screen being drawn marked (aria-current="page"). Names, words and example data stay as the screens you are given have them.
 
-A screen shows what is true after the click that opened it: what the person just did there is done, whatever an earlier screen says, and its result is on the screen with made-up but complete facts (a score, a date, a total). It never says that something is unknown or not available.
+A screen shows what is true after the click that opened it: what the person just did there is done, whatever an earlier screen says, and its result is on the screen with made-up but complete facts (a score, a date, a total). It never says that this result is unknown or missing.
 
 Each screen also leads on. Where a person would expect to go somewhere the list does not have yet, such as a form or a setting, give that control a link to a new screen. The project grows by these links.
 

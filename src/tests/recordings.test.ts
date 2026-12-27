@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { DEFAULT_MODEL, MODELS, SEED_RULES, SYSTEM_PROMPT, promptHash,
   OFFERED_DEVICES, RECORDINGS_DIR, STARTERS, generateScreen, loadRecordings, normalizePrompt, recordedDesign, recordedHtml, recordingFile, recordingFor, recordingProblems,
-  redrawProblem, streamModel, type Fetch, type FinalEvent, type Recorded, type Recording,
+  linkedNames, redrawProblem, redrawnProblems, streamModel, type Fetch, type FinalEvent, type Recorded, type Recording,
 } from '@uxwoz/core'
 import { saysUnknown } from '../scripts/mock-check.ts'
 
@@ -148,20 +148,40 @@ test('a recording is two clicks deep: what a mock Home links to links to is reco
   expect(recordingProblems({ ...rec, screens: { ...screens, light: { action: '@light: x', designs: [link(), link()] } } })).toEqual([])
 })
 
+const linkHtml = (...names: string[]) => names.map((n) => `<button data-action="@${n}: x">${n}</button>`).join('') || '<p>x</p>'
+const linkMock = (...names: string[]) => ({ action: '@x: x', designs: [0, 1].map(() => ({ events: [[0, linkHtml(...names)]], final }) as Recorded) })
+const linkFile = (screens: Recording['screens']): Recording => ({ ...rec, screens })
+
 test('a mock drawn again links to recorded mocks only, and keeps the only way to one (XWZ091)', () => {
-  const html = (...names: string[]) => names.map((n) => `<button data-action="@${n}: x">${n}</button>`).join('') || '<p>x</p>'
-  const mock = (...names: string[]) => ({ action: '@x: x', designs: [0, 1].map(() => ({ events: [[0, html(...names)]], final }) as Recorded) })
-  const file: Recording = { ...rec, screens: { home: mock('puzzle', 'board'), puzzle: mock('result', 'board'), board: mock('friend'), result: mock('board', 'share'), friend: mock('friend') } }
-  expect(redrawProblem(file, 'result', html('board', 'home'))).toBeNull()
-  expect(redrawProblem(file, 'result', html('board', 'replay'))).toBe('links to @replay, which has no recording')
-  // One the old design led to already may stay unrecorded, and so may one that is recorded in the same run.
-  expect(redrawProblem(file, 'result', html('share'))).toBeNull()
-  expect(redrawProblem(file, 'result', html('replay'), ['replay'])).toBeNull()
+  const file = linkFile({ home: linkMock('puzzle', 'board'), puzzle: linkMock('result', 'board'), board: linkMock('friend'), result: linkMock('board', 'share'), friend: linkMock('friend') })
+  const problem = (name: string, html: string, next?: string[]) => redrawProblem(file, file, name, html, next)
+  expect(problem('result', linkHtml('board', 'home'))).toBeNull()
+  expect(problem('result', linkHtml('board', 'replay'))).toBe('links to @replay, which has no recording')
+  // One the old design led to already may stay unrecorded, and so may one that is recorded later in the same run.
+  expect(problem('result', linkHtml('share'))).toBeNull()
+  expect(problem('result', linkHtml('replay'), ['replay'])).toBeNull()
   // Only the board leads to a friend (a mock's link to itself is no way in); Home leads to the board too.
-  expect(redrawProblem(file, 'board', html('home'))).toBe('no longer leads to @friend')
-  expect(redrawProblem(file, 'puzzle', html('result'))).toBeNull()
-  // A mock new to the file has no old links to keep.
-  expect(redrawProblem(file, 'replay', html('home', 'puzzle'))).toBeNull()
+  expect(problem('board', linkHtml('home'))).toBe('no longer leads to @friend')
+  expect(problem('puzzle', linkHtml('result'))).toBeNull()
+  // A mock new to the file has no old links to keep, and may link to itself.
+  expect(problem('replay', linkHtml('home', 'puzzle', 'replay'))).toBeNull()
+})
+
+test('two mocks drawn again in one run cannot both drop the only way to a third (XWZ091)', () => {
+  const old = linkFile({ home: linkMock('a', 'b'), a: linkMock('c'), b: linkMock('c'), c: linkMock() })
+  expect(redrawProblem(old, old, 'a', linkHtml('home'))).toBeNull()
+  const now = linkFile({ ...old.screens, a: linkMock('home') })
+  expect(redrawProblem(old, now, 'b', linkHtml('home'))).toBe('no longer leads to @c')
+  expect(redrawnProblems(old, now)).toEqual([])
+  expect(redrawnProblems(old, linkFile({ ...now.screens, b: linkMock('home') }))).toEqual(['nothing leads to @c'])
+  // Two mocks that lead only to each other are not reached either.
+  expect(redrawnProblems(old, linkFile({ home: linkMock('a'), a: linkMock(), b: linkMock('c'), c: linkMock('b') }))).toEqual(['nothing leads to @b', 'nothing leads to @c'])
+})
+
+test('a new mock named before the one that leads to it leaves a link to no recording: the file fails (XWZ091)', () => {
+  const old = linkFile({ home: linkMock('cancel'), cancel: linkMock('home', 'far') })
+  expect(redrawnProblems(old, linkFile({ ...old.screens, cancel: linkMock('cancelled', 'far') }))).toEqual(['@cancel links to @cancelled, which has no recording'])
+  expect(redrawnProblems(old, linkFile({ ...old.screens, cancel: linkMock('cancelled'), cancelled: linkMock('home') }))).toEqual([])
 })
 
 test('each starter names its app, and no two the same (XWZ086)', () => {
@@ -169,14 +189,19 @@ test('each starter names its app, and no two the same (XWZ086)', () => {
   expect(names).toEqual(['Leaf & Day', 'Evenpeas', 'Panbook', 'Frontwell', 'Inkwell & Due', 'Soundroom', 'Letterlark'])
 })
 
-test('no puzzle result or friends\' list in recordings/ says it does not know, or that you have not played (XWZ091)', () => {
+test('after the puzzle its result and the friends\' list say how you did; opened from Home, before playing, the list says you have not played (XWZ091)', () => {
   const words = [...loadRecordings().values()].filter((r) => r.starter === 'words')
   expect(words).toHaveLength(OFFERED_DEVICES.length)
-  for (const r of words) for (const name of ['result', 'leaderboard']) for (const d of r.screens[name]!.designs) {
-    const html = recordedHtml(d)
-    expect(saysUnknown(html), `${r.device} ${name}`).toBeNull()
-    expect(html, `${r.device} ${name}`).toContain('★')
-    expect(html, `${r.device} ${name}`).not.toMatch(/not played|☆ ☆ ☆/i)
+  const htmls = (r: Recording, name: string) => r.screens[name]!.designs.map(recordedHtml)
+  for (const r of words) {
+    for (const name of ['result', 'today-ranking']) for (const html of htmls(r, name)) {
+      expect(saysUnknown(html), `${r.device} ${name}`).toBeNull()
+      expect(html, `${r.device} ${name}`).toContain('★')
+      expect(html, `${r.device} ${name}`).not.toMatch(/not played|☆ ☆ ☆/i)
+    }
+    for (const html of htmls(r, 'result')) expect(linkedNames(html)).not.toContain('leaderboard')
+    for (const html of htmls(r, 'home')) expect(linkedNames(html)).not.toContain('today-ranking')
+    for (const html of htmls(r, 'leaderboard')) expect(html, r.device).toMatch(/not played|play today['’]s puzzle to see where you land/i)
   }
 })
 

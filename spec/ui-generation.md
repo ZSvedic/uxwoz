@@ -149,7 +149,8 @@ with max tokens 16,000 (Haiku 8,000); OpenRouter reports the billed cost.
   designs level with Terra's. They judged it on Nebius, which stopped
   serving it; since 2026-12-27 its one host is DeepInfra, not the cheaper *flex* tier (XWZ090). Timed
   there alone with `time-model.ts`: 22 mocks, a median of 3.8 s, the slowest tenth from 6.4 s, one past
-  the 20 s deadline, none broken. It thinks before it writes: its first stroke came after 2.0 s, where
+  the 20 s deadline, none broken. Half an hour later the same day it was overloaded: 14 of 15 timed mocks failed
+  (*rate-limited upstream*, a 504, or past 20 s), so whether this host will do is open. It thinks before it writes: its first stroke came after 2.0 s, where
   Terra's came after 0.8 s the same day. With one host, a busy host is an error and a second try.
 - The judges put Sol's designs first and Terra's second, both well ahead of Sonnet's and Haiku's.
   Terra is the default: Sol drew twice as slowly on the morning of 2026-12-09, and Terra costs half.

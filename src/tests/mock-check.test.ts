@@ -14,11 +14,11 @@ test('a mock is broken by a script error at load, or by a page wider than its de
   expect(brokenWhy({ scriptErrors: [], overflowX: 0, textOver: '"· 2" on checkbox' })).toBe('text over a control: "· 2" on checkbox')
 })
 
-test('a mock that says it does not know a fact is found by its words, not by its script (XWZ091)', () => {
-  for (const said of ["Your stars and word count aren't available on this screen.", 'Your score isn’t available', '<p>STREAK</p><p>Unavailable</p>', 'Total: not yet known'])
-    expect(saysUnknown(`<h1>Result</h1><p>${said}</p>`)).toStartWith('says it does not know: "')
-  for (const fine of ['3 stars, 5 words', '2 copies available', "Not played yet, so it's your turn", '<script>if (x) say("not available")</script>'])
-    expect(saysUnknown(`<h1>Result</h1><p>${fine}</p>`)).toBeNull()
+test('a mock that says the person\'s result is not known is found; a slot or a seat may be unavailable (XWZ091)', () => {
+  for (const said of ["Your stars and word count aren't available on this screen.", 'Your score isn’t currently available', "Your score isn&#39;t shown here", '<p>STREAK</p><p>🔥 Unavailable</p>', 'TODAY\'S STARS ☆ ☆ ☆ Not available', 'Total: not yet known'])
+    expect(saysUnknown(`<h1>Result</h1><p>${said}</p>`), said).toStartWith('says it does not know the result: "')
+  for (const fine of ['3 stars, 5 words', 'Tue 9:00 Unavailable', 'Seat B4 is not available', '4 stars · Hotel Mira · Unavailable', 'Your score: 240. Tuesday is unavailable.', 'Your balance: 20 coins. Hint pack not available', "Not played yet, so it's your turn", '<script>say("Your score is not available")</script>'])
+    expect(saysUnknown(`<h1>Result</h1><p>${fine}</p>`), fine).toBeNull()
 })
 
 test('a broken design is dropped and drawn again, a whole one kept; three broken fail the example with the mock\'s name', async () => {
