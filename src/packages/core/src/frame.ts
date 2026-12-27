@@ -570,7 +570,7 @@ main ul > li:has(> :is(article, details, fieldset)) { list-style: none; }
 label:has([type=checkbox], [type=radio]) { width: auto; }
 [style*="list-style"] > li { list-style: inherit; }
 :where(nav:not([style*="column"])) { align-items: center; }
-:where(main > nav:not([style*="position"], :has(ul, ol))) { margin-bottom: .75rem; }
+:where(:is(main, header:not([style*="display"])) > nav:not([style*="position"], :has(ul, ol))) { margin-bottom: .75rem; }
 ${FLOW} > :where(a, button:not([type]), div)${UNPLACED} + :is(h1, h2, h3, h4, h5, h6):not(${SPACED} ~ *)${UNPLACED} { margin-top: .75rem; }
 ${FLOW} > :where(main > a, a[role="button"], button:not([type]))${UNPLACED} + :is(p, ul, div, section, article, ${FORMED})${UNPLACED} { margin-top: .75rem; }
 ${FLOW} > :where(div, header)${UNPLACED}:where(:has(> :is(button:not([type]), a[role="button"])):not(:has(> button[type]))) + :is(article, ${FORMED})${UNPLACED} { margin-top: .75rem; }

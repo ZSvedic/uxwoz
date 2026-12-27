@@ -95,7 +95,7 @@ every theme.
     label's words, as on a phone, also when its style gives it a width: in one form some words stood above their
     field and some beside it. A field after a checkbox (*Remind me 10 minutes before*) stays in its line.
   - In a top bar the name stands level with the list of links.
-  - Pico leaves no room under a row of bare links (a `nav` with no list), nor between a link, a button
+  - Pico leaves no room under a row of bare links (a `nav` with no list, in the page or its `header`), nor between a link, a button
     or a `div` and the heading after it, nor between a button, or a link of the page itself (*← Back*),
     and the next block. Each gets the .75 rem that stands between other parts; a button with a `type`
     has it from Pico already. In a list or a card the line under a link stays close to it, as under a
