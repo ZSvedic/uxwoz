@@ -1,7 +1,9 @@
-// The menu's Project info page (spec/behavior.md, The menu), with no page: the name's check, the size, the facts.
+// The menu's Project info page (spec/behavior.md, The menu), with no page: the name's check, the size, the facts; and the
+// words of its Share page.
 import { expect, test } from 'bun:test'
+import { readFileSync } from 'node:fs'
 import type { CacheEntry, Version } from '@uxwoz/core'
-import { nameWrong, projectFacts, sizeLine } from '../packages/web/src/project-info.ts'
+import { ROLES, nameWrong, projectFacts, sizeLine } from '../packages/web/src/project-info.ts'
 
 test('a name left empty or over 60 characters says so', () => {
   expect(nameWrong('  ')).toBe('Type a name first.')
@@ -32,4 +34,16 @@ test('the cost: free when nothing was paid, ~ when a part is an estimate or not 
   expect(facts([e('app', [v('a', 0.01, at, { costEstimated: true })])]).Mocks).toBe('1 drawn, ~$0.010 in all')
   expect(facts([e('app', [v('a', 0.01, at), v('a', null, at)])]).Mocks).toBe('1 drawn, ~$0.010 in all')
   expect(facts([e('app', [v('a', null, at)])]).Mocks).toBe('1 drawn')
+})
+
+test('each role says what people with its link can do, in a whole sentence (XWZ095)', () => {
+  expect(Object.values(ROLES).map(([name]) => name)).toEqual(['View', 'View and comment', 'Edit'])
+  for (const [, can] of Object.values(ROLES)) expect(can).toMatch(/^They .*\.$/)
+})
+
+test('every hint of the menu\'s pages starts with a capital and ends with a full stop (XWZ095)', () => {
+  const code = readFileSync(new URL('../packages/web/src/sharing.ts', import.meta.url), 'utf8')
+  const said = [...code.matchAll(/\bhint\(([^\n)]*)/g)].flatMap((m) => [...m[1]!.matchAll(/'([^']+)'/g)].map((w) => w[1]!)).filter((w) => w.includes(' '))
+  expect(said.length).toBeGreaterThan(5)
+  expect(said.filter((w) => !/^[A-Z].*\.$/.test(w))).toEqual([])
 })

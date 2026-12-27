@@ -7,7 +7,7 @@ import type { Device } from '@uxwoz/core/frame'
 import { normalizePrompt, screenKey, sentenceOf } from '@uxwoz/core/keys'
 import { STARTERS } from '../../core/src/starters.ts'
 import { count } from './analytics.ts'
-import { el } from './boxes.ts'
+import { el, watchEdges } from './boxes.ts'
 import { openLast, openTour, start } from './app.ts'
 import { closeMenus, recentLabels, sizeFor } from './bar.ts'
 import { closeCard } from './cards.ts'
@@ -342,6 +342,7 @@ function cutList() {
 const sizes = new ResizeObserver(() => requestAnimationFrame(cutList))
 sizes.observe($('starters'))
 sizes.observe(generate.parentElement!)
+watchEdges($('starters'))
 
 /** New project over what is open; Esc or ✕ closes it and shows what was open before. What was typed
  *  is still there. `from`: where a person opened it, for the counts. */

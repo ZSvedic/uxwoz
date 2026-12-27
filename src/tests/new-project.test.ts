@@ -387,6 +387,12 @@ describe('the list of examples', () => {
     expect(cutHeight(300, bottoms)).toBe(300)
     expect(cutHeight(900, bottoms)).toBe(900)
   })
+  test('shows two lines of a sentence, and fades where there is more, by the rule mocks and Rules use (XWZ094)', () => {
+    const read = (f: string) => readFileSync(new URL(`../packages/web/src/${f}`, import.meta.url), 'utf8')
+    expect(read('design/panel.css')).toMatch(/\.starter span span \{[^}]*-webkit-line-clamp: 2/)
+    expect(read('menu.ts')).toContain("watchEdges($('starters'))")
+    for (const edge of ['.above', '.below', '.above.below']) expect(read('design/canvas.css')).toContain(`:is(.box-body, .starters)${edge})`)
+  })
 })
 
 test('each panel is a heading\'s button that says if it is open and names what it opens; one is open', () => {

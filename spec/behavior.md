@@ -82,7 +82,9 @@ Menus close on Esc, on a press outside them, on Tab out of them, or on a click i
 - **Into the mock.** A link in a mock, or a mock or project chosen in a menu or panel, puts the
   focus in the frame of the mock it leads to: the next Tab is its first control. Nothing scrolls. Never while the person is in a field.
 - **Tab** goes through the current mock only, and stays inside an open panel (and the red pill over it).
-- **The ring** shows for the keyboard only: gold and dark in the app, dark and white in a mock.
+- **The ring** shows for the keyboard only: gold and dark in the app, dark and white in a mock. In the app a press of a mouse
+  or a finger takes it away and the next key brings it back, whatever the browser would do (an iPhone rings a dropdown when its list
+  closes). A device with no mouse starts without it. A text field shows it for everyone.
 - **A screen reader** hears each mock by its name (*Weekly Schedule, mock*), and once each: what is being
   drawn, *Weekly Schedule is ready*, a hint, a failure.
 
@@ -190,12 +192,12 @@ shows what was open before. It is the same for everyone, with projects or withou
   sentence is back here.*; not over something begun meanwhile. Once the person closed New project on
   it, later visits put it in the box without a word. Changed, the change is kept; emptied, nothing.
   A tab that has it keeps it while it is open: another tab leaves it alone.
-- **The examples** (*Try an example*): a list of seven, each with its name and the whole sentence it
-  was made from, which shows what to write. The list scrolls inside the panel and is as tall as the
-  window allows, so the panel over the canvas does not scroll, but in a very low window; while there
-  is more, its last row is cut. **Design for** is under it. A tap opens that project at the size in
+- **The examples** (*Try an example*): a list of seven, each a card with its name and the first two
+  lines of the sentence it was made from, then *…*, which shows what to write. The list has no frame. It scrolls inside the panel and is as tall as the
+  window allows, so the panel over the canvas does not scroll, but in a very low window. While there
+  is more, its last card is cut, and the side with more fades, as a mock's does. **Design for** is under it. A tap opens that project at the size in
   **Design for** and replays a recording (see The public). While its Home draws, the example's
-  sentence shows in quotes at the bottom of the canvas, wrapped over lines (5 s at least, 15 s at
+  whole sentence shows in quotes at the bottom of the canvas, wrapped over lines (5 s at least, 15 s at
   most), so the person sees what was asked for; opening another project takes it away at once.
 - **The prompt box** (*Describe your own*) takes a product description (up to 2,000 characters) and
   grows with it; Enter draws, Shift+Enter adds a line. A longer text stays whole in the box, but Draw
@@ -659,19 +661,20 @@ The choices are remembered in this browser.
 The owner sends a link to a reviewer or a potential customer, who clicks through the project in
 the browser and says what they think. Nothing is real-time and nobody signs in: a link is the key.
 
-- **Share…** (the menu) turns the left panel to *Share*: pick a role, **Make a link** (it is
-  copied), and the links below, each with the day it was made (*Nov 12*), how often it was opened,
+- **Share…** (the menu) turns the left panel to *Share*. It says *Send a link to this project. Nobody needs an
+  account to open it.*; then *People with the link can*, a dropdown with the role and a line under it that says what they can do;
+  **Make a link** (it is copied); and *Links you made* (*No links yet.*), each with its role's name, the day it was made (*Nov 12*), how often it was opened,
   **Copy** and **Revoke** (it stops working for everyone). **Copy** says *Copied ✓* for a moment;
   on a phone whose browser has a share sheet it is **Share** and opens the sheet; where the
   clipboard is refused, the link is selected in its field to copy by hand. **Make a link** never
   opens the sheet: it copies, or selects the new link's field and says *Link made: it is selected
-  below, copy it*. While the page is open it reads its
+  below, copy it.* While the page is open it reads its
   links and feedback again when the tab gets focus and every 10 seconds, so a comment that came in
   shows. Roles:
-  - **View**: the player (below). A control with no drawn mock behind it says *Not designed yet*.
+  - **View** (*They click through the mocks.*): the player (below). A control with no drawn mock behind it says *Not designed yet*.
     Nothing is generated, so a viewer costs nothing.
-  - **Comment**: the player plus feedback (below).
-  - **Edit**: the whole app on that project only. Its menu has Theme, Sound and Privacy, and it
+  - **View and comment** (*They click through the mocks and leave comments.*): the player plus feedback (below).
+  - **Edit** (*They change this project, up to the number of new mocks and changes you set.*; only the owner can make one): the whole app on that project only. Its menu has Theme, Sound and Privacy, and it
     cannot delete Home. It has a budget (20 by default) of model calls (a new mock, Another, Draw
     again, an Edit), since they cost the owner's credits; the link shows how much is used. Past it, the red pill says *This link's budget is
     used up*.

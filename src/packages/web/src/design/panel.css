@@ -45,10 +45,11 @@ select.pick.long { max-width: 100%; }
   border-width: 0 2.5px 2.5px 0; transform: translateY(-3px) rotate(45deg); }
 .fold-head[aria-expanded=true]::after { transform: translateY(3px) rotate(-135deg); }
 .fold-body { flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 12px; padding: 0 14px 14px; }
-.starters { flex: 0 1 auto; min-height: 90px; overflow: auto; overscroll-behavior: contain; border: 2px solid var(--border); border-radius: 12px; background: var(--field); }
-.starter { display: flex; align-items: center; gap: 20px; width: 100%; padding: 11px 20px 11px 14px; border: 0; border-radius: 0; background: none; text-align: left; }
-.starter + .starter { border-top: 1px solid var(--border); }
+/* A card each; in focus clear of the fades. */
+.starters { flex: 0 1 auto; min-height: 90px; overflow: auto; overscroll-behavior: contain; scroll-padding: 26px; margin-right: -11px; padding-right: 11px; display: flex; flex-direction: column; gap: 8px; }
+.starter { flex: none; display: flex; align-items: center; gap: 20px; padding: 9px 18px 9px 12px; border-radius: 12px; background: var(--field); text-align: left; }
 .starter > span { flex: 1; color: var(--muted); }
+.starter span span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .starter b { display: block; margin-bottom: 1px; color: var(--text); font-size: 16px; font-weight: 600; }
 .starter::after { width: 9px; height: 9px; color: var(--muted); transform: rotate(-45deg); }
 .starter:hover { background: var(--surface); }
@@ -87,4 +88,3 @@ select.pick.long { max-width: 100%; }
 .share-link button { margin-right: 6px; min-height: 36px; }
 .share-pane h4 { margin: 8px 0 0; font-size: 13px; }
 .share-pane small, .share-pane .none { color: var(--muted); }
-.share-pane li.none { list-style: none; }
