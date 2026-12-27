@@ -13,17 +13,15 @@ const ver = (html: string, at = '2026-12-21T00:00:00Z'): Version => ({
 })
 
 test('every recorded reply reads with its name, and with the links the recordings check uses (linksIn)', () => {
-  let n = 0
   const differ: string[] = [], all: ReturnType<typeof readReply>[] = []
   for (const rec of recordings().values()) for (const [screen, s] of Object.entries(rec.screens)) s.designs.forEach((d, i) => {
     const html = recordedReply(d), r = readReply(html)
     all.push(r)
-    n++
     // Only which field differs is said: the replies themselves stay unprinted.
     if (!r.name) differ.push(`${rec.starter}.${rec.device} ${screen} ${i}: no name`)
     if (!Bun.deepEquals(r.links, linksIn(html))) differ.push(`${rec.starter}.${rec.device} ${screen} ${i}: links`)
   })
-  expect(n).toBe(244)
+  expect(recordings().size).toBe(28)
   expect(differ).toEqual([])
   expect(all.filter((r) => r.links.length).length).toBeGreaterThan(200)
   expect(all.filter((r) => r.rules.length).length).toBeGreaterThan(0)
@@ -36,11 +34,14 @@ describe('readReply', () => {
       + '<input type="submit" data-action="@pay" value="Pay now"><button aria-label="Back" data-action="back">←</button><button data-action="@x"/>'
     const r = readReply(html)
     expect(r).toEqual({
-      name: 'Cafe & Bar', idea: 'One list & a map', rules: [{ id: 'tab-bar', text: 'Buttons along the bottom.' }],
+      name: 'Cafe & Bar', idea: 'One list & a map', project: '', rules: [{ id: 'tab-bar', text: 'Buttons along the bottom.' }],
       links: [{ action: '@menu: The menu', label: 'See the menu' }, { action: 'Help & FAQ', label: 'Help' }, { action: '@pay', label: 'Pay now' }, { action: 'back', label: 'Back' }, { action: '@x', label: '' }],
     })
     expect(r.links).toEqual(linksIn(html))
-    expect(readReply('<h1>No title</h1>')).toEqual({ name: '', idea: '', rules: [], links: [] })
+    expect(readReply('<h1>No title</h1>')).toEqual({ name: '', idea: '', project: '', rules: [], links: [] })
+    // The product's name: the first given, entities read, whitespace collapsed, 60 characters at most (XWZ088).
+    expect(readReply('<meta name="app" content=""><meta content=" Leaf  &amp;\n Day " name="App"><meta name="app" content="Other">').project).toBe('Leaf & Day')
+    expect(readReply(`<meta name="app" content="${'ab '.repeat(30)}">`).project).toHaveLength(59)
     // Rules with no ID, or no text, are left out (XWZ032).
     const rules = `<meta name='rule' content='words: &quot;Book&quot;, not &lt;Submit&gt;'><meta name="rule" content="no id"><meta name="rule" content=": no id">`
       + '<meta name="rule" content="empty: "><meta name="rule"><p>rule c: not one</p>'

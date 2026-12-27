@@ -303,10 +303,14 @@ where the model would be called. `recordings/<id>.<device>.json`, four per start
 
 ```
 {starter, device, prompt, promptHash, recordedAt,
- screens: {<name>: {action, designs: Recorded[2]}}}  // home, and every @name either Home design links to
+ screens: {<name>: {action, designs: Recorded[2]}}}  // home and every @name two clicks deep
 Recorded = {events: [ms, text][], final: FinalEvent}   // ms since the call began
 ```
 
+- Two clicks deep (XWZ085): Home, every mock a Home design links to, and every mock those mocks'
+  designs link to, two designs each. `recordingProblems` names a linked mock that is missing. Recorded
+  one click deep, a sample's second click was a live design, and the visitor was told it used their
+  credit. A third click still is.
 - `Io.record?: (r: Recorded, call: {model, user}) => void` captures a live call; `recorded?: Recorded`
   on a call replays one: the same events at twice the recorded speed (each after half its recorded
   delay, `REPLAY_SPEED`), no network, no `spent`.
@@ -317,9 +321,13 @@ Recorded = {events: [ms, text][], final: FinalEvent}   // ms since the call bega
 - This holds for everyone, the owner too. A replayed design costs 0, and Home's replayed rules go to
   Rules as a live Home's do. `replayed(path, body)` says whether a request to `/api/screen` or
   `/api/revise` would be answered by a recording, with no model call.
-- `bun run starters:record [id…] [--device <id>]` (live calls, about $2 for all 28) drives the real
-  server on a temporary cache, once per size: Home, Another on it, then each linked name from a Home
-  design that links to it, with its Another. `promptHash` is a hash of the system prompt and Home's seed of rules;
+- `bun run starters:record [id…] [--device <id>] [--out <folder>]` (live calls, about $0.0035 a design)
+  drives the real server on a temporary cache, once per size: Home, Another on it, then each linked
+  name. A mock is clicked from a design that links to it, while that design shows: a mock's first
+  design, the mocks it links to, Another on it, the mocks that one links to. A name is recorded once;
+  what Home links to is clicked from Home. One process draws one design at a time; many files are made
+  by one process each, all at once. A call that fails is made again, three tries. Each file's last
+  line says what it cost. `promptHash` is a hash of the system prompt and Home's seed of rules;
   `startersCurrent` is false when a recording's differs from today's.
 - No broken mock is recorded. A design is broken when, shown as the app shows it (its device's size, the
   themes, the frame's sandbox) in headless Chrome, it hangs at load, its script throws at load, its page

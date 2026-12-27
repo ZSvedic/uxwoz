@@ -47,10 +47,11 @@ A wrong screen costs the person one click on Draw again, so when unsure draw the
 export const ALTERNATIVE_REQUEST = 'Design this as a clearly different alternative to the screen as it is now: arrange its content another way, not just the wording. Keep its facts, which other screens repeat: the same items, names, dates, amounts and states. Keep its data-action links. Where it disagrees with the first screen or the rules, they win.'
 
 /**
- * In the project's first Draw only: Home writes four rules as <meta name="rule"> tags, which go to Rules and leave
- * Home's stored HTML, and keeps its screen short; then a seed of common choices. No later call gets it.
+ * In the project's first Draw only: Home names the product in <meta name="app">, which names the project (XWZ088), and
+ * writes four rules as <meta name="rule"> tags, which go to Rules; both leave Home's stored HTML. It keeps its screen
+ * short; then a seed of common choices. No later call gets it.
  */
-export const SEED_RULES = `This is the project's first screen. After the idea, write four rules as <meta name="rule" content="short-id: the rule">, each one short sentence. Every later screen is given this screen in full and keeps to its rules. Pick from the seed below or write your own. Keep this screen short: at most about 1,200 characters.
+export const SEED_RULES = `This is the project's first screen. After the idea, write the product's name as <meta name="app" content="...">: the name the person gave it, else a short plain name of 1 to 3 words that is not a real product's or company's. Where the screen shows the app's name, it is this one. Then write four rules as <meta name="rule" content="short-id: the rule">, each one short sentence. Every later screen is given this screen in full and keeps to its rules. Pick from the seed below or write your own. Keep this screen short: at most about 1,200 characters.
 
 Moving around
 - The main screens are in one bar on every screen, the current one marked.

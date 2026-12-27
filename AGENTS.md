@@ -44,16 +44,16 @@ One line a file: what it owns. Keep it that short; details belong in the file's 
 src/packages/core/src/       engine; frame.ts, keys.ts, models.ts and tree.ts also run in the browser
   models.ts      the 6 screen models, all through OpenRouter, call settings; retired models' labels
   prompt.ts      the system prompt (what the app does with a reply) and the user messages (the paper, Rules, Home
-                 and the mock clicked from, then Draw, Edit, Redraw); the first Draw's seed of rules; a copy of
+                 and the mock clicked from, then Draw, Edit, Redraw); the first Draw's words: the product's name, the seed of rules; a copy of
                  spec/prompt-screen.md, kept equal by a test
   providers.ts   the streaming client, OpenRouter for every model; `allow` before a live call, `spent` after, record
                  and replay
   generate.ts    one design: stream, 20 s deadline, cost, the reply read once (reader.ts) and stored without its rule
-                 tags, refuse cut-off replies
+                 and name tags, refuse cut-off replies
   reader.ts      a finished reply read once with Bun's HTMLRewriter as a browser reads it, scripts' text read
-                 too (server only): name, idea, rules, links; `withoutRules`
+                 too (server only): name, idea, the product's name, rules, links; `withoutRules`
   starters.ts    the seven examples: id, label, prompt (data only)
-  recordings.ts  recordings/<id>.<device>.json: a recorded mock's two designs (as stored, or as replied), promptHash
+  recordings.ts  recordings/<id>.<device>.json: two clicks deep, a mock's two designs (as stored, or as replied), promptHash
   keys.ts        cache keys, @names, normalize, `back`; Rules' limits and IDs; how many states and versions are kept
   tree.ts        the tree worked out from the stored links, planned screens, shortest-path levels, the paper's
                  titles and lines; old mocks (`isOld`, `oldMocks`); `linksIn`, the old search, for scripts
@@ -126,7 +126,7 @@ src/packages/web/umami/      our copy of Umami's script (vendored; its version i
 src/tests/                   bun tests; cassette.ts replays cassettes/, no-network.ts blocks the rest;
                              fixtures/demo-cache.json is the demo project
 src/scripts/                 demo.ts (`bun run demo`), make-demo-cache.ts, record-starters.ts
-                             (`bun run starters:record [id…] [--device <id>]`, each design checked, three tries),
+                             (`bun run starters:record [id…] [--device <id>] [--out <folder>]`, each design checked, three tries),
                              mock-check.ts (a mock in headless Chrome: what is broken, `drawWhole`; `bun run
                              starters:check`, PASS or FAIL; `--caches <folder>` checks a timing run's mocks), backup.sh, make-font.sh
                              (Mockup's font files from Playpen Sans; needs uvx), touch-check.ts

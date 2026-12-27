@@ -70,8 +70,9 @@ every theme.
   refusal). After such words the HTML starts at `<title>`, or else at the first tag that begins a
   line, so a tag inside the sentence (*a layout using <article> cards*) is not taken for it. Of
   several fences the first that holds a tag is the screen, shown as it is inside. The first screen's
-  rules are `<meta name="rule">` tags in the screen (see prompt-screen.md): like the idea's, they never
-  show, and the server reads them into Rules (`readReply` in reader.ts). While streaming nothing shows until
+  rules are `<meta name="rule">` tags in the screen and the product's name is its `<meta name="app">`
+  (see prompt-screen.md): like the idea's, they never show, and the server reads them into Rules and
+  the project's name (`readReply` in reader.ts). While streaming nothing shows until
   that start is found, and it never moves back. A reply with no start is an empty screen, an error. Never patch the code.
 - **Our layout rules** (`SCREEN_CSS`, in the frame and the export), beyond the 16 px:
   - A mock fills its frame's width. Pico stops a page at 1200 or 1450 px; a limit the model gives a part
@@ -94,7 +95,7 @@ every theme.
     label's words, as on a phone, also when its style gives it a width: in one form some words stood above their
     field and some beside it. A field after a checkbox (*Remind me 10 minutes before*) stays in its line.
   - In a top bar the name stands level with the list of links.
-  - Pico leaves no room under a row of bare links (a `nav` with no list), nor between a link, a button
+  - Pico leaves no room under a row of bare links (a `nav` with no list, in the page or its `header`), nor between a link, a button
     or a `div` and the heading after it, nor between a button, or a link of the page itself (*← Back*),
     and the next block. Each gets the .75 rem that stands between other parts; a button with a `type`
     has it from Pico already. In a list or a card the line under a link stays close to it, as under a

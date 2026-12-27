@@ -1,6 +1,7 @@
 // A finished reply read once, on the server, with Bun's HTMLRewriter: the mock's name (<title>), its summary
-// (<meta name="idea">), the rules it picked (<meta name="rule">, asked of Home only) and its links (data-action). The
-// cache stores name, summary and links on the version; the page and the tree read them there and search no HTML.
+// (<meta name="idea">), the product's name (<meta name="app">) and the rules it picked (<meta name="rule">), both asked
+// of a first Home only, and its links (data-action). The cache stores name, summary and links on the version; the page
+// and the tree read them there and search no HTML.
 // Server only: HTMLRewriter is Bun's, so this file is not in the browser's imports.
 //
 // It reads as a browser does: tags in comments, a <textarea> or a <noscript> are text, a <meta> may give its
@@ -11,13 +12,13 @@
 import type { Link } from './cache.ts'
 import { VOID, decode, type PickedRule } from './frame.ts'
 
-export interface Reading { name: string; idea: string; rules: PickedRule[]; links: Link[] }
+export interface Reading { name: string; idea: string; /** The product's name; '' when the reply gives none. */ project: string; rules: PickedRule[]; links: Link[] }
 
 /** A <meta> content: its entities read and its whitespace collapsed. */
 const content = (raw: string | null) => decode(raw ?? '').replace(/\s+/g, ' ').trim()
 
 export function readReply(html: string): Reading {
-  let name: string | null = null, idea: string | null = null
+  let name: string | null = null, idea: string | null = null, project = ''
   const rules: PickedRule[] = [], links: Link[] = []
   /** The title being read, and the links whose words are being read: their text so far and the end tag that stops them. */
   let title: string[] | null = null, script: string[] | null = null
@@ -35,6 +36,7 @@ export function readReply(html: string): Reading {
         if (tag === 'meta') {
           const kind = el.getAttribute('name')?.toLowerCase()
           if (kind === 'idea' && idea == null) idea = content(el.getAttribute('content'))
+          if (kind === 'app') project ||= content(el.getAttribute('content')).slice(0, 60).trim()
           if (kind === 'rule') {
             const m = /^([\w-]+)\s*:\s*(.+)$/.exec(content(el.getAttribute('content')))
             if (m) rules.push({ id: m[1]!.toLowerCase(), text: m[2]! })
@@ -68,7 +70,7 @@ export function readReply(html: string): Reading {
     .transform(html)
   return {
     name: (name ?? '').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim().slice(0, 60),
-    idea: (idea ?? '').slice(0, 140), rules, links: tidy(links),
+    idea: (idea ?? '').slice(0, 140), project, rules, links: tidy(links),
   }
 }
 
@@ -82,13 +84,13 @@ function tidy(links: Link[]): Link[] {
   return links
 }
 
-/** Home's reply as stored: its <meta name="rule"> tags left out (they went to Rules), found as readReply finds them,
- *  each with the spaces and the one line break after it. Everything else stays byte for byte. */
+/** Home's reply as stored: its <meta name="rule"> and <meta name="app"> tags left out (they went to Rules and to the
+ *  project's name), found as readReply finds them, each with the spaces and the one line break after it. Everything else stays byte for byte. */
 export function withoutRules(html: string): string {
   const mark = '\u0000rule\u0000'
   if (html.includes(mark)) return html
   return new HTMLRewriter()
-    .on('meta', { element(el) { if (el.getAttribute('name')?.toLowerCase() === 'rule') el.replace(mark) } })
+    .on('meta', { element(el) { if (/^(rule|app)$/i.test(el.getAttribute('name') ?? '')) el.replace(mark) } })
     .transform(html)
     .replace(/\u0000rule\u0000[ \t]*\n?/g, '')
 }
