@@ -21,20 +21,25 @@ export const isThere = (k: Pick<Kept, 'text' | 'size'>, recent: { app: string; d
  * out (`send`); drawn, it is gone for good; not drawn, it comes back, and other words typed meanwhile wait until the
  * box is free again. Two texts are never joined. The sentence is also kept in this browser (`kept`) until its project is
  * there, so a page that closes does not lose it. `box` is the page's textarea; `taken` is called before each write to
- * it, so a voice still being heard stops; `tab` names this page; `size` is the size in Design for. The end of a draw at
- * one size says nothing of the same sentence sent since at another.
+ * it, so a voice still being heard stops; `tab` names this page; `size` is the size in Design for, `resize` sets it: a
+ * sentence comes back with the size it was sent at. The end of a draw at one size says nothing of the same sentence sent
+ * since at another.
  */
 export class NewProject {
   /** Sentences sent and not settled yet, each with the size it was sent at last: the one being drawn, and one it took over from. */
   private drawing = new Map<string, string>()
-  /** Texts that wait for the box, the next one last. */
-  private waiting: string[] = []
+  /** Texts that wait for the box, the next one last; one that was sent, with its size. */
+  private waiting: { text: string; size?: string }[] = []
+  /** An example started over and not there yet, and what Design for said then: it never goes through the box. */
+  private over: { text: string; size: string; was: string } | null = null
+  /** The name of a project started over, for the Home drawn in its place. */
+  private name: { text: string; size: string; name: string } | null = null
   /** The panel opened last by a press: kept in this browser, and here too where its storage is blocked. */
   private last: Panel
   /** The panel a failure opened, until its text is drawn or the other panel is pressed. */
   private failure: { panel: Panel; text: string } | null = null
 
-  constructor(private box: { value: string }, private store: Store, private taken = () => {}, readonly tab = Math.random().toString(36).slice(2), private size = () => '') {
+  constructor(private box: { value: string }, private store: Store, private taken = () => {}, readonly tab = Math.random().toString(36).slice(2), private size = () => '', private resize = (_: string) => {}) {
     this.last = store.get(KEY) === 'own' ? 'own' : 'examples'
   }
 
@@ -56,8 +61,21 @@ export class NewProject {
     return text
   }
 
-  /** Start over: its sentence counts as sent, though the box did not hold it. */
-  again(text: string, size = '') {
+  /** Start over: its sentence counts as sent, though the box did not hold it; an example's stays in the list. `name`:
+   *  the one its project had. */
+  startOver(text: string, size = '', example = false, name = '') {
+    this.name = name ? { text, size, name } : null
+    if (example) this.over = { text, size, was: this.size() }
+    else this.again(text, size)
+  }
+  /** A Home of `text` is stored: the name it takes over, once; '' for none. */
+  takeName(text: string, size = ''): string {
+    const n = this.name
+    if (n?.text !== text || (n.size && size && n.size !== size)) return ''
+    this.name = null
+    return n.name
+  }
+  private again(text: string, size: string) {
     this.drawing.set(text, size)
     this.keep(text, false, size)
   }
@@ -74,7 +92,7 @@ export class NewProject {
   /** The page starts, and the tab that had the sentence is gone: it is in the box again before anyone can type. */
   back({ text, seen, size }: Kept) {
     this.keep(text, seen, size)
-    this.failed(text, false)
+    this.failed(text, false, size)
   }
   /** The box or Design for was changed: what the person makes of the kept sentence is kept in its place; emptied, nothing is. */
   edited() { const k = this.mine; if (k && !this.drawing.has(k.text)) this.keep(this.box.value.trim(), k.seen, this.size() || k.size) }
@@ -82,7 +100,7 @@ export class NewProject {
   closed() { const k = this.mine; if (k && !this.drawing.has(k.text)) this.keep(k.text, true, k.size) }
 
   /** `text` was sent (at `size`) and is not settled. */
-  sent(text: string, size = '') { return this.drawing.has(text) && !this.resent(text, size) }
+  sent(text: string, size = '') { return (this.drawing.has(text) || this.over?.text === text) && !this.resent(text, size) }
   /** A sentence was sent and its project (`app` is the open one's sentence, `size` its size) is not open yet: a second press of Draw it is no news. */
   opening(app: string | null, size = '') { return [...this.drawing.keys()].some((d) => d !== app || this.resent(d, size)) }
 
@@ -91,15 +109,21 @@ export class NewProject {
     if (this.resent(text, size)) return
     this.forget(text)
     this.drawing.delete(text)
-    this.waiting = this.waiting.filter((w) => w !== text)
+    if (this.over?.text === text) this.over = null
+    this.waiting = this.waiting.filter((w) => w.text !== text)
     if (this.failure?.text === text) this.failure = null
     if (this.box.value.trim() === text) this.put('')
     this.refill()
   }
 
   /** The first draw of `text` failed or was refused: it is in the box, also after a Start over, whose project is gone.
-   *  Only an example (`example`) leaves the box alone: its sentence is in the list. */
-  failed(text: string, example: boolean) {
+   *  Only an example (`example`) leaves the box alone: its sentence is in the list. Either way Design for has its size
+   *  (`size`, where it was not sent from here). */
+  failed(text: string, example: boolean, size = '') {
+    const over = this.over?.text === text ? this.over : null
+    if (over) this.over = null
+    const at = this.drawing.get(text) || over?.size || size
+    if (at) this.resize(at)
     if (!this.drawing.delete(text) && example) {
       this.failure = { panel: 'examples', text }
       return
@@ -107,23 +131,38 @@ export class NewProject {
     this.failure = { panel: 'own', text }
     const typed = this.box.value
     if (typed.trim() === text) return
-    if (typed.trim()) this.waiting.push(typed)
+    if (typed.trim()) this.waiting.push({ text: typed })
     this.put(text)
   }
 
   /** The draw of `text` was left for another project: the text comes back quietly, after what the box holds. */
   left(text: string, size = '') {
-    if (this.resent(text, size) || !this.drawing.delete(text)) return
+    if (this.over?.text === text) {
+      // Not over a size the person has picked since.
+      if (this.over.size && this.size() === this.over.was) this.resize(this.over.size)
+      this.over = null
+    }
+    if (this.resent(text, size)) return
+    const at = this.drawing.get(text)
+    if (!this.drawing.delete(text)) return
     this.forget(text)
-    if (this.box.value.trim() !== text) this.waiting.push(text)
+    if (this.box.value.trim() !== text) this.waiting.push({ text, size: at })
+    else if (at) this.resize(at)
     this.refill()
   }
 
   /** The person emptied the box: the text that waits comes back. */
-  emptied() { if (!this.box.value && this.waiting.length) this.put(this.waiting.pop()!) }
+  emptied() { if (!this.box.value) this.next() }
 
   /** The same with nobody typing, but not while a sentence is drawn: it may need the box. */
-  private refill() { if (!this.drawing.size && !this.box.value.trim() && this.waiting.length) this.put(this.waiting.pop()!) }
+  private refill() { if (!this.drawing.size && !this.box.value.trim()) this.next() }
+
+  private next() {
+    const w = this.waiting.pop()
+    if (!w) return
+    this.put(w.text)
+    if (w.size) this.resize(w.size)
+  }
 
   private put(text: string) { this.taken(); this.box.value = text }
 }

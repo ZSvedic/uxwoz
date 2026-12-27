@@ -16,7 +16,7 @@ export function nameWrong(typed: string): string {
 /** *Small phone, 360 × 500*; a project from before sizes has a width only. */
 export const sizeLine = (d?: Device) => (d ? `${DEVICES[d].label}, ${DEVICES[d].width} × ${DEVICES[d].height}` : `${LEGACY_WIDTH} px wide`)
 
-/** Size, Model, Mocks and Made, over every version kept, the undone ones too. `home`: Home's key; `model`: a model's label by its ID. */
+/** Size, Model, Mocks and Created, over every version kept, the undone ones too. `home`: Home's key; `model`: a model's label by its ID. */
 export function projectFacts(entries: CacheEntry[], home: string, model: (id: string) => string, now = new Date()): Fields {
   const mocks = entries.filter((e) => e.versions.length).sort((a, b) => Number(b.key === home) - Number(a.key === home))
   const all = mocks.flatMap((e) => [...e.versions, ...e.redo ?? []])
@@ -27,6 +27,6 @@ export function projectFacts(entries: CacheEntry[], home: string, model: (id: st
     ['Size', sizeLine(mocks.find((e) => e.key === home)?.versions[0]?.device)],
     ['Model', [...new Set(all.map((v) => model(v.model)))].join(', ')],
     ['Mocks', `${mocks.length} drawn${cost}`],
-    ['Made', made ? dayOf(made, now) : ''],
+    ['Created', made ? dayOf(made, now) : ''],
   ]
 }

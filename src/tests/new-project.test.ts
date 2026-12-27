@@ -85,7 +85,7 @@ describe('the box holds only what the person typed', () => {
     for (const draft of ['', 'A dog app']) {
       const r = rig()
       r.box.value = draft
-      r.p.again('A cat app')
+      r.p.startOver('A cat app')
       expect(r.box.value).toBe(draft)
       r.p.left('A cat app')
       expect(r.box.value).toBe(draft || 'A cat app')
@@ -244,7 +244,7 @@ describe('the box holds only what the person typed', () => {
 describe('one sentence at two sizes is two projects', () => {
   const sized = (store = browser()) => {
     const box = { value: '' }, at = { size: 'laptop' }
-    return { box, at, store, p: new NewProject(box, store, undefined, undefined, () => at.size) }
+    return { box, at, store, p: new NewProject(box, store, undefined, undefined, () => at.size, (s) => { at.size = s }) }
   }
 
   test('the end of the first size\'s draw leaves the sentence sent since at another alone, drawn or stopped', () => {
@@ -288,6 +288,83 @@ describe('one sentence at two sizes is two projects', () => {
     r.at.size = 'monitor'
     r.p.edited()
     expect(r.p.mine?.size).toBe('monitor')
+  })
+
+  test('a Start over left for another project brings its size back with the sentence, at once or after what the box holds', () => {
+    for (const draft of ['', 'A dog app']) {
+      const r = sized()
+      r.box.value = draft
+      r.p.startOver('A cat app', 'small-phone')
+      expect(r.at.size).toBe('laptop')
+      r.p.left('A cat app', 'small-phone')
+      expect([r.box.value, r.at.size]).toEqual(draft ? [draft, 'laptop'] : ['A cat app', 'small-phone'])
+      r.box.value = ''
+      r.p.emptied()
+      if (draft) expect([r.box.value, r.at.size]).toEqual(['A cat app', 'small-phone'])
+    }
+  })
+
+  test('a sentence sent before another one comes back at its own size once that is drawn', () => {
+    const r = sized()
+    r.at.size = 'small-phone'
+    sendIt(r, 'A cat app')
+    r.at.size = 'monitor'
+    sendIt(r, 'A dog app')
+    r.p.left('A cat app', 'small-phone')
+    expect(r.at.size).toBe('monitor')
+    r.p.drawn('A dog app', 'monitor')
+    expect([r.box.value, r.at.size]).toEqual(['A cat app', 'small-phone'])
+  })
+
+  test('a Start over that failed or was left has its project\'s size, an example\'s too; one drawn changes nothing', () => {
+    for (const [text, example] of [['A cat app', false], [PLANTS, true]] as const) for (const end of ['failed', 'left', 'drawn'] as const) {
+      const r = sized()
+      r.p.startOver(text, 'small-phone', example)
+      expect(r.p.sent(text, 'small-phone')).toBe(true)
+      if (end === 'failed') r.p.failed(text, example)
+      else r.p[end](text, 'small-phone')
+      expect([r.at.size, r.box.value, r.p.sent(text)]).toEqual([end === 'drawn' ? 'laptop' : 'small-phone', example || end === 'drawn' ? '' : text, false])
+      if (end === 'failed') expect(r.p.panel).toBe(example ? 'examples' : 'own')
+    }
+  })
+
+  test('an example\'s Start over left leaves a size picked since', () => {
+    const r = sized()
+    r.p.startOver(PLANTS, 'small-phone', true)
+    r.at.size = 'monitor'
+    r.p.left(PLANTS, 'small-phone')
+    expect(r.at.size).toBe('monitor')
+  })
+
+  test('after a reload its size is there before any answer of the server, and typing keeps it', () => {
+    const first = sized()
+    first.at.size = 'small-phone'
+    sendIt(first, 'A cat app')
+    // Typed before the sizes are there to choose from: the kept one stays.
+    const early = sized(first.store)
+    early.p.back(early.p.kept!)
+    early.at.size = ''
+    early.box.value = 'A cat app, in blue'
+    early.p.edited()
+    expect([early.p.mine?.text, early.p.mine?.size]).toEqual(['A cat app, in blue', 'small-phone'])
+    // And after.
+    const r = sized(first.store)
+    r.p.back(r.p.kept!)
+    expect(r.at.size).toBe('small-phone')
+    r.box.value = 'A cat app, in red'
+    r.p.edited()
+    expect(r.p.mine?.size).toBe('small-phone')
+  })
+
+  test('Start over keeps the project\'s name for the Home drawn in its place, once, also after a try that failed', () => {
+    const r = sized()
+    r.p.startOver('A cat app', 'small-phone', false, 'Purr')
+    r.p.failed('A cat app', false)
+    expect([r.p.takeName('A dog app', 'small-phone'), r.p.takeName('A cat app', 'laptop')]).toEqual(['', ''])
+    expect([r.p.takeName('A cat app', 'small-phone'), r.p.takeName('A cat app', 'small-phone')]).toEqual(['Purr', ''])
+    r.p.startOver('A cat app', 'small-phone', false, 'Purr')
+    r.p.startOver('A cat app', 'small-phone')
+    expect(r.p.takeName('A cat app', 'small-phone')).toBe('')
   })
 
   test('a size typed as an id has it is no part of the sentence', () => {

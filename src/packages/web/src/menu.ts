@@ -2,6 +2,7 @@
 // Recent, Tour, This project and UXWoz (Theme, Sound, the account, Privacy); and New project: two panels, one
 // open (Try an example; Describe your own), new-project.ts says which. It also opens on `uxwoz:new-project`.
 
+import type { CacheEntry } from '@uxwoz/core'
 import type { Device } from '@uxwoz/core/frame'
 import { normalizePrompt, screenKey, sentenceOf } from '@uxwoz/core/keys'
 import { STARTERS } from '../../core/src/starters.ts'
@@ -12,7 +13,7 @@ import { closeMenus, recentLabels, sizeFor } from './bar.ts'
 import { closeCard } from './cards.ts'
 import { TAKEN, talkButton } from './voice.ts'
 import { shareToken, showPage } from './sharing.ts'
-import { beginHint, endHintNow, failed, hint, lift, showError, showLasting, themeCss } from './net.ts'
+import { beginHint, endHintNow, failed, hint, lift, post, showError, showLasting, themeCss } from './net.ts'
 import { draw, refusedFirst } from './screens.ts'
 import { NewProject, cutHeight, examplesLine, isThere, type Panel } from './new-project.ts'
 import { firstIn, keepPlace, put } from './focus.ts'
@@ -143,16 +144,17 @@ export function initMenu(cfg: { public?: boolean; models: ModelOption[]; default
   modelSelect.value = cfg.models.some((m) => m.id === saved) ? saved! : cfg.defaultModel
   for (const s of cfg.devices) deviceSelect.add(new Option(s.label, s.id))
   sizeHere(cfg.defaultDevice)
+  sizeBack(project.mine?.size) // of a sentence that came back before there were sizes to choose from
 }
 
 /** A size picked by hand in Design for: it stays until the page reloads (so a failed draw finds it again). */
-let picked = false
-deviceSelect.addEventListener('change', () => { picked = true; project.edited() })
+let picked = false, cameBack = false
+deviceSelect.addEventListener('change', () => { picked = true; cameBack = false; project.edited() })
 /** The size a sentence that came back was sent at: Draw it asks for the same project again. */
 function sizeBack(size?: string) {
   if (![...deviceSelect.options].some((o) => o.value === size)) return
   deviceSelect.value = size!
-  picked = true
+  picked = cameBack = true
 }
 
 /** Design for starts at this window's size, so a laptop can design a phone app; a size picked by hand stays. */
@@ -191,7 +193,7 @@ function exportProject(thanks = '') {
 // ---- New project
 
 /** What the box holds and which panel is open (new-project.ts). */
-const project = new NewProject(promptInput, store, () => promptInput.dispatchEvent(new Event(TAKEN)), undefined, () => deviceSelect.value)
+const project = new NewProject(promptInput, store, () => promptInput.dispatchEvent(new Event(TAKEN)), undefined, () => deviceSelect.value, sizeBack)
 promptInput.addEventListener('input', (e) => {
   project.edited()
   if (e.isTrusted) project.emptied() // a person's, not a voice's
@@ -236,10 +238,11 @@ export function askAgain(app: string, device: Device) {
 const isExample = (text: string) => STARTERS.some((s) => s.prompt === text)
 
 /** Start over, its project deleted: Home is drawn again, in place of the dead address, and until it is, its sentence is
- *  as one sent from the box. An example's is not: it stays in the list. */
-export function drawAgain(app: string, device?: Device) {
-  const text = sentenceOf(app)
-  if (!isExample(text)) { project.again(text, device); drawsHere() }
+ *  as one sent from the box. An example's is not: it stays in the list. `name`: the project's own, which it keeps. */
+export function drawAgain(app: string, device?: Device, name?: string) {
+  const text = sentenceOf(app), example = isExample(text)
+  project.startOver(text, device, example, name)
+  if (!example) drawsHere()
   openFrom(app, { inPlace: true, device }, () => { if (project.sent(text, device)) giveBack(app) })
 }
 
@@ -259,8 +262,10 @@ export async function bringBack() {
 export async function tellBack() {
   const k = project.mine
   if (!k || !await loadRecent()) return
-  if (isThere(k, recentApps)) return drawn(k.text, k.size)
-  sizeBack(k.size)
+  if (isThere(k, recentApps)) {
+    if (cameBack) picked = cameBack = false // its size goes with it: Design for starts at the window's again
+    return drawn(k.text, k.size)
+  }
   if (k.seen || state.busy || promptInput.value.trim() !== k.text) return
   giveBack(k.text)
   hint('Your project was not drawn, so your sentence is back here.', { ms: 8000 })
@@ -270,6 +275,16 @@ export async function tellBack() {
 export function drawn(app: string, size?: string) {
   project.drawn(sentenceOf(app), size)
   if (!generate.classList.contains('open')) openPanel(project.panel)
+}
+
+/** A Home drawn by Start over is stored: its project has the name it had, then Recent is read again. When that fails, it keeps the new one. */
+export async function nameAgain(home: CacheEntry, size?: string) {
+  const name = project.takeName(sentenceOf(home.app), size)
+  if (name && name !== home.project && (await post('/api/name', { app: home.app, name }).catch(() => null))?.ok) {
+    const now = state.entries.get(home.key)
+    if (now) { now.project = name; draw() }
+  }
+  loadRecent()
 }
 
 /** A first draw ended: a sentence neither drawn nor failed (another project was opened) comes back to the box. One
@@ -345,9 +360,8 @@ export function openGenerate(from?: 'tour' | 'menu') {
 
 /** A first draw failed or was refused: New project opens where its sentence is, the box or the examples. */
 export function giveBack(app: string) {
-  const text = sentenceOf(app), k = project.mine
+  const text = sentenceOf(app)
   project.failed(text, isExample(text))
-  if (k?.text === text) sizeBack(k.size)
   openGenerate()
   lift() // the red pill that says why
   openPanel(project.panel)
