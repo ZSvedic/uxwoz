@@ -525,8 +525,14 @@ describe('sharing', () => {
     expect((await seen())[0].text).toBe('Too busy at night')
     await post('/api/feedback', { app: APP, id, resolved: false })
     expect((await send(ana, { id, remove: true })).status).toBe(200)
-    expect(await seen()).toEqual([])
+    // Its place stays, so no number changes; its words, its part and the name are gone, for the owner and the reviewer.
+    const gone = [{ id, at, visitor: ana, name: '', screen: home, title: '', kind: 'gone' }]
+    expect(await seen()).toEqual(gone)
+    expect((await (await fetch(url(`/api/s/${token}/feedback?visitor=${ana}`))).json()).feedback).toEqual(gone)
     expect((await send(ana, { id, text: 'Back' })).status).toBe(404)
+    // The answer was lost and it is deleted again: that is no failure. Another's stays unknown.
+    expect([(await send(ana, { id, remove: true })).status, (await send(bo, { id, remove: true })).status]).toEqual([200, 404])
+    expect((await post('/api/feedback', { app: APP, id, resolved: true })).status).toBe(404)
   })
 
   test('a reviewer gets back only their own feedback; a view link gets 403', async () => {

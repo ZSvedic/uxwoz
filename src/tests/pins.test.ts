@@ -1,7 +1,7 @@
 // The pins' helpers: the anchor a comment sends its frame, and the pin numbers of a screen's comments.
 import { expect, test } from 'bun:test'
 import type { Feedback } from '@uxwoz/core'
-import { aboutOf, anchorOf, copyWay, dayOf, flash, inLayer, liftFor, numbered, partLabel, PIN, pinSpots, playerFit, playerThemeFiles, SHARE_REFRESH_MS, tabTitle, trailOf, visit, whileOpen } from '../packages/web/src/pins.ts'
+import { aboutOf, anchorOf, copyWay, dayOf, flash, inLayer, liftFor, numbered, partLabel, PIN, pinSpots, placeOf, playerFit, playerThemeFiles, SHARE_REFRESH_MS, tabTitle, trailOf, visit, whileOpen, withCorner } from '../packages/web/src/pins.ts'
 
 const f = (id: string, at: string, more: Partial<Feedback> = {}): Feedback =>
   ({ id, at, visitor: 'v', name: 'Ana', screen: 's', title: 'Home', kind: 'comment', text: id, ...more })
@@ -18,6 +18,10 @@ test('a comment\'s number is its place by time in the list given, resolved too, 
   expect(numbered(list).map((x) => [x.f.id, x.n, x.open])).toEqual([['first', 1, true], ['done', 2, false], ['old', 3, true], ['late', 4, true]])
   // The player gives only its visitor's own, on every mock: 1, 2, 3 across the project.
   expect(numbered([f('b', '2026-11-05', { screen: 'other' }), f('a', '2026-11-04')]).map((x) => [x.f.id, x.n])).toEqual([['a', 1], ['b', 2]])
+  // A deleted one is not listed; its number stays missing, also when it was the last one before the next.
+  const gone = f('b', '2026-11-05', { kind: 'gone' })
+  expect(numbered([f('a', '2026-11-04'), gone]).map((x) => x.n)).toEqual([1])
+  expect(numbered([f('a', '2026-11-04'), gone, f('c', '2026-11-06')]).map((x) => [x.f.id, x.n])).toEqual([['a', 1], ['c', 3]])
 })
 
 test('a part\'s words are joined by one space and cut at about 40 characters with …', () => {
@@ -74,28 +78,35 @@ test('the player\'s frame has the mock\'s size, old sizes too; a mock wider than
   expect(playerFit('phone', 1000, 50).h).toBe(240)
 })
 
-test('XWZ096: a pin sits on its part, in its top right corner, never past its edge towards a neighbour', () => {
+test('XWZ096: a pin straddles its part\'s top edge, its right side at the part\'s, never past it towards a neighbour', () => {
   const play = { id: 'play', x: 16, y: 140, w: 82, h: 43 }, cut = { id: 'cut', x: 107, y: 140, w: 102, h: 43 }
-  const cell = { id: 'cell', x: 700, y: 240, w: 480, h: 46 } // a table's last cell: in its row, not on the line between two
-  const at = pinSpots([play, cut, cell], 1280, 560)
-  for (const p of [play, cut, cell]) {
-    const { left, top, aside } = at.get(p.id)!
-    expect([left + PIN + 2, top - 2, aside]).toEqual([p.x + p.w, p.y, false])
-    expect(left >= p.x && top + PIN <= p.y + p.h).toBe(true)
-  }
-  // A part lower than the pin has it in its middle; the layer's edges keep it inside.
-  expect(pinSpots([{ id: 'a', x: 20, y: 100, w: 60, h: 18 }], 600, 800).get('a')).toEqual({ left: 56, top: 98, aside: false })
-  expect(pinSpots([{ id: 'b', x: 550, y: -30, w: 100, h: 60 }], 600, 800).get('b')).toEqual({ left: 600 - PIN, top: 0, aside: false })
+  const low = { id: 'low', x: 20, y: 300, w: 60, h: 18 }
+  const at = pinSpots([play, cut, low], 1280, 560)
+  for (const p of [play, cut, low]) expect(at.get(p.id)).toEqual({ left: p.x + p.w - PIN, top: p.y - PIN / 2 })
+  // Never outside the mock: at its top, at its right, and a part scrolled half out of it.
+  expect(pinSpots([{ id: 'a', x: 20, y: 4, w: 60, h: 18 }], 600, 800).get('a')).toEqual({ left: 58, top: 0 })
+  expect(pinSpots([{ id: 'b', x: 550, y: -30, w: 100, h: 60 }], 600, 800).get('b')).toEqual({ left: 600 - PIN, top: 0 })
 })
 
-test('XWZ015: pins on one spot step aside inside the part, each clickable', () => {
+test('XWZ015: pins on one spot step left along the edge, each clickable', () => {
   const row = { id: 'row', x: 40, y: 100, w: 300, h: 40 }, cell = { id: 'cell', x: 260, y: 100, w: 80, h: 40 }
   const at = pinSpots([row, cell, { ...cell, id: 'again' }, { ...cell, id: 'more' }, { ...cell, id: 'full' }], 600, 800)
-  expect(at.get('row')).toEqual({ left: 316, top: 102, aside: false })
-  expect(at.get('cell')).toEqual({ left: 292, top: 102, aside: true })
-  expect(at.get('again')).toEqual({ left: 268, top: 102, aside: true })
-  expect(at.get('more')).toEqual({ left: 316, top: 126, aside: true }) // no room left in the cell: a row down
+  expect(['row', 'cell', 'again', 'more'].map((id) => at.get(id))).toEqual([
+    { left: 318, top: 89 }, { left: 294, top: 89 }, { left: 270, top: 89 }, { left: 318, top: 113 }]) // no room left on the edge: a row down
   expect(new Set([...at.values()].map((p) => `${p.left},${p.top}`)).size).toBe(5)
+})
+
+test('XWZ096: a comment on the whole screen, or on a part that is gone, has its pin in the mock\'s corner; one scrolled away has none', () => {
+  const save = { id: 'save', x: 40, y: 100, w: 80, h: 40 }
+  const spots = withCorner([save], ['whole', 'save', 'gone', 'away'], new Set(['save', 'away']), 390, 700)
+  expect(spots.map((s) => s.id)).toEqual(['whole', 'gone', 'save'])
+  const at = pinSpots(spots, 390, 700)
+  expect([at.get('whole'), at.get('gone')]).toEqual([{ left: 390 - PIN, top: 0 }, { left: 390 - 2 * PIN - 2, top: 0 }])
+})
+
+test('XWZ096: the reviewer\'s list names the mock and the part', () => {
+  expect(placeOf(f('a', '1', { about: 'Overdue' }), 'Dashboard')).toBe('Dashboard, about Overdue')
+  expect(placeOf(f('b', '1'), 'Dashboard')).toBe('Dashboard, whole screen')
 })
 
 test('XWZ096: the mock moves up just enough that the part shows above the sheet, and never past the strip', () => {

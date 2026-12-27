@@ -12,7 +12,7 @@ import { flipTo, renderCards } from './cards.ts'
 import { post, showError } from './net.ts'
 import { whyNot } from './plain.ts'
 import { setCurrent } from './nav.ts'
-import { anchorOf, byLine, commentRows, earlier, openCount, pinLayer, type Spot } from './pins.ts'
+import { anchorOf, byLine, commentRows, earlier, openCount, pinLayer, withCorner, type Spot } from './pins.ts'
 import { feedbackOf, loadShared, shareToken } from './sharing.ts'
 import { state } from './state.ts'
 
@@ -26,7 +26,8 @@ let openedAt = -1
 let ring = { id: '', until: 0, scroll: false }
 
 const rowsOf = (key: string) => commentRows(feedbackOf(), key, found.get(key) ?? null, !!shareToken)
-const numbers = (key: string) => new Map(rowsOf(key).map((r) => [r.f.id, r.n] as [string, number]))
+/** The open comments' numbers, by id. */
+const numbers = (key: string) => new Map(rowsOf(key).filter((r) => r.open).map((r) => [r.f.id, r.n] as [string, number]))
 
 /** Ask a mock's frame where its open, anchored comments are; the pins follow the answer. */
 function locate(key: string) {
@@ -55,7 +56,8 @@ Object.assign(pinHook, {
     // Found: the parts in view, and those scrolled away (`away`), which have no pin until they come back.
     const away = Array.isArray(d.away) ? d.away.filter((x: unknown) => typeof x === 'string') as string[] : []
     found.set(key, new Set([...spots.map((s) => s.id), ...away]))
-    pinLayer(t.layer, spots, numbers(key), (id) => jump(key, id))
+    const pins = numbers(key)
+    pinLayer(t.layer, withCorner(spots, pins.keys(), found.get(key)!, t.layer.clientWidth, t.layer.clientHeight), pins, (id) => jump(key, id))
     // Info open on it: *About an earlier version* follows what the frame found.
     if (state.flip === 'info' && state.current === key && !state.box) renderCards()
   },
@@ -77,7 +79,7 @@ export function jump(key: string, id: string) {
 export const commentCount = (key: string) => openCount(feedbackOf(), key, !!shareToken)
 
 /** What Info's comments show, as a string: the card draws them again only when it changed. */
-export const commentsSig = (key: string) => JSON.stringify(rowsOf(key).map((r) => [r.f.id, r.n, r.pin, r.earlier, r.f.resolved ?? '', r.f.text]))
+export const commentsSig = (key: string) => JSON.stringify(rowsOf(key).map((r) => [r.f.id, r.n, r.earlier, r.f.resolved ?? '', r.f.text]))
 
 /** A pin on the canvas lit while its comment is pointed at or focused. */
 function lightPin(key: string, id: string, on: boolean) {

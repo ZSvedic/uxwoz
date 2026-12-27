@@ -80,7 +80,7 @@ export interface Share { token: string; role: 'view' | 'comment' | 'edit'; creat
  * at a dead control from before names. `resolved` is when the owner resolved it.
  */
 export interface Feedback {
-  id: string; at: string; visitor: string; name: string; screen: string; title: string; kind: 'comment' | 'thumb' | 'dead' | 'done'
+  id: string; at: string; visitor: string; name: string; screen: string; title: string; kind: 'comment' | 'thumb' | 'dead' | 'done' | 'gone'
   text?: string; about?: string; tag?: string; nth?: number; up?: boolean; label?: string; resolved?: string
 }
 /** A feedback's id: 16 hex characters, from what it is, so an old entry gets the same id on every load. */

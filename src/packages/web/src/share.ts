@@ -138,11 +138,14 @@ export function sharing(desks: Desks, api: Api, pages: { app: Route; player: Rou
     '/api/s/:token/feedback': { POST: visitor((b, root, who, cache) => {
       const list = cache.ownShared(root).feedback
       // One of their own comments, by its id: new words, or gone. What the owner resolved stays as it was.
+      // Deleted already, and the answer was lost: deleted.
+      if (b?.remove === true && list.some((x) => x.id === b.id && x.visitor === who.visitor && x.kind === 'gone')) return json({ ok: true })
       const mine = b?.id == null ? null : list.find((x) => x.id === b.id && x.visitor === who.visitor && VISITOR.test(x.visitor) && (x.kind === 'comment' || x.kind === 'dead'))
       if (b?.id != null && !mine) return fail('This comment is not there any more.', 404)
       if (mine?.resolved) return fail('The owner resolved this comment, so it stays as it is', 409)
       if (mine && b.remove === true) {
-        list.splice(list.indexOf(mine), 1)
+        // Its place stays, without its words or name: the comments after it keep their numbers.
+        list[list.indexOf(mine)] = { id: mine.id, at: mine.at, visitor: mine.visitor, name: '', screen: mine.screen, title: '', kind: 'gone' }
         saveSoon(cache)
         return json({ ok: true })
       }
@@ -164,7 +167,7 @@ export function sharing(desks: Desks, api: Api, pages: { app: Route; player: Rou
         ...(about && { about }), ...(about && /^[a-z][a-z0-9]*$/.test(tag) && { tag }), ...(about && nth != null && { nth }),
         ...(label && { label }) }
       list.push(f)
-      capped(list, (x) => x.kind === 'comment')
+      capped(list, (x) => x.kind === 'comment' || x.kind === 'gone')
       saveSoon(cache)
       return json({ ok: true, id: f.id, at: f.at })
     }),
@@ -217,7 +220,7 @@ export function sharing(desks: Desks, api: Api, pages: { app: Route; player: Rou
       return json({ ok: true })
     }) },
     '/api/feedback': { POST: api((b, req) => {
-      const cache = cacheOf(req), f = cache.sharedOf(appOf(b)).feedback.find((x) => x.id === b?.id)
+      const cache = cacheOf(req), f = cache.sharedOf(appOf(b)).feedback.find((x) => x.id === b?.id && x.kind !== 'gone')
       if (!f) return fail('no such feedback', 404)
       if (b?.resolved) f.resolved = new Date().toISOString()
       else delete f.resolved

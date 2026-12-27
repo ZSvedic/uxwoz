@@ -244,7 +244,7 @@ function sharePage(): HTMLElement[] {
 /** Feedback: by mock, the mock with the newest first; the closing answers and the trips after. */
 function feedbackPage(): HTMLElement[] {
   const s = mine()
-  const all = s?.feedback ?? []
+  const all = (s?.feedback ?? []).filter((f) => f.kind !== 'gone')
   const groups = new Map<string, Feedback[]>()
   for (const f of [...all].reverse()) if (f.kind !== 'done') groups.set(f.screen, [...groups.get(f.screen) ?? [], f])
   const done = all.filter((f) => f.kind === 'done').reverse()

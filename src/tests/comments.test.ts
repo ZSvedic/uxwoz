@@ -29,14 +29,16 @@ test('under a comment: who said it and about what, the whole screen, or a contro
   expect(['textarea', 'input', 'Input your name'].map((about) => aboutOf({ about }))).toEqual(['Text field', 'Text field', 'Input your name'])
 })
 
-test('a comment whose part the frame did not find is about an earlier version and has no pin; a found one has its pin', () => {
+test('a comment whose part the frame did not find is about an earlier version; one on the whole screen never is', () => {
   const row = (located: Set<string> | null) => commentRows(list, 'home', located).find((r) => r.f.id === 'late')!
-  expect([row(null).pin, row(null).earlier]).toEqual([false, false])
-  expect([row(new Set(['late'])).pin, row(new Set(['late'])).earlier]).toEqual([true, false])
-  expect([row(new Set()).pin, row(new Set()).earlier]).toEqual([false, true])
-  // A comment on the whole screen is never about an earlier version, and has no pin.
-  const whole = commentRows(list, 'home', new Set()).find((r) => r.f.id === 'first')!
-  expect([whole.pin, whole.earlier]).toEqual([false, false])
+  expect([row(null).earlier, row(new Set(['late'])).earlier, row(new Set()).earlier]).toEqual([false, false, true])
+  expect(commentRows(list, 'home', new Set()).find((r) => r.f.id === 'first')!.earlier).toBe(false)
+})
+
+test('XWZ096: a comment its reviewer deleted is not listed or counted, and the others keep their numbers', () => {
+  const left = list.map((x) => (x.id === 'first' ? { ...x, kind: 'gone' as const, text: undefined } : x))
+  expect(commentRows(left, 'home', null).map((r) => [r.f.id, r.n])).toEqual([['late', 3], ['fixed', 1]])
+  expect(openCount(left, 'home')).toBe(1)
 })
 
 test('an edit link shows no comments and no count', () => {

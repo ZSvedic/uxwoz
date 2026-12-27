@@ -49,8 +49,9 @@ body::before { content: ''; position: fixed; inset: 0; z-index: -1; pointer-even
   align-items: center; gap: 8px; pointer-events: none; }
 .dock > * { pointer-events: auto; }
 .foot { width: min(100%, 560px); min-height: 64px; display: flex; align-items: center; gap: 10px; padding: 6px 16px; color: var(--sky-text); font-size: 14px; justify-content: space-between; }
-/* The line and the button fit side by side on 375 px. */
-.foot button { flex: none; padding: 9px 11px; border: 2px solid var(--border); border-radius: 99px; color: var(--text); font: 600 14px Fredoka, system-ui, sans-serif; }
+/* Side by side also on 320 px: the words, or the button in their place, wrap. */
+#whole { flex: none; }
+.foot button { padding: 9px 11px; border: 2px solid var(--border); border-radius: 99px; color: var(--text); font: 600 14px Fredoka, system-ui, sans-serif; }
 /* An id: the focus ring is not for the sheet itself. */
 #sheet { width: min(100%, 560px); padding: 10px 14px 14px; border-width: 2px 0 0; border-radius: 18px 18px 0 0; outline: 0; box-shadow: 0 90px 0 var(--surface), 0 170px 0 var(--surface), var(--lift); }
 .line { display: flex; align-items: flex-end; gap: 10px; }
@@ -66,8 +67,10 @@ body::before { content: ''; position: fixed; inset: 0; z-index: -1; pointer-even
 .quiet { flex: none; padding: 8px; border: 0; background: none; color: var(--muted); font-size: 14px; text-decoration: underline; }
 .list { max-height: 45dvh; overflow: auto; }
 .list button { width: 100%; display: flex; gap: 10px; padding: 10px 2px; border: 0; border-top: 1px solid var(--border); border-radius: 0; background: none; font-size: 15px; text-align: left; }
+.list div { flex: 1; min-width: 0; }
 .list b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-weight: 400; overflow-wrap: anywhere; }
 .list :is(small, p) { color: var(--muted); font-size: 13px; }
+.list .go { align-self: center; color: var(--muted); font-size: 20px; }
 .list p { margin: 8px 2px 0; }
 /* The first opening: what this is and the visitor's name, at the top, clear of the keyboard. */
 .hello { width: min(420px, calc(100% - 28px)); margin: 16px auto; padding: 16px; font-size: 15px; border-radius: 18px; }

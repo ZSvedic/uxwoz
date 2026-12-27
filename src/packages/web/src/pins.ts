@@ -18,12 +18,12 @@ export const PIN = 22
 export const anchorOf = (f: Feedback): Anchor | null => (f.about ? { id: f.id, text: f.about, tag: f.tag ?? '', nth: f.nth ?? 0 } : null)
 
 /** The comments of the list given by time, each with its number, its place: for the owner, a mock's comments of every
- *  reviewer; for a reviewer, all their own on the project. Resolved ones count, so Resolve changes no number. `open`: not
- *  resolved. */
+ *  reviewer; for a reviewer, all their own on the project. Resolved ones count, and deleted ones (`gone`), which are not
+ *  in the list: so no number changes or is used again. `open`: not resolved. */
 export function numbered(list: Feedback[]): { f: Feedback; n: number; open: boolean }[] {
-  return list.filter((f) => f.kind === 'comment' || f.kind === 'dead')
+  return list.filter((f) => f.kind === 'comment' || f.kind === 'dead' || f.kind === 'gone')
     .sort((a, b) => a.at.localeCompare(b.at))
-    .map((f, i) => ({ f, n: i + 1, open: !f.resolved }))
+    .map((f, i) => ({ f, n: i + 1, open: !f.resolved })).filter((x) => x.f.kind !== 'gone')
 }
 
 /** A part's words as a label: one space between words, cut at about 40 characters with an ellipsis. */
@@ -34,6 +34,8 @@ export const aboutOf = (f: { about?: string; label?: string }) => {
   const t = f.about || f.label || ''
   return /^(input|textarea|select)$/.test(t) ? 'Text field' : partLabel(t) || 'the whole screen'
 }
+/** A comment's place, in its reviewer's list: the mock, then the part. */
+export const placeOf = (f: Feedback, mock: string) => `${mock}, ${f.about || f.label ? `about ${aboutOf(f)}` : 'whole screen'}`
 /** Said after `aboutOf` when the part is not in the mock any more. */
 export const earlier = ', in an earlier version'
 /** The small line under a comment for the owner: who, about what, and whether it was a control not designed yet. */
@@ -61,17 +63,16 @@ export const whileOpen = (isOpen: () => boolean, load: () => void) => () => { if
 /** How often an open Share or Feedback page reads its list again. */
 export const SHARE_REFRESH_MS = 10_000
 
-/** A comment as the owner's Comments shows it: its number, open or not, whether its pin is drawn, and whether its part
- * was not found in the newest version. */
-export interface CommentRow { f: Feedback; n: number; open: boolean; pin: boolean; earlier: boolean }
+/** A comment as the owner's Comments shows it: its number, open or not, and whether its part was not found in the newest
+ * version. */
+export interface CommentRow { f: Feedback; n: number; open: boolean; earlier: boolean }
 
 /** A screen's comments for the owner, the open ones by number, then the resolved ones. `located` is the ids its
  * frame found (null until it answers). An edit link sees none. */
 export function commentRows(all: Feedback[], screen: string, located: Set<string> | null, editLink = false): CommentRow[] {
   if (editLink) return []
   const rows = numbered(all.filter((f) => f.screen === screen)).map(({ f, n, open }) => {
-    const live = open && !!anchorOf(f), found = !!located?.has(f.id)
-    return { f, n, open, pin: live && found, earlier: live && !!located && !found }
+    return { f, n, open, earlier: open && !!anchorOf(f) && !!located && !located.has(f.id) }
   })
   return [...rows.filter((r) => r.open), ...rows.filter((r) => !r.open)]
 }
@@ -90,19 +91,22 @@ export function playerFit(device: Device | undefined, room: number, tall = Infin
   return { w: d.width, h: Math.round(Math.min(d.height, Math.max(240, tall) / k)), k }
 }
 
-/** Every pin's place in a layer W × H, in the order given: on its part, in the part's own top right corner (2 px in; in
- * the middle of one no larger than the pin), so it never sits over a neighbour. A pin that would cover one placed before it steps left inside the part, then a row down, so each
- * can be seen and pressed; it is a plain circle (`aside`), as its sharp corner would not be at the part's. */
-export function pinSpots(spots: Spot[], W: number, H: number): Map<string, { left: number; top: number; aside: boolean }> {
-  const out = new Map<string, { left: number; top: number; aside: boolean }>()
+/** The spots the pins of the open comments `ids` go to: first the whole mock, W × H, for each one on no part (the whole
+ * screen, or a part not in the mock any more), so its pin is in the mock's corner; then the parts `found` names. */
+export const withCorner = (spots: Spot[], ids: Iterable<string>, found: Set<string>, W: number, H: number): Spot[] =>
+  [...[...ids].filter((id) => !found.has(id)).map((id) => ({ id, x: 0, y: 0, w: W, h: H })), ...spots]
+
+/** Every pin's place in a layer W × H, in the order given: on its part's top edge, half above it, its right side at the
+ * part's, so the part's words can be read and no neighbour beside it is covered; never outside the layer. A pin that
+ * would cover one placed before it steps left along the edge, then a row down, so each can be seen and pressed. */
+export function pinSpots(spots: Spot[], W: number, H: number): Map<string, { left: number; top: number }> {
+  const out = new Map<string, { left: number; top: number }>()
   const clamp = (v: number, max: number) => Math.max(0, Math.min(v, max ? Math.max(0, max - PIN) : v))
   for (const s of spots) {
-    const inset = (size: number) => Math.min(2, (size - PIN) / 2)
-    const right = clamp(s.x + s.w - PIN - inset(s.w), W)
-    const at = { left: right, top: clamp(s.y + inset(s.h), H), aside: false }
+    const right = clamp(s.x + s.w - PIN, W)
+    const at = { left: right, top: clamp(s.y - PIN / 2, H) }
     const covers = () => [...out.values()].some((q) => Math.abs(q.left - at.left) < PIN && Math.abs(q.top - at.top) < PIN)
     for (let i = 0; i < 50 && covers(); i++) {
-      at.aside = true
       at.left -= PIN + 2
       if (at.left < Math.max(0, s.x)) { at.left = right; at.top += PIN + 2 }
     }
@@ -142,7 +146,7 @@ export function flash(b: { textContent: string | null }, text: string, ms = 1500
   f.timer = setTimeout(() => { b.textContent = f.label; flashes.delete(b) }, ms)
 }
 
-/** Draw or update the pins in `host`, a layer over a frame: one per spot with a number, in its part's corner (`pinSpots`). */
+/** Draw or update the pins in `host`, a layer over a frame: one per spot with a number (`pinSpots`). */
 export function pinLayer(host: HTMLElement, spots: Spot[], numbers: Map<string, number>, onClick: (id: string) => void) {
   const old = new Map([...host.querySelectorAll<HTMLButtonElement>('button.pin')].map((b) => [b.dataset.id!, b]))
   const keep = new Set<string>()
@@ -166,7 +170,6 @@ export function pinLayer(host: HTMLElement, spots: Spot[], numbers: Map<string, 
     const at = places.get(s.id)!
     b.style.left = `${at.left}px`
     b.style.top = `${at.top}px`
-    b.classList.toggle('aside', at.aside)
   }
   for (const [id, b] of old) if (!keep.has(id)) b.remove()
 }

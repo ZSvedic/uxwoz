@@ -11,7 +11,7 @@ import { linkTarget } from '@uxwoz/core/keys'
 import { askRole, count, viewed } from './analytics.ts'
 import { el } from './boxes.ts'
 import { showPage } from './mock-frame.ts'
-import { aboutOf, anchorOf, earlier, liftFor, numbered, pinLayer, playerFit, playerThemeFiles, tabTitle, trailOf, visit, type Spot } from './pins.ts'
+import { aboutOf, anchorOf, earlier, liftFor, numbered, pinLayer, playerFit, placeOf, playerThemeFiles, tabTitle, trailOf, visit, withCorner, type Spot } from './pins.ts'
 import { couldNot, whyNot } from './plain.ts'
 
 interface Screen { key: string; name: string; title: string; html: string; device?: Device; parent: string | null }
@@ -158,9 +158,16 @@ function go(action: string, label: string) {
   nowhere('Not designed yet')
 }
 
-// Does nothing itself: without one in the page, an iPhone gives the frame's script no finger going down, only clicks, so
-// no hold (seen in Safari on iOS, 2026-12-27).
-addEventListener('pointerdown', () => {})
+/** Whether the press that held a part may still be down. */
+let pressed = false
+// Keep one in the page, whatever it does: without it an iPhone gives the frame's script no finger going down, only
+// clicks, so no hold (seen in Safari on iOS, 2026-12-27).
+addEventListener('pointerdown', () => { pressed = false }, true)
+/** A mouse's button came up after a hold: on to the field. A finger does not go there: an iPhone would ring the field and
+ * open no keyboard. */
+const released = () => { if (pressed && draft && !draft.f) words.focus({ preventScroll: true }); pressed = false }
+// The sheet may have come up under the pointer: then the button comes up over the page, and the frame hears nothing.
+addEventListener('pointerup', (e: PointerEvent) => { if (e.pointerType === 'mouse') released() }, true)
 
 addEventListener('message', (e) => {
   const d = e.data
@@ -179,8 +186,7 @@ addEventListener('message', (e) => {
   // A tap beside the sheet closes it while nothing is typed in it.
   else if (d.uxwoz === 'tapped') { if (!typing()) cancel() }
   else if (d.uxwoz === 'hold' && map.role === 'comment') held(partOf(d.part), d.dead === true || typeof d.action === 'string' && !!d.action && !target(d.action))
-  // A mouse goes on to the field. A finger does not: an iPhone would ring the field and open no keyboard.
-  else if (d.uxwoz === 'released' && draft && !draft.f) words.focus({ preventScroll: true })
+  else if (d.uxwoz === 'released') released()
   else if (d.uxwoz === 'located' && d.n === asked && Array.isArray(d.spots)) {
     spots = d.spots.filter((x: any) => typeof x?.id === 'string').map((x: any) => { const p = partOf({ ...x, text: '-' })!; return { id: x.id as string, x: p.x * k, y: p.y * k, w: p.w * k, h: p.h * k } })
     // Found counts a part scrolled out of view too: only a part not in the mock any more is about an earlier version.
@@ -239,6 +245,7 @@ const tellFrame = () => { if (map.role === 'comment') frame.contentWindow?.postM
 /** A part held (`dead`: a control not designed yet), or none: the page itself. A new comment being written moves to it and keeps its words. */
 function held(part: Part | null, dead: boolean) {
   if (draft?.sending || draft?.f && typing()) return
+  pressed = true
   const d: Draft = { ...part && { part }, ...part && dead && { label: part.text.slice(0, 80) } }
   if (draft && !draft.f) {
     draft = d
@@ -320,7 +327,7 @@ function drawSheet() {
   $('list').hidden = !listing
   $('list').replaceChildren(...listing ? own().map(({ f, n }) => {
     const b = el('button', '', el('span', 'dot', String(n)),
-      el('div', '', el('b', '', f.text ?? ''), el('small', '', `${byKey.get(f.screen)?.title ?? f.title}${f.resolved ? ' · Resolved' : ''}`)))
+      el('div', '', el('b', '', f.text ?? ''), el('small', '', `${placeOf(f, byKey.get(f.screen)?.title ?? f.title)}${f.resolved ? ' · Resolved' : ''}`)), el('span', 'go', '›'))
     b.addEventListener('click', () => { const by = opener; closeSheet(); openMine(f, by) })
     return b
   }) : [], el('p', '', 'Hold any part to comment.'))
@@ -406,7 +413,7 @@ $('remove').addEventListener('click', async () => {
   const d = draft, s = current(), f = d?.f
   if (!d || !f || !s || d.sending || !confirm('Delete this comment?')) return
   if (!await deliver(d, s.key, s.title, { id: f.id, remove: true }, words.value, 'delete')) return
-  mine = mine.filter((x) => x !== f)
+  f.kind = 'gone'
   done(d, 'Deleted.')
 })
 /** The server has it: the sheet closes, if it is still about it, and the pins follow. */
@@ -432,7 +439,9 @@ function locate() {
 function drawPins() {
   if (map.role !== 'comment') return
   const layer = $('pins'), all = own(), here = all.filter((x) => x.open && x.f.screen === current()?.key)
-  pinLayer(layer, sheetOpen() ? [] : spots, new Map(here.map((x) => [x.f.id, x.n])), (id) => {
+  // One on the whole screen, or on a part that is gone, is in the mock's corner.
+  const pins = new Map(here.map((x) => [x.f.id, x.n]))
+  pinLayer(layer, sheetOpen() || !located ? [] : withCorner(spots, pins.keys(), located, layer.clientWidth, layer.clientHeight), pins, (id) => {
     const f = mine.find((x) => x.id === id)
     if (f) openMine(f, document.activeElement?.matches(`[data-id="${id}"]:focus-visible`) ? `[data-id="${id}"]` : '')
   })

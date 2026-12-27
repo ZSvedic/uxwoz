@@ -213,7 +213,7 @@ scheme from `X-Forwarded-Proto` (its first value) when present, else the request
   *Type your name first.* without a `name`, for a text over 1,000 characters, or an empty
   one; 404 for a screen not in the mockup; `about` is kept to 120 characters, `tag` to 20 lower case
   letters and digits, `nth` to an integer 0-999, `label` to 80; a comment with `label` is one at a dead
-  control); with `id` it changes the visitor's own comment to `text`, or deletes it with `remove: true` (404 for
+  control); with `id` it changes the visitor's own comment to `text`, or deletes it with `remove: true` (it stays as `gone`, for the numbers; again is no failure; 404 for
   another's or none, 409 for one the owner resolved), `GET /api/s/:token/feedback?visitor=` → `{feedback}` (that visitor's own comments,
   and the thumbs and answers they once sent, with `resolved`; empty for an unknown or malformed visitor; never another
   visitor's), `POST /api/s/:token/trip {id, visitor, name, screens, dead}` (400 without a `name`;
@@ -366,9 +366,9 @@ Link       { action; label }
 Shared     { shares: Share[]; feedback: Feedback[]; trips: Trip[]; theme?; handout?: { token; until } }   // per mockup, in the cache file under `shared`;
            // theme: the one the owner works in, which the links show (none: mockup)
 Share      { token; role: 'view' | 'comment' | 'edit'; createdAt; cap?; used; opens }   // token: 32 hex characters
-Feedback   { id; at; visitor; name; screen: key; title; kind: 'comment' | 'thumb' | 'dead' | 'done'; text?; about?; tag?; nth?;
+Feedback   { id; at; visitor; name; screen: key; title; kind: 'comment' | 'thumb' | 'dead' | 'done' | 'gone'; text?; about?; tag?; nth?;
              up?; label?; resolved? }   // id: 16 hex, given on load to old entries; 'thumb', 'dead' and 'done' are
-             // read, no longer written; about, tag, nth: the anchor; resolved: when the owner resolved it
+             // read, no longer written; 'gone': deleted by its reviewer, no words, part or name (`numbered` counts it); about, tag, nth: the anchor; resolved: when the owner resolved it
 Trip       { id; visitor; name; at; screens: string[]; dead: string[] }   // the last 500 feedback and trips are kept
 TreeNode   { level; parent: key | null; label }
              // from screenTree: level 1 is the first screen, the fewest clicks from it otherwise; the
