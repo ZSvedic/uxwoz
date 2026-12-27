@@ -323,7 +323,7 @@ Recorded = {events: [ms, text][], final: FinalEvent}   // ms since the call bega
 - This holds for everyone, the owner too. A replayed design costs 0, and Home's replayed rules go to
   Rules as a live Home's do. `replayed(path, body)` says whether a request to `/api/screen` or
   `/api/revise` would be answered by a recording, with no model call.
-- `bun run starters:record [id…] [--device <id>] [--out <folder>]` (live calls, about $0.0035 a design)
+- `bun run starters:record [id…] [--device <id>] [--out <folder>] [--only <mock,mock:from…>]` (live calls, about $0.0035 a design)
   drives the real server on a temporary cache, once per size: Home, Another on it, then each linked
   name. A mock is clicked from a design that links to it, while that design shows: a mock's first
   design, the mocks it links to, Another on it, the mocks that one links to. A name is recorded once;
@@ -331,6 +331,8 @@ Recorded = {events: [ms, text][], final: FinalEvent}   // ms since the call bega
   by one process each, all at once. A call that fails is made again, three tries. Each file's last
   line says what it cost. `promptHash` is a hash of the system prompt and Home's seed of rules;
   `startersCurrent` is false when a recording's differs from today's.
+- `--only result,leaderboard:result` draws just those mocks of one file again (after the colon, the mock it is
+  clicked from) and leaves every other mock as it is, `promptHash` too.
 - No broken mock is recorded. A design is broken when, shown as the app shows it (its device's size, the
   themes, the frame's sandbox) in headless Chrome, it hangs at load, its script throws at load, its page
   is more than 8 px wider than its device, or a text that shows lies over a control it is no part of (what a box
