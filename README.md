@@ -124,9 +124,10 @@ and upload each file to the same path under `/data` (`/uxwoz.db`, `/users/<id>.j
 | `UXWOZ_ADDRESS_HEADER` | the header with a visitor's address, default `x-real-ip` |
 | `UXWOZ_DB`, `UXWOZ_USERS_DIR` | default `uxwoz.db` and `users/` beside the cache file |
 
-The owner's page is `/admin`. `/privacy` is the same page on every copy and speaks of app.uxwoz.com: if you
-open your own to the public, write your own in `src/packages/web/src/privacy.html`, and change the link a
-blocked person gets (`CLOSED` in `account.ts`).
+The owner's page is `/admin`. `/privacy` and `/about` are the same on every copy and speak of app.uxwoz.com: if you
+open your own to the public, write your own in `src/packages/web/src/privacy.html` and `about.html`, change the
+link a blocked person gets (`CLOSED` in `account.ts`), and put your address in place of `https://app.uxwoz.com/` in
+`index.html` and in `APP_URL` in `server.ts`, or search engines will list our site for yours.
 
 ## Licence
 

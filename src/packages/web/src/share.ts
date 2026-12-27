@@ -77,6 +77,11 @@ export const deadHtml = (html: string) => html
   .replace('<b id="name">Loading…</b>', '<b id="name">UXWoz</b>')
   .replace(/<div id="note" class="note" hidden><\/div>/, '<div id="note" class="note"><p>This link does not work any more.</p><a href="/">Go to UXWoz</a></div>')
 
+/** Every answer at a share link's address stays out of search engines. */
+const SHARED = { 'X-Robots-Tag': 'noindex' }
+/** The app's page as an edit link shows it: it names no other page as the main one, which would speak against its noindex. */
+const noCanonical = (html: string) => html.replace(/<link rel="canonical"[^>]*>\n?/, '')
+
 /** `pub`: the public's gate (public mode): a request without the owner's cookie goes through it onto its person's desk. */
 export function sharing(desks: Desks, api: Api, pages: { app: Route; player: Route }, owner = process.env.UXWOZ_OWNER, pub?: Gate) {
   const linkOf = (req: Request, s: Share) => ({ ...s, url: `${publicOrigin(req)}/s/${s.token}` })
@@ -115,11 +120,15 @@ export function sharing(desks: Desks, api: Api, pages: { app: Route; player: Rou
     '/_player': pages.player,
     '/s/:token': (req: Request & { params: Record<string, string> }, server: { port?: number }) => {
       const f = found(req)
-      if (!f) return deadPage(server).then((html) => new Response(html, { status: 404, headers: { 'Content-Type': 'text/html;charset=utf-8' } }))
-      if (f.share.role === 'edit') return page(server, '/_app')
+      if (!f) return deadPage(server).then((html) => new Response(html, { status: 404, headers: { ...SHARED, 'Content-Type': 'text/html;charset=utf-8' } }))
+      const html = async (path: string, change: (html: string) => string) => {
+        const r = await page(server, path)
+        return new Response(change(await r.text()), { status: r.status, headers: { ...SHARED, 'Content-Type': r.headers.get('content-type') ?? 'text/html;charset=utf-8' } })
+      }
+      if (f.share.role === 'edit') return html('/_app', noCanonical)
       // Crawlers ignore a relative og:image: give it this link's own origin, as linkOf does.
       const origin = publicOrigin(req)
-      return page(server, '/_player').then(async (r) => new Response((await r.text()).replace('content="/og.png"', `content="${origin}/og.png"`), { status: r.status, headers: { 'Content-Type': r.headers.get('content-type') ?? 'text/html;charset=utf-8' } }))
+      return html('/_player', (h) => h.replace('content="/og.png"', `content="${origin}/og.png"`))
     },
     '/api/s/:token/map': (req: Request & { params: Record<string, string> }) => {
       const f = found(req)

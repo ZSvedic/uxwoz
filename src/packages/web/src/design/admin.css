@@ -1,6 +1,6 @@
-/* The admin's page and the privacy page: a parchment sheet on the night sky, plain tables, the app's buttons.
+/* The admin's page, the privacy page and /about: a parchment sheet on the night sky, plain tables, the app's buttons.
    After base.css, whose body is the app's fixed workspace: here the page scrolls. Imported here, since the dev server
-   put it last when the page linked it. The privacy page gets the three inlined. */
+   put it last when the page linked it. The privacy page and /about get the three inlined. */
 @import "./tokens.css";
 @import "./base.css";
 
@@ -13,6 +13,12 @@ body { height: auto; min-height: 100vh; display: block; overflow: visible; paddi
 .sheet section + section { border-top: 1px solid var(--border); }
 .sheet a { color: var(--mark); }
 .sheet li { margin: 4px 0; }
+.sheet.text { max-width: 760px; }
+.sheet h3 { font-size: 15px; margin: 14px 0 4px; }
+.sheet h3 + p { margin-top: 0; }
+.sheet img { display: block; max-width: 100%; height: auto; border-radius: 10px; }
+.sheet .pair { display: flex; gap: 12px; }
+.sheet .pair img { width: calc(50% - 6px); }
 .scroll { overflow-x: auto; }
 .sheet table { border-collapse: collapse; }
 .sheet :is(td, th) { padding: 5px 10px 5px 0; text-align: left; vertical-align: top; border-bottom: 1px solid var(--surface-2); }

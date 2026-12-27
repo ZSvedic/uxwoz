@@ -97,11 +97,11 @@ describe('design/', () => {
 
   test('the logo is C2 (a drawn W, a sparkle in a token) and the name is UXWoz in one word', () => {
     const w = '11.5,19 16.5,41 24,26 31.5,41 34.7,27'
-    for (const f of ['brand/logo.svg', 'brand/favicon.svg', '../index.html', '../player.html', '../privacy.html', 'sheet.html']) {
+    for (const f of ['brand/logo.svg', 'brand/favicon.svg', '../index.html', '../player.html', '../privacy.html', '../about.html', 'sheet.html']) {
       expect([f, read(resolve(DESIGN, f)).includes(w)]).toEqual([f, true])
     }
     expect(read(resolve(DESIGN, 'tokens.css'))).toMatch(/--sparkle: var\(/)
-    for (const f of ['../index.html', '../player.html', '../admin.html', '../privacy.html', 'sheet.html', '../mail.ts']) {
+    for (const f of ['../index.html', '../player.html', '../admin.html', '../privacy.html', '../about.html', 'sheet.html', '../mail.ts']) {
       expect([f, read(resolve(DESIGN, f)).includes('UX Woz')]).toEqual([f, false])
     }
   })
@@ -139,8 +139,12 @@ describe('/design and /og.png', () => {
     start()
     for (const path of ['/', '/tour', '/m/abc123/home']) {
       const html = await (await get(path)).text()
-      expect(html).toContain('<meta property="og:title" content="UXWoz">')
-      expect(html).toContain('<meta property="og:description" content="You say it. We mock it. Turn one sentence into a clickable mock of an app.">')
+      const title = html.match(/<title>([^<]*)<\/title>/)![1]!, line = html.match(/<meta name="description" content="([^"]*)">/)![1]!
+      expect(title).toBe('UXWoz: UX Wizard of Oz, clickable app mocks from one sentence')
+      expect(line).toContain('Wizard of Oz')
+      // The same words for the browser's tab, a search engine and a chat.
+      for (const at of ['property="og', 'name="twitter']) expect(html).toContain(`<meta ${at}:title" content="${title}">`)
+      for (const at of ['property="og', 'name="twitter']) expect(html).toContain(`<meta ${at}:description" content="${line}">`)
       // Whole, on the public site: a chat app ignores a relative address.
       expect(html).toContain(`<meta property="og:image" content="${APP_URL}og-app.png">`)
     }
@@ -210,7 +214,7 @@ describe('contrast in tokens.css', () => {
 
   test('one look: nothing follows the system\'s dark setting', () => {
     for (const [file, text] of Object.entries(css)) expect([file, text.includes('prefers-color-scheme')]).toEqual([file, false])
-    for (const page of ['index.html', 'player.html', 'admin.html', 'privacy.html', 'design/sheet.html', 'design/sheet.ts']) {
+    for (const page of ['index.html', 'player.html', 'admin.html', 'privacy.html', 'about.html', 'design/sheet.html', 'design/sheet.ts']) {
       expect([page, read(resolve(WEB, page)).includes('prefers-color-scheme')]).toEqual([page, false])
     }
   })

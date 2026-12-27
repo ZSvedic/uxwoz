@@ -1,6 +1,6 @@
-// The admin's page and the privacy page (spec/public.md, Routes; spec/behavior.md, The public): GET and POST
-// /api/admin, GET /admin, GET /privacy and its script. The server registers the first three in public mode only,
-// behind the owner's gate, and the privacy page always.
+// The admin's page, the privacy page and /about (spec/public.md, Routes; spec/behavior.md, The public): GET and POST
+// /api/admin, GET /admin, GET /privacy and its script, GET /about and its pictures. The server registers the first
+// three in public mode only, behind the owner's gate, and the others always.
 
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -144,12 +144,27 @@ export function adminRoutes(store: People, extras: AdminExtras) {
 }
 
 const design = (file: string) => readFileSync(join(import.meta.dir, 'design', file), 'utf8')
-let privacy: string | null = null
-/** GET /privacy, with public mode on or off: the same text for everyone, its styles inlined. */
-export function privacyRoute(): Response {
-  privacy ??= readFileSync(join(import.meta.dir, 'privacy.html'), 'utf8').replace('<!--style-->', () => `<style>${
-    design('admin.css').replace(/@import "\.\/([\w-]+\.css)";/g, (_, f) => design(f)).replace(/@font-face\s*{[^}]*}/g, '')}</style>`)
-  return new Response(privacy, { headers: { 'Content-Type': 'text/html; charset=utf-8' } })
+/** A page of text, with public mode on or off: the same for everyone, read once, its styles inlined. */
+const textPage = (file: string) => {
+  let html: string | null = null
+  return (): Response => {
+    html ??= readFileSync(join(import.meta.dir, file), 'utf8').replace('<!--style-->', () => `<style>${
+      design('admin.css').replace(/@import "\.\/([\w-]+\.css)";/g, (_, f) => design(f)).replace(/@font-face\s*{[^}]*}/g, '')}</style>`)
+    return new Response(html, { headers: { 'Content-Type': 'text/html; charset=utf-8' } })
+  }
+}
+/** GET /privacy. */
+export const privacyRoute = textPage('privacy.html')
+/** GET /about. */
+export const aboutRoute = textPage('about.html')
+
+/** /about's pictures, in web/about/: the Plant care example in the demo, shot in headless Chrome. */
+const PICTURES = new Set(['canvas.webp', 'mock.webp', 'rules.webp'])
+/** GET /about/:picture. */
+export function aboutPicture(req: Request & { params: { picture: string } }): Response {
+  const name = req.params.picture
+  if (!PICTURES.has(name)) return new Response('Not found', { status: 404 })
+  return new Response(Bun.file(join(import.meta.dir, '../about', name)), { headers: { 'Content-Type': 'image/webp', 'Cache-Control': 'public, max-age=86400' } })
 }
 
 let script: Promise<string> | null = null

@@ -19,7 +19,7 @@ export const SCRIPT_URL = '/umami.js'
 /** The tour's mocks, the files in tour/: their names are ours, so they may be sent. */
 export const TOUR_MOCKS = ['home', 'this-is-bill', 'meet-woz', 'how-woz-works', 'be-like-bill'] as const
 /** Every address that may be sent. */
-export const PAGES: readonly string[] = ['/', ...TOUR_MOCKS.map((n) => `/tour/${n}`), '/tour/rules', '/project', '/project/rules', '/review', '/privacy']
+export const PAGES: readonly string[] = ['/', ...TOUR_MOCKS.map((n) => `/tour/${n}`), '/tour/rules', '/project', '/project/rules', '/review', '/privacy', '/about']
 
 /** The address to send for a path (one of PAGES stays itself); null for one we do not know. */
 export function pageOf(path: string): string | null {
@@ -177,7 +177,7 @@ export function counting(w: Page) {
   })
   return {
     isRole,
-    /** Asks /api/me, on a page that does not ask it anyway (the player, the privacy page). */
+    /** Asks /api/me, on a page that does not ask it anyway (the player, the privacy page, /about). */
     askRole: () => quietly(() => { w.fetch('/api/me').then((r) => (r.ok ? r.json() : null)).then((me) => isRole(me?.role)).catch(stop) }),
     /** The page shows an address: one view when the address to send is another than before. */
     viewed: () => quietly(() => {
