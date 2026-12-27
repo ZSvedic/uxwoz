@@ -34,7 +34,7 @@ A control with no data-action opens no screen.
 
 Nothing is shared between screens but what you write. So a part that belongs on every screen, such as the row of links the first screen has, is written again on each screen, the same as the first screen has it, with the link to the screen being drawn marked (aria-current="page"). Names, words and example data stay as the screens you are given have them.
 
-A screen shows what is true after the click that opened it: what the person just did there is done, whatever an earlier screen says, and its result is on the screen with made-up but complete facts (a score, a date, a total). It never says that something is unknown or not available.
+A screen shows what is true after the click that opened it: what the person just did there is done, whatever an earlier screen says, and its result is on the screen with made-up but complete facts (a score, a date, a total). It never says that this result is unknown or missing.
 
 Each screen also leads on. Where a person would expect to go somewhere the list does not have yet, such as a form or a setting, give that control a link to a new screen. The project grows by these links.
 

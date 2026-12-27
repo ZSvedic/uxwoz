@@ -33,14 +33,17 @@ export function brokenWhy(m: Measure): string | null {
   return null
 }
 
+/** A result a person gets from what they did, then, in the same sentence, that it is not known. A slot or a seat may well be unavailable. */
+const NO_RESULT = /(?:\b(?:your|today's) (?:\w+ ){0,3}?(?:stars|points|rank|results?|score|streak|total|balance)|\b(?:score|streak|total|balance))\b[^.!?\d]{0,40}?(?:(?:\bnot|n't) (?:\w+ )?(?:available|known|shown)|\bunavailable|\bunknown|\bmissing)\b/i
+
 /**
- * The words with which a mock says that it does not know a fact (*Your score isn't available on this screen*), or null.
- * For mocks drawn again on purpose (`starters:record --only`); no reason to call a recorded one broken.
+ * The words with which a mock says that the person's result is not known (*Your score isn't available on this screen*), or
+ * null. For mocks drawn again on purpose (`starters:record --only`); no reason to call a recorded one broken.
  */
 export function saysUnknown(html: string): string | null {
   const text = html.replace(/<script[\s\S]*?<\/script>/gi, ' ').replace(/<[^>]*>/g, ' ').replace(/&#39;|&rsquo;|’/g, "'").replace(/\s+/g, ' ')
-  const m = /(?:\bnot|n't) (?:yet )?(?:available|known)\b|\b(?:unavailable|unknown)\b/i.exec(text)
-  return m && `says it does not know: "${text.slice(Math.max(0, m.index - 40), m.index + 40).trim()}"`
+  const m = NO_RESULT.exec(text)
+  return m && `says it does not know the result: "${m[0]}"`
 }
 
 /** How many times a design is drawn before its example fails. */

@@ -15,15 +15,16 @@
 // `--only <name[:from],…>`, with one id and one --device: draws only these mocks of a file that is there and keeps every
 // other mock as it is. The kept ones are replayed into the server's cache, then each name is clicked in turn from `from`
 // (else from the first mock that links to it) and drawn twice. A name may be new to the file: `cancel,cancelled:cancel`
-// lets @cancel link to a new @cancelled and records it. A design is also drawn again when it says that it does
-// not know something (`saysUnknown`) or its links do not fit the file (`redrawProblem`).
+// lets @cancel link to a new @cancelled and records it, in that order. A design is also drawn again when it says that the
+// person's result is not known (`saysUnknown`) or its links do not fit the file (`redrawProblem`); nothing is written when
+// a new link leads to no recording or a mock can no longer be reached (`redrawnProblems`).
 
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import {
   DEFAULT_MODEL, OFFERED_DEVICES, RECORDINGS_DIR, STARTERS, ScreenCache, isDevice, linkedNames, linksIn, promptHash, recordedHtml,
-  loadRecordings, recordingFile, recordingFor, recordingProblems, redrawProblem, screenKey, setRecordings, screenRef, type Device, type Recorded, type Recording, type Starter, type Version,
+  loadRecordings, recordingFile, recordingFor, recordingProblems, redrawProblem, redrawnProblems, screenKey, setRecordings, screenRef, type Device, type Recorded, type Recording, type Starter, type Version,
 } from '@uxwoz/core'
 import { createServer, type DrawEvent as ScreenEvent } from '@uxwoz/web/src/server.ts'
 import { TRIES, checker, drawWhole, dropNewest, saysUnknown, sleep } from './mock-check.ts'
@@ -157,7 +158,7 @@ async function redrawSome(s: Starter, size: Device, dir: string, names: { name: 
   const body = { app: s.prompt, model: DEFAULT_MODEL, device: size }
   try {
     for (const [name, x] of Object.entries(kept)) await desk.replay('/api/screen', name === 'home' ? body : { ...body, action: x.action, from: home, label: name })
-    for (const { name, from: asked } of names) {
+    for (const [i, { name, from: asked }] of names.entries()) {
       const leads = (n: string) => rec.screens[n]?.designs.findIndex((d) => linkedNames(recordedHtml(d)).includes(name)) ?? -1
       const parent = asked ?? Object.keys(rec.screens).find((n) => leads(n) >= 0)
       // A new mock's name is the model's to choose, so several may be named: one that nothing links to is left out.
@@ -172,12 +173,14 @@ async function redrawSome(s: Starter, size: Device, dir: string, names: { name: 
         else await desk.replay('/api/revise', { key: from, model: DEFAULT_MODEL })
       }
       const link = linksIn(html).find((l) => screenRef(l.action)?.name === name)!, key = screenKey(s.prompt, `@${name}`)
-      const label = `${s.id} (${size}) @${name}`, fault = (h: string) => saysUnknown(h) ?? redrawProblem(old, name, h, names.map((x) => x.name))
+      const label = `${s.id} (${size}) @${name}`, fault = (h: string) => saysUnknown(h) ?? redrawProblem(old, rec, name, h, names.slice(i + 1).map((x) => x.name))
       console.log(`${label}, clicked from ${parent}`)
       const first = await desk.design(label, key, '/api/screen', { ...body, action: link.action, from, label: link.label }, fault)
       const second = await desk.design(`${label}, Another`, key, '/api/revise', { key, model: DEFAULT_MODEL }, fault)
       rec.screens[name] = { action: `@${name}: ${desk.cache.get(key)!.action}`, designs: [first, second] }
     }
+    const wrong = redrawnProblems(old, rec)
+    if (wrong.length) throw new Error(wrong.join('; '))
     return rec
   } finally {
     desk.server.stop(true)

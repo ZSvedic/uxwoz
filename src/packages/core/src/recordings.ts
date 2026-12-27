@@ -115,13 +115,26 @@ export function recordingProblems(rec: Recording, starter: Starter | undefined =
 
 /**
  * Why a new design of mock `name` does not fit the file it goes into (`starters:record --only`), or null: it links to a
- * mock with no recording that the old designs did not link to (`also`: names being recorded too), or it drops the only
- * way to a recorded one.
+ * mock with no recording that the old designs did not link to, or it drops the only way to a recorded one. `rec` is the
+ * file as made so far, `old` as it was, `next` the names still to be recorded in this run.
  */
-export function redrawProblem(rec: Recording, name: string, html: string, also: string[] = []): string | null {
-  const before = linkedFrom(rec.screens[name]), now = linkedNames(html)
-  const stray = now.find((n) => !rec.screens[n] && !before.includes(n) && !also.includes(n))
+export function redrawProblem(old: Recording, rec: Recording, name: string, html: string, next: string[] = []): string | null {
+  const before = linkedFrom(old.screens[name]), now = linkedNames(html)
+  const stray = now.find((n) => n !== name && !rec.screens[n] && !before.includes(n) && !next.includes(n))
   if (stray) return `links to @${stray}, which has no recording`
   const lost = before.find((n) => rec.screens[n] && !now.includes(n) && !Object.entries(rec.screens).some(([k, s]) => k !== name && k !== n && linkedFrom(s).includes(n)))
   return lost ? `no longer leads to @${lost}` : null
+}
+
+/** What is wrong with a file some mocks of which were drawn again, one line each: a new link to a mock with no recording, a mock no click from Home reaches. */
+export function redrawnProblems(old: Recording, rec: Recording): string[] {
+  const out: string[] = []
+  for (const [name, s] of Object.entries(rec.screens)) {
+    const before = linkedFrom(old.screens[name])
+    for (const n of linkedFrom(s)) if (!rec.screens[n] && !before.includes(n)) out.push(`@${name} links to @${n}, which has no recording`)
+  }
+  const reached = new Set([HOME_NAME])
+  for (const name of reached) for (const n of linkedFrom(rec.screens[name])) if (rec.screens[n]) reached.add(n)
+  for (const n of Object.keys(rec.screens)) if (!reached.has(n)) out.push(`nothing leads to @${n}`)
+  return out
 }
