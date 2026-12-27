@@ -12,7 +12,7 @@ import { flipTo, renderCards } from './cards.ts'
 import { post, showError } from './net.ts'
 import { whyNot } from './plain.ts'
 import { setCurrent } from './nav.ts'
-import { anchorOf, byLine, commentRows, earlier, openCount, pinLayer, sideOf, type Spot } from './pins.ts'
+import { anchorOf, byLine, commentRows, earlier, openCount, pinLayer, type Spot } from './pins.ts'
 import { feedbackOf, loadShared, shareToken } from './sharing.ts'
 import { state } from './state.ts'
 
@@ -51,7 +51,7 @@ Object.assign(pinHook, {
     const t = canvas.pinTarget(key)
     if (!t || d?.n !== asked.get(key) || !Array.isArray(d.spots)) return
     const n = (v: unknown) => (Number.isFinite(v) ? Math.round(v as number) : 0)
-    const spots: Spot[] = d.spots.filter((x: any) => typeof x?.id === 'string').map((x: any) => ({ id: x.id, x: n(x.x), y: n(x.y), w: n(x.w), h: n(x.h), side: sideOf(x.side) }))
+    const spots: Spot[] = d.spots.filter((x: any) => typeof x?.id === 'string').map((x: any) => ({ id: x.id, x: n(x.x), y: n(x.y), w: n(x.w), h: n(x.h) }))
     // Found: the parts in view, and those scrolled away (`away`), which have no pin until they come back.
     const away = Array.isArray(d.away) ? d.away.filter((x: unknown) => typeof x === 'string') as string[] : []
     found.set(key, new Set([...spots.map((s) => s.id), ...away]))
@@ -77,7 +77,7 @@ export function jump(key: string, id: string) {
 export const commentCount = (key: string) => openCount(feedbackOf(), key, !!shareToken)
 
 /** What Info's comments show, as a string: the card draws them again only when it changed. */
-export const commentsSig = (key: string) => JSON.stringify(rowsOf(key).map((r) => [r.f.id, r.n, r.pin, r.earlier, r.f.resolved ?? '']))
+export const commentsSig = (key: string) => JSON.stringify(rowsOf(key).map((r) => [r.f.id, r.n, r.pin, r.earlier, r.f.resolved ?? '', r.f.text]))
 
 /** A pin on the canvas lit while its comment is pointed at or focused. */
 function lightPin(key: string, id: string, on: boolean) {

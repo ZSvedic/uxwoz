@@ -134,16 +134,27 @@ const bootstrap = (final: boolean, key: string) => `(() => {
   // Holding a part comments on it (a comment link's player only: it sends { uxwoz: 'hold' }; until then this does
   // nothing). A press that stays put for HOLD_MS names the part under it, or no part for the page itself, and the click,
   // the scroll and the menu that would follow it are dropped, before any other listener. A finger that moves is
-  // scrolling, a mouse that moves is dragging. \`released\`: the finger went up, which lets the page open the keyboard.
+  // scrolling, a mouse that moves is dragging. \`released\`: the mouse's button went up. With \`only\` (the page has its
+  // sheet open) a press can hold and scroll but uses nothing: a click is told as \`tapped\`.
   const HOLD_MS = 500, later = setTimeout
-  let holds = false, hold = null, holding = false
-  addEventListener('click', (e) => { if (holding && e.isTrusted) { holding = false; e.preventDefault(); e.stopImmediatePropagation() } }, true)
+  let holds = false, only = false, hold = null, holding = false
+  addEventListener('click', (e) => {
+    if (!e.isTrusted || !holding && !only) return
+    if (!holding) tell({ uxwoz: 'tapped' })
+    holding = false
+    e.preventDefault()
+    e.stopImmediatePropagation()
+  }, true)
+  addEventListener('mousedown', (e) => { if (only) e.preventDefault() }, true) // no field takes the keyboard, no chooser opens
   addEventListener('pointerdown', (e) => {
     holding = false
     hold = null
     const mouse = e.pointerType === 'mouse'
-    // A mouse opens a chooser as it goes down: its label is holding instead.
-    if (!holds || !e.isTrusted || !e.isPrimary || e.button !== 0 || e.ctrlKey || mouse && up(e.target, 'select')) return
+    if (!holds || !e.isTrusted || !e.isPrimary || e.button !== 0 || e.ctrlKey) return
+    // A mouse opens a chooser and moves a slider or a scrollbar as it goes down: a chooser's label is held instead. In
+    // the field being typed in a hold is the browser's own (the caret, the words).
+    if (mouse && (up(e.target, 'select,input[type=range],[role=slider]') || onBar(e, e.target))) return
+    if (e.target === document.activeElement && document.hasFocus() && apply(matches, e.target, [FIELDS])) return
     const h = hold = { x: e.screenX, y: e.screenY, slack: mouse ? 4 : 10 }
     later(() => {
       if (hold !== h) return
@@ -151,14 +162,15 @@ const bootstrap = (final: boolean, key: string) => `(() => {
       holding = true
       getSelection()?.removeAllRanges()
       // The page itself, or a wrapper about as tall as it, is no part.
-      const t = partAt(e.target), whole = !t || !apply(matches, t, [PARTS]) && t.getBoundingClientRect().height > innerHeight * .7
-      tell(whole ? { uxwoz: 'hold' } : { uxwoz: 'hold', part: describe(t), action: up(t, '[data-action]')?.getAttribute('data-action') || '' })
+      const under = offAt(e) || e.target, t = partAt(under), whole = !t || !apply(matches, t, [PARTS]) && t.getBoundingClientRect().height > innerHeight * .7
+      const action = actionAt(under)
+      tell(whole ? { uxwoz: 'hold' } : { uxwoz: 'hold', part: describe(t), action, dead: !action && (dead(under) || deadLink(under)) })
     }, HOLD_MS)
   }, true)
   addEventListener('pointermove', (e) => { if (hold && Math.hypot(e.screenX - hold.x, e.screenY - hold.y) > hold.slack) hold = null }, true)
   addEventListener('pointercancel', () => { hold = null }, true)
   addEventListener('pointerup', (e) => { hold = null; if (holding && e.pointerType === 'mouse') tell({ uxwoz: 'released' }) }, true)
-  addEventListener('touchend', (e) => { if (holding) { e.preventDefault(); tell({ uxwoz: 'released' }) } }, { capture: true, passive: false })
+  addEventListener('touchend', (e) => { if (holding) e.preventDefault() }, { capture: true, passive: false })
   addEventListener('touchmove', (e) => { if (holding && e.cancelable) e.preventDefault() }, { capture: true, passive: false })
   addEventListener('contextmenu', (e) => { if (hold || holding) e.preventDefault() }, true)
   addEventListener('keydown', () => { holding = false }, true)
@@ -170,13 +182,21 @@ const bootstrap = (final: boolean, key: string) => `(() => {
   const closest = Element.prototype.closest, matches = Element.prototype.matches, clock = performance, time = clock.now
   const up = (el, sel) => el instanceof Element ? apply(closest, el, [sel]) : null
   const nowMs = () => apply(time, clock, [])
+  const SUBMIT = 'button:not([type=button]):not([type=reset]),input[type=submit],input[type=image]'
+  // The action a click on \`t\` has: its own or its part's; a form's only on the button that sends it.
+  const actionAt = (t) => {
+    const a = up(t, '[data-action]'), c = up(t, 'button,input')
+    return (a && a.tagName !== 'FORM' ? a : c && c.form && apply(matches, c, [SUBMIT]) ? c.form : null)?.getAttribute('data-action') || ''
+  }
+  // A control that is off takes no press (the theme lets it through to what is behind): the one at the point, if any.
+  const offAt = (e) => all(':disabled').filter((el) => { const r = el.getBoundingClientRect(); return el.tagName !== 'FIELDSET' && e.target.contains(el) && r.left <= e.clientX && e.clientX <= r.right && r.top <= e.clientY && e.clientY <= r.bottom }).pop()
   let press = null, entered = false
   // Enter in a field makes the browser click the form's button too: the same press, perhaps used up by now.
   const again = (e) => entered && !e.detail
   const arm = (e, form, by) => { if (form && clicked(e)) press = { by, at: nowMs() } }
   addEventListener('click', (e) => {
     const c = up(e.target, 'button,input')
-    if (!c || !apply(matches, c, ['button:not([type=button]):not([type=reset]),input[type=submit],input[type=image]'])) return
+    if (!c || !apply(matches, c, [SUBMIT])) return
     if (again(e)) { if (press) press.by = c } else arm(e, c.form, c)
   }, true)
   addEventListener('keydown', (e) => {
@@ -231,10 +251,22 @@ const bootstrap = (final: boolean, key: string) => `(() => {
   const KINDS = { select: 'Dropdown', checkbox: 'Checkbox', radio: 'Option', range: 'Slider' }
   const bareOf = (label) => { const c = label.cloneNode(true); for (const f of c.querySelectorAll('input,select,textarea')) f.remove(); return labelOf(c) }
   const fieldOf = (el) => el.getAttribute('aria-label') || [...el.labels || []].map(bareOf).join(' ').trim() || el.getAttribute('placeholder') || KINDS[el.tagName.toLowerCase()] || KINDS[el.type] || 'Text field'
+  // A card is called by its heading, or by the bold words it starts with, not by all its words run together.
+  const headOf = (el) => {
+    if (/^(P|H\\d)$/.test(el.tagName) || el.getAttribute('aria-label')) return ''
+    const h = el.querySelector?.('h1,h2,h3,h4,h5,h6'), b = !h && el.querySelector?.('strong,b'), t = labelOf(h || b || null)
+    return h || t && labelOf(el).startsWith(t) ? t : ''
+  }
   const short = (t) => t.length > 60 ? t.slice(0, 57) + '…' : t
-  const plainOf = (el) => short(labelOf(el) || el.tagName.toLowerCase())
-  const textOf = (el) => el.matches?.(FIELDS) ? short(fieldOf(el).trim().replace(/\\s+/g, ' ')) : el.tagName === 'LABEL' && short(bareOf(el)) || plainOf(el)
-  const partAt = (t) => t instanceof Element ? t.closest(PARTS) || t : null
+  const altOf = (el) => el.getAttribute('alt') || el.querySelector?.('[alt]:not([alt=""])')?.getAttribute('alt') || ''
+  const plainOf = (el) => short(labelOf(el) || altOf(el) || el.tagName.toLowerCase())
+  const textOf = (el) => el.matches?.(FIELDS) ? short(fieldOf(el).trim().replace(/\\s+/g, ' ')) : el.tagName === 'LABEL' && short(bareOf(el)) || short(headOf(el)) || plainOf(el)
+  // The part at a press: the nearest that has words (a picture's are its alt), so none is called *div* or *circle*.
+  const partAt = (t) => {
+    let el = t instanceof Element ? t.closest(PARTS) || t : null
+    while (el && el !== document.body && !(el.matches(FIELDS) || labelOf(el) || altOf(el))) el = el.parentElement
+    return el === document.body || el === document.documentElement ? null : el
+  }
   const describe = (el) => {
     const text = textOf(el), tag = el.tagName.toLowerCase(), r = el.getBoundingClientRect()
     const nth = Math.max(0, all(tag).filter((x) => textOf(x) === text).indexOf(el))
@@ -242,9 +274,9 @@ const bootstrap = (final: boolean, key: string) => `(() => {
   }
   // An anchor found again: the nth with the same tag and words (the first if there are fewer), else any part with the words.
   const find = (q, a) => {
-    // A part's words were once run together ("Desk 1Desk 2"), and a field was called by its tag or what it held: an
-    // anchor from then still matches.
-    const bare = (t) => t.replace(/\\s/g, ''), is = (x) => [textOf(x), plainOf(x)].some((t) => bare(t) === bare(a.text))
+    // A part's words were once run together ("Desk 1Desk 2"), a field was called by its tag or what it held, a card by
+    // all its words: an anchor from then still matches.
+    const bare = (t) => t.replace(/\\s/g, ''), is = (x) => [textOf(x), plainOf(x), labelOf(x) ? '' : x.tagName.toLowerCase()].some((t) => bare(t) === bare(a.text))
     const same = /^[a-z][a-z0-9]*$/.test(a.tag) ? q(a.tag).filter(is) : []
     return same[a.nth] || same[0] || q(PARTS).find(is) || null
   }
@@ -255,7 +287,6 @@ const bootstrap = (final: boolean, key: string) => `(() => {
   // the parts the page now shows were made from, first taken as it loads, before anyone opens or types into anything.
   const growInto = ${growInto}, dirOf = ${dirOf}
   const theme = document.querySelector('style') // the theme's text, the page's first style
-  const pinBoxes = ${pinBoxes}, pinSide = ${pinSide}
   let source = null
   const sourceNow = () => { const m = document.querySelector('body > main'); if (m && !source) source = m.cloneNode(true) }
   if (!final) document.addEventListener('DOMContentLoaded', sourceNow)
@@ -277,26 +308,17 @@ const bootstrap = (final: boolean, key: string) => `(() => {
     if (d.uxwoz === 'theme' && theme && typeof d.css === 'string') { theme.textContent = d.css; unspillNow(); edges = ''; edgesSoon() }
     // The place the version before was scrolled to.
     if (d.uxwoz === 'scroll-to' && d.top > 0) { place = d.top; toPlace() }
-    if (d.uxwoz === 'hold') { holds = true; document.documentElement.setAttribute('data-hold', '') }
+    if (d.uxwoz === 'hold') { holds = true; only = !!d.only; document.documentElement.setAttribute('data-hold', '') }
     if (d.uxwoz === 'locate' && Array.isArray(d.anchors)) {
       // A part found but scrolled outside the view has no spot; its id is in away, so it is not taken for gone.
-      // Each spot says the corner its pin sits on (pinSide): the first that covers no other part in view (not one
-      // inside it or around it) and no pin before it, and stays inside the mock.
-      const spots = [], away = [], taken = []
-      let others = null
+      // \`show\` is the id of the one to scroll to first, unless it is in view.
+      const spots = [], away = []
       for (const a of d.anchors.slice(0, 200)) {
         if (!a || typeof a.text !== 'string') continue
         const el = find(all, { id: a.id, text: a.text, tag: String(a.tag || ''), nth: Math.max(0, Number(a.nth) || 0) })
-        if (el && inView(el)) {
-          const p = describe(el)
-          // The parts in view and their boxes, read once per locate (it is asked on every scroll).
-          if (!others) others = all(PARTS).map((o) => { const r = o.getBoundingClientRect(); return { o, x: r.left, y: r.top, w: r.width, h: r.height } })
-            .filter((b) => b.w > 0 && b.h > 0 && b.x + b.w > 0 && b.y + b.h > 0 && b.x < innerWidth && b.y < innerHeight)
-          const near = others.filter((b) => b.o !== el && !b.o.contains(el) && !el.contains(b.o))
-          const tries = pinBoxes(p), side = pinSide(tries, near.concat(taken), innerWidth, innerHeight)
-          taken.push(tries.find((t) => t.side === side))
-          spots.push({ id: a.id, x: p.x, y: p.y, w: p.w, h: p.h, side })
-        }
+        const r = el && a.id === d.show && el.getBoundingClientRect()
+        if (r && (r.top < 0 || r.bottom > innerHeight || !inView(el))) el.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' })
+        if (el && inView(el)) { const p = describe(el); spots.push({ id: a.id, x: p.x, y: p.y, w: p.w, h: p.h }) }
         else if (el) away.push(a.id)
       }
       parent.postMessage({ uxwoz: 'located', n: d.n, spots, away }, '*')
@@ -342,13 +364,17 @@ const bootstrap = (final: boolean, key: string) => `(() => {
     const taken = e.defaultPrevented, link = a.hasAttribute('href')
     if (link) e.preventDefault()
     if (taken || !final || a.hasAttribute('data-action') || !clicked(e)) return
-    if (!link && up(e.target, 'summary,label,button,input,select,textarea')) return
     const url = (a.getAttribute('href') || '').trim()
-    if (/^https?:\\/\\/\\S+$/i.test(url)) { if (url.length <= 2000) tell({ uxwoz: 'open', url }); return }
-    const around = [document, window]
-    for (let n = e.target; n; n = n.parentElement) around.push(n)
-    if (!around.some(uses) && !a.hasAttribute('aria-current') && !(url[0] === '#' && document.getElementById(url.slice(1)))) tell({ uxwoz: 'nowhere' })
+    if (WEB.test(url)) { if (url.length <= 2000) tell({ uxwoz: 'open', url }) } else if (deadLink(e.target)) tell({ uxwoz: 'nowhere' })
   })
+  const WEB = /^https?:\\/\\/\\S+$/i
+  // Whether \`t\` is in a link that leads nowhere.
+  const deadLink = (t) => {
+    const a = up(t, 'a'), url = (a?.getAttribute('href') || '').trim(), around = [document, window]
+    if (!a || WEB.test(url) || !a.hasAttribute('href') && up(t, 'summary,label,button,input,select,textarea')) return false
+    for (let n = t; n; n = n.parentElement) around.push(n)
+    return !around.some(uses) && !a.hasAttribute('aria-current') && !(url[0] === '#' && document.getElementById(url.slice(1)))
+  }
   document.addEventListener('submit', (e) => {
     const p = e.target.getAttribute('data-action') || e.submitter?.getAttribute('data-action')
     const by = e.submitter || e.target.querySelector('button,[type=submit]') || e.target
@@ -523,7 +549,7 @@ const bootstrap = (final: boolean, key: string) => `(() => {
   const dead = (t) => {
     if (!(t instanceof Element) || up(t, FIELD)) return false
     const c = up(t, CONTROL) || (getComputedStyle(t).cursor === 'pointer' ? t : null)
-    if (!c || apply(matches, c, [DOES])) return false
+    if (!c || c.disabled || apply(matches, c, [DOES])) return false
     const act = up(t, '[data-action]'), form = c.form && c.type === 'submit' ? c.form : null
     if (act && (act.tagName !== 'FORM' || form)) return false
     for (let n = t; n && n !== document.body; n = n.parentElement) if (uses(n)) return false
@@ -790,34 +816,6 @@ export function finishedParts(html: string): string {
 export function inert(html: string): string {
   return html.replace(/<script\b[\s\S]*?(<\/script\s*>|$)/gi, '').replace(new RegExp(OPEN_TAG.source, 'gi'), (tag, name: string, attrs: string, self: string) =>
     /\s(on|srcdoc)/i.test(attrs) ? `<${name}${attrs.replace(/\s+(?:on[^\s=>"'/]*|srcdoc)(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>"']+))?(?=[\s/>]|$)/gi, '')}${self ? '/' : ''}>` : tag)
-}
-
-/** The corner of its part a comment's pin sits on: top left, top right, bottom left, bottom right. */
-export type PinSide = 'tl' | 'tr' | 'bl' | 'br'
-/** A box in the frame's pixels. */
-export interface PinRect { x: number; y: number; w: number; h: number }
-
-/**
- * The four places of a pin (`size` px) by a part, in the order they are tried: outside the part, its sharp corner 2 px
- * over one of the part's corners. Copied into the frame as source, so it uses nothing from outside.
- */
-export function pinBoxes(p: PinRect, size = 22): (PinRect & { side: PinSide })[] {
-  const o = 2, left = p.x - size + o, right = p.x + p.w - o, top = p.y - size + o, bottom = p.y + p.h - o
-  return [
-    { side: 'tl', x: left, y: top, w: size, h: size }, { side: 'tr', x: right, y: top, w: size, h: size },
-    { side: 'bl', x: left, y: bottom, w: size, h: size }, { side: 'br', x: right, y: bottom, w: size, h: size },
-  ]
-}
-
-/**
- * The first of `tries` (pinBoxes) inside the mock (W × H) that covers none of `others` (the other parts, and the pins
- * placed before it); top left when all four are taken. A sliver (5 px) does not count, over a part or past the mock's
- * edge: a pin grazing the row above, or a part 16 px from the edge, keeps its top left. Copied into the frame as source.
- */
-export function pinSide(tries: (PinRect & { side: PinSide })[], others: PinRect[], W: number, H: number): PinSide {
-  const I = 5, hit = (a: PinRect, b: PinRect) => a.x + I < b.x + b.w && b.x < a.x + a.w - I && a.y + I < b.y + b.h && b.y < a.y + a.h - I
-  const t = tries.find((t) => t.x >= -I && t.y >= -I && t.x + t.w <= W + I && t.y + t.h <= H + I && !others.some((o) => hit(t, o)))
-  return t ? t.side : 'tl'
 }
 
 /** A node as growInto needs it: the DOM's, or a test's. */

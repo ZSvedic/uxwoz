@@ -84,7 +84,8 @@ describe('sharing', () => {
     const old = { at: '2026-11-01T00:00:00Z', visitor, name: 'Ana', screen: home, title: 'Home' }
     cache.ownShared(APP).feedback.push({ id: 'a'.repeat(16), ...old, kind: 'thumb', up: false }, { id: 'b'.repeat(16), ...old, kind: 'done', text: 'Yes, for my kids' })
     expect((await send(comment.token, { kind: 'thumb', screen: home, up: true })).status).toBe(400)
-    expect((await send(comment.token, { kind: 'done', text: 'Yes' })).status).toBe(400)
+    const late = await send(comment.token, { kind: 'done', text: 'Yes' })
+    expect([late.status, (await late.json()).error]).toEqual([400, 'Please reload the page.'])
     // A dead control's answer is a comment with the control's label; kind 'dead' is no longer written.
     expect((await send(comment.token, { kind: 'comment', screen: home, text: 'My settings', label: 'Settings' })).status).toBe(200)
     expect((await send(comment.token, { kind: 'dead', screen: home, text: 'My settings', label: 'Settings' })).status).toBe(400)
@@ -500,6 +501,34 @@ describe('sharing', () => {
     expect(cache.sharedOf(APP).feedback[1]).not.toHaveProperty('nth')
   })
 
+  test('XWZ096: a reviewer changes or deletes only their own comment, and not one the owner resolved; the owner sees the new words', async () => {
+    const { cache, home } = mockup()
+    start(cache)
+    const view = await share('view'), { token } = await share('comment')
+    const ana = 'aaaaaaaaaaaaaaaa', bo = 'bbbbbbbbbbbbbbbb'
+    const send = (visitor: string, body: object, t = token) => post(`/api/s/${t}/feedback`, { visitor, name: 'Someone', ...body })
+    const { id, at } = await (await post(`/api/s/${token}/feedback`, { visitor: ana, name: 'Ana', kind: 'comment', screen: home, text: 'Too busy', about: 'Nights', tag: 'button', nth: 0 })).json()
+    const seen = async () => (await (await fetch(url(`/api/shares?app=${encodeURIComponent(APP)}`))).json()).feedback
+    expect((await send(ana, { id, text: '  Too busy at night ' })).status).toBe(200)
+    expect(await seen()).toEqual([{ id, at, visitor: ana, name: 'Ana', screen: home, title: 'Home', kind: 'comment', text: 'Too busy at night', about: 'Nights', tag: 'button', nth: 0 }])
+    // Not another's, not by a made-up visitor, not through a view link, not with bad words.
+    expect((await send(bo, { id, text: 'Hacked' })).status).toBe(404)
+    expect((await send(bo, { id, remove: true })).status).toBe(404)
+    expect((await send('nope', { id, remove: true })).status).toBe(404)
+    expect((await send(ana, { id, remove: true }, view.token)).status).toBe(403)
+    expect((await send(ana, { id, text: ' ' })).status).toBe(400)
+    expect((await send(ana, { id, text: 'x'.repeat(1001) })).status).toBe(400)
+    // Resolved: it stays. Opened again: it can go.
+    await post('/api/feedback', { app: APP, id, resolved: true })
+    expect((await send(ana, { id, text: 'Later' })).status).toBe(409)
+    expect((await send(ana, { id, remove: true })).status).toBe(409)
+    expect((await seen())[0].text).toBe('Too busy at night')
+    await post('/api/feedback', { app: APP, id, resolved: false })
+    expect((await send(ana, { id, remove: true })).status).toBe(200)
+    expect(await seen()).toEqual([])
+    expect((await send(ana, { id, text: 'Back' })).status).toBe(404)
+  })
+
   test('a reviewer gets back only their own feedback; a view link gets 403', async () => {
     const { cache, home } = mockup()
     start(cache)
@@ -510,7 +539,7 @@ describe('sharing', () => {
     await post(`/api/s/${token}/feedback`, { visitor: bo, name: 'Bo', kind: 'comment', screen: home, text: 'Theirs' })
     const get = (t: string, v: string) => fetch(url(`/api/s/${t}/feedback?visitor=${v}`))
     const got = (await (await get(token, ana)).json()).feedback
-    expect(got.map((f: any) => [f.name, f.text, f.n])).toEqual([['Ana', 'Mine', 1], ['Ana', 'Mine too', 2]])
+    expect(got.map((f: any) => [f.name, f.text])).toEqual([['Ana', 'Mine'], ['Ana', 'Mine too']])
     expect((await (await get(token, 'nope')).json()).feedback).toEqual([])
     expect((await (await get(token, 'cccccccccccccccc')).json()).feedback).toEqual([])
     expect((await get(view.token, ana)).status).toBe(403)

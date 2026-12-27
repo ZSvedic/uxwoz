@@ -1,7 +1,7 @@
 // The pins' helpers: the anchor a comment sends its frame, and the pin numbers of a screen's comments.
 import { expect, test } from 'bun:test'
 import type { Feedback } from '@uxwoz/core'
-import { aboutOf, anchorOf, bubbleAt, copyWay, dayOf, flash, inLayer, liftFor, numbered, numbers, partLabel, PIN, pinAt, pinSpots, sideOf, playerFit, playerThemeFiles, SHARE_REFRESH_MS, tabTitle, trailOf, visit, whileOpen } from '../packages/web/src/pins.ts'
+import { aboutOf, anchorOf, copyWay, dayOf, flash, inLayer, liftFor, numbered, partLabel, PIN, pinSpots, playerFit, playerThemeFiles, SHARE_REFRESH_MS, tabTitle, trailOf, visit, whileOpen } from '../packages/web/src/pins.ts'
 
 const f = (id: string, at: string, more: Partial<Feedback> = {}): Feedback =>
   ({ id, at, visitor: 'v', name: 'Ana', screen: 's', title: 'Home', kind: 'comment', text: id, ...more })
@@ -12,13 +12,12 @@ test('an anchor is the part\'s words, tag and place; a whole-screen comment has 
   expect(anchorOf(f('c', '1'))).toBeNull()
 })
 
-test('a comment\'s number is its place by time among its mock\'s comments, resolved too; thumbs get none; a number the server sent is kept', () => {
+test('a comment\'s number is its place by time in the list given, resolved too, with no gap; thumbs get none', () => {
   const list = [f('late', '2026-11-03'), f('thumb', '2026-11-01', { kind: 'thumb', up: true }), f('first', '2026-11-01'),
     f('done', '2026-11-02', { resolved: '2026-11-04' }), f('old', '2026-11-02T01', { kind: 'dead', label: 'Pair' })]
   expect(numbered(list).map((x) => [x.f.id, x.n, x.open])).toEqual([['first', 1, true], ['done', 2, false], ['old', 3, true], ['late', 4, true]])
-  // The player has only its visitor's own, numbered as the owner sees them.
-  expect(numbered([{ ...f('mine', '2026-11-05'), n: 7 } as any]).map((x) => x.n)).toEqual([7])
-  expect(numbers([...list, f('x', '2026-11-01', { screen: 'other' })]).get('x')).toBe(1)
+  // The player gives only its visitor's own, on every mock: 1, 2, 3 across the project.
+  expect(numbered([f('b', '2026-11-05', { screen: 'other' }), f('a', '2026-11-04')]).map((x) => [x.f.id, x.n])).toEqual([['a', 1], ['b', 2]])
 })
 
 test('a part\'s words are joined by one space and cut at about 40 characters with …', () => {
@@ -75,34 +74,28 @@ test('the player\'s frame has the mock\'s size, old sizes too; a mock wider than
   expect(playerFit('phone', 1000, 50).h).toBe(240)
 })
 
-test('XWZ025: a pin sits outside its part, its sharp corner on the corner the frame chose; none is top left', () => {
-  // "Dr. Patel" is an h2 as wide as its column: a pin at its top left covers none of its words.
-  const heading = { id: 'a', x: 40, y: 120, w: 240, h: 30 }
-  const at = pinAt(heading, 600, 800) // a frame made before corners sends no side
-  expect(at).toEqual({ left: 40 - PIN + 2, top: 120 - PIN + 2, side: 'tl' })
-  expect(pinAt({ ...heading, side: 'tr' }, 600, 800)).toEqual({ left: 40 + 240 - 2, top: 120 - PIN + 2, side: 'tr' })
-  expect(pinAt({ ...heading, side: 'bl' }, 600, 800)).toEqual({ left: 40 - PIN + 2, top: 150 - 2, side: 'bl' })
-  expect(pinAt({ ...heading, side: 'br' }, 600, 800)).toEqual({ left: 278, top: 148, side: 'br' })
-  // Kept inside the layer at its edges.
-  expect(pinAt({ id: 'b', x: 0, y: 0, w: 50, h: 20 }, 600, 800)).toEqual({ left: 0, top: 0, side: 'tl' })
-  expect(pinAt({ id: 'c', x: 650, y: 850, w: 50, h: 20 }, 600, 800)).toEqual({ left: 600 - PIN, top: 800 - PIN, side: 'tl' })
-  expect(sideOf('br')).toBe('br')
-  expect(sideOf('left')).toBeUndefined()
-  expect(sideOf(undefined)).toBeUndefined()
+test('XWZ096: a pin sits on its part, in its top right corner, never past its edge towards a neighbour', () => {
+  const play = { id: 'play', x: 16, y: 140, w: 82, h: 43 }, cut = { id: 'cut', x: 107, y: 140, w: 102, h: 43 }
+  const cell = { id: 'cell', x: 700, y: 240, w: 480, h: 46 } // a table's last cell: in its row, not on the line between two
+  const at = pinSpots([play, cut, cell], 1280, 560)
+  for (const p of [play, cut, cell]) {
+    const { left, top, aside } = at.get(p.id)!
+    expect([left + PIN + 2, top - 2, aside]).toEqual([p.x + p.w, p.y, false])
+    expect(left >= p.x && top + PIN <= p.y + p.h).toBe(true)
+  }
+  // A part lower than the pin has it in its middle; the layer's edges keep it inside.
+  expect(pinSpots([{ id: 'a', x: 20, y: 100, w: 60, h: 18 }], 600, 800).get('a')).toEqual({ left: 56, top: 98, aside: false })
+  expect(pinSpots([{ id: 'b', x: 550, y: -30, w: 100, h: 60 }], 600, 800).get('b')).toEqual({ left: 600 - PIN, top: 0, aside: false })
 })
 
-test('XWZ015: pins the frame put on one spot (all four corners taken, or no side) step aside, both clickable', () => {
-  const row = { id: 'row', x: 40, y: 100, w: 300, h: 40 }, cell = { id: 'cell', x: 40, y: 100, w: 80, h: 40 }, far = { id: 'far', x: 300, y: 400, w: 50, h: 20 }
-  const at = pinSpots([row, cell, far], 600, 800)
-  expect(at.get('row')).toEqual({ left: 40 - PIN + 2, top: 100 - PIN + 2, side: 'tl' })
-  expect(at.get('cell')).toEqual({ left: 40 + 4, top: 100 - PIN + 2, side: undefined }) // stepped aside: a plain circle
-  expect(at.get('far')).toEqual(pinAt(far, 600, 800))
-  // The frame's own choice for the cell (its top right) is kept: it covers no pin.
-  expect(pinSpots([row, { ...cell, side: 'tr' }], 600, 800).get('cell')).toEqual({ left: 40 + 80 - 2, top: 100 - PIN + 2, side: 'tr' })
-  // At the right edge, the next one goes back left, a row lower: never on top of another.
-  const edge = pinSpots([{ id: 'a', x: 600, y: 50, w: 10, h: 10 }, { id: 'b', x: 600, y: 50, w: 10, h: 10 }], 600, 800)
-  expect(edge.get('b')).toEqual({ left: 0, top: 50 - PIN + 2 + PIN + 2, side: undefined })
-  expect(pinSpots([{ ...row, side: 'tr' }, { ...row, id: 'r2', side: 'tr' }], 600, 800).get('r2')!.side).toBeUndefined()
+test('XWZ015: pins on one spot step aside inside the part, each clickable', () => {
+  const row = { id: 'row', x: 40, y: 100, w: 300, h: 40 }, cell = { id: 'cell', x: 260, y: 100, w: 80, h: 40 }
+  const at = pinSpots([row, cell, { ...cell, id: 'again' }, { ...cell, id: 'more' }, { ...cell, id: 'full' }], 600, 800)
+  expect(at.get('row')).toEqual({ left: 316, top: 102, aside: false })
+  expect(at.get('cell')).toEqual({ left: 292, top: 102, aside: true })
+  expect(at.get('again')).toEqual({ left: 268, top: 102, aside: true })
+  expect(at.get('more')).toEqual({ left: 316, top: 126, aside: true }) // no room left in the cell: a row down
+  expect(new Set([...at.values()].map((p) => `${p.left},${p.top}`)).size).toBe(5)
 })
 
 test('XWZ096: the mock moves up just enough that the part shows above the sheet, and never past the strip', () => {
@@ -111,14 +104,6 @@ test('XWZ096: the mock moves up just enough that the part shows above the sheet,
   expect(liftFor({ top: 400, bottom: 440 }, room)).toBe(180)
   expect(liftFor({ top: 200, bottom: 700 }, room)).toBe(130) // taller than the room: its top shows
   expect(liftFor({ top: 5, bottom: 25 }, room)).toBe(-65) // the keyboard moved the page: down again
-})
-
-test('XWZ096: a pin\'s words go under its part, over it at the bottom, inside the mock; a pin in the strip has them at the top right', () => {
-  const box = { w: 200, h: 60 }
-  expect(bubbleAt({ x: 40, y: 100, w: 300, h: 40 }, box, 360, 500)).toEqual({ left: 52, top: 148 })
-  expect(bubbleAt({ x: 300, y: 440, w: 50, h: 40 }, box, 360, 500)).toEqual({ left: 152, top: 372 })
-  expect(bubbleAt({ x: 0, y: 0, w: 360, h: 500 }, box, 360, 500)).toEqual({ left: 12, top: 432 })
-  expect(bubbleAt(null, box, 360, 500)).toEqual({ left: 152, top: 8 })
 })
 
 test('XWZ022: Copied ✓ shows for a moment, and a second click inside it still gives the button its own word back', async () => {
