@@ -103,7 +103,7 @@ the bar has no room for. Esc, ✕ (on the same disc as a card's) or a press outs
   - **ℹ️ Project info** turns the panel to its page (below).
   - **🔗 Share…** and **💬 Feedback** turn the panel to that page, with **←** back to the menu (see
     Sharing).
-  - **⇩ Export project…** (a zip, see Export).
+  - **⇩ Export project…** turns the panel to its page (see Export).
   - For a person who must sign in first (see The public), Share…, Feedback and Export project…
     end in 🔒; a click opens the account card.
   - **↺ Start over** deletes every mock and the rules, and draws Home again, at the project's size and with
@@ -137,11 +137,47 @@ The page follows what happens: a mock drawn while it is open counts at once, and
 
 ### Export
 
-Once a project is final, **Export project…** downloads it as one zip
+Once a project is final, **Export project…** hands it to a coding agent, or to anyone who builds the real front end. It
+turns the menu panel to a page, with **←** back to the menu. While the first Home is drawn there is nothing to export, and
+the row says to wait. Export draws nothing. The page has two ways out:
+
+- **Copy a prompt for your coding agent**: the prompt in a box, with **Copy prompt** (*Copied ✓*; where the clipboard is
+  refused, its words are selected to copy by hand). It goes into Codex, Claude Code, Antigravity or another agent, which reads the
+  project from the link in it. A hint says so for 8 s (*Prompt copied: paste it into your coding agent.*) and, when the project links to mocks nobody has opened, that the agent has to design them.
+- **Download a zip**: the same project as files.
+
+#### The prompt and the handout
+
+The prompt describes and leaves the way of working to the agent:
+
+```text
+Build the app designed in this handout: https://app.uxwoz.com/h/9bff0bc170c94438a4a7781e42c8bf0e
+
+It is a clickable mock of "NiceSnore": every screen as HTML, where each control leads, and the rules all screens follow. The look is only a sketch, so choose a real one. Before you start, ask me about anything the handout leaves open.
+
+The link works until 3 January 2027.
+```
+
+The link opens the **handout**: one plain page that a person and an agent can both read. It has the sentence as typed, the size, what is
+the spec and what is not, the rules, the tree of mocks with the controls that lead to each, the mocks not drawn yet, and
+links to each mock's HTML and to the zip. It shows the project as it is when read.
+
+- A mock's page looks and clicks as in the zip, but its HTML is short: the theme and our script are files beside it, so an agent does
+  not pay to read them.
+- Whoever has the link can read the project: no sign-in, no cookie. Search engines are told to stay out.
+- **It works for 7 days**, counted from when the page last showed the prompt: opening Export again gives the same link with 7 new days. It goes at once with
+  the project (Delete, Start over) or the account. After that the address says only *This handout is gone* and how to get a new link.
+- A mock is written by a model and may hold a script. Here it stands on our own address, so the browser runs it in a sandbox: it reaches
+  no cookie, no storage and nothing of the site.
+- The same people may make one as may download the zip. A share link of any role makes none.
+
+#### The zip
+
+**Download** saves the project as one zip
 (*nicesnore.zip*, from the project's name, else its sentence cut after a whole word) for a coding
 agent or a design agent to build the real front end from. Once it is saved, a hint names the file
 and says what it is, for 8 s (*Saved nicesnore.zip: the whole project, 6 mocks, for your
-developer or your coding agent to build from.*). Export draws nothing: when the project links to mocks
+developer or your coding agent to build from.*). When the project links to mocks
 nobody has opened, the hint says so instead, for 14 s (*Saved recipe-box.zip: 2 mocks. 4 more are linked
 but not drawn, and your agent is told to design them in the same style. To decide how they look, open
 them first.*). A failure shows in the red pill. It holds the product, not the process: no
@@ -815,8 +851,7 @@ page before it, so the app teaches itself. Shapes and limits: [public.md](public
   - Verified, a new account: its credit is there at once, and the card says *Thanks. You now
     have $1.00.*, the balance it has; it leaves by itself after 3 s, or at a press outside. When
     the card opened from Share, Feedback or Export project, it closes at once, the thanks is a
-    brief hint, and what was pressed goes on: the menu opens at Share (or Feedback), or the zip
-    is saved and its hint starts with the thanks (*Thanks. You now have $1.00. Saved ….zip: …*).
+    brief hint, and what was pressed goes on: the menu opens at Share, Feedback or Export project.
   - Verified, an account that exists: the card closes and the projects made as a visitor are in
     Recent.
   - A registered user with none left: *You have used your free credit.* A field *What are you
@@ -847,7 +882,7 @@ page before it, so the app teaches itself. Shapes and limits: [public.md](public
   scrambled network address for one day, counts of steps, one cookie, counts of visits and features with a link to the public numbers), who else handles it (Railway the
   host, Resend the mail service, OpenRouter and the company whose model draws, the browser's maker for
   Hold to talk), how long (a visitor's projects 30 days after the last visit, an account's until it is
-  deleted, backup copies 60 days, visit counts 2 years), and where to ask: GitHub Issues. No name and no email of the owner. It links to About.
+  deleted, a handout's link 7 days, backup copies 60 days, visit counts 2 years), and where to ask: GitHub Issues. No name and no email of the owner. It links to About.
 - **About** (`/about`, everyone, on a local copy too): what UXWoz is, in text a person or a search engine reads
   with no script, in the privacy page's look but narrower. It says what a Wizard of Oz test is (with a link to
   Nielsen Norman Group's article), how a model plays the wizard, who it is for, what it costs to try (no
@@ -872,7 +907,7 @@ counting is blocked, slow or down, the person notices nothing.
 
 It also counts what people do, once it worked: the tour finished, New project opened, a Home or a mock drawn or
 failed, Another, an Edit (typed or spoken), Redraw old mocks, Undo and Redo, a rule changed, a link made,
-the zip exported, a reviewer's thumb or comment and Done, the free credit used up, Ask for more, and sign-up. Each is a fixed
+the zip exported, the prompt for an agent copied, a reviewer's thumb or comment and Done, the free credit used up, Ask for more, and sign-up. Each is a fixed
 name with a word or two from a fixed list, for example `draw-home` with *example, plants, laptop* and the model.
 
 What is sent: [public.md](public.md#what-the-counts-send).

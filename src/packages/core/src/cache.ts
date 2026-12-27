@@ -87,11 +87,13 @@ export interface Feedback {
 export const feedbackId = (seed: string) => Bun.hash(seed).toString(16).padStart(16, '0').slice(-16)
 /** One visit of a share link: the screens seen in order and the dead controls clicked. */
 export interface Trip { id: string; visitor: string; name: string; at: string; screens: string[]; dead: string[] }
+/** A mockup's handout, a link for a coding agent: its token and when it stops working. */
+export interface Handout { token: string; until: string }
 /**
  * A mockup's share links and what came back through them; `theme`, the theme its owner works in (the owner's page
- * sends it), which the player shows. None: Mockup.
+ * sends it), which the player shows. None: Mockup. `handout`, once one was made.
  */
-export interface Shared { shares: Share[]; feedback: Feedback[]; trips: Trip[]; theme?: string }
+export interface Shared { shares: Share[]; feedback: Feedback[]; trips: Trip[]; theme?: string; handout?: Handout }
 
 const emptyBoxes = (): Boxes => ({ rules: [], gone: { rules: [] } })
 
@@ -334,6 +336,12 @@ export abstract class ScreenCacheBase {
   /** The share link with this token, and the mockup's first screen key. */
   share(token: string): { root: string; share: Share } | undefined {
     for (const [root, s] of this.shared) for (const share of s.shares) if (share.token === token) return { root, share }
+    return undefined
+  }
+
+  /** The handout with this token, and the mockup's first screen key; never a share link's token, nor the other way. */
+  handed(token: string): { root: string; handout: Handout } | undefined {
+    for (const [root, { handout }] of this.shared) if (handout?.token === token) return { root, handout }
     return undefined
   }
 

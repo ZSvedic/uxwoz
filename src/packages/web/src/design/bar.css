@@ -82,5 +82,7 @@
 .side-menu:not(.paged) #menuRecentHead { display: flex; gap: 8px; }
 .side-menu .item > span, .account-line .line { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .side-menu select { margin-left: auto; }
+/* Export's prompt, as it is copied. */
+.menu-page .paste { white-space: pre-wrap; overflow-wrap: anywhere; padding: 8px 10px; border: 2px solid var(--border); border-radius: 10px; background: var(--field); font-size: 13px; }
 .side-menu .danger:hover { color: var(--err); }
 .account-line .line { margin: 0; padding: 6px 8px; } .account-line .text { padding-left: 30px; color: var(--muted); }

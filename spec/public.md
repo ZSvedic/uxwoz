@@ -60,7 +60,7 @@ store's methods take and give USD. Times are milliseconds since 1970, days and m
 | `requests` | a quota request: person, note, at, answer (`approved`, `refused` or null), answeredAt, usd |
 | `steps` | per day and step: how many people |
 | `settings` | the mode (`open` or `starters`), the caps, the day's salt, the day's count of emails sent, when the owner's last mail of requests went and which it told of, `dollars` once the old allowances were replaced |
-| `shares` | share token → person |
+| `shares` | share token or handout token → person |
 | `emails` | per UTC day and hashed email: codes asked, wrong tries, when it last asked. Kept apart from `codes`, whatever the mails did; the days before go |
 | `blocked` | hashed emails the owner blocked; it outlives the person |
 
@@ -141,7 +141,7 @@ for a visitor, plain 403 otherwise):
 |---|---|---|
 | `/api/share` with role `view` or `comment`, `/api/shares`, `/api/unshare`, `/api/feedback` | no | yes |
 | `/api/share` with role `edit` | no | no |
-| `/api/export` | no | yes |
+| `/api/export`, `/api/handout` | no | yes |
 | `/api/backup`, `/design`, `/admin`, `/api/admin` | no | no |
 
 A visitor's cache file and rows are deleted after 30 days with no request, by a check once a day (the first a
@@ -149,7 +149,8 @@ day after the server starts). A cache file that passed 5 MB takes no
 new screen and no revise (413 *This account is full: delete a project first.*); a cache hit still opens.
 
 A person's share links are in the `shares` index: added by `/api/share`, dropped by `/api/unshare`, by
-`/api/delete` of a mockup's Home and by `/api/delete-app` (Start over). `whose(token)` looks in the
+`/api/delete` of a mockup's Home and by `/api/delete-app` (Start over). A handout's token is there too, from
+`/api/handout` until its 7 days are over or its project goes. `whose(token)` looks in the
 owner's cache first, then opens the index's person's desk, closed or not. The owner's links are not in
 the index.
 
@@ -288,6 +289,7 @@ POST https://stats.uxwoz.com/api/send
 | `change-rule` | a rule is saved | `how`: add, change, delete |
 | `make-link` | a share link is made | `role`: view, comment, edit |
 | `export` | the zip is there | `all drawn`: yes, no |
+| `copy-prompt` | the prompt for a coding agent is copied | `all drawn`: yes, no |
 | `review-comment` | a reviewer's comment or thumb is stored | |
 | `review-done` | a reviewer's answer after Done is stored | |
 | `limit-hit` | a design is refused because the person's own free credit is used up | `who`: visitor, user |

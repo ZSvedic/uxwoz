@@ -17,9 +17,7 @@ import { beginHint, endHintNow, failed, hint, lift, post, showError, showLasting
 import { draw, refusedFirst } from './screens.ts'
 import { NewProject, cutHeight, examplesLine, isThere, type Panel } from './new-project.ts'
 import { firstIn, keepPlace, put } from './focus.ts'
-import { exportHint } from './export-hint.ts'
-import { Said, whyNot } from './plain.ts'
-import { MODELS_HEAD, fieldWords, needsAccount, ownBefore, renderAccountLine, type ModelOption } from './account-ui.ts'
+import { MODELS_HEAD, fieldWords, ownBefore, renderAccountLine, type ModelOption } from './account-ui.ts'
 import { $, deviceSelect, enterSubmits, generate, modelSelect, promptInput, state, store } from './state.ts'
 
 // ---- The panel
@@ -164,31 +162,7 @@ function sizeHere(fallback = deviceSelect.value) {
   deviceSelect.value = [...deviceSelect.options].some((o) => o.value === want) ? want : fallback
 }
 
-// ---- This project: Export project (Project info, Share… and Feedback are wired in sharing.ts)
-
-/** Export project: the whole project as a zip for a coding or design agent, from the server; a hint names the file,
- *  what it holds and the mocks it lacks (`exportHint`). One who registers first gets the zip after. */
-$('exportProject').addEventListener('click', () => {
-  closeMenus()
-  if (!state.app || state.tour || needsAccount('export', exportProject)) return
-  exportProject()
-})
-/** `thanks`: a sign-up's thanks, said again before the file's line so the hint does not hide it. */
-function exportProject(thanks = '') {
-  if (!state.app || state.tour) return
-  fetch(`/api/export?app=${encodeURIComponent(state.app)}`).then(async (res) => {
-    if (!res.ok) throw new Said(whyNot(res, await res.json().catch(() => null)))
-    const a = el('a')
-    a.download = res.headers.get('Content-Disposition')?.match(/filename="([^"]+)"/)?.[1] ?? 'project.zip'
-    a.href = URL.createObjectURL(await res.blob())
-    a.click()
-    setTimeout(() => URL.revokeObjectURL(a.href), 1000)
-    // The zip's own counts: another project may be open by now, or this one changed in another tab.
-    const drawn = Number(res.headers.get('X-UXWoz-Drawn')), missing = Number(res.headers.get('X-UXWoz-Missing'))
-    count('export', { 'all drawn': missing ? 'no' : 'yes' })
-    hint(`${thanks ? `${thanks} ` : ''}${exportHint(a.download, drawn, missing)}`, { ms: missing ? 14000 : 8000 })
-  }).catch((e) => failed('export the project', e))
-}
+// This project's rows are wired in sharing.ts, which turns the panel to their pages; Start over and Delete in app.ts.
 
 // ---- New project
 

@@ -84,6 +84,8 @@ src/packages/web/src/        the server
   share.ts       share links per role, the player's map and theme, feedback and trips, an edit link's scope and budget,
                  the owner's gate; `guard` wraps every route
   export.ts      /api/export: a project as a zip for a coding agent; its pages' link script
+  handout.ts     /api/handout and /h/<token>: a project on a link for 7 days, for a coding agent, and the prompt; its screens in a
+                 sandbox
   tour.ts        the tour read from tour/ at each request, its mocks as the files hold them; `isTour`, refused
                  by every changing route
 src/packages/web/src/        the page
@@ -96,10 +98,11 @@ src/packages/web/src/        the page
   nav.ts         the current mock or box, ← → steps, the address followed, the project's map applied
   address.ts     the address read and written (/m/…, box-rules, /tour/…), the steps and their reload (no DOM, tested)
   bar.ts         the top bar, the name's dropdown, the zoom menu and keys; `treeRows`, `sizeFor` (no DOM, tested)
-  menu.ts        the menu panel and New project (its two panels, their fields, the list's height); Export project
+  menu.ts        the menu panel and New project (its two panels, their fields, the list's height)
   new-project.ts New project's rule: what the box holds, which panel opens (`NewProject`); where the list is cut (no
                  DOM, tested)
-  export-hint.ts what the hint says once the zip is saved (no DOM, tested)
+  export-page.ts the menu's Export project page: the prompt to copy, the zip
+  export-hint.ts what the hint says once the zip is saved or the prompt copied (no DOM, tested)
   cards.ts       the cards a mock or Rules flips to (Edit, History, Info, Describe it differently); `boxOp`; Redraw
                  old mocks (`redrawOld`)
   flip.ts        what the cards say, the old mocks' line and what a Redraw press redraws (no DOM, tested)
@@ -114,7 +117,7 @@ src/packages/web/src/        the page
   account-ui.ts  the public's account line and card in dollars, the Model select's mocks per $1, a field's words
                  when empty or wrong; what each shows as functions (no DOM, tested)
   project-info.ts what Project info says: the name's check, the size, models, cost, date; Share's words for each role (no DOM, tested)
-  sharing.ts     the menu's Project info, Share and Feedback pages, an edit link's token on every call, the theme the links show
+  sharing.ts     the menu's Project info, Share and Feedback pages, which page it shows, an edit link's token on every call, the theme the links show
   comments.ts    the owner's comments: pins on the canvas, the list in Info, the jump to one
   pins.ts        anchors, pin numbers, the pin layer and where pins sit, the player's frame size and theme files, trail,
                  tab title and when it scrolls to a card; how Copy hands a link over and says Copied (no DOM, tested)
@@ -233,7 +236,7 @@ same time only in different parts.
 |---|---|---|---|
 | Engine | core: `models`, `prompt`, `providers`, `generate`, `reader`, `starters`, `recordings`; scripts: `mock-check` | `generate-screen`, `one-screen`, `cut-off`, `reader`, `recordings`, `mock-check` | `prompt-screen.md`, `ui-generation.md` |
 | Cache | core: `cache`, `cache-boxes`, `keys`, `tree` | `cache`, `keys`, `sizes`, `boxes`, `tree`, `demo-cache` | contract: Types |
-| Server | web: `server`, `body`, `drawing`, `desks`, `public`, `export`, `export-hint`, `people`, `mail`, `admin`, `admin-page`, `account`, `tour`; core: `zip` | `server`, `body`, `races`, `export`, `desks`, `public`, `people`, `mail`, `admin`, `account`, `signin`, `privacy`, `search`, `backup`, `replay`, `journey`, `bursts`, `tour` | contract: HTTP API, `public.md` |
+| Server | web: `server`, `body`, `drawing`, `desks`, `public`, `export`, `handout`, `export-page`, `export-hint`, `people`, `mail`, `admin`, `admin-page`, `account`, `tour`; core: `zip` | `server`, `body`, `races`, `export`, `handout`, `desks`, `public`, `people`, `mail`, `admin`, `account`, `signin`, `privacy`, `search`, `backup`, `replay`, `journey`, `bursts`, `tour` | contract: HTTP API, `public.md` |
 | Canvas | web: `app`, `state`, `screens`, `nav`, `address`, `canvas`, `bar`, `menu`, `new-project`, `net`, `plain`, `mock-frame`, `account-ui`, `analytics`, `privacy-page`; core: `frame` | `ropes`, `frame`, `bar`, `address`, `account-ui`, `new-project`, `plain`, `mock-frame`, `analytics`, `old-browser` | behavior: Top bar to A mock, Navigation |
 | Boxes and cards | web: `boxes`, `cards`, `flip`, `voice` | `boxes`, `cards`, `voice` | behavior: The buttons under a mock, Voice, Boxes |
 | Sharing | web: `share`, `sharing`, `project-info`, `comments`, `pins`, `player.*` | `share`, `project-info`, `comments`, `pins` | behavior: Sharing |
