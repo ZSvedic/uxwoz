@@ -1,6 +1,6 @@
 ---
 type: feature
-status: todo
+status: doing
 priority: high
 created: 2026-12-27
 picked: A

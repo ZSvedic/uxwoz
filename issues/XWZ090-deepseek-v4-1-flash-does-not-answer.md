@@ -1,6 +1,6 @@
 ---
 type: decision
-status: todo
+status: doing
 priority: low
 created: 2026-12-27
 picked: B
