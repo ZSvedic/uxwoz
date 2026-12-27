@@ -141,14 +141,16 @@ with max tokens 16,000 (Haiku 8,000); OpenRouter reports the billed cost.
 | Gemini 4 Hydrogen | `google/gemini-4-hydrogen`, `reasoning: {effort: "minimal"}` | 9.1 | 1.4 |
 | Claude Sonnet 5.5 | `anthropic/claude-sonnet-5.5`, upstream `anthropic`, `reasoning: {effort: "minimal"}` | 4.3 | 0.9 |
 | Claude Haiku 5.5 | `anthropic/claude-haiku-5.5`, upstream `anthropic`, `reasoning: {enabled: false}` | 3.2 | 0.05 |
-| DeepSeek V4.1 Flash | `deepseek/deepseek-v4.1-flash-1017`, upstream `nebius/fp4`, `reasoning: {effort: "low"}` | 7.2 | 0.24 |
+| DeepSeek V4.1 Flash | `deepseek/deepseek-v4.1-flash-1017`, upstream `deepinfra/fp8`, `reasoning: {effort: "low"}` | 3.8 | 0.04 |
 
 - Seconds and cents are round 4's medians; Hydrogen's are the first round's (it was not in round 4),
-  DeepSeek's are round 5's.
+  DeepSeek's are from the timing run below.
 - DeepSeek V4.1 Flash is the one open-weight model. The two judges outside Terra's family rated its
-  designs level with Terra's. It thinks before it writes: its first stroke came after 5.6 s with
-  six draws at once and 2.7 s alone, where Terra's comes after 1.6 s. It has one host, so a busy
-  host is an error and a second try.
+  designs level with Terra's. They judged it on Nebius, which stopped
+  serving it; since 2026-12-27 its one host is DeepInfra, not the cheaper *flex* tier (XWZ090). Timed
+  there alone with `time-model.ts`: 22 mocks, a median of 3.8 s, the slowest tenth from 6.4 s, one past
+  the 20 s deadline, none broken. It thinks before it writes: its first stroke came after 2.0 s, where
+  Terra's came after 0.8 s the same day. With one host, a busy host is an error and a second try.
 - The judges put Sol's designs first and Terra's second, both well ahead of Sonnet's and Haiku's.
   Terra is the default: Sol drew twice as slowly on the morning of 2026-12-09, and Terra costs half.
 - As a screen model Terra has the id `gpt-6.1-terra-screens`: the call the benchmark measured,

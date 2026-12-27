@@ -6,9 +6,10 @@ import { mkdtempSync, readdirSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { DEFAULT_MODEL, MODELS, SEED_RULES, SYSTEM_PROMPT, promptHash,
-  OFFERED_DEVICES, RECORDINGS_DIR, STARTERS, generateScreen, loadRecordings, normalizePrompt, recordedDesign, recordingFile, recordingFor, recordingProblems,
-  streamModel, type Fetch, type FinalEvent, type Recorded, type Recording,
+  OFFERED_DEVICES, RECORDINGS_DIR, STARTERS, generateScreen, loadRecordings, normalizePrompt, recordedDesign, recordedHtml, recordingFile, recordingFor, recordingProblems,
+  redrawProblem, streamModel, type Fetch, type FinalEvent, type Recorded, type Recording,
 } from '@uxwoz/core'
+import { saysUnknown } from '../scripts/mock-check.ts'
 
 const sse = (...events: object[]) => events.map((e) => `data: ${JSON.stringify(e)}\n\n`).join('')
 const env = { OPENROUTER_API_KEY: 'fake' }
@@ -147,9 +148,36 @@ test('a recording is two clicks deep: what a mock Home links to links to is reco
   expect(recordingProblems({ ...rec, screens: { ...screens, light: { action: '@light: x', designs: [link(), link()] } } })).toEqual([])
 })
 
+test('a mock drawn again links to recorded mocks only, and keeps the only way to one (XWZ091)', () => {
+  const html = (...names: string[]) => names.map((n) => `<button data-action="@${n}: x">${n}</button>`).join('') || '<p>x</p>'
+  const mock = (...names: string[]) => ({ action: '@x: x', designs: [0, 1].map(() => ({ events: [[0, html(...names)]], final }) as Recorded) })
+  const file: Recording = { ...rec, screens: { home: mock('puzzle', 'board'), puzzle: mock('result', 'board'), board: mock('friend'), result: mock('board', 'share'), friend: mock('friend') } }
+  expect(redrawProblem(file, 'result', html('board', 'home'))).toBeNull()
+  expect(redrawProblem(file, 'result', html('board', 'replay'))).toBe('links to @replay, which has no recording')
+  // One the old design led to already may stay unrecorded, and so may one that is recorded in the same run.
+  expect(redrawProblem(file, 'result', html('share'))).toBeNull()
+  expect(redrawProblem(file, 'result', html('replay'), ['replay'])).toBeNull()
+  // Only the board leads to a friend (a mock's link to itself is no way in); Home leads to the board too.
+  expect(redrawProblem(file, 'board', html('home'))).toBe('no longer leads to @friend')
+  expect(redrawProblem(file, 'puzzle', html('result'))).toBeNull()
+  // A mock new to the file has no old links to keep.
+  expect(redrawProblem(file, 'replay', html('home', 'puzzle'))).toBeNull()
+})
+
 test('each starter names its app, and no two the same (XWZ086)', () => {
   const names = STARTERS.map((s) => /\bcalled ([A-Z][\w &]*?)(?= for | to | that |:)/.exec(s.prompt)?.[1])
   expect(names).toEqual(['Leaf & Day', 'Evenpeas', 'Panbook', 'Frontwell', 'Inkwell & Due', 'Soundroom', 'Letterlark'])
+})
+
+test('no puzzle result or friends\' list in recordings/ says it does not know, or that you have not played (XWZ091)', () => {
+  const words = [...loadRecordings().values()].filter((r) => r.starter === 'words')
+  expect(words).toHaveLength(OFFERED_DEVICES.length)
+  for (const r of words) for (const name of ['result', 'leaderboard']) for (const d of r.screens[name]!.designs) {
+    const html = recordedHtml(d)
+    expect(saysUnknown(html), `${r.device} ${name}`).toBeNull()
+    expect(html, `${r.device} ${name}`).toContain('★')
+    expect(html, `${r.device} ${name}`).not.toMatch(/not played|☆ ☆ ☆/i)
+  }
 })
 
 test('every file in recordings/ is a starter\'s at one size, named so, and complete', () => {

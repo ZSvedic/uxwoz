@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { existsSync, readFileSync } from 'node:fs'
 import { ScreenCache, screenKey, type Version } from '@uxwoz/core'
 import { SCREEN_CSS } from '@uxwoz/core/frame'
-import { CHROME, Chrome, FRAME_SRC, HANGS, TRIES, Timeout, WIDE_PX, brokenWhy, checker, drawWhole, dropNewest, hostServer, measureTwice, showMock, sleep, themeCss, type Measured } from '../scripts/mock-check.ts'
+import { CHROME, Chrome, FRAME_SRC, HANGS, TRIES, Timeout, WIDE_PX, brokenWhy, checker, drawWhole, dropNewest, hostServer, saysUnknown, measureTwice, showMock, sleep, themeCss, type Measured } from '../scripts/mock-check.ts'
 
 test('a mock is broken by a script error at load, or by a page wider than its device by more than WIDE_PX', () => {
   expect(brokenWhy({ scriptErrors: [], overflowX: 0 })).toBeNull()
@@ -12,6 +12,13 @@ test('a mock is broken by a script error at load, or by a page wider than its de
   expect(brokenWhy({ scriptErrors: ['TypeError: name.addEventListener is not a function\n    at about:srcdoc:9:7'], overflowX: 256 }))
     .toBe('script error: TypeError: name.addEventListener is not a function')
   expect(brokenWhy({ scriptErrors: [], overflowX: 0, textOver: '"· 2" on checkbox' })).toBe('text over a control: "· 2" on checkbox')
+})
+
+test('a mock that says it does not know a fact is found by its words, not by its script (XWZ091)', () => {
+  for (const said of ["Your stars and word count aren't available on this screen.", 'Your score isn’t available', '<p>STREAK</p><p>Unavailable</p>', 'Total: not yet known'])
+    expect(saysUnknown(`<h1>Result</h1><p>${said}</p>`)).toStartWith('says it does not know: "')
+  for (const fine of ['3 stars, 5 words', '2 copies available', "Not played yet, so it's your turn", '<script>if (x) say("not available")</script>'])
+    expect(saysUnknown(`<h1>Result</h1><p>${fine}</p>`)).toBeNull()
 })
 
 test('a broken design is dropped and drawn again, a whole one kept; three broken fail the example with the mock\'s name', async () => {

@@ -128,7 +128,7 @@ src/packages/web/umami/      our copy of Umami's script (vendored; its version i
 src/tests/                   bun tests; cassette.ts replays cassettes/, no-network.ts blocks the rest;
                              fixtures/demo-cache.json is the demo project
 src/scripts/                 demo.ts (`bun run demo`), make-demo-cache.ts, record-starters.ts
-                             (`bun run starters:record [id…] [--device <id>] [--out <folder>]`, each design checked, three tries),
+                             (`bun run starters:record [id…] [--device <id>] [--out <folder>] [--only <mocks>]`, each design checked, three tries; `--only`: those mocks of one file),
                              mock-check.ts (a mock in headless Chrome: what is broken, `drawWhole`; `bun run
                              starters:check`, PASS or FAIL; `--caches <folder>` checks a timing run's mocks), backup.sh, make-font.sh
                              (Mockup's font files from Playpen Sans; needs uvx), touch-check.ts
@@ -157,7 +157,8 @@ The repo is organized by lifecycle; the tree is in [README.md](README.md#find-yo
   three test files that call a model.
   The prompt bytes are part of every key, so a prompt change means `bun run test:record` (live
   calls, a few cents). Never delete casually.
-- **`recordings/` is not re-recorded after a prompt change** (Zel, 2026-12-22): old recordings keep playing.
+- **`recordings/` is not re-recorded after a prompt change** (Zel, 2026-12-22): old recordings keep playing. A few wrong mocks
+  are drawn again alone with `--only`, when Zel asks.
   `bun run starters:record` ($2) runs only when Zel says so, for many changes at once, with XWZ042's review. An
   [autonomous session](process/autonomous-sessions.md) may run it once, at its end.
 - **`temp/`** is git-ignored scratch; the dev server's screen cache lives there.
