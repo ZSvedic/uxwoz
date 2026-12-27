@@ -19,7 +19,7 @@ import { addStep, applyMap, saveCurrent, setCurrent, syncAddress, undrawn, walkB
 import { renderToolbar } from './bar.ts'
 import { toMock } from './focus.ts'
 import { renderInfo } from './sharing.ts'
-import { askAgain, drawn, giveBack, loadRecent, settled } from './menu.ts'
+import { askAgain, drawn, giveBack, loadRecent, nameAgain, settled } from './menu.ts'
 import { $, deviceSelect, drawing, generate, modelSelect, state, store, type Making } from './state.ts'
 
 // ---- Views
@@ -183,7 +183,8 @@ export async function openScreen(action: string | null, from: string | null, lab
       if (m) countDrawn(ev.entry) // not one that was there already
       if (state.making === m) state.making = null
       if (action == null && sent) drawn(sent, device)
-      loadRecent()
+      if (action == null && m) void nameAgain(ev.entry, device)
+      else loadRecent()
       note(null)
       if (!away) {
         state.current = ev.entry.key

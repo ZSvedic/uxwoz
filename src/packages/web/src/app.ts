@@ -193,12 +193,12 @@ async function deleteApp(again: boolean) {
   const what = `${n === 1 ? 'the only mock of this project' : `all ${n} mocks of this project`} and its rules, with its reviewer links and their feedback`
   if (!confirm(again ? `Start over? This deletes ${what} and draws Home again.` : `Delete ${what}?`)) return
   state.busy?.abort()
-  // Start over draws Home again at the project's size, not the window's.
-  const device = state.entries.get(screenKey(app, null))?.versions[0]?.device
+  // Start over draws Home again at the project's size, not the window's, and the project keeps its name.
+  const home = state.entries.get(screenKey(app, null)), device = home?.versions[0]?.device
   const res = await post('/api/delete-app', { app }).catch(() => null)
   if (!res?.ok) return showError('Could not delete the project')
   store.set(currentKey(app), '')
-  if (again) { loadRecent(); return drawAgain(app, device) }
+  if (again) { loadRecent(); return drawAgain(app, device, home?.project) }
   store.set('uxwoz:app', '')
   await openLast(true, app)
 }

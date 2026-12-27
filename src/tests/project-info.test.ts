@@ -23,12 +23,12 @@ test('the facts: Home\'s model first and each once, every version\'s cost, undon
     e('app » @log', [v('b', 0.02, '2026-12-21T12:00:00Z')], [v('c', 0.03, '2026-12-22T12:00:00Z')]),
     e('app', [v('a', 0.01, '2026-12-20T12:00:00Z'), v('b', 0.005, '2026-12-23T12:00:00Z')]),
     e('app » @plan', []),
-  ])).toEqual({ Size: 'Small phone, 360 × 500', Model: 'A, B, C', Mocks: '2 drawn, $0.065 in all', Made: 'Dec 20' })
+  ])).toEqual({ Size: 'Small phone, 360 × 500', Model: 'A, B, C', Mocks: '2 drawn, $0.065 in all', Created: 'Dec 20' })
 })
 
 test('the cost: free when nothing was paid, ~ when a part is an estimate or not known, nothing when none is', () => {
   const at = '2025-12-20T12:00:00Z'
-  expect(facts([e('app', [v('a', 0, at)])])).toMatchObject({ Mocks: '1 drawn, free', Made: 'Dec 20, 2025' })
+  expect(facts([e('app', [v('a', 0, at)])])).toMatchObject({ Mocks: '1 drawn, free', Created: 'Dec 20, 2025' })
   expect(facts([e('app', [v('a', 0.01, at, { costEstimated: true })])]).Mocks).toBe('1 drawn, ~$0.010 in all')
   expect(facts([e('app', [v('a', 0.01, at), v('a', null, at)])]).Mocks).toBe('1 drawn, ~$0.010 in all')
   expect(facts([e('app', [v('a', null, at)])]).Mocks).toBe('1 drawn')

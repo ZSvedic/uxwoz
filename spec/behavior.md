@@ -104,7 +104,8 @@ the bar has no room for. Esc, ✕ (on the same disc as a card's) or a press outs
   - **⇩ Export project…** (a zip, see Export).
   - For a person who must sign in first (see The public), Share…, Feedback and Export project…
     end in 🔒; a click opens the account card.
-  - **↺ Start over** deletes every mock and the rules, and draws Home again. **✕ Delete** deletes
+  - **↺ Start over** deletes every mock and the rules, and draws Home again, at the project's size and with
+    the name it had. **✕ Delete** deletes
     the project, then opens the newest other project, or the tour when there is none. Both ask
     first, but not while the first Home is drawn: there is nothing to delete yet.
 - **UXWoz**: **🎨 Theme** (see Choices), **🔈 Sound** (on or off), the account (the public's, see
@@ -117,15 +118,18 @@ Home is drawn there is nothing to tell yet, and the row says to wait.
 
 - **Name**, in a field with **Save** (Enter saves). A project is named once, when its Home is first drawn: an example
   has its name in New project, any other the short name the model gives the product. One made before
-  names goes by the name of its Home, else by its sentence. Draw again, Another and Edit never change the name; only this
-  field does. A new name shows at once here, in Recent and in the dropdown. Empty, or over 60 characters, a hint
+  names has none of its own: it goes by the name of its Home, else by its sentence, so a new design of Home can change
+  what it is called until it is named here. A name of its own is changed by this field only, never by Draw again,
+  Another or Edit. A new name shows at once here, in Recent and in the dropdown. Empty, or over 60 characters, a hint
   says so and nothing is saved; when saving fails, the red pill says why. What was typed stays in the field both times.
 - **Prompt**: the whole sentence as typed, with **Copy**.
 - **Size**: *Small phone, 360 × 500*.
 - **Model**: each one that drew something here, Home's first.
 - **Mocks**: how many are drawn, and what all their versions cost, the undone ones too (*4 drawn, $0.031 in all*;
   *free* when all were recorded; *~* when a cost is an estimate). Deleted mocks do not count.
-- **Made**: the date of its oldest version.
+- **Created**: the date of its oldest design.
+
+A mock keeps its last 10 designs, so on a project redrawn many times the cost and the date count from those.
 
 The page follows what happens: a mock drawn while it is open counts at once, and a name being typed stays as it is.
 
@@ -173,7 +177,7 @@ shows what was open before. It is the same for everyone, with projects or withou
   project is closed. **Draw it** takes the sentence out at once, with the words of a voice shown by
   then; nothing heard later arrives. Once its project is drawn (at the size asked for) the sentence is gone for good, also
   when the project is deleted later. A sentence whose draw, or Start over, was left for another
-  project comes back to the box, after what it holds.
+  project comes back to the box, after what it holds, and Design for has the size it was sent at.
 - **A first draw that fails or is refused** opens *Describe your own* with the sentence, also after
   a Start over, whose project is gone. Other words in the box wait, and come back when the box is
   emptied or the sentence is drawn; two texts are never joined. Only a failed example leaves the box
@@ -203,8 +207,8 @@ shows what was open before. It is the same for everyone, with projects or withou
   each under its word.
 - **Design for**, one choice shown in both panels, picks the size of the project's mocks (see A
   mock). It starts at this window's size, so a laptop can design a phone app; a size picked by hand
-  stays until the page reloads, so New project after a failed first Home (a Start over's too) shows the size, the model
-  and the sentence as they were. The same sentence, or example, at another size makes another project.
+  stays until the page reloads, so New project after a failed first Home shows the size, the model
+  and the sentence as they were. After a Start over that was not finished, an example's too, it shows the size the project had. The same sentence, or example, at another size makes another project.
 - **Model** picks the model that draws (see Choices). Everyone sees it, in *Describe your own* only.
 - **Draw it** makes the project and draws Home. With the box empty it draws nothing and a hint
   says *Type what your product does first, or pick an example.*
