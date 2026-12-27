@@ -39,8 +39,15 @@ export function numbers(all: Feedback[]): Map<string, number> {
 /** A part's words as a label: one space between words, cut at about 40 characters with an ellipsis. */
 export const partLabel = (text: string) => { const t = text.replace(/\s+/g, ' ').trim(); return t.length > 40 ? `${t.slice(0, 39).trimEnd()}…` : t }
 
-/** Where a comment is: at a dead control, on a part (its words), or the whole screen. */
-export const whereOf = (f: Feedback) => (f.kind === 'dead' || f.label ? `At "${partLabel(f.label || 'a control')}", not designed yet` : f.about ? partLabel(f.about) : 'The whole screen')
+/** What a comment is about: its part's words, or the whole screen. A field with no words was once called by its tag. */
+export const aboutOf = (f: { about?: string; label?: string }) => {
+  const t = f.about || f.label || ''
+  return /^(input|textarea|select)$/.test(t) ? 'Text field' : partLabel(t) || 'the whole screen'
+}
+/** Said after `aboutOf` when the part is not in the mock any more. */
+export const earlier = ', in an earlier version'
+/** The small line under a comment for the owner: who, about what, and whether it was a control not designed yet. */
+export const byLine = (f: Feedback) => (f.kind === 'done' ? f.name : `${f.name}, about ${aboutOf(f)}${f.kind === 'dead' || f.label ? ', not designed yet' : ''}`)
 
 /** The player's trail under the screen's name: none while it would only say the name again (the first screen). */
 export const trailOf = (titles: string[]) => (titles.length > 1 ? titles : [])
@@ -64,9 +71,9 @@ export const whileOpen = (isOpen: () => boolean, load: () => void) => () => { if
 /** How often an open Share or Feedback page reads its list again. */
 export const SHARE_REFRESH_MS = 10_000
 
-/** A comment as the owner's Comments shows it: its number, open or not, whether its pin is drawn, where it is, and
- * whether its part was not found in the newest version. */
-export interface CommentRow { f: Feedback; n: number; open: boolean; pin: boolean; where: string; earlier: boolean }
+/** A comment as the owner's Comments shows it: its number, open or not, whether its pin is drawn, and whether its part
+ * was not found in the newest version. */
+export interface CommentRow { f: Feedback; n: number; open: boolean; pin: boolean; earlier: boolean }
 
 /** A screen's comments for the owner, the open ones by number, then the resolved ones. `located` is the ids its
  * frame found (null until it answers). An edit link sees none. */
@@ -74,7 +81,7 @@ export function commentRows(all: Feedback[], screen: string, located: Set<string
   if (editLink) return []
   const rows = numbered(all.filter((f) => f.screen === screen)).map(({ f, n, open }) => {
     const live = open && !!anchorOf(f), found = !!located?.has(f.id)
-    return { f, n, open, pin: live && found, where: whereOf(f), earlier: live && !!located && !found }
+    return { f, n, open, pin: live && found, earlier: live && !!located && !found }
   })
   return [...rows.filter((r) => r.open), ...rows.filter((r) => !r.open)]
 }
@@ -85,11 +92,12 @@ export const openCount = (all: Feedback[], screen: string, editLink = false) => 
 /** Whether a spot shows within a layer W × H: a part scrolled out of the frame's view hides its pin. */
 export const inLayer = (s: Spot, W: number, H: number) => s.x + s.w > 0 && s.y + s.h > 0 && s.x < W && s.y < H
 
-/** The player's frame: the mock's own size (an old mock without one, 800 × 800), shrunk by `k` to fit `room` px across. */
-export function playerFit(device: Device | undefined, room: number) {
+/** The player's frame: the mock's own size (an old mock without one, 800 × 800), shrunk by `k` to fit `room` px across,
+ * and no taller than `tall` px on the window (but never under 240): the mock scrolls inside. */
+export function playerFit(device: Device | undefined, room: number, tall = Infinity) {
   const d = device ? DEVICES[device] : { width: LEGACY_WIDTH, height: VIEWPORT_H }
   const k = Math.min(1, Math.max(0.1, room / d.width))
-  return { w: d.width, h: d.height, k }
+  return { w: d.width, h: Math.round(Math.min(d.height, Math.max(240, tall) / k)), k }
 }
 
 /** Where a pin sits by its part: outside it, its sharp corner on the part's corner the frame chose (`side`; none, as
@@ -120,11 +128,18 @@ export function pinSpots(spots: Spot[], W: number, H: number): Map<string, { lef
   return out
 }
 
-/** Whether the player scrolls a card it opens into view: when some of it is outside the room between `top` (the strip
- * at the top's bottom edge, or 0 when the strip scrolled away) and `bottom` (the dock's top edge). A card in full view
- * stays put. Only after the click that opened it, so the page never moves under a click being aimed. */
-export const scrollToCard = (r: { top: number; bottom: number }, room: { top: number; bottom: number }) =>
-  r.top < room.top || r.bottom > room.bottom
+/** How far the player moves the mock up so the part being commented on is in the room between `top` (the strip at the
+ * top) and `bottom` (the sheet): a part taller than the room shows its top. Negative moves it down. */
+export const liftFor = (part: { top: number; bottom: number }, room: { top: number; bottom: number }) =>
+  part.top < room.top ? part.top - room.top : Math.max(0, Math.min(part.bottom - room.bottom, part.top - room.top))
+
+/** Where the words of a pin go in a layer W × H: under its part, over it when there is no room below; with no part (a pin
+ * in the strip at the top), the layer's top right. */
+export function bubbleAt(s: Omit<Spot, 'id'> | null, b: { w: number; h: number }, W: number, H: number) {
+  if (!s) return { left: Math.max(0, W - b.w - 8), top: 8 }
+  const under = s.y + s.h + 8, over = s.y - b.h - 8
+  return { left: Math.max(8, Math.min(s.x + 12, W - b.w - 8)), top: Math.max(8, under + b.h <= H || over < 0 ? Math.min(under, H - b.h - 8) : over) }
+}
 
 /**
  * The stylesheets the player's frame takes, in order, for the theme the owner works in: Clean is Pico alone, as on

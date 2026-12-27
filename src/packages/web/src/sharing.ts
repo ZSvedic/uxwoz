@@ -20,7 +20,7 @@ import { exportPage } from './export-page.ts'
 import { ROLES, nameWrong, projectFacts } from './project-info.ts'
 import { keepPlace, put } from './focus.ts'
 import { $, state } from './state.ts'
-import { copyWay, dayOf, flash, SHARE_REFRESH_MS, whileOpen } from './pins.ts'
+import { byLine, copyWay, dayOf, flash, SHARE_REFRESH_MS, whileOpen } from './pins.ts'
 
 /** The edit link this page was opened by, if any: the app then shows its one project, without New project. */
 export const shareToken = location.pathname.match(/^\/s\/([a-f0-9]+)/)?.[1] ?? null
@@ -122,8 +122,6 @@ const thumbsOf = (list: Feedback[]) => {
   const up = list.filter((f) => f.kind === 'thumb' && f.up).length, down = list.filter((f) => f.kind === 'thumb' && !f.up).length
   return up + down ? `👍 ${up} · 👎 ${down}` : ''
 }
-/** One line of feedback: what was said, about which part or at which dead control (an old answer, or a comment with its label). */
-const lineOf = (f: Feedback) => f.kind === 'dead' || f.label ? `At "${f.label || 'a control'}" expected: ${f.text}` : `${f.text}${f.about ? ` (about: ${f.about})` : ''}`
 const mockTitle = (key: string, title: string) => { const e = state.entries.get(key); return e?.versions.length ? labelOf(e) : title || 'A deleted mock' }
 
 /** The Info row for a mock: its thumbs (its comments are listed apart). */
@@ -243,7 +241,7 @@ function feedbackPage(): HTMLElement[] {
   const groups = new Map<string, Feedback[]>()
   for (const f of [...all].reverse()) if (f.kind !== 'done') groups.set(f.screen, [...groups.get(f.screen) ?? [], f])
   const done = all.filter((f) => f.kind === 'done').reverse()
-  const parts = (f: Feedback) => [el('b', '', f.name), `: ${lineOf(f)}`, el('small', '', ` ${when(f.at)}${f.resolved ? ' · Resolved' : ''}`)]
+  const parts = (f: Feedback) => [el('span', '', f.text ?? ''), el('small', '', `${byLine(f)}${f.resolved ? ' · Resolved' : ''}`)]
   const said = (f: Feedback) => el('li', f.resolved ? 'resolved' : '', ...parts(f))
   // A comment on a drawn mock is a button to it; one on a deleted mock stays a plain line.
   const comment = (f: Feedback) => {

@@ -63,7 +63,7 @@ src/packages/core/src/       engine; frame.ts, keys.ts, models.ts and tree.ts al
   cache-boxes.ts Rules, the one box: its rules, its states and Undo, its state's number (`rev`), what a draw is
                  drawn from (`basis`), the paper
   frame.ts       the page inside a mock's frame and its script (its content policy, real clicks with the page's key, scroll, swipe, mouse
-                 drag, pinch, rows that wrap, parts for comments and their
+                 drag, pinch, rows that wrap, a hold on a part for a comment, how parts are called and found, their
                  pins' corners); the sizes;
                  while it streams, its finished parts and growing them in place
   zip.ts         a zip of stored entries, for Export project
@@ -119,11 +119,12 @@ src/packages/web/src/        the page
   project-info.ts what Project info says: the name's check, the size, models, cost, date; Share's words for each role (no DOM, tested)
   sharing.ts     the menu's Project info, Share and Feedback pages, which page it shows, an edit link's token on every call, the theme the links show
   comments.ts    the owner's comments: pins on the canvas, the list in Info, the jump to one
-  pins.ts        anchors, pin numbers, the pin layer and where pins sit, the player's frame size and theme files, trail,
-                 tab title and when it scrolls to a card; how Copy hands a link over and says Copied (no DOM, tested)
+  pins.ts        anchors, pin numbers, the pin layer and where pins sit, a comment's small line, the player's frame size
+                 and theme files, trail, tab title, how far the mock moves up over the sheet and where a pin's words
+                 go; how Copy hands a link over and says Copied (no DOM, tested)
   analytics.ts   counts to our own Umami, visits and `EVENTS`: `clean` builds all that is sent from lists; who counts
                  (imports nothing, tested)
-  player.html, player.ts       the player at /s/<token>
+  player.html, player.ts       the player at /s/<token>: the name card, the hold's comment sheet, pins, trips
   admin.html, admin-page.ts    the admin's page
   index.html, privacy.html, about.html   the app's page, the privacy page, /about (the script of both: privacy-page.ts)
   design/        the look: tokens.css (every colour), base.css, one file per part, motion.css, index.css;
@@ -197,7 +198,7 @@ the pane. Close your tab when you are done: the pane holds about nine.
   fail by design. The seven examples still open: they are recorded.
 - You can exercise the tree, Rules (add, change, delete, Undo), the cards (Edit, History with
   Undo and Redo on Habit detail, Info), the tour at `/tour`, Delete, Share,
-  Feedback, Export, and the player (walking, thumbs, a new comment, Done).
+  Feedback, Export, and the player (walking, holding a part to comment, its pin).
 - For live calls use the launch entry `uxwoz-rework` (port 3210, its own cache in `temp/`).
 - **A server started before your edit serves the old page.** Restart it, then look.
 - The pane cannot click inside a frame the canvas has scaled (send the frame's message by script, or

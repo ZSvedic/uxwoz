@@ -471,7 +471,7 @@ mock flips back first.
   (*@plant-page*), **Reached by** (the link from its parent in the tree: *A plant's row in Home*), **Model**
   (*GPT-6.1 Terra in 6.2 s for $0.0031*, or *… in 3.7 s, free* for a design that cost nothing,
   as a replayed example), **Old** for an old mock (*Drawn before Home or Rules last changed. Redraw
-  old mocks, under Rules, draws it again.*; Home's says *Rules* only), and for a project with share links its thumbs and **Comments** (see
+  old mocks, under Rules, draws it again.*; Home's says *Rules* only), and for a project with share links the thumbs its reviewers once sent and **Comments** (see
   Sharing), counted on the button (*ℹ️ 2*).
 
 ## Voice
@@ -584,8 +584,8 @@ click opens a mock.
   that opens the mock it sits on (a tab bar's own tab) leads nowhere new: a click on it stays.
 - **A link to a full web address** (`<a href="https://…">`) opens in a new tab.
 - **A control that leads nowhere** (a link with no address, an action with no `@`, a button or a row that
-  looks clickable and does nothing): a click says *This control leads nowhere yet*, in a shared link's
-  player too. One that does something gets no such word: a control the mock's own script listens to, or
+  looks clickable and does nothing): a click says *This control leads nowhere yet*, in a view link's
+  player too (a comment link's says *Not designed yet. Hold it to say what you expected.*). One that does something gets no such word: a control the mock's own script listens to, or
   after whose click anything in the mock changes (a field's words and the keyboard's place too), one marked
   as off (`aria-disabled`), a link to a part of the same mock, a bar's link to the mock it is in, a toggle
   that is on, a field, or the words of a control that works (a checkbox, a part that folds open). Nor does
@@ -709,7 +709,7 @@ the browser and says what they think. Nothing is real-time and nobody signs in: 
   shows. Roles:
   - **View** (*They click through the mocks.*): the player (below). A control with no drawn mock behind it says *Not designed yet*.
     Nothing is generated, so a viewer costs nothing.
-  - **View and comment** (*They click through the mocks and leave comments.*): the player plus feedback (below).
+  - **View and comment** (*They click through the mocks and leave comments.*): the player plus comments (below).
   - **Edit** (*They change this project, up to the number of new mocks and changes you set.*; only the owner can make one): the whole app on that project only. Its menu has Theme, Sound, About and Privacy, and it
     cannot delete Home. It has a budget (20 by default) of model calls (a new mock, Another, Draw
     again, an Edit), since they cost the owner's credits; the link shows how much is used. Past it, the red pill says *This link's budget is
@@ -727,59 +727,63 @@ the browser and says what they think. Nothing is real-time and nobody signs in: 
   more.*, with **Go to UXWoz**, and nothing else. The mock scrolls inside its
   frame as in the app. It plays no sounds and no animation. A click on a control opens the mock it
   names; `back` does what **← Back** does, to the mock the visitor came from; a control whose action names no mock leads
-  nowhere, as in the app. A mock wider than the window shrinks to fit.
-- **A name first, once** (comment links): the first press of **Comment**, a thumb or **Done**, or a
-  dead control, asks *Your name, so the owner knows who said it* in a card beside the mock, with
-  **Continue**. A dead control says *Not designed yet* first, and the card above the name too
-  (*Not designed yet. Tell the owner what you expected, after your name.*); then what the reviewer started carries on (opening another mock first closes the card and drops it). The browser keeps the name, so it is
-  never asked again. Nothing is stored about a visitor without a name: no feedback, no trip.
-- **Feedback** (comment links), on the wooden bar at the bottom, **Done** in ember: 👍 and 👎 for
-  the mock (a visitor's newest counts), **Comment** and **Done**. **Comment** is a mode for one
-  click: pressed, it says *Click the part you mean*, and the margin offers *The whole screen*; Esc
-  or a second press ends it. A click on a part opens a card pinned to that part, with a gold pin on
-  it numbered by time; *The whole screen* opens one pinned to no part. **Send** (Enter) keeps it,
-  Shift+Enter adds a line, **Cancel** drops it; the button says *Sending…* until the comment is in, and meanwhile Cancel waits
-  and the words cannot be changed. If the sending fails after the reviewer went on to another mock,
-  a message says so and names the mock where the words are kept: its card opens with them again there. Leaving the mock with words typed and not sent (a link in it,
-  **← Back**, the trail) asks *Drop the comment you are writing?* first. A dead control opens the same card pinned to the
-  control, asking *Not designed yet. What did you expect here?*; it is a comment too. **Done** asks
-  *Would you use this? Why or why not?* in the margin. There are no other dialogs, and nothing covers a
-  card's buttons. **Comment** does not move the page, so the click on a part lands where it was
-  aimed. Beside the mock the margin stays in view as the page scrolls (unless it is taller than the
-  mock); a card that opens with any of it out of sight, under the strip at the top or the dock, is
-  then scrolled into view.
-- **The margin** sits right of the mock when the window has room for the mock and about 280 px,
-  and under it otherwise; there *The whole screen* stands above the bar at the bottom, so the bar
-  never covers it. It lists this mock's comments by this visitor, by pin number: the part's
-  words (or *The whole screen*), the text, and *Resolved* once the owner resolved it. A comment
-  whose part is not in the mock any more says *About an earlier version* and has no pin. A pin's
-  click shows its card. Before the first comment the margin says *Comment pins what you say to a
-  part of the screen.* A reviewer sees only their own comments, which load with the page; nothing
+  nowhere, as in the app. A mock wider than the window shrinks to fit, and a taller one gets the window's height and
+  scrolls inside, so the page itself stays still and the line at the bottom covers none of the mock.
+- **A name first, once** (comment links): the first time a comment link is opened, before the mock, a card says
+  *Try Habits. This is a mock of an app. Click through it, and comment on anything you like or miss.* and asks
+  *Your name, so the owner knows who said it*, with **Start**. The browser keeps the name for every comment link, so it is
+  never asked again. Nothing is stored about a visitor without a name: no comment, no trip. A view link asks nothing.
+- **A tap uses the app, a hold comments on it** (comment links): a finger or a mouse button held still for half a
+  second on a part of the mock picks that part, and the click that would follow opens nothing. A finger that moves is
+  scrolling. Holding the page itself, beside every part, picks the whole screen. The part gets a gold frame and the rest
+  of the mock dims. A mouse cannot hold a chooser (it opens as the button goes down): its label can be held. In the
+  app's own canvas and in a view link a hold does nothing.
+- **One line** at the bottom says how: *Hold any part to comment.* (after a comment, *Sent. Hold another part to
+  comment.*), with **💬 Whole screen**, which is also the way in for the keyboard and a screen reader.
+- **The comment sheet** takes that line's place, just above the phone's keyboard, the same in a wide window: *About
+  Finding Your Voice* (or *About the whole screen*), one field, **Send** and ✕. The mock moves up so the part stays in
+  view over it. Enter sends, Shift+Enter adds a line. The button says *Sending…* until the comment is in, and meanwhile
+  ✕ waits and the words cannot be changed. An iPhone opens its keyboard after a hold only once the field is tapped;
+  **💬 Whole screen** opens it at once.
+- **Words typed are never lost**: ✕, Esc and leaving the mock ask *Drop the comment you are writing?* first, and
+  closing the page asks in the browser's own words; a tap beside the sheet closes it only while it is empty. If the
+  sending fails the words stay in the sheet and a message says why; if the reviewer went on to another mock meanwhile, it
+  names the mock where the words are kept, and the sheet opens with them again there.
+- **A control not designed yet** says *Not designed yet. Hold it to say what you expected.* and opens nothing; the
+  comment on it says so to the owner.
+- **A sent comment is a numbered pin** on its part; a tap on it shows the words there, and a tap elsewhere puts them
+  away. A comment with no place on the mock (about the whole screen, about a part that is not in the mock any more, or
+  resolved) has its number in the strip at the top, and its words then say what it is about, *in an earlier version* or
+  *Resolved*. There is no list. A reviewer sees only their own comments, which load with the page; nothing
   polls. Why: a potential customer who reads the others' comments first is no longer a fresh pair
   of eyes.
+- **Letters in the player's fields are 16 px**, so an iPhone does not zoom in on them.
 - **A part's words** are the texts inside it joined by spaces (*Desk 1 Desk 2*); a label shows at
-  most about 40 characters, then *…*.
+  most about 40 characters, then *…*. A field is called by its label, else its hint, else *Dropdown*, *Checkbox*,
+  *Option*, *Slider* or *Text field*, never by what is typed in it.
 - **An anchor** is the part's words, its tag and its place among the parts with the same tag and
   words. To find it again, the mock looks for the same tag and words, then the same words under
-  any tag. The model rewrites the markup on every Edit; the words are what survive.
+  any tag. The model rewrites the markup on every Edit; the words are what survive. A field a comment named by its tag
+  before XWZ096 is still found.
 - **A pin points at its part**: a gold circle with one sharp corner, sitting outside the part with
   that corner on one of the part's corners, so it covers none of its words. It tries top left, top
   right, bottom left, bottom right, and takes the first that covers no other part and no pin placed
   before it and stays inside the mock; with all four taken, top left; a pin that must step aside
   from a pin already there is a plain circle. A row and its first cell share a corner: the cell's pin takes another. The numbers
-  in the comment lists stay plain circles.
+  in Info's list and in the player's strip stay plain circles.
 - **Pins follow their part**: a pin moves with its part as the mock scrolls and hides while the
   part is outside the frame, in the player and in the app.
-- **Trips** (comment links): from the moment there is a name, the player sends each visit's mocks,
-  in order, and the dead controls clicked, as they change (the first 50 of each), the ones seen
-  before the name included.
+- **Trips** (comment links): once there is a name, the player sends each visit's mocks, in order, and the controls
+  not designed yet that were clicked, as they change (the first 50 of each).
 - **What the owner sees**: **Feedback** (the menu) turns the left panel to *Feedback*: by mock,
-  the newest first, with its thumbs (*👍 2 · 👎 1*) and each comment with the visitor's name and
-  the part it is about, muted and with *Resolved* once it is; then the answers to *Would you use this?*; then the trips, as *Ana: Home →
+  the newest first, each comment's words and under them, small, who said it and about what (*Ana, about Finding Your
+  Voice*, *about the whole screen*, *about Settings, not designed yet*), with no date, muted and with *Resolved* once it
+  is; then the trips, as *Ana: Home →
   Nights → Settings, 1 dead click (Pair watch)*. A comment there is a button: it closes the panel,
   makes its mock current and flips it to Info at that comment (a comment on a deleted mock stays a
-  plain line). A project keeps its last 500 comments, 500 thumbs, 500 answers and 500 trips; a
-  text is at most 1,000 characters. Deleting the project, or Start over, deletes its links and
+  plain line). A project keeps its last 500 comments and 500 trips; a
+  text is at most 1,000 characters. What reviewers sent before XWZ096 still shows: a mock's thumbs (*👍 2 · 👎 1*) and
+  the answers to *Would you use this?*. Deleting the project, or Start over, deletes its links and
   feedback.
 - **Pins on the canvas**: every drawn mock with open comments shows their gold pins on its parts,
   numbered by time as in the player, at the canvas's scale. A mock being drawn or changed shows
@@ -788,12 +792,11 @@ the browser and says what they think. Nothing is real-time and nobody signs in: 
   for a moment. The comments load when a project opens and when Share, Feedback or Info opens.
 - **A comment's number** is its place by time among all of its mock's comments, on a part or the
   whole screen, resolved or not, so Resolve and Reopen change no number; it is the same in the
-  player and the app. A comment on the whole screen has its number in both lists, and no pin.
+  player and the app. A comment on the whole screen has its number in the player's strip and in Info, and no pin on the mock.
 - **Comments in Info** lists the mock's comments from every reviewer: the open ones by number,
-  then the resolved ones, muted. Each shows its number in a gold dot, the
-  reviewer's name, the part's words (*The whole screen*; *At "Pair watch", not designed yet* for a
-  dead control), the text, when it was sent, *About an earlier version* when its part is not in
-  the mock any more, and **Resolve** (or **Reopen**). From the keyboard, Resolve leaves the focus on
+  then the resolved ones, muted. Each shows its number in a gold dot, the text, under it, small, the reviewer's name and
+  the part (*Ana, about Finding Your Voice*, as in Feedback; *in an earlier version* when its part is not in
+  the mock any more), and **Resolve** (or **Reopen**). From the keyboard, Resolve leaves the focus on
   its own comment, so a second Enter changes nothing. The reviewer sees *Resolved* on reload. An
   edit link shows no feedback, so it has no pins and no comments.
 - **The owner** (`UXWOZ_OWNER`): when set, the app and its API answer only a browser that opened
@@ -907,7 +910,7 @@ counting is blocked, slow or down, the person notices nothing.
 
 It also counts what people do, once it worked: the tour finished, New project opened, a Home or a mock drawn or
 failed, Another, an Edit (typed or spoken), Redraw old mocks, Undo and Redo, a rule changed, a link made,
-the zip exported, the prompt for an agent copied, a reviewer's thumb or comment and Done, the free credit used up, Ask for more, and sign-up. Each is a fixed
+the zip exported, the prompt for an agent copied, a reviewer's comment, the free credit used up, Ask for more, and sign-up. Each is a fixed
 name with a word or two from a fixed list, for example `draw-home` with *example, plants, laptop* and the model.
 
 What is sent: [public.md](public.md#what-the-counts-send).

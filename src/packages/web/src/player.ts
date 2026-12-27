@@ -1,7 +1,9 @@
 // The player of a share link: one mock at a time in a frame of its own size that scrolls inside, Back and the trail
-// of names. A comment link adds feedback, once the visitor gave a name: comments pinned to parts of the mock (the
-// pins follow the scroll) and listed in the margin beside it, a thumb, what a dead control should do, and a closing
-// answer. One dialog: before words being typed are dropped. Each visit sends its trip (the mocks seen, the dead controls clicked) as it changes.
+// of names. A comment link asks for a name first, then adds comments: a tap uses the app, a hold on a part (the frame
+// says which) opens the one sheet, just above the keyboard, with the part in a gold frame over it. A sent comment is a
+// numbered pin on its part, which shows the words; one with no place on the mock has its pin in the strip at the top.
+// One dialog: before words being typed are dropped. Each visit sends its trip (the mocks seen, the dead controls
+// clicked) as it changes.
 
 import type { Feedback } from '@uxwoz/core'
 import { FRAME_SANDBOX, framePage, type Device } from '@uxwoz/core/frame'
@@ -9,7 +11,7 @@ import { linkTarget } from '@uxwoz/core/keys'
 import { askRole, count, viewed } from './analytics.ts'
 import { el } from './boxes.ts'
 import { showPage } from './mock-frame.ts'
-import { anchorOf, numbered, partLabel, pinLayer, playerFit, playerThemeFiles, sideOf, scrollToCard, tabTitle, trailOf, visit, type Spot } from './pins.ts'
+import { aboutOf, anchorOf, bubbleAt, earlier, liftFor, numbered, pinLayer, playerFit, playerThemeFiles, sideOf, tabTitle, trailOf, visit, type Spot } from './pins.ts'
 import { couldNot, whyNot } from './plain.ts'
 
 interface Screen { key: string; name: string; title: string; html: string; device?: Device; parent: string | null }
@@ -27,7 +29,6 @@ const random = () => [...crypto.getRandomValues(new Uint8Array(12))].map((b) => 
 const visitor = store.get('uxwoz:visitor') ?? random()
 store.set('uxwoz:visitor', visitor)
 let name = store.get('uxwoz:visitor-name') ?? ''
-const nameNow = () => name
 
 let frame = $<HTMLIFrameElement>('frame')
 frame.setAttribute('sandbox', FRAME_SANDBOX)
@@ -44,7 +45,7 @@ let mine: Feedback[] = []
 const current = () => byKey.get(history.at(-1) ?? '')
 
 const post = (what: string, body: object) =>
-  fetch(`/api/s/${token}/${what}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ visitor, name: nameNow(), ...body }) })
+  fetch(`/api/s/${token}/${what}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ visitor, name, ...body }) })
 
 let toastTimer: ReturnType<typeof setTimeout> | undefined
 function toast(text: string, ms = 2500) {
@@ -58,28 +59,30 @@ function toast(text: string, ms = 2500) {
 let tripTimer: ReturnType<typeof setTimeout> | undefined
 /** The trip goes to the server a moment after it changes, once there is a name. */
 function sendTrip() {
-  if (map.role !== 'comment' || !nameNow()) return
+  if (map.role !== 'comment' || !name) return
   clearTimeout(tripTimer)
   tripTimer = setTimeout(() => post('trip', trip).catch(() => {}), 800)
 }
 
 // ---- Showing a screen
 
-/** The margin's width beside the mock; a narrower window has it under the mock. */
-const MARGIN_W = 280
-/** The frame has the mock's size and scrolls inside; a mock wider than the window shrinks to fit. The margin goes
- * right of it when there is room. */
+/** Room under the mock for the line at the bottom; a view link has none. */
+const FOOT_H = 64, EDGE = 16
+/** How much the mock is shrunk to fit. */
+let k = 1
+/** The frame has the mock's size and scrolls inside; a wider mock shrinks to fit the window, a taller one gets the
+ * window's height, so the line at the bottom covers none of it. */
 function layout() {
   const s = current()
   if (!s) return
-  const room = innerWidth - 32, { w, h, k } = playerFit(s.device, room)
-  $('stage').classList.toggle('wide', map.role === 'comment' && room >= w + 16 + MARGIN_W)
-  // On a narrow window the dock would cover *The whole screen* under the mock: there it is in the dock.
-  const before = $($('stage').classList.contains('wide') ? 'hint' : 'toast')
-  if (before.nextElementSibling !== $('whole')) before.after($('whole'))
-  frame.style.height = `${h}px`
-  Object.assign($('device').style, { width: `${w}px`, transform: k < 1 ? `scale(${k})` : '' })
-  Object.assign($('fit').style, { width: `${w * k}px`, height: `${h * k}px` })
+  const top = $('stage').getBoundingClientRect().top + scrollY
+  const fit = playerFit(s.device, innerWidth - 2 * EDGE, document.documentElement.clientHeight - top - EDGE - (map.role === 'comment' ? FOOT_H : EDGE))
+  k = fit.k
+  frame.style.height = `${fit.h}px`
+  Object.assign($('device').style, { width: `${fit.w}px`, transform: k < 1 ? `scale(${k})` : '' })
+  Object.assign($('fit').style, { width: `${fit.w * k}px`, height: `${fit.h * k}px` })
+  settle()
+  drawPins()
 }
 addEventListener('resize', layout)
 
@@ -90,10 +93,13 @@ function show(key: string, push = true) {
   // The stored HTML, as it is.
   // A new frame is asked where its parts are once it has loaded.
   frame.title = `${s.title}, mock`
-  frame = showPage(frame, framePage(s.html, css, true), () => locate())
+  frame = showPage(frame, framePage(s.html, css, true), () => {
+    if (map.role === 'comment') frame.contentWindow?.postMessage({ uxwoz: 'hold' }, '*')
+    locate()
+  })
   $('name').textContent = s.title
   // The partner's tab: the mock's name and Home's, not the sentence the owner typed to start the project.
-  document.title = tabTitle(s.title, map.name !== map.app ? map.name : byKey.get(map.root)?.title ?? '')
+  document.title = tabTitle(s.title, project())
   // Home has no Back and no trail: it would only say its name again.
   $('back').hidden = history.length < 2
   $('trail').replaceChildren(...trailOf(history).flatMap((k, i) => {
@@ -102,23 +108,21 @@ function show(key: string, push = true) {
     if (b instanceof HTMLButtonElement) b.addEventListener('click', () => { if (!leave()) return; history = history.slice(0, i + 1); show(k, false) })
     return i ? [' → ', b] : [b]
   }))
-  // A new mock (its frame starts out not picking): no card open, its pins once the frame says where its parts are.
-  picking = false
-  draft = null
-  // What waited for a name was about the mock before.
-  pending = null
+  // A new mock: no sheet, no words shown, its pins once the frame says where its parts are.
+  closeSheet()
+  opened = ''
   located = null
   spots = []
   asked++
+  $('hint').textContent = HINT
   addTo(trip.screens, s.title)
   sendTrip()
   layout()
-  showThumbs()
-  renderMargin()
-  drawPins()
   scrollTo(0, 0)
   bringUnsent()
 }
+/** The project's name, or Home's: not the sentence the owner typed to start it. */
+const project = () => (map.name !== map.app ? map.name : byKey.get(map.root)?.title ?? '')
 
 interface Part { text: string; tag: string; nth: number; x: number; y: number; w: number; h: number }
 /** A part as the frame described it, checked; null without words. */
@@ -128,24 +132,26 @@ function partOf(d: any): Part | null {
   return { text: d.text.slice(0, 120), tag: typeof d.tag === 'string' ? d.tag : '', nth: Math.max(0, n(d.nth)), x: n(d.x), y: n(d.y), w: n(d.w), h: n(d.h) }
 }
 
+/** The mock an action opens (`back` is the mock this one hangs under), or undefined: not designed yet. */
+function target(action: string): Screen | undefined {
+  const t = linkTarget(action)
+  return !t ? undefined : 'back' in t ? byKey.get(current()?.parent ?? map.root) : t.name === 'home' ? byKey.get(map.root) : byName.get(t.name)
+}
+/** A click on a control that leads nowhere: said, and nothing opens by itself. */
+const nowhere = (words: string) => (map.role === 'comment' ? toast('Not designed yet. Hold it to say what you expected.', 4000) : toast(words))
+
 /** A click in the mock: open the mock it names, else it is a dead control. */
-function go(action: string, label: string, part: Part | null) {
-  const s = current()
-  if (!s) return
+function go(action: string, label: string) {
+  // While a comment is written the mock is behind the sheet: only its own script could have sent this.
+  if (!current() || draft) return
   const t = linkTarget(action)
   // Back is the page's own ← Back: to the mock the visitor came from.
   if (t && 'back' in t && history.length > 1) return back()
-  const to = !t ? undefined : 'back' in t ? byKey.get(s.parent ?? map.root) : t.name === 'home' ? byKey.get(map.root) : byName.get(t.name)
-  if (to && to.key === s.key) return
-  // A mock's own script can post an action without a click: it never drops what the visitor is typing.
-  if (to) { if (leave()) show(to.key); return }
-  if (typing()) return
+  const to = target(action)
+  if (to) { if (to !== current()) show(to.key); return }
   addTo(trip.dead, label || 'a control')
   sendTrip()
-  // Said first, before a name is asked for: the click did something.
-  toast('Not designed yet')
-  if (map.role !== 'comment') return
-  withName(() => openDraft({ kind: 'comment', label: label || 'a control', ...part && { part } }, '', 'Not designed yet. What did you expect here?'), 'Not designed yet. Tell the owner what you expected, after your name.')
+  nowhere('Not designed yet')
 }
 
 addEventListener('message', (e) => {
@@ -159,19 +165,25 @@ addEventListener('message', (e) => {
     locate()
   }
   else if (d.uxwoz === 'open' && typeof d.url === 'string' && /^https?:\/\/\S+$/i.test(d.url) && d.url.length <= 2000) open(d.url, '_blank', 'noopener,noreferrer')
-  else if (d.uxwoz === 'nowhere') toast('This control leads nowhere yet.')
+  else if (d.uxwoz === 'nowhere') { if (!draft) nowhere('This control leads nowhere yet.') }
   else if (d.uxwoz === 'wheel') scrollBy(Number(d.dx) || 0, Number(d.dy) || 0)
-  else if (d.uxwoz === 'action' && typeof d.prompt === 'string') go(d.prompt, typeof d.label === 'string' ? d.label.slice(0, 80) : '', partOf(d.part))
-  else if (d.uxwoz === 'part' && picking) { const p = partOf(d); if (p) openDraft({ kind: 'comment', part: p }, '', 'Your comment') }
+  else if (d.uxwoz === 'action' && typeof d.prompt === 'string') go(d.prompt, typeof d.label === 'string' ? d.label.slice(0, 80) : '')
+  else if (d.uxwoz === 'touch') showWords('')
+  else if (d.uxwoz === 'hold' && map.role === 'comment' && !draft) {
+    const part = partOf(d.part), dead = part && typeof d.action === 'string' && d.action && !target(d.action)
+    openSheet({ ...part && { part }, ...dead && { label: part.text.slice(0, 80) } })
+    // An iPhone opens its keyboard only as a finger goes up (`released`); a focus before that would spoil it.
+    if (matchMedia('(pointer: fine)').matches) $('words').focus({ preventScroll: true })
+  }
+  else if (d.uxwoz === 'released' && draft) $('words').focus({ preventScroll: true })
   else if (d.uxwoz === 'located' && d.n === asked && Array.isArray(d.spots)) {
-    spots = d.spots.filter((x: any) => typeof x?.id === 'string').map((x: any) => ({ ...partOf({ ...x, text: '-' })!, id: x.id as string, side: sideOf(x.side) }))
+    spots = d.spots.filter((x: any) => typeof x?.id === 'string').map((x: any) => { const p = partOf({ ...x, text: '-' })!; return { id: x.id as string, x: p.x * k, y: p.y * k, w: p.w * k, h: p.h * k, side: sideOf(x.side) } })
     // Found counts a part scrolled out of view too: only a part not in the mock any more is about an earlier version.
     located = new Set([...spots.map((x) => x.id), ...Array.isArray(d.away) ? d.away.filter((x: unknown) => typeof x === 'string') : []])
-    draftFound = askedDraft && !!draft?.part
+    settle()
     drawPins()
-    renderMargin()
   }
-  else if (d.uxwoz === 'key' && d.key === 'Escape' && picking) setPicking(false)
+  else if (d.uxwoz === 'key' && d.key === 'Escape') escape()
 })
 
 function back() {
@@ -183,227 +195,203 @@ $('back').addEventListener('click', back)
 
 // ---- Feedback (comment links only)
 
-const DONE_ASKS = 'Would you use this? Why or why not?'
-/** Comment mode: the next click in the mock names a part. */
-let picking = false
-/** The card being written: a comment (on a part, a dead control or the whole mock) or the closing answer. While it is
+const HINT = 'Hold any part to comment.'
+/** The comment being written, on a part, a control not designed yet (`label`) or the whole screen. While it is
  * `sending`, its button says so and a second Send does nothing. */
-interface Draft { kind: 'comment' | 'done'; part?: Part; label?: string; sending?: boolean }
+interface Draft { part?: Part; label?: string; sending?: boolean }
 let draft: Draft | null = null
-/** Words whose sending failed after the visitor left their mock (`key`): its card opens with them again there, one at a
+/** Where the page was scrolled to before the sheet, for after: a phone's keyboard moves it. */
+let before = 0
+/** Whether Whole screen was pressed with the keyboard: its place is given back after. */
+let byKeys = false
+/** Words whose sending failed after the visitor left their mock (`key`): the sheet opens with them again there, one at a
  * time. */
 let unsent: { key: string; draft: Draft; text: string }[] = []
-/** What waits for the name card. */
-let pending: (() => void) | null = null
+/** The comment whose words show at its pin; '' for none. */
+let opened = ''
 /** The ids of this mock's comments the frame found, and where; null until it answers. */
 let located: Set<string> | null = null
 let spots: Spot[] = []
-/** Whether the frame has answered where the card being written is pinned: then its pin follows the scroll too. */
-let draftFound = false
-/** Counts the asks (and the mocks shown): `locate` carries it, and only the answer to the latest ask counts. Whether
- * that ask included the card being written. */
-let asked = 0, askedDraft = false
+/** Counts the asks (and the mocks shown): `locate` carries it, and only the answer to the latest ask counts. */
+let asked = 0
 
-/** Whether the open card has words typed in it. */
-const typing = () => !!draft && !!$<HTMLTextAreaElement>('composerText').value.trim()
-/** Leaving the mock drops the card being written: ask first when it has words that are not on their way already. */
+const words = $<HTMLTextAreaElement>('words')
+/** Whether the open sheet has words typed in it. */
+const typing = () => !!draft && !!words.value.trim()
+/** Closing the sheet or leaving the mock drops the comment being written: ask first when it has words that are not on
+ * their way already. */
 const leave = () => !typing() || !!draft?.sending || confirm('Drop the comment you are writing?')
+addEventListener('beforeunload', (e) => { if (typing()) e.preventDefault() })
 
-const thisScreen = () => mine.filter((f) => f.screen === current()?.key)
-const pinned = () => numbered(thisScreen()).filter((x) => x.open)
-/** The number a new comment on this mock gets: after the last one this visitor knows of. */
-const nextNumber = () => Math.max(0, ...numbered(thisScreen()).map((x) => x.n)) + 1
+const comments = () => numbered(mine.filter((f) => f.screen === current()?.key))
 
-/** Scroll a card the player opened into view when some of it is out of sight (`scrollToCard`): between the strip at
- * the top, while it shows, and the dock. Then focus `field`. */
-function bring(card: HTMLElement, field: HTMLElement) {
-  const room = { top: Math.max(0, document.querySelector('.bar')!.getBoundingClientRect().bottom), bottom: $('tools').hidden ? innerHeight : document.querySelector('.dock')!.getBoundingClientRect().top }
-  if (scrollToCard(card.getBoundingClientRect(), room)) card.scrollIntoView({ block: 'nearest' })
-  field.focus({ preventScroll: true })
-}
-
-/** Run `then` now if the visitor has a name, else after the name card; `why` says on the card what the click did. */
-function withName(then: () => void, why = '') {
-  if (nameNow()) return then()
-  pending = then
-  $('nameWhy').textContent = why
-  $('nameWhy').hidden = !why
-  renderMargin()
-  bring($('nameCard'), $('who'))
-}
-$('nameCard').addEventListener('submit', (e) => {
-  e.preventDefault()
-  const typed = $<HTMLInputElement>('who').value.trim()
-  if (!typed) return $('who').focus()
-  name = typed
-  store.set('uxwoz:visitor-name', typed)
-  const then = pending
-  pending = null
-  sendTrip()
-  renderMargin()
-  then?.()
-})
-
-/** Start or end picking, in the page and in the frame together: every way out of picking goes through here. */
-function pick(on: boolean) {
-  if (!on && !picking) return
-  picking = on
-  frame.contentWindow?.postMessage(on ? { uxwoz: 'name-part' } : { uxwoz: 'name-part', off: true }, '*')
-}
-function setPicking(on: boolean) {
-  pick(on)
-  if (on) draft = null
-  if (on) toast('Click the part you mean')
-  renderMargin()
-  drawPins()
-  // The page does not move: the next click is aimed at the mock as it is now.
-  if (!on) bringUnsent()
-}
-addEventListener('keydown', (e: KeyboardEvent) => { if (e.key === 'Escape' && picking) setPicking(false) })
-
-/** Open the card beside the mock: the part's words and its pin to come, a question or a placeholder; with `text`, words
- * that were not sent. */
-function openDraft(d: Draft, question: string, placeholder: string, text = '') {
-  pick(false)
-  // The card is open: *Click the part you mean* has done its work. Why the words were not sent stays.
-  if (!text) { clearTimeout(toastTimer); $('toast').hidden = true }
+/** Open the sheet; with `text`, words that were not sent. */
+function openSheet(d: Draft, text = '') {
+  // Why the words were not sent stays.
+  if (!text) $('toast').hidden = true
   draft = d
-  draftFound = false
-  $('composerQ').textContent = question
-  $('composerQ').hidden = !question
-  $('composerPin').textContent = String(nextNumber())
-  $('composerAbout').textContent = d.part ? partLabel(d.part.text) : 'The whole screen'
-  $('composer').querySelector('.head')!.toggleAttribute('hidden', d.kind === 'done')
-  Object.assign($<HTMLTextAreaElement>('composerText'), { value: text, placeholder })
-  renderMargin()
+  before = scrollY
+  opened = ''
+  words.value = text
+  $('aboutWhat').textContent = aboutOf({ about: d.part?.text })
+  $('foot').hidden = true
+  $('sheet').hidden = false
+  $('pins').classList.add('holding')
+  drawSheet()
   drawPins()
   locate()
-  bring($('composer'), $('composerText'))
 }
-function closeDraft() {
+/** Close the sheet; what it held is gone. */
+function closeSheet() {
+  if (!draft) return
   draft = null
-  renderMargin()
+  words.blur()
+  $('sheet').hidden = true
+  $('foot').hidden = false
+  if (byKeys) $('whole').focus({ preventScroll: true })
+  byKeys = false
+  $('pins').classList.remove('holding')
+  scrollTo(0, before)
+  settle()
   drawPins()
+}
+/** ✕ and Esc. */
+function cancel() {
+  if (!draft || draft.sending || !leave()) return
+  closeSheet()
   bringUnsent()
 }
-/** This mock's words that were not sent open in their card again, once no other card is open. */
+$('close').addEventListener('click', cancel)
+const escape = () => (draft ? cancel() : showWords(''))
+addEventListener('keydown', (e: KeyboardEvent) => { if (e.key === 'Escape' && !e.isComposing) escape() })
+$('whole').addEventListener('click', (e) => { openSheet({}); byKeys = !e.detail; words.focus({ preventScroll: true }) })
+// A tap beside the sheet closes it while it is empty, and any tap puts away the words of a pin.
+$('pins').addEventListener('click', (e) => { if (e.target === $('pins') && !typing()) cancel() })
+addEventListener('pointerdown', (e) => { if (e.target instanceof Element && !e.target.closest('.bubble, .pins button, .loose button')) showWords('') })
+
+/** The sheet's button and field as they are now, the field as tall as its words. */
+function drawSheet() {
+  const send = $<HTMLButtonElement>('send')
+  // What is on its way can be neither called back nor changed.
+  send.disabled = $<HTMLButtonElement>('close').disabled = words.readOnly = !!draft?.sending
+  send.textContent = send.disabled ? 'Sending…' : 'Send'
+  words.style.height = ''
+  words.style.height = `${Math.min(120, words.scrollHeight + 4)}px`
+  settle()
+}
+words.addEventListener('input', drawSheet)
+
+/** The box of the part being commented on, in the pins' layer; for the whole screen the layer, less its gold frame. */
+function heldBox(): Omit<Spot, 'id'> {
+  const W = $('pins').clientWidth, H = $('pins').clientHeight
+  if (!draft?.part) return { x: 7, y: 7, w: W - 14, h: H - 14 }
+  const s = spots.find((x) => x.id === 'new') ?? { ...draft.part, x: draft.part.x * k, y: draft.part.y * k, w: draft.part.w * k, h: draft.part.h * k }
+  const y = Math.max(0, s.y), x = Math.max(0, s.x)
+  return { x, y, w: Math.min(W, s.x + s.w) - x, h: Math.min(H, s.y + s.h) - y }
+}
+/** The sheet sits on the keyboard, whatever its height, and the mock moves up so the part stays in view over it. */
+function settle() {
+  const v = window.visualViewport
+  const keys = draft && v ? Math.max(0, document.documentElement.clientHeight - v.height - v.offsetTop) : 0
+  $('dock').style.bottom = `${keys}px`
+  let lift = 0
+  if (draft?.part) {
+    const top = $('stage').getBoundingClientRect().top + EDGE, b = heldBox()
+    // An open keyboard shows a piece of the page, which it may have moved: the piece's top, where rectangles are measured.
+    const room = { top: Math.max(v ? v.pageTop - scrollY : 0, document.querySelector('.bar')!.getBoundingClientRect().bottom) + 12, bottom: $('sheet').getBoundingClientRect().top - 12 }
+    lift = liftFor({ top: top + b.y, bottom: top + b.y + b.h }, room)
+  }
+  $('fit').style.transform = lift ? `translateY(${-lift}px)` : ''
+}
+for (const n of ['resize', 'scroll']) window.visualViewport?.addEventListener(n, settle)
+
+/** This mock's words that were not sent open in the sheet again, once it is free. */
 function bringUnsent() {
   const key = current()?.key, u = unsent.find((x) => x.key === key)
-  if (!u || draft || pending || picking) return
+  if (!u || draft) return
   unsent = unsent.filter((x) => x !== u)
-  const done = u.draft.kind === 'done'
-  openDraft(u.draft, done ? DONE_ASKS : '', done ? '' : 'Your comment', u.text)
+  openSheet(u.draft, u.text)
 }
-$('composerCancel').addEventListener('click', closeDraft)
-$('whole').addEventListener('click', () => openDraft({ kind: 'comment' }, '', 'Your comment'))
 // Enter sends, Shift+Enter adds a line.
-$('composerText').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); $<HTMLFormElement>('composer').requestSubmit() } })
+words.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); $<HTMLFormElement>('composer').requestSubmit() } })
 $('composer').addEventListener('submit', async (e) => {
   e.preventDefault()
-  const d = draft, s = current(), text = $<HTMLTextAreaElement>('composerText').value.trim()
+  const d = draft, s = current(), text = words.value.trim()
   if (!d || !s || d.sending) return
-  if (!text) return $('composerText').focus()
-  const f = { kind: d.kind, screen: s.key, title: s.title, text, ...d.label && { label: d.label }, ...d.part && { about: d.part.text, tag: d.part.tag, nth: d.part.nth } }
+  if (!text) return words.focus()
+  const f = { kind: 'comment', screen: s.key, title: s.title, text, ...d.label && { label: d.label }, ...d.part && { about: d.part.text, tag: d.part.tag, nth: d.part.nth } }
   d.sending = true
-  renderMargin()
-  const id = await send(f, () => (draft === d ? '' : ` Your words are kept on ${s.title}.`))
+  drawSheet()
+  const res = await post('feedback', f).catch(() => null)
+  const b = await res?.json().catch(() => null)
   d.sending = false
-  renderMargin()
-  if (id == null) {
+  if (draft === d) drawSheet()
+  if (!res?.ok) {
     // Its mock was left meanwhile: the words wait there.
-    if (draft !== d) { unsent.push({ key: s.key, draft: d, text }); bringUnsent() }
+    const left = draft !== d
+    toast(`Could not send: ${whyNot(res, b)}${left ? `. Your words are kept on ${s.title}.` : ''}`, 8000)
+    if (left) { unsent.push({ key: s.key, draft: d, text }); bringUnsent() }
     return
   }
-  count(d.kind === 'done' ? 'review-done' : 'review-comment')
-  mine.push({ id, at: new Date().toISOString(), visitor, name: nameNow(), ...f, ...sentN != null && { n: sentN } } as Feedback)
-  toast('Thanks, sent.')
-  if (draft === d) closeDraft()
+  count('review-comment')
+  mine.push({ id: String(b?.id ?? ''), at: new Date().toISOString(), visitor, name, ...f, ...Number.isInteger(b?.n) && { n: b.n } } as Feedback)
+  if (draft === d) closeSheet()
+  $('hint').textContent = 'Sent. Hold another part to comment.'
   locate()
+  drawPins()
 })
 
-/** The number the server gave the comment sent last (its place among all of its mock's comments). */
-let sentN: number | undefined
-/** Send one feedback; its id, or null after saying why it failed, and `more`. */
-async function send(body: object, more = () => ''): Promise<string | null> {
-  const res = await post('feedback', body).catch(() => null)
-  const b = await res?.json().catch(() => null)
-  sentN = Number.isInteger(b?.n) ? b.n : undefined
-  if (res?.ok) return String(b?.id ?? '')
-  const kept = more()
-  toast(`Could not send: ${whyNot(res, b)}${kept && `.${kept}`}`, kept ? 8000 : undefined)
-  return null
-}
-
-/** The thumbs show this visitor's newest for the mock. */
-function showThumbs() {
-  const t = thisScreen().filter((f) => f.kind === 'thumb').at(-1)
-  $('up').classList.toggle('on', t?.up === true)
-  $('down').classList.toggle('on', t?.up === false)
-}
-for (const [id, up] of [['up', true], ['down', false]] as const) $(id).addEventListener('click', () => withName(async () => {
-  const s = current()
-  if (!s) return
-  const got = await send({ kind: 'thumb', screen: s.key, up })
-  if (got == null) return
-  count('review-comment')
-  mine = mine.filter((f) => !(f.kind === 'thumb' && f.screen === s.key))
-  mine.push({ id: got, at: new Date().toISOString(), visitor, name: nameNow(), screen: s.key, title: s.title, kind: 'thumb', up })
-  showThumbs()
-  toast('Thanks.')
-}))
-// With words typed in the open card, Comment keeps that card and does not start picking.
-$('comment').addEventListener('click', () => withName(() => (typing() ? $('composerText').focus() : setPicking(!picking))))
-$('done').addEventListener('click', () => withName(() => (typing() ? $('composerText').focus() : openDraft({ kind: 'done' }, DONE_ASKS, ''))))
-
-/** The margin: the name card, the card being written, then this mock's comments by pin number. */
-function renderMargin() {
-  if (map.role !== 'comment') return
-  const list = numbered(thisScreen())
-  $('comment').classList.toggle('on', picking)
-  $('comment').setAttribute('aria-pressed', String(picking))
-  $('whole').hidden = !picking
-  $('nameCard').hidden = !pending
-  $('composer').hidden = !draft
-  const sendButton = $<HTMLButtonElement>('composerSend')
-  sendButton.disabled = !!draft?.sending
-  // What is on its way can be neither called back nor changed.
-  $<HTMLButtonElement>('composerCancel').disabled = $<HTMLTextAreaElement>('composerText').readOnly = sendButton.disabled
-  sendButton.textContent = sendButton.disabled ? 'Sending…' : 'Send'
-  $('hint').hidden = list.length > 0 || picking || !!draft || !!pending
-  $('slips').replaceChildren(...list.map(({ f, n }) => {
-    const gone = !f.resolved && anchorOf(f) && located && !located.has(f.id)
-    const state = f.resolved ? 'Resolved' : gone ? 'About an earlier version' : ''
-    const li = el('li', 'slip', el('div', 'head', n ? el('span', 'dot', String(n)) : '', el('small', '', partLabel(f.about || f.label || '') || 'The whole screen')),
-      el('p', '', f.text ?? ''), ...state ? [el('small', 'state', state)] : [])
-    li.dataset.id = f.id
-    return li
-  }))
-}
-
-/** Ask the frame where this mock's open, anchored comments are (those in its view); the pins follow its answer. */
+/** Ask the frame where this mock's open, anchored comments are, and the part being commented on; what shows follows
+ * its answer. */
 function locate() {
   if (map.role !== 'comment') return
-  const anchors = pinned().map((x) => anchorOf(x.f)).filter((a) => a != null)
-  askedDraft = draft?.kind === 'comment' && !!draft.part
-  if (askedDraft) anchors.push({ id: 'new', text: draft!.part!.text, tag: draft!.part!.tag, nth: draft!.part!.nth })
+  const anchors = comments().filter((x) => x.open).map((x) => anchorOf(x.f)).filter((a) => a != null)
+  if (draft?.part) anchors.push({ id: 'new', text: draft.part.text, tag: draft.part.tag, nth: draft.part.nth })
   frame.contentWindow?.postMessage({ uxwoz: 'locate', n: ++asked, anchors }, '*')
 }
 
-/** The pins over the mock: one per located comment, and the one of the card being written. */
+/** Show a comment's words at its pin; the same pin again, or '', puts them away. */
+function showWords(id: string) {
+  if (!id && !opened) return
+  opened = id === opened ? '' : id
+  drawPins()
+}
+
+/** The pins: one on each part with an open comment; in the strip at the top those with no place on the mock (about the
+ * whole screen, about a part that is gone, resolved). Then the words of the one opened, and the part being commented on. */
 function drawPins() {
-  const numbers = new Map(pinned().map((x) => [x.f.id, x.n] as [string, number]))
-  const all = [...spots]
-  // The new card's pin: where the part was clicked, until the frame says where it is now.
-  if (draft?.kind === 'comment' && draft.part) {
-    if (!draftFound) all.push({ ...draft.part, id: 'new' })
-    numbers.set('new', nextNumber())
+  if (map.role !== 'comment') return
+  const layer = $('pins'), all = comments()
+  const onPart = all.filter(({ f, open }) => open && anchorOf(f) && (!located || located.has(f.id)))
+  pinLayer(layer, draft ? [] : spots, new Map(onPart.map((x) => [x.f.id, x.n])), showWords)
+  // Drawn again only when they change, so the one pressed keeps the keyboard's place.
+  const loose = all.filter((x) => !onPart.includes(x)), strip = $('loose')
+  if ([...strip.children].map((b) => (b as HTMLElement).dataset.id).join() !== loose.map((x) => x.f.id).join()) strip.replaceChildren(...loose.map(({ f, n }) => {
+    const b = el('button', 'dot', String(n))
+    b.dataset.id = f.id
+    b.addEventListener('click', () => showWords(f.id))
+    return b
+  }))
+  strip.hidden = !!draft
+  for (const { f, n } of all) {
+    const b = document.querySelector<HTMLElement>(`:is(.pins, .loose) [data-id="${f.id}"]`)
+    b?.setAttribute('aria-label', `Comment ${n}: ${f.text}`)
+    b?.setAttribute('aria-expanded', String(opened === f.id))
   }
-  pinLayer($('pins'), all, numbers, (id) => {
-    const card = id === 'new' ? $('composer') : $('slips').querySelector<HTMLElement>(`[data-id="${id}"]`)
-    for (const x of document.querySelectorAll('.ring')) x.classList.remove('ring')
-    card?.classList.add('ring')
-    card?.scrollIntoView({ block: 'nearest' })
-  })
+  layer.querySelector('.held')?.remove()
+  if (draft) {
+    const held = el('div', 'held'), b = heldBox()
+    Object.assign(held.style, { left: `${b.x}px`, top: `${b.y}px`, width: `${b.w}px`, height: `${b.h}px` })
+    layer.append(held)
+  }
+  const said = all.find((x) => x.f.id === opened)?.f, bubble = $('bubble'), at = spots.find((x) => x.id === opened)
+  const off = loose.some((x) => x.f === said)
+  bubble.hidden = !said || !off && !at
+  if (!said || bubble.hidden) return
+  const small = `About ${aboutOf(said)}${said.resolved ? ' · Resolved' : anchorOf(said) ? earlier : ''}`
+  bubble.replaceChildren(el('p', '', said.text ?? ''), ...off ? [el('small', '', small)] : [])
+  const p = bubbleAt(off ? null : at!, { w: bubble.offsetWidth, h: bubble.offsetHeight }, layer.clientWidth, layer.clientHeight)
+  Object.assign(bubble.style, { left: `${p.left}px`, top: `${p.top}px` })
 }
 
 // ---- Start
@@ -431,8 +419,32 @@ async function init() {
     const got = await fetch(`/api/s/${token}/feedback?visitor=${visitor}`).then((r) => r.json()).catch(() => null)
     mine = Array.isArray(got?.feedback) ? got.feedback : []
   }
-  $('tools').hidden = $('margin').hidden = map.role !== 'comment'
+  if (map.role === 'comment' && !name) return hello()
+  start()
+}
+
+function start() {
+  $('stage').hidden = false
+  $('foot').hidden = map.role !== 'comment'
   show(map.root)
 }
+
+/** The first comment link opened in this browser: what this is and the visitor's name, before the mock. */
+function hello() {
+  $('stage').hidden = true
+  $('name').textContent = document.title = project()
+  $('helloTitle').textContent = `Try ${project()}`
+  $('hello').hidden = false
+  if (matchMedia('(pointer: fine)').matches) $('who').focus()
+}
+$('hello').addEventListener('submit', (e) => {
+  e.preventDefault()
+  name = $<HTMLInputElement>('who').value.trim()
+  if (!name) return $('who').focus()
+  store.set('uxwoz:visitor-name', name)
+  $('hello').hidden = true
+  $('who').blur()
+  start()
+})
 
 init().catch((e) => { console.warn(e); note(`${couldNot('load this project')}.`) })

@@ -8,7 +8,7 @@ import type { Gate } from './public.ts'
 import { isTour } from './tour.ts'
 import { numbers } from './pins.ts'
 
-/** How many of each kind a mockup keeps (comments, thumbs, answers, trips; the oldest go), the most screens and dead clicks
+/** How many comments and trips a mockup keeps (the oldest go; the thumbs and answers sent before XWZ096 stay), the most screens and dead clicks
  * a trip keeps, the longest text, an edit link's default cap. */
 export const SHARE_KEEP = 500
 export const TRIP_KEEP = 50
@@ -47,8 +47,6 @@ function capped<T>(list: T[], same: (x: T) => boolean = () => true) {
   const drop = new Set(mine.slice(0, mine.length - SHARE_KEEP))
   list.splice(0, list.length, ...list.filter((x) => !drop.has(x)))
 }
-/** Feedback kinds kept apart, so one kind cannot push out another: comments, thumbs, answers (Done, and the old dead controls). */
-const groupOf = (kind: Feedback['kind']) => (kind === 'dead' ? 'done' : kind)
 const titleOf = (e: CacheEntry) => e.versions.at(-1)?.name || e.name || HOME_NAME
 /** A request's host as the browser sent it: `X-Forwarded-Host` when a proxy sets it (its first value), else the Host header, else the URL's. */
 export const hostOf = (req: Request) => req.headers.get('x-forwarded-host')?.split(',')[0]?.trim() || (req.headers.get('host') ?? new URL(req.url).host)
@@ -139,27 +137,23 @@ export function sharing(desks: Desks, api: Api, pages: { app: Route; player: Rou
       return json({ role: f.share.role, app: sentenceOf(c.get(f.root)?.app ?? f.root), name: projectName(c.get(f.root), f.root), theme: c.sharedOf(f.root).theme ?? SHARE_THEMES[0], ...playerMap(c, f.root) })
     },
     '/api/s/:token/feedback': { POST: visitor((b, root, who, cache) => {
-      const kind = b?.kind
-      if (!['comment', 'thumb', 'done'].includes(kind)) return fail('unknown kind')
+      if (b?.kind !== 'comment') return fail('unknown kind')
       const text = typeof b?.text === 'string' ? b.text.trim() : ''
       if (text.length > FEEDBACK_CHARS) return fail(`a text must be at most ${FEEDBACK_CHARS} characters`)
-      if (kind !== 'thumb' && !text) return fail('write something first')
+      if (!text) return fail('write something first')
       const screen = cache.get(String(b?.screen ?? ''))
-      const at = screen && normalizePrompt(screen.app) === root ? screen : undefined
-      if (kind !== 'done' && !at) return fail('no such mock', 404)
+      if (!screen || normalizePrompt(screen.app) !== root) return fail('no such mock', 404)
       const about = str(b?.about, 120), tag = str(b?.tag, 20), label = str(b?.label, 80)
       const nth = Number.isInteger(b?.nth) && b.nth >= 0 && b.nth <= 999 ? b.nth as number : undefined
-      const f: Feedback = { id: hex(8), at: new Date().toISOString(), ...who, screen: at?.key ?? root, title: at ? titleOf(at) : '', kind,
-        ...(text && { text }), ...(about && { about }), ...(about && /^[a-z][a-z0-9]*$/.test(tag) && { tag }), ...(about && nth != null && { nth }),
-        ...(kind === 'thumb' && { up: !!b?.up }), ...(label && { label }) }
+      const f: Feedback = { id: hex(8), at: new Date().toISOString(), ...who, screen: screen.key, title: titleOf(screen), kind: 'comment', text,
+        ...(about && { about }), ...(about && /^[a-z][a-z0-9]*$/.test(tag) && { tag }), ...(about && nth != null && { nth }),
+        ...(label && { label }) }
       const list = cache.ownShared(root).feedback
-      // One thumb per visitor and screen: the newest counts.
-      if (kind === 'thumb') list.splice(0, list.length, ...list.filter((x) => !(x.kind === 'thumb' && x.visitor === f.visitor && x.screen === f.screen)))
       list.push(f)
-      capped(list, (x) => groupOf(x.kind) === groupOf(kind))
+      capped(list, (x) => x.kind === 'comment')
       saveSoon(cache)
       // A comment's number: its place by time among all of its mock's comments, the same as the owner's.
-      return json({ ok: true, id: f.id, ...(kind === 'comment' && { n: numbers(list).get(f.id) }) })
+      return json({ ok: true, id: f.id, n: numbers(list).get(f.id) })
     }),
     // A visitor's own feedback, to show again on reload; never another visitor's.
     GET: (req: Request) => {

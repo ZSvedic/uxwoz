@@ -209,15 +209,15 @@ scheme from `X-Forwarded-Proto` (its first value) when present, else the request
   routes: `GET /api/s/:token/map` → `{role, app, name, theme, root, screens: {key, name, title, html,
   device, parent}[]}` (`app` the sentence, `name` the name the project shows; drawn screens' showing versions and their tree parents only; it counts an
   open in memory; a GET never writes the file), `POST /api/s/:token/feedback {visitor, name, kind,
-  screen, text?, about?, tag?, nth?, up?, label?}` → `{ok, id, n?}` (`n` is a comment's number on its mock; `kind` comment, thumb or done; 400
-  *Type your name first.* without a `name`, for a text over 1,000 characters, or an empty one but a
-  thumb; 404 for a screen not in the mockup; `about` is kept to 120 characters, `tag` to 20 lower case
+  screen, text, about?, tag?, nth?, label?}` → `{ok, id, n?}` (`n` is a comment's number on its mock; `kind` is comment, else 400; 400
+  *Type your name first.* without a `name`, for a text over 1,000 characters, or an empty
+  one; 404 for a screen not in the mockup; `about` is kept to 120 characters, `tag` to 20 lower case
   letters and digits, `nth` to an integer 0-999, `label` to 80; a comment with `label` is one at a dead
   control), `GET /api/s/:token/feedback?visitor=` → `{feedback}` (that visitor's own comments,
-  thumbs and answers with `resolved`; empty for an unknown or malformed visitor; never another
+  and the thumbs and answers they once sent, with `resolved`; empty for an unknown or malformed visitor; never another
   visitor's), `POST /api/s/:token/trip {id, visitor, name, screens, dead}` (400 without a `name`;
   replaces the trip with that id; at most 50 screens and 50 dead clicks). All three are 403 for a view
-  link. A mockup keeps 500 of each: comments, thumbs, answers (Done, and the old dead controls), trips.
+  link. A mockup keeps its last 500 comments and 500 trips; the thumbs and answers of before XWZ096 stay.
   The two POSTs save the file at most once a second. `POST /api/feedback {app, id, resolved}` (the
   owner only: 403 through an edit link) sets or clears a comment's `resolved` → `{ok}`; 404 for an
   unknown id. Every request body is at most 64 KB, its length stated or not (`BODY_MAX` in
@@ -289,10 +289,12 @@ only from a card's own frame.
                                      // ones by the screen's points (pinchPoint), so the frame moving under
                                      // the fingers does not count; the canvas follows the middle and, once
                                      // the spread changed by more than 5% (touchStep), zooms by how it grew
-{ uxwoz: 'part', text, tag, nth, x, y, w, h } // the part clicked after the page sent { uxwoz: 'name-part' }:
-                                     // its words (60 characters), tag, place among the parts with the same
-                                     // tag and words, and its rectangle in the frame's own pixels; while
-                                     // picking, the part under the pointer has an outline
+{ uxwoz: 'hold', part?, action? }    // a press held still for 500 ms, only after the page sent { uxwoz: 'hold' }: the part
+                                     // under it and its action, or no part for the page itself; the click that follows
+                                     // is dropped. `part` is { text, tag, nth, x, y, w, h }: its words (60 characters;
+                                     // a field's label, hint or kind), tag, place among the parts with the same
+                                     // tag and words, and its rectangle in the frame's own pixels
+{ uxwoz: 'released' }                // the finger or the button of that hold went up: the page moves the focus to its field
 { uxwoz: 'located', n, spots: [{ id, x, y, w, h, side }], away: [id] } // the answer to locate (n echoed): an
                                      // anchor not found, or outside the frame's view, has no spot; `away` names the
                                      // ones found outside the view (their part is still there, its pin hides);
@@ -302,7 +304,7 @@ only from a card's own frame.
 
 A frame has its device's size and scrolls inside, so it reports no size; one finger on it moves the
 canvas only once the page under it can scroll no further that way. An `action` also carries `part`, the control clicked as above. The page sends the frame
-`{ uxwoz: 'name-part' }` to pick a part, `{ uxwoz: 'name-part', off: true }` to stop picking, and
+`{ uxwoz: 'hold' }` once it has loaded to have holds named (the player of a comment link only), and
 `{ uxwoz: 'locate', anchors: [{ id, text, tag, nth }] }` (at most 200) to find parts again: the `nth`
 element with that tag and words (the first if there are fewer), else the first part of any tag with
 those words. `locate` may carry `n`, a number the page bumps for each screen it shows; `located` echoes it
@@ -364,8 +366,8 @@ Shared     { shares: Share[]; feedback: Feedback[]; trips: Trip[]; theme?; hando
            // theme: the one the owner works in, which the links show (none: mockup)
 Share      { token; role: 'view' | 'comment' | 'edit'; createdAt; cap?; used; opens }   // token: 32 hex characters
 Feedback   { id; at; visitor; name; screen: key; title; kind: 'comment' | 'thumb' | 'dead' | 'done'; text?; about?; tag?; nth?;
-             up?; label?; resolved? }   // id: 16 hex, given on load to old entries; 'dead' is read, no longer
-             // written; about, tag, nth: the anchor; resolved: when the owner resolved it
+             up?; label?; resolved? }   // id: 16 hex, given on load to old entries; 'thumb', 'dead' and 'done' are
+             // read, no longer written; about, tag, nth: the anchor; resolved: when the owner resolved it
 Trip       { id; visitor; name; at; screens: string[]; dead: string[] }   // the last 500 feedback and trips are kept
 TreeNode   { level; parent: key | null; label }
              // from screenTree: level 1 is the first screen, the fewest clicks from it otherwise; the

@@ -55,7 +55,6 @@ export const EVENTS = {
   export: { 'all drawn': YES_NO },
   'copy-prompt': { 'all drawn': YES_NO },
   'review-comment': {},
-  'review-done': {},
   'limit-hit': { who: ['visitor', 'user'] },
   'ask-code': {},
   'signed-in': { new: YES_NO },

@@ -72,7 +72,7 @@ describe('sharing', () => {
     expect(map.screens[1].html).toBe('<h1>Nights</h1><button data-action="back">Back</button>')
   })
 
-  test('feedback and trips: a view link 403, a comment link stores them, the newest thumb counts, texts, lists and trips capped', async () => {
+  test('feedback and trips: a view link 403, a comment link stores them, thumbs and answers sent before stay, texts, lists and trips capped', async () => {
     const { cache, home, nights } = mockup()
     start(cache)
     const view = await share('view'), comment = await share('comment')
@@ -80,12 +80,14 @@ describe('sharing', () => {
     const send = (token: string, body: object) => post(`/api/s/${token}/feedback`, { visitor, name: 'Ana', ...body })
     expect((await send(view.token, { kind: 'comment', screen: home, text: 'Nice' })).status).toBe(403)
     expect((await send(comment.token, { kind: 'comment', screen: home, text: 'Too busy', about: 'Nights' })).status).toBe(200)
-    expect((await send(comment.token, { kind: 'thumb', screen: home, up: true })).status).toBe(200)
-    expect((await send(comment.token, { kind: 'thumb', screen: home, up: false })).status).toBe(200)
+    // Sent before XWZ096: a thumb and an answer. They stay, and no new one is taken.
+    const old = { at: '2026-11-01T00:00:00Z', visitor, name: 'Ana', screen: home, title: 'Home' }
+    cache.ownShared(APP).feedback.push({ id: 'a'.repeat(16), ...old, kind: 'thumb', up: false }, { id: 'b'.repeat(16), ...old, kind: 'done', text: 'Yes, for my kids' })
+    expect((await send(comment.token, { kind: 'thumb', screen: home, up: true })).status).toBe(400)
+    expect((await send(comment.token, { kind: 'done', text: 'Yes' })).status).toBe(400)
     // A dead control's answer is a comment with the control's label; kind 'dead' is no longer written.
     expect((await send(comment.token, { kind: 'comment', screen: home, text: 'My settings', label: 'Settings' })).status).toBe(200)
     expect((await send(comment.token, { kind: 'dead', screen: home, text: 'My settings', label: 'Settings' })).status).toBe(400)
-    expect((await send(comment.token, { kind: 'done', text: 'Yes, for my kids' })).status).toBe(200)
     expect((await send(comment.token, { kind: 'comment', screen: home, text: 'x'.repeat(1001) })).status).toBe(400)
     expect((await send(comment.token, { kind: 'comment', screen: 'elsewhere', text: 'Hi' })).status).toBe(404)
     expect((await send(comment.token, { kind: 'comment', screen: home, text: '' })).status).toBe(400)
@@ -97,12 +99,12 @@ describe('sharing', () => {
     await post(`/api/s/${comment.token}/trip`, { ...trip, screens: ['Home', 'Nights'], dead: ['Settings'] })
     const s = cache.sharedOf(APP)
     expect(s.feedback.map((f) => [f.kind, f.name, f.title, f.text ?? f.up])).toEqual([
-      ['comment', 'Ana', 'Home', 'Too busy'], ['thumb', 'Ana', 'Home', false], ['comment', 'Ana', 'Home', 'My settings'], ['done', 'Ana', '', 'Yes, for my kids'],
+      ['comment', 'Ana', 'Home', 'Too busy'], ['thumb', 'Ana', 'Home', false], ['done', 'Ana', 'Home', 'Yes, for my kids'], ['comment', 'Ana', 'Home', 'My settings'],
     ])
     expect(s.feedback[0]!.about).toBe('Nights')
-    expect(s.feedback[2]!.label).toBe('Settings')
+    expect(s.feedback[3]!.label).toBe('Settings')
     expect(s.trips).toEqual([expect.objectContaining({ id: trip.id, screens: ['Home', 'Nights'], dead: ['Settings'] })])
-    // At most 500 of each kind: the oldest comments go, and the thumb and the answers stay.
+    // At most 500 comments: the oldest go, and the thumb and the answer stay.
     for (let i = 0; i < 505; i++) s.feedback.push({ ...s.feedback[0]!, text: `n${i}` })
     await send(comment.token, { kind: 'comment', screen: nights, text: 'last' })
     expect(s.feedback.filter((f) => f.kind === 'comment')).toHaveLength(500)
@@ -504,11 +506,11 @@ describe('sharing', () => {
     const view = await share('view'), { token } = await share('comment')
     const ana = 'aaaaaaaaaaaaaaaa', bo = 'bbbbbbbbbbbbbbbb'
     await post(`/api/s/${token}/feedback`, { visitor: ana, name: 'Ana', kind: 'comment', screen: home, text: 'Mine' })
-    await post(`/api/s/${token}/feedback`, { visitor: ana, name: 'Ana', kind: 'thumb', screen: home, up: true })
+    await post(`/api/s/${token}/feedback`, { visitor: ana, name: 'Ana', kind: 'comment', screen: home, text: 'Mine too', about: 'Nights', tag: 'button', nth: 0 })
     await post(`/api/s/${token}/feedback`, { visitor: bo, name: 'Bo', kind: 'comment', screen: home, text: 'Theirs' })
     const get = (t: string, v: string) => fetch(url(`/api/s/${t}/feedback?visitor=${v}`))
     const got = (await (await get(token, ana)).json()).feedback
-    expect(got.map((f: any) => [f.name, f.kind])).toEqual([['Ana', 'comment'], ['Ana', 'thumb']])
+    expect(got.map((f: any) => [f.name, f.text, f.n])).toEqual([['Ana', 'Mine', 1], ['Ana', 'Mine too', 2]])
     expect((await (await get(token, 'nope')).json()).feedback).toEqual([])
     expect((await (await get(token, 'cccccccccccccccc')).json()).feedback).toEqual([])
     expect((await get(view.token, ana)).status).toBe(403)
