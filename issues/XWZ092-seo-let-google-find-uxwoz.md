@@ -1,8 +1,9 @@
 ---
 type: feature
-status: needs-human
+status: todo
 priority: high
 created: 2026-12-27
+picked: A
 ---
 # XWZ092 SEO: let Google find UXWoz
 
@@ -70,4 +71,5 @@ The app stays at `app.uxwoz.com`, and `uxwoz.com` stops redirecting. The best ad
 Only the small fixes. Probably enough to be found as *UXWoz*, not for anything else.
 
 ## Thread
+- 2026-12-27 Zeljko: picked A (A page at app.uxwoz.com/about).
 - 2026-12-27 Claude: filed, after looking at the live site as a crawler does. Nothing changed yet.
