@@ -21,7 +21,7 @@
 /* A finger's height on screen, also zoomed out. */
 @media (pointer: coarse) { .box-old button { min-height: calc(40px / clamp(.5, var(--z), 1)); } }
 .box-btn { padding: 1px 8px; font-size: 12px; color: var(--muted); }
-.box-btn:hover { color: var(--text); border-color: var(--current); }
+@media (hover: hover) { .box-btn:hover { color: var(--text); border-color: var(--current); } }
 .fresh > b:first-child::after { content: " new"; color: var(--mark); font-size: 12px; font-weight: 600; }
 /* A rule's ID: ink in a monospace on a faint chip. */
 .rule > b:first-child { padding: 0 4px; border-radius: 4px; background: var(--chip); color: var(--text);

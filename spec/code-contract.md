@@ -298,7 +298,7 @@ only from a card's own frame.
                                      // tag and words, and its rectangle in the frame's own pixels
 { uxwoz: 'released' }                // a mouse's button went up after a hold: the page moves the focus to its field
 { uxwoz: 'tapped' }                  // a click while the page has its sheet open: it does nothing in the mock
-{ uxwoz: 'located', n, spots: [{ id, x, y, w, h }], away: [id] } // the answer to locate (n echoed): an
+{ uxwoz: 'located', n, spots: [{ id, x, y, w, h, room? }], away: [id] } // the answer to locate (n echoed): an
                                      // anchor not found, or outside the frame's view, has no spot; `away` names the
                                      // ones found outside the view (their part is still there, its pin hides)
 ```
@@ -309,7 +309,7 @@ canvas only once the page under it can scroll no further that way. An `action` a
 sheet is open: a press uses nothing), and
 `{ uxwoz: 'locate', anchors: [{ id, text, tag, nth }] }` (at most 200; `show`: the id to scroll to first) to find parts again: the `nth`
 element with that tag and words (the first if there are fewer), else the first part of any tag with
-those words. `locate` may carry `n`, a number the page bumps for each screen it shows; `located` echoes it
+those words. `room` is what is free after a line's words in its own box, for its pin. `locate` may carry `n`, a number the page bumps for each screen it shows; `located` echoes it
 back, so the page drops a late answer about the screen before. While a screen streams, the page sends
 `{ uxwoz: 'stream', html }`: the reply's finished parts so far (`finishedParts`, then
 `inert`: no script element, no `on…` attribute, no `srcdoc`), which the frame parses in a template and

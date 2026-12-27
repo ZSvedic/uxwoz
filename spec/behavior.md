@@ -770,7 +770,8 @@ the browser and says what they think. Nothing is real-time and nobody signs in: 
   A reviewer sees only their own comments, which load with the page; nothing
   polls. Why: a potential customer who reads the others' comments first is no longer a fresh pair
   of eyes.
-- **Letters in the player's fields are 16 px**, so an iPhone does not zoom in on them.
+- **Letters in every field are 16 px on a touch screen**, in the app and the player, so an iPhone does not zoom in on
+  them and stay so.
 - **A part's words** are the texts inside it joined by spaces (*Desk 1 Desk 2*); a label shows at
   most about 40 characters, then *…*. A field is called by its label, else its hint, else *Dropdown*, *Checkbox*,
   *Option*, *Slider* or *Text field*, never by what is typed in it. A card is called by its heading, or by the bold words
@@ -779,7 +780,8 @@ the browser and says what they think. Nothing is real-time and nobody signs in: 
   words. To find it again, the mock looks for the same tag and words, then the same words under
   any tag. The model rewrites the markup on every Edit; the words are what survive. A field a comment named by its tag
   before XWZ096 is still found.
-- **A pin sits on its part's top edge**, a gold circle half above it, its right side at the part's (a heading's, a paragraph's or a table cell's: where its words end), so the part's words
+- **A pin sits after a line of words** (a heading, a paragraph, a list's row, a table's cell), level with them, when the
+  line has room there. **Every other pin sits on its part's top edge**, a gold circle half above it (a quarter for a tall part, such as a list's row, so it is not between two rows), its right side at the part's (a line of words': where they end), so the part's words
   can be read and no neighbour beside it is covered; never outside the mock. A pin that would cover one already there
   steps left along the edge, then a row down. A comment on the whole screen, or on a part that is not in the mock any
   more (*in an earlier version*), has its pin in the mock's own top right corner, where it stays as the mock scrolls.

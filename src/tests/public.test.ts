@@ -343,7 +343,7 @@ describe('public mode', () => {
 
   test('a person\'s share link opens their closed desk; the index follows unshare and delete-app; the owner\'s links stay out of it', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'uxwoz-public-'))
-    start({ usersDir: dir, idleMs: 10 })
+    start({ usersDir: dir, idleMs: 60_000 })
     const ana = browser()
     await screen(ana, 'Shared')
     const { code } = store.makeCode('ana@example.com', personOf(ana).id, '10.0.0.1') as { code: string }

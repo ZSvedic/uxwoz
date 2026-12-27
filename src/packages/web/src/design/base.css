@@ -9,6 +9,8 @@ body { margin: 0; color: var(--text); font: 14px/1.4 system-ui, -apple-system, s
   --bar-h: 52px; background: linear-gradient(var(--sky1), var(--sky2));
   -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 input, select, button, textarea { font: inherit; color: inherit; }
+/* Under 16 px an iPhone zooms the page into the field, and leaves it so. */
+@media (pointer: coarse) { input, textarea { font-size: 16px !important; } }
 button, select { padding: 5px 10px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); cursor: pointer; }
 button:disabled { color: var(--disabled); cursor: default; }
 button.primary { background: var(--pick); border-color: var(--pick); color: var(--on-pick); font-weight: 600; }

@@ -9,7 +9,7 @@ import { DEVICES, LEGACY_WIDTH, VIEWPORT_H, type Device } from '@uxwoz/core/fram
 /** What a frame looks for: the part's words, its tag and its place among the parts with the same tag and words. */
 export interface Anchor { id: string; text: string; tag: string; nth: number }
 /** Where the frame found an anchor, in the frame's own pixels. */
-export interface Spot { id: string; x: number; y: number; w: number; h: number }
+export interface Spot { id: string; x: number; y: number; w: number; h: number; room?: number }
 
 /** A pin's size in the frame's pixels (design/ draws it this size), so it stays inside the layer. */
 export const PIN = 22
@@ -96,17 +96,22 @@ export function playerFit(device: Device | undefined, room: number, tall = Infin
 export const withCorner = (spots: Spot[], ids: Iterable<string>, found: Set<string>, W: number, H: number): Spot[] =>
   [...[...ids].filter((id) => !found.has(id)).map((id) => ({ id, x: 0, y: 0, w: W, h: H })), ...spots]
 
-/** Every pin's place in a layer W × H, in the order given: on its part's top edge, half above it, its right side at the
- * part's, so the part's words can be read and no neighbour beside it is covered; never outside the layer. A pin that
+/** Every pin's place in a layer W × H, in the order given: after a line of words with room for it (`room`), level with
+ * them; else on its part's top edge, half above it (a quarter for a tall
+ * part, as a list's row, so it is not between two rows), its right side at the part's, so the part's words can be read and no neighbour beside it is covered; never outside the layer. A pin that
  * would cover one placed before it steps left along the edge, then a row down, so each can be seen and pressed. */
 export function pinSpots(spots: Spot[], W: number, H: number): Map<string, { left: number; top: number }> {
   const out = new Map<string, { left: number; top: number }>()
   const clamp = (v: number, max: number) => Math.max(0, Math.min(v, max ? Math.max(0, max - PIN) : v))
+  const taken = (at: { left: number; top: number }) => [...out.values()].some((q) => Math.abs(q.left - at.left) < PIN && Math.abs(q.top - at.top) < PIN)
   for (const s of spots) {
+    const after = { left: s.x + s.w + 4, top: clamp(s.y + (s.h - PIN) / 2, H) }
+    const fits = () => after.left + PIN <= Math.min(s.x + s.w + (s.room ?? 0), W || Infinity)
+    for (let i = 0; i < 50 && fits() && taken(after); i++) after.left += PIN + 2
+    if (fits() && !taken(after)) { out.set(s.id, after); continue }
     const right = clamp(s.x + s.w - PIN, W)
-    const at = { left: right, top: clamp(s.y - PIN / 2, H) }
-    const covers = () => [...out.values()].some((q) => Math.abs(q.left - at.left) < PIN && Math.abs(q.top - at.top) < PIN)
-    for (let i = 0; i < 50 && covers(); i++) {
+    const at = { left: right, top: clamp(s.y - PIN / (s.h < 2 * PIN ? 2 : 4), H) }
+    for (let i = 0; i < 50 && taken(at); i++) {
       at.left -= PIN + 2
       if (at.left < Math.max(0, s.x)) { at.left = right; at.top += PIN + 2 }
     }

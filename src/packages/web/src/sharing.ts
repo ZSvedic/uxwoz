@@ -233,7 +233,7 @@ function sharePage(): HTMLElement[] {
     const field = el('input', 'share-url')
     field.setAttribute('aria-label', `The link to ${ROLES[x.role][0].toLowerCase()}`)
     const give: HTMLButtonElement = button(sheet ? 'Share' : 'Copy', sheet ? 'Send the link' : 'Copy the link', () => copy(x.url, give, field))
-    return el('li', 'share-link', el('b', '', ROLES[x.role][0]), ` · made ${dayOf(x.createdAt)} · opened ${x.opens}×${x.cap ? ` · ${x.used} of ${x.cap} used` : ''}`,
+    return el('li', 'share-link', el('b', '', ROLES[x.role][0]), `, made ${dayOf(x.createdAt)}, opened ${x.opens}×${x.cap ? `, ${x.used} of ${x.cap} used` : ''}`,
       field, give, button('Revoke', 'This link stops working', () => revoke(x.token)))
   })
   links.forEach((li, i) => Object.assign(li.querySelector('input')!, { value: s!.shares[i]!.url, readOnly: true }))

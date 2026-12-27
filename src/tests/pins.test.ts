@@ -83,9 +83,18 @@ test('XWZ096: a pin straddles its part\'s top edge, its right side at the part\'
   const low = { id: 'low', x: 20, y: 300, w: 60, h: 18 }
   const at = pinSpots([play, cut, low], 1280, 560)
   for (const p of [play, cut, low]) expect(at.get(p.id)).toEqual({ left: p.x + p.w - PIN, top: p.y - PIN / 2 })
+  // A tall part, as a list's row: most of the pin is in it, so it is not taken for the row above's.
+  expect(pinSpots([{ id: 'r', x: 20, y: 100, w: 300, h: 64 }], 600, 800).get('r')).toEqual({ left: 320 - PIN, top: 100 - PIN / 4 })
   // Never outside the mock: at its top, at its right, and a part scrolled half out of it.
   expect(pinSpots([{ id: 'a', x: 20, y: 4, w: 60, h: 18 }], 600, 800).get('a')).toEqual({ left: 58, top: 0 })
   expect(pinSpots([{ id: 'b', x: 550, y: -30, w: 100, h: 60 }], 600, 800).get('b')).toEqual({ left: 600 - PIN, top: 0 })
+})
+
+test('XWZ096: a line of words with room after them has its pin there, level with them, a second beside it; else on the edge', () => {
+  const row = { id: 'a', x: 60, y: 460, w: 250, h: 27, room: 60 }
+  const at = pinSpots([row, { ...row, id: 'b' }, { ...row, id: 'c' }, { ...row, id: 'd', y: 560, room: 20 }], 390, 700)
+  expect(['a', 'b', 'c', 'd'].map((id) => at.get(id))).toEqual([
+    { left: 314, top: 462.5 }, { left: 338, top: 462.5 }, { left: 288, top: 449 }, { left: 288, top: 549 }])
 })
 
 test('XWZ015: pins on one spot step left along the edge, each clickable', () => {

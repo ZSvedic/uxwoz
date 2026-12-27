@@ -268,13 +268,15 @@ const bootstrap = (final: boolean, key: string) => `(() => {
     return el === document.body || el === document.documentElement ? null : el
   }
   // A line of words is as wide as its words, not as the page: its pin then sits at the last word, not under a neighbour.
+  // Its room: what is free after the words in the line's own box.
   const boxOf = (el) => {
-    const r = el.getBoundingClientRect(), words = /^(H\\d|P|TD|TH)$/.test(el.tagName) && document.createRange?.()
+    const r = el.getBoundingClientRect(), words = /^(H\\d|P|LI|TD|TH)$/.test(el.tagName) && document.createRange?.()
     if (!words) return r
     words.selectNodeContents(el)
     const w = words.getBoundingClientRect()
-    return w.width ? { left: w.left, top: r.top, width: w.width, height: r.height } : r
+    return w.width ? { left: w.left, top: r.top, width: w.width, height: r.height, room: Math.max(0, Math.floor(r.left + r.width - w.left - w.width)) } : r
   }
+  const room = (el) => { const n = boxOf(el).room; return n ? { room: n } : {} }
   const describe = (el) => {
     const text = textOf(el), tag = el.tagName.toLowerCase(), r = boxOf(el)
     const nth = Math.max(0, all(tag).filter((x) => textOf(x) === text).indexOf(el))
@@ -326,7 +328,7 @@ const bootstrap = (final: boolean, key: string) => `(() => {
         const el = find(all, { id: a.id, text: a.text, tag: String(a.tag || ''), nth: Math.max(0, Number(a.nth) || 0) })
         const r = el && a.id === d.show && el.getBoundingClientRect()
         if (r && (r.top < 0 || r.bottom > innerHeight || !inView(el))) el.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' })
-        if (el && inView(el)) { const p = describe(el); spots.push({ id: a.id, x: p.x, y: p.y, w: p.w, h: p.h }) }
+        if (el && inView(el)) { const p = describe(el); spots.push({ id: a.id, x: p.x, y: p.y, w: p.w, h: p.h, ...room(el) }) }
         else if (el) away.push(a.id)
       }
       parent.postMessage({ uxwoz: 'located', n: d.n, spots, away }, '*')

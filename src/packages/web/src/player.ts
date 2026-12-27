@@ -188,7 +188,7 @@ addEventListener('message', (e) => {
   else if (d.uxwoz === 'hold' && map.role === 'comment') held(partOf(d.part), d.dead === true || typeof d.action === 'string' && !!d.action && !target(d.action))
   else if (d.uxwoz === 'released') released()
   else if (d.uxwoz === 'located' && d.n === asked && Array.isArray(d.spots)) {
-    spots = d.spots.filter((x: any) => typeof x?.id === 'string').map((x: any) => { const p = partOf({ ...x, text: '-' })!; return { id: x.id as string, x: p.x * k, y: p.y * k, w: p.w * k, h: p.h * k } })
+    spots = d.spots.filter((x: any) => typeof x?.id === 'string').map((x: any) => { const p = partOf({ ...x, text: '-' })!; return { id: x.id as string, x: p.x * k, y: p.y * k, w: p.w * k, h: p.h * k, room: (Number(x.room) || 0) * k } })
     // Found counts a part scrolled out of view too: only a part not in the mock any more is about an earlier version.
     located = new Set([...spots.map((x) => x.id), ...Array.isArray(d.away) ? d.away.filter((x: unknown) => typeof x === 'string') : []])
     if (located.has(reach)) reach = ''

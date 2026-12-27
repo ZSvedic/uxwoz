@@ -712,7 +712,7 @@ describe('a mock scrolls inside its frame', () => {
     const f = fakeFrame({ parts: [title, save] })
     Object.assign(f.document, { createRange: () => ({ selectNodeContents() {}, getBoundingClientRect: () => ({ left: 10, top: 44, width: 90, height: 22 }) }) })
     f.fire('message', { source: f.parent, data: { uxwoz: 'locate', n: 1, anchors: [{ id: 't', text: 'Welcome', tag: 'h1', nth: 0 }, { id: 's', text: 'Save', tag: 'button', nth: 0 }] } })
-    expect(f.of('located')).toEqual([{ uxwoz: 'located', n: 1, spots: [{ id: 't', x: 10, y: 40, w: 90, h: 30 }, { id: 's', x: 10, y: 90, w: 80, h: 30 }], away: [] }])
+    expect(f.of('located')).toEqual([{ uxwoz: 'located', n: 1, spots: [{ id: 't', x: 10, y: 40, w: 90, h: 30, room: 190 }, { id: 's', x: 10, y: 90, w: 80, h: 30 }], away: [] }])
   })
 
   test('XWZ096: the part asked to show is scrolled to before it is measured', () => {
