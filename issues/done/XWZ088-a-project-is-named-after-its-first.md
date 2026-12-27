@@ -1,9 +1,10 @@
 ---
 type: decision
-status: todo
+status: done
 priority: high
 created: 2026-12-27
 picked: A
+closed: 2026-12-27
 ---
 # XWZ088 A project is named after its first mock
 
@@ -41,5 +42,6 @@ Along with Home, the model writes a short name for the product, 1 to 3 words. It
 *Recent* and *The project's name* in `spec/behavior.md`; `recentLabels` and `renderRecent` in `src/packages/web/src/menu.ts`; `/api/apps`.
 
 ## Thread
+- 2026-12-27 Claude: resolved. The model names the project with its first screen; samples have their label. Live 2026-12-27: an own idea became Tool Patch.
 - 2026-12-27 Zeljko: picked A (The model names the project), in chat. No code yet.
 - 2026-12-27 Claude: filed from Zel's feedback on the live site: "I think it is confusing to name the project after the first screen."

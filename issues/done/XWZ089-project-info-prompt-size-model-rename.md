@@ -1,8 +1,9 @@
 ---
 type: feature
-status: todo
+status: done
 priority: mid
 created: 2026-12-27
+closed: 2026-12-27
 ---
 # XWZ089 Project info: prompt, size, model, rename
 
@@ -26,4 +27,5 @@ No page in the tour. The look follows the menu's other pages.
 `src/packages/web/src/menu.ts`, `sharing.ts` (how a menu page works), *This project* in `spec/behavior.md`. The size and models are already in each mock's versions; a name of its own is new stored data.
 
 ## Thread
+- 2026-12-27 Claude: resolved. Project info in the menu: name (to change), prompt, size, model, mocks and cost, date. Checked live 2026-12-27, also at 390 px.
 - 2026-12-27 Claude: filed from Zel's feedback on the live site: "There is also no way to rename a project, or to view info about it (what prompt was used, what model, what aspect ratio etc.)?"
