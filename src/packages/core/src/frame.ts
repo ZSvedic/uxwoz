@@ -267,8 +267,16 @@ const bootstrap = (final: boolean, key: string) => `(() => {
     while (el && el !== document.body && !(el.matches(FIELDS) || labelOf(el) || altOf(el))) el = el.parentElement
     return el === document.body || el === document.documentElement ? null : el
   }
+  // A line of words is as wide as its words, not as the page: its pin then sits at the last word, not under a neighbour.
+  const boxOf = (el) => {
+    const r = el.getBoundingClientRect(), words = /^(H\\d|P|TD|TH)$/.test(el.tagName) && document.createRange?.()
+    if (!words) return r
+    words.selectNodeContents(el)
+    const w = words.getBoundingClientRect()
+    return w.width ? { left: w.left, top: r.top, width: w.width, height: r.height } : r
+  }
   const describe = (el) => {
-    const text = textOf(el), tag = el.tagName.toLowerCase(), r = el.getBoundingClientRect()
+    const text = textOf(el), tag = el.tagName.toLowerCase(), r = boxOf(el)
     const nth = Math.max(0, all(tag).filter((x) => textOf(x) === text).indexOf(el))
     return { text, tag, nth, x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height) }
   }

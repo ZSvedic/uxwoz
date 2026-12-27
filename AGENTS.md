@@ -180,7 +180,7 @@ root (without them `test:record` can overwrite the cassettes with nothing). A la
 folder's app and board: in a worktree, run its command by hand there, on a port of its own. For UI changes, also look at the running app.
 
 **Touch.** A change to touch, pinch, the wheel, the frame's messages or the canvas's scroll and zoom math
-also runs `bun run touch:check` with the demo on 3131 (or pass its URL): two fingers in headless Chrome over a
+also runs `bun run touch:check` with the demo on 3131 (or pass its `/tour` URL: a laptop mock is too wide for the check): two fingers in headless Chrome over a
 mock and over the sky, at full speed; it must print PASS. Unit tests feed made-up points and cannot see a
 loop between the fingers and a frame that moves under them; neither can the pane (no two fingers) nor the
 iOS simulator (its fingers never showed the jerk real iPhones had). This check fails on the build before

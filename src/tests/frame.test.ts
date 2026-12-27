@@ -707,6 +707,14 @@ describe('a mock scrolls inside its frame', () => {
     expect(f.of('located')).toEqual([{ uxwoz: 'located', n: 4, spots: [{ id: 1, x: 10, y: 400, w: 80, h: 30 }], away: [2, 3] }])
   })
 
+  test('XWZ096: a heading as wide as the page is measured by its words, a button by its box', () => {
+    const title = new El('H1', {}, 'Welcome', { left: 10, top: 40, width: 280, height: 30 }), save = new El('BUTTON', {}, 'Save', { left: 10, top: 90, width: 80, height: 30 })
+    const f = fakeFrame({ parts: [title, save] })
+    Object.assign(f.document, { createRange: () => ({ selectNodeContents() {}, getBoundingClientRect: () => ({ left: 10, top: 44, width: 90, height: 22 }) }) })
+    f.fire('message', { source: f.parent, data: { uxwoz: 'locate', n: 1, anchors: [{ id: 't', text: 'Welcome', tag: 'h1', nth: 0 }, { id: 's', text: 'Save', tag: 'button', nth: 0 }] } })
+    expect(f.of('located')).toEqual([{ uxwoz: 'located', n: 1, spots: [{ id: 't', x: 10, y: 40, w: 90, h: 30 }, { id: 's', x: 10, y: 90, w: 80, h: 30 }], away: [] }])
+  })
+
   test('XWZ096: the part asked to show is scrolled to before it is measured', () => {
     const below = new El('BUTTON', {}, 'Delete', { left: 10, top: 900, width: 80, height: 30 })
     Object.assign(below, { scrollIntoView() { below.rect = { ...below.rect, top: 235 } } })

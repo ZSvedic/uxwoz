@@ -779,7 +779,7 @@ the browser and says what they think. Nothing is real-time and nobody signs in: 
   words. To find it again, the mock looks for the same tag and words, then the same words under
   any tag. The model rewrites the markup on every Edit; the words are what survive. A field a comment named by its tag
   before XWZ096 is still found.
-- **A pin sits on its part's top edge**, a gold circle half above it, its right side at the part's, so the part's words
+- **A pin sits on its part's top edge**, a gold circle half above it, its right side at the part's (a heading's, a paragraph's or a table cell's: where its words end), so the part's words
   can be read and no neighbour beside it is covered; never outside the mock. A pin that would cover one already there
   steps left along the edge, then a row down. A comment on the whole screen, or on a part that is not in the mock any
   more (*in an earlier version*), has its pin in the mock's own top right corner, where it stays as the mock scrolls.
