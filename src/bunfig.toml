@@ -4,5 +4,4 @@ minimumReleaseAge = 604800
 
 [test]
 # Tests replay cassettes; this preload blocks any other network call outside record mode.
-# old-recordings.ts goes once the examples are recorded again (XWZ085).
-preload = ["./tests/no-network.ts", "./tests/old-recordings.ts"]
+preload = ["./tests/no-network.ts"]

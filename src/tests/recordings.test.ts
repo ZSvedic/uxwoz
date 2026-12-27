@@ -9,7 +9,6 @@ import { DEFAULT_MODEL, MODELS, SEED_RULES, SYSTEM_PROMPT, promptHash,
   OFFERED_DEVICES, RECORDINGS_DIR, STARTERS, generateScreen, loadRecordings, normalizePrompt, recordedDesign, recordingFile, recordingFor, recordingProblems,
   streamModel, type Fetch, type FinalEvent, type Recorded, type Recording,
 } from '@uxwoz/core'
-import { RECORDINGS_PENDING } from './old-recordings.ts'
 
 const sse = (...events: object[]) => events.map((e) => `data: ${JSON.stringify(e)}\n\n`).join('')
 const env = { OPENROUTER_API_KEY: 'fake' }
@@ -153,8 +152,7 @@ test('each starter names its app, and no two the same (XWZ086)', () => {
   expect(names).toEqual(['Leaf & Day', 'Evenpeas', 'Panbook', 'Frontwell', 'Inkwell & Due', 'Soundroom', 'Letterlark'])
 })
 
-// Skipped only until the examples are recorded for today's words, two clicks deep (tests/old-recordings.ts).
-test.skipIf(RECORDINGS_PENDING)('every file in recordings/ is a starter\'s at one size, named so, and complete', () => {
+test('every file in recordings/ is a starter\'s at one size, named so, and complete', () => {
   const files = readdirSync(RECORDINGS_DIR).filter((f) => f.endsWith('.json'))
   const loaded = loadRecordings(RECORDINGS_DIR, (m) => { throw new Error(m) })
   expect(loaded.size).toBe(files.length)
