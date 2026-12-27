@@ -1,9 +1,10 @@
 ---
 type: bug
-status: doing
+status: done
 priority: mid
 created: 2026-12-27
 picked: A
+closed: 2026-12-27
 ---
 # XWZ091 Deeper mocks forget what the person just did
 
@@ -37,6 +38,7 @@ Own projects get better. The samples stay as they are until the next full record
 It is a mock; people forgive it.
 
 ## Thread
+- 2026-12-27 Claude: resolved. live: one sentence in the prompt, and only the wrong mocks drawn again, in 13 of the 28 files. A tester walked the live examples: new mocks remember. Mocks you go back to do not: XWZ098.
 - 2026-12-27 Zeljko: picked A (Tell the model, then redraw only these mocks).
 <!-- Newest first, one line each: - 2026-12-27 Claude: what happened. -->
 - 2026-12-27 Claude: filed from the review of the new recordings. Not fixed now: Zel asked for one recording only.

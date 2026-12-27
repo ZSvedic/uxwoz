@@ -1,6 +1,6 @@
 ---
 type: feature
-status: doing
+status: needs-human
 priority: high
 created: 2026-12-27
 ---
@@ -9,6 +9,12 @@ created: 2026-12-27
 Write `process/marketing-plan.md`: where to post UXWoz, in what order, with the text ready to paste. The model is Zel's Google Doc *TamedTable marketing* (in Zel's Drive), with the same parts: links, places to post with a status each, copy.
 
 **This repo is public, so the plan is too.** Links to company chats and admin pages stay in the Google Doc. The plan names those places without a link.
+
+**The plan is written: [process/marketing-plan.md](process/marketing-plan.md). Yours before the first posts:**
+
+1. Read the copy. *I spent 40 hours* is Bill's story from the tour, told as yours, so change it if it is not true. So are *two more months* and *Claude wrote the code*.
+2. Read the Reddit rules: Claude cannot open Reddit.
+3. Say yes to the proposed launch-day cap of $75 for Show HN and Product Hunt (and $200 for the month of January), then set it on `/admin`.
 
 ## Places from the TamedTable doc that fit
 
@@ -75,11 +81,12 @@ Checked on 2026-12-27, except where it says so.
 
 ## Done means
 
-- [ ] `process/marketing-plan.md` is written, with a line in the table in `AGENTS.md`
+- [x] `process/marketing-plan.md` is written, with a line in the table in `AGENTS.md`
 - [ ] Every place's rules are read, with the date. Zel reads Reddit's: Claude cannot open it
 - [ ] Zel has read the copy. Zel posts; Claude posts nothing
 
 ## Thread
+- 2026-12-27 Claude: the plan is written and online. Figma Forum is left out: its rules do not fit. Waits for Zel.
 - 2026-12-27 Claude: wrong-topic places and ads removed; subreddits and forums that fit added.
 - 2026-12-27 Zel: remove the wrong-topic groups and the ads row, find subreddits and forums that make sense for this project.
 - 2026-12-27 Claude: filed. The sites are copied from the doc; private links are left out because this repo is public.

@@ -1,9 +1,10 @@
 ---
 type: feature
-status: doing
+status: done
 priority: high
 created: 2026-12-27
 picked: A
+closed: 2026-12-27
 ---
 # XWZ096 Comments: hold a part to comment, no bar
 
@@ -44,17 +45,17 @@ Repeated on an iPhone 17 simulator, on a local copy.
 
 ## The new way
 
-- [ ] **The name is asked when a comment link is first opened**, before the mock: *Try Soundroom. This is a mock of an app. Click through it, and comment on anything you like or miss.* Then *Your name, so the owner knows who said it*, and **Start**. The card is at the top of the screen, clear of the keyboard. The browser remembers the name, so it is asked once. A View link asks nothing.
-- [ ] **Tap** uses the app. **Hold** (about half a second) picks the part: a gold frame, and the rest dims. A finger that moves is scrolling, not holding. With a mouse, hold too.
-- [ ] **One line at the bottom, always there:** *Hold any part to comment.* Beside it *💬 Whole screen*, which is also the way in for the keyboard and screen readers.
-- [ ] **The comment sheet** sits just above the keyboard, whatever its height, and the part stays in view over it. It holds *About Finding Your Voice*, one field, **Send** and ✕. Nothing else shows meanwhile. Enter sends, as Send does.
-- [ ] **After Send:** a numbered pin stays on the part. A tap on it shows the words there. The list under the screen goes.
-- [ ] **A control that leads nowhere:** *Not designed yet. Hold it to say what you expected.* It opens no card by itself.
-- [ ] **👍 👎, Done and *Would you use this?* go** (see the options). What people already sent stays readable for the owner.
-- [ ] **The owner's side** (Info and Feedback): the comment first, then a small *Ana, about Finding Your Voice*. No date and time.
-- [ ] A field with no words is called by its label, else *Text field*.
-- [ ] Letters of 16 px in every field, so the iPhone does not zoom.
-- [ ] Words typed are never lost: closing the sheet or leaving the screen with words asks first. Today only leaving asks; *Cancel* drops them.
+- [x] **The name is asked when a comment link is first opened**, before the mock: *Try Soundroom. This is a mock of an app. Click through it, and comment on anything you like or miss.* Then *Your name, so the owner knows who said it*, and **Start**. The card is at the top of the screen, clear of the keyboard. The browser remembers the name, so it is asked once. A View link asks nothing.
+- [x] **Tap** uses the app. **Hold** (about half a second) picks the part: a gold frame, and the rest dims. A finger that moves is scrolling, not holding. With a mouse, hold too.
+- [x] **One line at the bottom, always there:** *Hold any part to comment.* Beside it *💬 Whole screen*, which is also the way in for the keyboard and screen readers.
+- [x] **The comment sheet** sits just above the keyboard, whatever its height, and the part stays in view over it. It holds *About Finding Your Voice*, one field, **Send** and ✕. Nothing else shows meanwhile. Enter sends, as Send does.
+- [x] **After Send:** a numbered pin stays on the part. A tap on it shows the words there. The list under the screen goes.
+- [x] **A control that leads nowhere:** *Not designed yet. Hold it to say what you expected.* It opens no card by itself.
+- [x] **👍 👎, Done and *Would you use this?* go** (see the options). What people already sent stays readable for the owner.
+- [x] **The owner's side** (Info and Feedback): the comment first, then a small *Ana, about Finding Your Voice*. No date and time.
+- [x] A field with no words is called by its label, else *Text field*.
+- [x] Letters of 16 px in every field, so the iPhone does not zoom.
+- [x] Words typed are never lost: closing the sheet or leaving the screen with words asks first. Today only leaving asks; *Cancel* drops them.
 
 **To try first, on the simulator:** holding a link must not open the iPhone's own menu or select text, and holding must not fight with scrolling. The keyboard may need one more tap on the field: an iPhone opens it only on a tap in our own page, and the mock is a page inside it.
 
@@ -76,11 +77,19 @@ a screenshot; anything covered, cut off or out of view; which button you were no
 what you would change. For each finding: stops me, slows me down, or a matter of taste.
 ```
 
-- [ ] Whatever stopped a tester, or slowed down two of them, is fixed in this issue. The rest is listed here for Zel.
-- [ ] Then a second round, with new testers. Done when nobody is stopped and each sends three comments without help.
-- [ ] One more check, not by a designer: the owner sees every comment on the right part, with the right name.
+- [x] Whatever stopped a tester, or slowed down two of them, is fixed in this issue. The rest is listed here for Zel.
+- [x] Then a second round, with new testers. Done when nobody is stopped and each sends three comments without help.
+- [x] One more check, not by a designer: the owner sees every comment on the right part, with the right name.
 
 Also: the *Sharing* part of [spec/behavior.md](spec/behavior.md), the privacy page if what we store changes, and `bun run touch:check`, since touch changes.
+
+## What testers said, and what is left
+
+Two rounds of designers and one tester after the release: nobody was stopped. All that stopped one or slowed two is fixed.
+
+Single wishes, not done: widen what you picked (a whole card); a *you are finished* line; the browser's own words on *Discard* and *Delete*; the owner's numbers and the reviewer's differ, since the owner counts by mock; Info covers the mock while the owner reads a comment.
+
+If the answer to a sent comment is lost on the way, sending again makes it twice. Not tried: a real iPhone, Android, a phone on its side, a screen reader.
 
 ## Options
 
@@ -94,6 +103,7 @@ Two small buttons beside *Whole screen*. A quick answer for people who will not 
 Press *Comment*, then every tap comments until you press it again. Easier to discover than holding, but it brings back your question: is my tap a comment or a link?
 
 ## Thread
+- 2026-12-27 Claude: resolved. live: hold a part to comment, name first, no bar. Two rounds of designers and a last tester; leftovers are listed above.
 - 2026-12-27 Claude: the name moved to the first opening, here and in the sketch.
 - 2026-12-27 Zel: ask for the name when the shared link is first opened.
 - 2026-12-27 Zeljko: picked A (Hold to comment, no bar).

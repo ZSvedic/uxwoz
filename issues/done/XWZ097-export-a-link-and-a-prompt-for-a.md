@@ -1,8 +1,9 @@
 ---
 type: feature
-status: doing
+status: done
 priority: high
 created: 2026-12-27
+closed: 2026-12-27
 ---
 # XWZ097 Export: a link and a prompt for a coding agent
 
@@ -40,11 +41,12 @@ Who may use it: the same people as the zip (register first; the tour has none).
 
 ## Done means
 
-- [ ] Both ways work on a phone and a laptop.
-- [ ] A coding agent with no knowledge of UXWoz, given only the prompt, builds the app's first screens from the link.
-- [ ] An expired link and one of a deleted project show nothing of the project.
-- [ ] The privacy page says that the link exists and when it goes.
+- [x] Both ways work on a phone and a laptop.
+- [x] A coding agent with no knowledge of UXWoz, given only the prompt, builds the app's first screens from the link.
+- [x] An expired link and one of a deleted project show nothing of the project.
+- [x] The privacy page says that the link exists and when it goes.
 
 ## Thread
+- 2026-12-27 Claude: resolved. live: Export offers a prompt with a 7-day link, or the zip. An agent with only the prompt built three working screens. A link ends early only when the project is deleted; opening Export renews the 7 days.
 - 2026-12-27 Claude: filed and started. My choices: 7 days, the project as it is now rather than a frozen copy.
 - 2026-12-27 Zel: Export should have two options: the zip as now, and a handout page on a temporary link with a prompt to paste into any coding agent. The prompt concise and descriptive, not long and prescriptive.

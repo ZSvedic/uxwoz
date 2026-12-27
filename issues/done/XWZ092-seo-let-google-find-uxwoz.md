@@ -1,9 +1,10 @@
 ---
 type: feature
-status: doing
+status: done
 priority: high
 created: 2026-12-27
 picked: A
+closed: 2026-12-27
 ---
 # XWZ092 SEO: let Google find UXWoz
 
@@ -41,11 +42,11 @@ Being listed takes Google days to weeks, so none of this brings visitors today.
 ## Plan
 
 **With today's release** (small, nothing changes on the screen)
-1. [ ] Title: *UXWoz: UX Wizard of Oz, clickable app mocks from one sentence*. The description says *Wizard of Oz* too.
-2. [ ] `/`, `/tour` and `/m/…` name `https://app.uxwoz.com/` as the main address (a canonical link).
-3. [ ] Add `robots.txt` and `sitemap.xml`.
-4. [ ] **Share links stay out of search** (`noindex` on `/s/…`). Today nothing stops Google from listing somebody's shared project if its link is posted in public. Do not block `/s/` in `robots.txt`: Google would then never see the `noindex`, and chats could lose the link's preview.
-5. [ ] GitHub: put the site's address on the repo page (empty today) and add topics, such as `wizard-of-oz`, `prototyping`, `ux`.
+1. [x] Title: *UXWoz: UX Wizard of Oz, clickable app mocks from one sentence*. The description says *Wizard of Oz* too.
+2. [x] `/`, `/tour` and `/m/…` name `https://app.uxwoz.com/` as the main address (a canonical link).
+3. [x] Add `robots.txt` and `sitemap.xml`.
+4. [x] **Share links stay out of search** (`noindex` on `/s/…`). Today nothing stops Google from listing somebody's shared project if its link is posted in public. Do not block `/s/` in `robots.txt`: Google would then never see the `noindex`, and chats could lose the link's preview.
+5. [x] GitHub: put the site's address on the repo page (empty today) and add topics, such as `wizard-of-oz`, `prototyping`, `ux`.
 
 **Zel, once it is live**
 6. [ ] Add `uxwoz.com` to [Google Search Console](https://search.google.com/search-console), as for TamedTable; Claude gives the exact DNS text. Send the sitemap and ask for indexing.
@@ -53,7 +54,7 @@ Being listed takes Google days to weeks, so none of this brings visitors today.
 8. [ ] Where the domain is managed, make the `uxwoz.com` redirect permanent (301).
 
 **Next**
-9. [ ] The text page from the options below.
+9. [x] The text page from the options below.
 10. [ ] Links from other sites, which matter most for a new site: the marketing plan, XWZ093.
 11. [ ] Two weeks later, look in Search Console at which words show us, and adjust the text.
 
@@ -71,5 +72,6 @@ The app stays at `app.uxwoz.com`, and `uxwoz.com` stops redirecting. The best ad
 Only the small fixes. Probably enough to be found as *UXWoz*, not for anything else.
 
 ## Thread
+- 2026-12-27 Claude: resolved. live: title, description, main address, robots.txt, sitemap, noindex on share links, /about, GitHub topics. Zel's Google and Bing steps: XWZ099.
 - 2026-12-27 Zeljko: picked A (A page at app.uxwoz.com/about).
 - 2026-12-27 Claude: filed, after looking at the live site as a crawler does. Nothing changed yet.
