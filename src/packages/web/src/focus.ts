@@ -140,6 +140,12 @@ export function initFocus() {
     if (e.key === 'Tab' || !(e.target as Element).matches?.('input, textarea, [contenteditable]')) byHand(false)
     if (e.key === 'Tab' && !keys) { keys = true; guard() }
   }, true)
+  // Tab out of a mock goes down in its frame, where the page cannot hear it, and comes up here.
+  addEventListener('keyup', (e: KeyboardEvent) => {
+    if (e.key !== 'Tab') return
+    byHand(false)
+    if (!keys) { keys = true; guard() }
+  }, true)
   const seen = new MutationObserver(closedSoon)
   for (const id of [...PANELS, 'dropMenu', 'zoomMenu', 'error']) seen.observe($(id)!, { attributes: true, attributeFilter: ['hidden', 'class'] })
 }

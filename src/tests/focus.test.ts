@@ -37,6 +37,14 @@ test('a press takes the ring away, the next key brings it back', () => {
   expect(p.ring()).toBe(true)
 })
 
+test('Tab out of a mock, heard only as the key comes up, brings the ring back', () => {
+  const p = page(true)
+  p.fire('message', { data: { uxwoz: 'touch' } })
+  expect(p.ring()).toBe(false)
+  p.fire('keyup', { key: 'Tab' })
+  expect([p.ring(), byKeys()]).toEqual([true, true])
+})
+
 test('typing in a field after a press leaves it off, Tab out of the field turns it on', () => {
   const p = page(true)
   press(p)

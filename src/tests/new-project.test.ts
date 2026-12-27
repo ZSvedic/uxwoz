@@ -386,6 +386,7 @@ describe('the list of examples', () => {
   test('is whole where all of it fits', () => {
     expect(cutHeight(300, bottoms)).toBe(300)
     expect(cutHeight(900, bottoms)).toBe(900)
+    expect(cutHeight(bottoms.at(-1)! - 1, bottoms)).toBe(bottoms.at(-1)! - 1) // rounded edges
   })
   test('shows two lines of a sentence, and fades where there is more, by the rule mocks and Rules use (XWZ094)', () => {
     const read = (f: string) => readFileSync(new URL(`../packages/web/src/${f}`, import.meta.url), 'utf8')

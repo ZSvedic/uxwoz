@@ -83,7 +83,7 @@ Menus close on Esc, on a press outside them, on Tab out of them, or on a click i
   focus in the frame of the mock it leads to: the next Tab is its first control. Nothing scrolls. Never while the person is in a field.
 - **Tab** goes through the current mock only, and stays inside an open panel (and the red pill over it).
 - **The ring** shows for the keyboard only: gold and dark in the app, dark and white in a mock. In the app a press of a mouse
-  or a finger takes it away and the next key brings it back, whatever the browser would do (an iPhone rings a dropdown when its list
+  or a finger takes it away and the next Tab brings it back, whatever the browser would do (an iPhone rings a dropdown when its list
   closes). A device with no mouse starts without it. A text field shows it for everyone.
 - **A screen reader** hears each mock by its name (*Weekly Schedule, mock*), and once each: what is being
   drawn, *Weekly Schedule is ready*, a hint, a failure.

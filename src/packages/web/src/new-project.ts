@@ -173,7 +173,8 @@ export const examplesLine = (labels: string[]) => `${labels[0]}, ${labels[2]} an
 /** How tall the list is in `room`, given each row's bottom edge: all of it when it fits, else cut through a row's
  *  words, never between two rows, so it is clear there is more. */
 export function cutHeight(room: number, bottoms: number[]): number {
-  if (room >= (bottoms.at(-1) ?? 0)) return room
+  // A pixel less still fits: the rows' heights are fractions, and each edge is rounded.
+  if (room >= (bottoms.at(-1) ?? 0) - 1) return room
   const between = bottoms.find((b) => room > b - 20 && room < b + 26)
   return between == null ? room : between - 20
 }
