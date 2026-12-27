@@ -16,17 +16,17 @@ its showcase thread on Thursdays.
 
 | Day | Do | Text | Status, link |
 |---|---|---|---|
-| Mon 28 Dec | Make the [pictures](#pictures). Add UXWoz to [svedic.org/projects](https://svedic.org/projects) | [Listing](#listings) | |
-| Tue 29 Dec | GemBox chat, TestDome chat | [Chats](#company-chats) | |
-| Wed 30 Dec | Facebook, LinkedIn | [Facebook](#facebook-and-linkedin) | |
-| Sat 2 Jan | [SaaSHub](https://www.saashub.com/services/submit), [AlternativeTo](https://alternativeto.net/). Early, because both have a queue | [Listing](#listings) | |
-| Mon 4 Jan | [r/SideProject](https://www.reddit.com/r/SideProject/). Ask r/vibecoding's moderators if Thursday is fine | [Text](#rsideproject) | |
-| Thu 7 Jan | [r/vibecoding](https://www.reddit.com/r/vibecoding/), the best fit | [Text](#rvibecoding) | |
-| Mon 11 Jan | [Peerlist Launchpad](https://peerlist.io/launchpad) | [Listing](#listings) | |
+| Mon 28 Dec | Look at the [pictures](#pictures) once. Add UXWoz to [svedic.org/projects](https://svedic.org/projects) | [Listing](#listings), [canvas.png](../marketing/canvas.png), [logo.png](../marketing/logo.png) | |
+| Tue 29 Dec | GemBox chat, TestDome chat | [Chats](#company-chats), [bill.png](../marketing/bill.png) | |
+| Wed 30 Dec | Facebook, LinkedIn | [Facebook](#facebook-and-linkedin), [bill.png](../marketing/bill.png); LinkedIn also [demo.gif](../marketing/demo.gif) | |
+| Sat 2 Jan | [SaaSHub](https://www.saashub.com/services/submit), [AlternativeTo](https://alternativeto.net/). Early, because both have a queue | [Listing](#listings), [canvas.png](../marketing/canvas.png), [logo.png](../marketing/logo.png) | |
+| Mon 4 Jan | [r/SideProject](https://www.reddit.com/r/SideProject/). Ask r/vibecoding's moderators if Thursday is fine | [Text](#rsideproject), [demo.gif](../marketing/demo.gif) | |
+| Thu 7 Jan | [r/vibecoding](https://www.reddit.com/r/vibecoding/), the best fit | [Text](#rvibecoding), [demo.gif](../marketing/demo.gif), [agent.png](../marketing/agent.png) | |
+| Mon 11 Jan | [Peerlist Launchpad](https://peerlist.io/launchpad) | [Listing](#listings), [canvas.png](../marketing/canvas.png), [logo.png](../marketing/logo.png) | |
 | **Tue 12 Jan** | **[Show HN](https://news.ycombinator.com/submit).** First [raise the cap](#the-budget-for-a-launch-day) | [Points](#show-hn) | |
-| Fri 15 Jan | [r/ClaudeAI](https://www.reddit.com/r/ClaudeAI/) | [Text](#rclaudeai) | |
-| Mon 18 Jan | [r/UXDesign](https://www.reddit.com/r/UXDesign/). Schedule Product Hunt for Thursday | [Text](#ruxdesign) | |
-| **Thu 21 Jan** | **[Product Hunt](https://www.producthunt.com/).** Live from 09:01 CET. Raise the cap again | [Points](#product-hunt) | |
+| Fri 15 Jan | [r/ClaudeAI](https://www.reddit.com/r/ClaudeAI/) | [Text](#rclaudeai), [demo.gif](../marketing/demo.gif), [agent.png](../marketing/agent.png) | |
+| Mon 18 Jan | [r/UXDesign](https://www.reddit.com/r/UXDesign/). Schedule Product Hunt for Thursday | [Text](#ruxdesign), [comments.png](../marketing/comments.png) | |
+| **Thu 21 Jan** | **[Product Hunt](https://www.producthunt.com/).** Live from 09:01 CET. Raise the cap again | [Points](#product-hunt), [canvas.png](../marketing/canvas.png), [comments.png](../marketing/comments.png), [agent.png](../marketing/agent.png), [logo.png](../marketing/logo.png) | |
 | Mon 25 Jan | [DEV](https://dev.to/t/showdev), tag `#showdev` | [Outline](#dev) | |
 | Wed 27 Jan | [OpenAI forum](https://community.openai.com/), *Community*. [Sidebar](https://sidebar.io/submit): send the DEV post | [Points](#openai-forum) | |
 | February, one a week | [r/indiehackers](https://www.reddit.com/r/indiehackers/), [r/buildinpublic](https://www.reddit.com/r/buildinpublic/), [r/nocode](https://www.reddit.com/r/nocode/), [r/opensource](https://www.reddit.com/r/opensource/), [r/UI_Design](https://www.reddit.com/r/UI_Design/), [r/webdev](https://www.reddit.com/r/webdev/) (a Saturday), [Indie Hackers](https://www.indiehackers.com/) | Write each from what the earlier posts taught | |
@@ -113,10 +113,19 @@ subreddit: that is another reason for a few days between posts.
 
 ## Pictures
 
-1. **A recording, 15 to 20 seconds, no sound:** type a sentence, Home is drawn, click a button, the next mock
-   is drawn, ✏️ change something.
-2. **One still:** the canvas with Home and four or five mocks under it. Make it 1270 × 760, as Product Hunt likes.
-3. **Logo:** 240 × 240 PNG from [logo.svg](../src/packages/web/src/design/brand/logo.svg).
+Made by Claude (XWZ100), in [marketing/](../marketing/). All are 1270 × 760, as Product Hunt likes, but the logo and the GIF.
+
+| File | What it shows | Where it goes |
+|---|---|---|
+| [demo.gif](../marketing/demo.gif) | A sentence is typed, Home is drawn, a click draws the next mock, *Edit* changes it. 25 seconds, 1 MB, 800 × 760 so a phone can show it. The drawing runs at its real speed; pauses between steps are cut | Reddit, LinkedIn, the README |
+| [canvas.png](../marketing/canvas.png) | *Recipe box*: Home, four mocks under it, Rules | First picture on Product Hunt, Peerlist, AlternativeTo and SaaSHub |
+| [bill.png](../marketing/bill.png) | Bill waits 36 hours, then mocks it first | Facebook, LinkedIn, the chats |
+| [comments.png](../marketing/comments.png) | A part held on a phone, a comment being written | Product Hunt, r/UXDesign |
+| [agent.png](../marketing/agent.png) | Mocks, the prompt, a coding agent at work | r/vibecoding, r/ClaudeAI, Product Hunt |
+| [logo.png](../marketing/logo.png) | The logo, 240 × 240 | Every listing |
+
+To change words in a drawing, edit the SVG beside it, open it in Chrome from a local web server started in the repo's
+root (`python3 -m http.server`; the fonts do not load otherwise), and take the picture again.
 
 ## Copy
 

@@ -1,8 +1,9 @@
 ---
 type: feature
-status: todo
+status: done
 priority: high
 created: 2026-12-27
+closed: 2026-12-27
 ---
 # XWZ100 Make the marketing pictures
 
@@ -30,11 +31,13 @@ All but the logo are 1270 × 760, the size the plan names for Product Hunt.
 
 ## Done means
 
-- [ ] The six files are in `marketing/`, each light enough to upload (the GIF under 5 MB)
-- [ ] Each was looked at in full size and at phone width
-- [ ] The plan's *Pictures* part and its *Day by day* rows link to the files, and Monday's row no longer asks Zel to make them
-- [ ] `marketing/` has its line in the README's folder tree
+- [x] The six files are in `marketing/`, each light enough to upload (the GIF under 5 MB)
+- [x] Each was looked at in full size and at phone width
+- [x] The plan's *Pictures* part and its *Day by day* rows link to the files, and Monday's row no longer asks Zel to make them
+- [x] `marketing/` has its line in the README's folder tree
 
 ## Thread
+- 2026-12-27 Claude: resolved. Six pictures in marketing/, linked from the plan's rows.
+- 2026-12-27 Claude: made all six. Two differ from the plan above: the GIF is 25 seconds, since the drawing keeps its real speed, and 800 × 760, so it can be read on a phone. The canvas shows *Recipe box*, whose four mocks fit in one row.
 - 2026-12-27 Claude: filed. Chose six; the rules, history and size pickers get no picture, since no post talks about them.
 - 2026-12-27 Zel: make the pictures and drawings for promotion, fewer than 7, in a new marketing folder. I don't want to make images myself.

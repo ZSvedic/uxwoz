@@ -1,8 +1,10 @@
 ---
 type: bug
-status: needs-human
+status: done
 priority: mid
 created: 2026-12-27
+picked: A
+closed: 2026-12-27
 ---
 # XWZ098 A mock you go back to forgets what you did
 
@@ -28,4 +30,6 @@ A mock shows which screens there are, not a working app. Nothing costs more. `/a
 After an action, the link leads to a mock of its own, such as *week with Tuesday planned*. Truer walks, but more mocks to draw, pay for and keep alike, and a bigger tree.
 
 ## Thread
+- 2026-12-27 Claude: resolved. Left as it is, Zel's pick. /about already says nothing is saved behind the buttons.
+- 2026-12-27 Zeljko: picked A (Leave it).
 - 2026-12-27 Claude: filed from the live test after XWZ091.

@@ -6,6 +6,8 @@ the system. Here a model plays it: type a product idea, click around, and each s
 on demand and kept; a roll of the dice draws another design. The result is a clickable mockup you can share for comments
 or export for a coding agent.
 
+![A sentence is typed, Home is drawn, a click draws the next screen, and Edit changes it](marketing/demo.gif)
+
 ## Run it
 
 You need [bun](https://bun.sh). Every `bun` command runs from `src/`.
@@ -44,6 +46,7 @@ recordings/  the starters' recorded designs, replayed in place of the model
 tour/        the tour's five mocks and its rules, read by the server
 issues/      bugs, features and decisions, one file each; finished ones in issues/done/
 process/     product brief, autonomous sessions, writing style, journal
+marketing/   pictures for the posts in process/marketing-plan.md, each drawing with its SVG
 temp/        local scratch, ignored by git
 ```
 
