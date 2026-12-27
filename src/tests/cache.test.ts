@@ -97,8 +97,8 @@ describe('screen cache', () => {
     screen(cache, 'Tea app', null, '<h1>Tea</h1>', null, '2026-10-21T00:00:00Z')
     screen(cache, 'coffee APP', 'Cart', '<h1>Cart</h1>', { key: menu.key, label: 'Cart' }, '2026-10-22T00:00:00Z')
     expect(cache.apps()).toEqual([
-      { app: 'Coffee app', id: cache.get('coffee app')!.mid, screens: 2, updatedAt: '2026-10-22T00:00:00Z' },
-      { app: 'Tea app', id: cache.get('tea app')!.mid, screens: 1, updatedAt: '2026-10-21T00:00:00Z' },
+      { app: 'Coffee app', id: cache.get('coffee app')!.mid, name: 'Coffee app', screens: 2, updatedAt: '2026-10-22T00:00:00Z' },
+      { app: 'Tea app', id: cache.get('tea app')!.mid, name: 'Tea app', screens: 1, updatedAt: '2026-10-21T00:00:00Z' },
     ])
     // With the name the model gave Home, for the menu's Recent.
     cache.get('tea app')!.versions.at(-1)!.name = 'Tea time'

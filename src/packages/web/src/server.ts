@@ -3,14 +3,14 @@
 
 import { dirname, join, resolve } from 'node:path'
 import {
-  CHARS, DEFAULT_DEVICE, DEFAULT_MODEL, DEVICES, LIMITS, MODELS, OFFERED_DEVICES, ScreenCache, canonicalAction, isDevice, isModelId, isRetired, normalizePrompt,
-  screenKey, screenRef, STARTERS, startersCurrent, zip, type Io,
+  CHARS, DEFAULT_DEVICE, DEFAULT_MODEL, DEVICES, LIMITS, MODELS, NAME_CHARS, OFFERED_DEVICES, ScreenCache, appFits, canonicalAction, cleanName, isDevice, isModelId, isRetired, normalizePrompt,
+  screenKey, screenRef, sentenceOf, STARTERS, startersCurrent, zip, type Io,
 } from '@uxwoz/core'
 import { accountRoutes, startAsks } from './account.ts'
 import { adminRoutes, privacyRoute, privacyScript } from './admin.ts'
 import { BODY_MAX, bodyOf, bounded } from './body.ts'
 import { desks } from './desks.ts'
-import { drawing, ndjson } from './drawing.ts'
+import { WORDS_TAKEN, drawing, ndjson } from './drawing.ts'
 import { exportRoute } from './export.ts'
 import index from './index.html'
 import player from './player.html'
@@ -74,7 +74,7 @@ function refuseForeign(req: Request): Response | null {
 /** A POST route: refuse a foreign request, then read its JSON body (null when it has none). */
 const api = (run: (b: any, req: Request) => Response | Promise<Response>) => async (req: Request) => refuseForeign(req) ?? run(await bodyOf(req) ?? null, req)
 const appOf = (b: any): string => (typeof b?.app === 'string' ? b.app.trim() : '')
-const badApp = (app: string) => (!app || app.length > CHARS.app ? fail(`app must be 1-${CHARS.app} characters`) : null)
+const badApp = (app: string) => (!app || !appFits(app) ? fail(`app must be 1-${CHARS.app} characters`) : null)
 
 export function createServer(opts: ServerOptions = {}) {
   const log = opts.log ?? ((m: string) => console.warn(m))
@@ -235,7 +235,7 @@ export function createServer(opts: ServerOptions = {}) {
           const app = appOf(b)
           const action = typeof b?.action === 'string' && b.action.trim() ? b.action.trim() : null
           if (badApp(app)) return badApp(app)!
-          if (normalizePrompt(app).length > CHARS.normal) return fail('app is too long: use fewer characters')
+          if (normalizePrompt(sentenceOf(app)).length > CHARS.normal) return fail('app is too long: use fewer characters')
           if (action && (action.length > CHARS.action || (canonicalAction(action) && !screenRef(action)))) return fail('action must be @name or @name: its one line, at most 500 characters')
           const p = pickers(b, req)
           if (p instanceof Response) return p
@@ -249,7 +249,7 @@ export function createServer(opts: ServerOptions = {}) {
       // One new version: an Edit (`change`), Draw again (`prompt`), Redraw old mocks (`redraw`), or Another (none).
       '/api/revise': {
         POST: api(async (b, req) => {
-          const { cache, reviseEvents, drawingNow } = at(req)
+          const { cache, reviseEvents, renamed, drawingNow } = at(req)
           const text = (v: unknown, max: number) => (v == null ? null : typeof v === 'string' && v.trim() && v.trim().length <= max ? v.trim() : false)
           const change = text(b?.change, 1000), prompt = text(b?.prompt, 500)
           if (change === false) return fail('change must be 1-1000 characters')
@@ -262,10 +262,9 @@ export function createServer(opts: ServerOptions = {}) {
           const entry = cache.get(String(b?.key ?? ''))
           if (!entry || !entry.versions.length) return fail('no such mock', 404)
           if (drawingNow(entry.key)) return fail('This mock is being drawn: wait for it.', 409)
-          // Home's new words are the mockup's new name: refused when another mockup has it.
+          // Home's new words are the mockup's new sentence: refused when another mockup has it at this size.
           const home = !!prompt && entry.key === normalizePrompt(entry.app)
-          const other = home ? cache.find(prompt, null) : null
-          if (other && other.key !== entry.key) return fail('You have another project with these words.', 409)
+          if (home && !renamed(entry, prompt)) return fail(WORDS_TAKEN, 409)
           if (home && isTour(prompt)) return fail('That is the tour\'s name: choose other words.', 409)
           return ndjson(reviseEvents(entry, change ? { change } : prompt ? { prompt } : redraw ? { redraw } : null, p.model, req.signal))
         }),
@@ -280,10 +279,23 @@ export function createServer(opts: ServerOptions = {}) {
         }),
       },
       '/api/map': async (req) => {
-        const { mapOf } = at(req)
-        const app = new URL(req.url).searchParams.get('app')?.trim() ?? ''
+        const { mapOf, idFor } = at(req)
+        const q = new URL(req.url).searchParams, app = q.get('app')?.trim() ?? '', device = q.get('device')
         if (badApp(app)) return badApp(app)!
-        return json(mapOf(app))
+        if (device != null && !isDevice(device)) return fail(`unknown device ${device}`)
+        // With a size, the sentence's project at that size, or the id for a new one. An edit link opens its own only.
+        const id = device != null && !req.headers.get('x-uxwoz-share') ? idFor(app, device).id : app
+        return json({ ...mapOf(id), app: id })
+      },
+      // The project's name, by its owner: no design changes, nothing is metered.
+      '/api/name': {
+        POST: api(async (b, req) => {
+          const { cache, mapOf } = at(req)
+          const app = appOf(b), name = typeof b?.name === 'string' ? cleanName(b.name) : ''
+          if (badApp(app)) return badApp(app)!
+          if (!name || name.length > NAME_CHARS) return fail(`A name is 1 to ${NAME_CHARS} characters.`)
+          return cache.setProject(app, name) ? json(mapOf(app)) : fail('no such project', 404)
+        }),
       },
       '/api/box': {
         POST: api(async (b, req) => {

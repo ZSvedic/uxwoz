@@ -4,12 +4,12 @@
 // at a time (409), the 5 MB file (413) and the steps the server counts. /api/me and
 // /api/step live here. share.ts's `wrap` sends every non-owner request through `route`.
 
-import { DEFAULT_MODEL, STARTERS, canonicalAction, isModelId, isRetired, normalizePrompt, type Io, type ModelId } from '@uxwoz/core'
+import { DEFAULT_MODEL, canonicalAction, isModelId, isRetired, type Io, type ModelId } from '@uxwoz/core'
 import { SCREEN_USD, type People, type Person, type Reason, type Step } from './people.ts'
 import { bodyOf } from './body.ts'
 import { CLOSED, meOf, moreOf } from './account.ts'
 import type { Desk, Desks } from './desks.ts'
-import { Refusal } from './drawing.ts'
+import { Refusal, starterOf } from './drawing.ts'
 
 /** The public's default model. */
 export const PUBLIC_MODEL: ModelId = DEFAULT_MODEL
@@ -228,7 +228,7 @@ export function gate(o: GateOptions) {
       }
     }
     if (path === '/api/screen' && post && typeof b?.app === 'string' && !canonicalAction(typeof b?.action === 'string' ? b.action : null) && !desk.cache.find(b.app, null))
-      step(id, STARTERS.some((s) => normalizePrompt(s.prompt) === normalizePrompt(b.app)) ? 'starter' : 'own', req)
+      step(id, starterOf(b.app) ? 'starter' : 'own', req)
     let res: Response
     try { res = await run(req) } catch (err) { release?.(); throw err }
     // `picked` (the admin's *clicked on from a mock*) at the person's first click into a new screen.

@@ -4,14 +4,14 @@
 
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
-import { DEFAULT_MODEL, HOME_NAME, ScreenCache, isId, normalizePrompt, readReply, screenRef, type Version } from '@uxwoz/core'
+import { DEFAULT_MODEL, HOME_NAME, ScreenCache, isId, normalizePrompt, readReply, screenRef, sentenceKey, type Version } from '@uxwoz/core'
 
 /** The tour's folder, at the repo's root beside recordings/ (in the image too). */
 export const TOUR_DIR = resolve(import.meta.dir, '../../../../tour')
 /** The tour's project name: every route that changes something refuses it. */
 export const TOUR_APP = 'The UXWoz tour'
-/** Whether a project name, a key or a `?app=` is the tour's. */
-export const isTour = (appOrKey: unknown) => typeof appOrKey === 'string' && normalizePrompt(appOrKey.split(' » ')[0]!) === normalizePrompt(TOUR_APP)
+/** Whether a project's sentence or id (the tour's with a size too), a key or a `?app=` is the tour's. */
+export const isTour = (appOrKey: unknown) => typeof appOrKey === 'string' && sentenceKey(appOrKey.split(' » ')[0]!) === normalizePrompt(TOUR_APP)
 
 const AT = '2026-11-24T00:00:00.000Z'
 /** A mock of the tour, read once as a model's reply is. */

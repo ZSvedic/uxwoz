@@ -4,10 +4,10 @@
 
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
-import { VERSIONS, canonicalAction, nameWords, normalizePrompt, screenKey, screenRef } from './keys.ts'
+import { VERSIONS, canonicalAction, nameWords, normalizePrompt, screenKey, screenRef, sentenceKey, sentenceOf, sizeIn, sizedApp } from './keys.ts'
 import type { Device } from './frame.ts'
 import { readReply } from './reader.ts'
-import { HOME_NAME, screenTree } from './tree.ts'
+import { HOME_NAME, projectName, screenTree } from './tree.ts'
 import type { BoxState, Boxes } from './cache-boxes.ts'
 
 export interface Version {
@@ -107,6 +107,17 @@ function shortId(seed: string, lengths: number[], taken: Set<string>): string {
 // app that converts one is in README's "Removed, kept in Git".
 const FORMAT = 8
 
+/** A mock's key once its mockup's key goes from `from` to `to`; another mockup's key (the sentence at another size) stays. */
+const rekey = (k: string, from: string, to: string) => (k === from || k.startsWith(`${from} » `) ? to + k.slice(from.length) : k)
+/** Move an entry (and its parent's key) from one mockup key to another. */
+const moveEntry = (e: CacheEntry, from: string, to: string, app: string) => {
+  e.key = rekey(e.key, from, to)
+  e.app = app
+  if (e.parent) e.parent.key = rekey(e.parent.key, from, to)
+}
+/** A mockup's size, its Home's; undefined for one from before devices. */
+export const sizeOf = (home: CacheEntry | undefined): Device | undefined => (home?.versions.at(-1) ?? home?.versions[0])?.device
+
 /** Read a version's links again, after its HTML changed or when it has none (reader.ts). */
 export const readLinks = (v: Version) => {
   // A version with no HTML string (a broken file) gets none, so the rest of the file still loads.
@@ -195,6 +206,22 @@ export abstract class ScreenCacheBase {
     return ref ? this.mockup(app).find((e) => e.name === ref.name) : this.entries.get(normalizePrompt(app))
   }
 
+  /**
+   * The Home of a sentence's project at a size (`app` its sentence, or the id of one of its projects), `not` one with
+   * this key. A Home from before devices counts as every size; one of the very size is preferred.
+   */
+  sized(app: string, device: Device, not?: string): CacheEntry | undefined {
+    const s = sentenceKey(app)
+    const homes = [...this.entries.values()].filter((e) => e.key === normalizePrompt(e.app) && e.key !== not && e.versions.length && sentenceKey(e.app) === s)
+    return homes.find((e) => sizeOf(e) === device) ?? homes.find((e) => !sizeOf(e))
+  }
+
+  /** The id for a new project of a sentence at a size: the bare sentence while no project has it (nor `taken` says so), else with its size. */
+  freeApp(app: string, device: Device, taken: (key: string) => boolean = () => false): string {
+    const s = sentenceOf(app).trim(), key = normalizePrompt(s)
+    return this.entries.has(key) || taken(key) ? sizedApp(s, device) : s
+  }
+
   now(): number {
     return this.clock
   }
@@ -211,8 +238,9 @@ export abstract class ScreenCacheBase {
   /**
    * A new screen with its first design, shown at once (`draws` 1). A parent must be a drawn screen of this mockup; a
    * click that raced a delete makes no parent. Undefined for an action that names no screen, or a screen there already.
+   * `project`: the project's name, for its Home.
    */
-  addScreen(app: string, action: string | null, version: Version, parent: Parent | null = null): CacheEntry | undefined {
+  addScreen(app: string, action: string | null, version: Version, parent: Parent | null = null, project?: string): CacheEntry | undefined {
     action = canonicalAction(action)
     const ref = action ? screenRef(action) : null
     if ((action && !ref) || this.find(app, action)) return undefined
@@ -222,6 +250,7 @@ export abstract class ScreenCacheBase {
     const entry: CacheEntry = {
       key, app, action: ref ? ref.prompt || nameWords(ref.name) : null, name: ref ? ref.name : HOME_NAME,
       parent: ok ? { key: parent!.key, label: parent!.label } : null, versions: [version], draws: 1,
+      ...(!action && project && { project }),
     }
     this.entries.set(key, entry)
     this.save()
@@ -293,15 +322,23 @@ export abstract class ScreenCacheBase {
     return undefined
   }
 
-  /** Every mockup once, as first typed, with its number of screens and the name the model gave Home (none while it
-   *  has none); most recently changed first. */
-  apps(): { app: string; id?: string; name?: string; screens: number; updatedAt: string }[] {
-    const byRoot = new Map<string, { app: string; id?: string; name?: string; screens: number; updatedAt: string }>()
+  /** Name a mockup; undefined when there is none. */
+  setProject(app: string, name: string): CacheEntry | undefined {
+    const home = this.entries.get(normalizePrompt(app))
+    if (!home) return undefined
+    home.project = name
+    this.save()
+    return home
+  }
+
+  /** Every mockup once, by its id (`app`), with the name it shows, its size and its number of screens; most recently
+   *  changed first. */
+  apps(): { app: string; id?: string; name?: string; device?: Device; screens: number; updatedAt: string }[] {
+    const byRoot = new Map<string, { app: string; id?: string; name?: string; device?: Device; screens: number; updatedAt: string }>()
     for (const e of this.entries.values()) {
       const root = normalizePrompt(e.app)
-      const a = byRoot.get(root) ?? { app: e.app, screens: 0, updatedAt: '' }
-      if (e.key === root && e.mid) a.id = e.mid
-      if (e.key === root && e.versions.at(-1)?.name) a.name = e.versions.at(-1)!.name!
+      const a = byRoot.get(root) ?? { app: e.app, name: sentenceOf(e.app), screens: 0, updatedAt: '' }
+      if (e.key === root) Object.assign(a, { ...(e.mid && { id: e.mid }), name: projectName(e, e.app), ...(sizeOf(e) && { device: sizeOf(e) }) })
       a.screens++
       for (const v of [...e.versions, ...e.redo ?? []]) if (v.createdAt > a.updatedAt) a.updatedAt = v.createdAt
       byRoot.set(root, a)
@@ -358,21 +395,20 @@ export abstract class ScreenCacheBase {
     const mine = this.mockup(from)
     if (!mine.length) throw new Error(`no mockup ${app}`)
     if (to !== from && ([...this.entries.values()].some((e) => normalizePrompt(e.app) === to) || this.boxes.has(to) || this.states.has(to) || this.shared.has(to))) throw new Error(`a mockup ${newApp} exists already`)
-    const rekey = (k: string) => (k === from || k.startsWith(`${from} » `) ? to + k.slice(from.length) : k)
-    const move = (e: CacheEntry) => { e.key = rekey(e.key); e.app = newApp; if (e.parent) e.parent.key = rekey(e.parent.key) }
     // A late design for an old key must not bring the old name back.
     for (const e of mine) if (to !== from) this.tomb(e.key)
-    mine.forEach(move)
+    for (const e of mine) moveEntry(e, from, to, newApp)
     this.entries = new Map([...this.entries.values()].map((e) => [e.key, e]))
     const b = this.boxes.get(from), s = this.states.get(from), sh = this.shared.get(from)
-    for (const f of sh?.feedback ?? []) f.screen = rekey(f.screen)
+    for (const f of sh?.feedback ?? []) f.screen = rekey(f.screen, from, to)
     for (const [m, x] of [[this.boxes, b], [this.states, s], [this.shared, sh]] as [Map<string, unknown>, unknown][]) if (x) { m.delete(from); m.set(to, x) }
     this.save()
   }
 
   /**
    * Take in another cache's mockups (screens, Rules, states, share links, feedback), each mockup
-   * whole, skipping every mockup whose prompt this cache already has. The prompts taken, as first typed.
+   * whole, skipping every mockup this cache already has: its sentence at its size. One whose sentence is here at another
+   * size only comes in with its size in its id. The ids of those taken, as they are here.
    */
   takeIn(other: ScreenCacheBase): string[] {
     const have = new Set([...this.entries.values()].map((e) => normalizePrompt(e.app)))
@@ -381,15 +417,23 @@ export abstract class ScreenCacheBase {
     for (const m of [other.boxes, other.states, other.shared]) for (const root of m.keys()) roots.add(root)
     const taken: string[] = []
     for (const root of roots) {
-      if (have.has(root)) continue
-      const all = [...other.entries.values()].filter((e) => normalizePrompt(e.app) === root)
-      for (const e of all) { this.entries.set(e.key, structuredClone(e)); this.removed.delete(e.key) }
-      this.removed.delete(root)
-      const b = other.boxes.get(root), s = other.states.get(root), sh = other.shared.get(root)
-      if (b) this.boxes.set(root, structuredClone(b))
-      if (s) this.states.set(root, structuredClone(s))
-      if (sh) this.shared.set(root, structuredClone(sh))
-      taken.push((all.find((e) => e.key === root) ?? all[0])?.app ?? root)
+      const all = structuredClone([...other.entries.values()].filter((e) => normalizePrompt(e.app) === root))
+      const home = all.find((e) => e.key === root), size = sizeOf(home) ?? sizeIn(root)
+      let app = (home ?? all[0])?.app ?? root
+      if (size && this.sized(app, size)) continue
+      if (size && have.has(root)) app = this.freeApp(app, size)
+      const to = normalizePrompt(app)
+      if (have.has(to)) continue
+      have.add(to)
+      if (to !== root) for (const e of all) moveEntry(e, root, to, app)
+      for (const e of all) { this.entries.set(e.key, e); this.removed.delete(e.key) }
+      this.removed.delete(to)
+      const b = other.boxes.get(root), s = other.states.get(root), sh = structuredClone(other.shared.get(root))
+      if (b) this.boxes.set(to, structuredClone(b))
+      if (s) this.states.set(to, structuredClone(s))
+      for (const f of sh?.feedback ?? []) f.screen = rekey(f.screen, root, to)
+      if (sh) this.shared.set(to, sh)
+      taken.push(app)
     }
     if (taken.length) this.save()
     return taken

@@ -3,13 +3,16 @@
 
 import type { CacheEntry, Link } from './cache.ts'
 import { OPEN_TAG, VOID, decode } from './frame.ts'
-import { nameWords, normalizePrompt, screenKey, screenRef } from './keys.ts'
+import { nameWords, normalizePrompt, screenKey, screenRef, sentenceOf } from './keys.ts'
 
 /** Where a screen sits: its level (1 for the first screen), the screen it hangs under, and the control clicked there. */
 export interface TreeNode { level: number; parent: string | null; label: string }
 
 /** The name of the first screen, in `@home`. */
 export const HOME_NAME = 'home'
+
+/** The name a project shows: its own (`project`), else Home's, else its sentence. */
+export const projectName = (home: CacheEntry | undefined, app: string): string => home?.project || home?.versions.at(-1)?.name || sentenceOf(app)
 
 const attr = (attrs: string, name: string) => {
   const m = attrs.match(new RegExp(`(?:^|\\s)${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>"']+))`, 'i'))

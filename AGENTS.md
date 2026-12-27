@@ -54,10 +54,10 @@ src/packages/core/src/       engine; frame.ts, keys.ts, models.ts and tree.ts al
                  too (server only): name, idea, rules, links; `withoutRules`
   starters.ts    the seven examples: id, label, prompt (data only)
   recordings.ts  recordings/<id>.<device>.json: a recorded mock's two designs (as stored, or as replied), promptHash
-  keys.ts        cache keys, @names, normalize, `back`; Rules' limits and IDs; how many states and versions are kept
+  keys.ts        a project's id (sentence and size), cache keys, @names, normalize, `back`; Rules' limits and IDs; how many states and versions are kept
   tree.ts        the tree worked out from the stored links, planned screens, shortest-path levels, the paper's
-                 titles and lines; old mocks (`isOld`, `oldMocks`); `linksIn`, the old search, for scripts
-  cache.ts       the screens: entries and versions, Undo and Redo, draws, rename, delete, the JSON file (v8, links
+                 titles and lines; the name a project shows (`projectName`); old mocks (`isOld`, `oldMocks`); `linksIn`, the old search, for scripts
+  cache.ts       the screens: entries and versions, Undo and Redo, draws, rename, delete, a sentence's project at a size, the JSON file (v8, links
                  read at load and save), IDs
   cache-boxes.ts Rules, the one box: its rules, its states and Undo, its state's number (`rev`), what a draw is
                  drawn from (`basis`), the paper
@@ -69,7 +69,8 @@ src/packages/core/src/       engine; frame.ts, keys.ts, models.ts and tree.ts al
 src/packages/web/src/        the server
   server.ts      Bun.serve and every route's entry; request checks; each route works on the request's desk
   body.ts        a request's body, read once within its limit; `bounded` wraps every route
-  drawing.ts     the work behind the routes: one design a stream (`drawnFrom` on each), Home's picked rules, Redraw,
+  drawing.ts     the work behind the routes: one design a stream (`drawnFrom` on each), the id of a sentence's project at a
+                 size (`idFor`), Home's picked rules, its name, Redraw,
                  replays; a failure in
                  plain words (`plainOf`)
   desks.ts       a desk per person: their cache and drawing, opened on demand, closed when idle
