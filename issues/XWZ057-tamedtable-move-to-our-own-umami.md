@@ -1,6 +1,6 @@
 ---
 type: feature
-status: todo
+status: needs-human
 priority: low
 created: 2026-12-22
 ---

@@ -66,6 +66,8 @@ export interface CacheEntry {
   draws?: number
   /** The first screen only: the mockup's ID in its address (`/m/<mid>/<sid>`), 6 letters and digits, unique in the cache. */
   mid?: string
+  /** The first screen only: the project's name, by the model or a person. None on projects made before: Home's name then. */
+  project?: string
   /** The entry's ID in its address, 2 to 4 letters and digits, unique within its mockup. */
   sid?: string
 }

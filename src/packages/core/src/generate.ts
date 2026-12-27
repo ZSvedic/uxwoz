@@ -22,7 +22,7 @@ interface GenerateOptions extends Io {
   recorded?: Recorded
 }
 
-export type GenerateEvent = { type: 'chunk'; text: string } | { type: 'done'; version: Version; rules: PickedRule[] }
+export type GenerateEvent = { type: 'chunk'; text: string } | { type: 'done'; version: Version; rules: PickedRule[]; /** The product's name, from a first Home's reply. */ project?: string }
 
 export async function* generateScreen(o: GenerateOptions): AsyncGenerator<GenerateEvent> {
   const cfg = configOf(o.model)

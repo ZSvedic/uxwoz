@@ -1,11 +1,25 @@
 // Cache keys: how a screen's prompts become the key it is stored under.
 // Runs in the browser as well as on the server, so it uses no Node or Bun APIs.
 
+import { isDevice, type Device } from './frame.ts'
+
 /**
  * The most characters a request may send: a project's prompt (`app`), a mock's `key` (a click's `from` too), an action.
  * `normal`: a new project's prompt normalized, which can be longer than typed (… becomes ...); a key is that and a name.
  */
 export const CHARS = { app: 2000, normal: 30_000, key: 31_000, action: 500 }
+
+/**
+ * Which project: one sentence may have a project at each size. The first is its sentence alone; one at another size
+ * has the size after it, `A plant care app. [small-phone]`. `app` is this everywhere; only what a person or a model
+ * reads, and the samples, go by the sentence (`sentenceOf`).
+ */
+export const sizedApp = (sentence: string, device: Device) => `${sentence} [${device}]`
+/** An `app`'s sentence, its size left out. */
+export function sentenceOf(app: string): string {
+  const m = /^([\s\S]*\S)\s*\[([a-z-]+)\]$/.exec(app.trim())
+  return m && isDevice(m[2]) ? m[1]! : app
+}
 
 /** Lowercase, Unicode-normalized, single-spaced, without trailing punctuation. » becomes >, as it separates key parts. */
 export function normalizePrompt(s: string): string {

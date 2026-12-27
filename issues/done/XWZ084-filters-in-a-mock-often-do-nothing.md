@@ -1,8 +1,10 @@
 ---
 type: decision
-status: needs-human
+status: done
 priority: mid
 created: 2026-12-23
+picked: B
+closed: 2026-12-27
 ---
 # XWZ084 Filters in a mock often do nothing
 
@@ -34,4 +36,6 @@ Replaces *One <script> at the end works, once the screen is complete.* in `promp
 > One <script> at the end works, once the screen is complete. A control that filters, sorts or switches what shows (a date range, tabs, a toggle) must do so in that script, for every choice it offers. Links to other screens stay as many as without it.
 
 ## Thread
+- 2026-12-27 Claude: resolved. Zel picked B, leave it: no change.
+- 2026-12-23 Zeljko: picked B (Leave it).
 - 2026-12-23 Claude: filed, from XWZ082. Not taken without asking: I had set a limit of 15 % slower, and Haiku went over it.
