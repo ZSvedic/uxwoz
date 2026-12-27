@@ -146,6 +146,8 @@ the row says to wait. Export draws nothing. The page has two ways out:
   project from the link in it. A hint says so for 8 s (*Prompt copied: paste it into your coding agent.*) and, when the project links to mocks nobody has opened, that the agent has to design them.
 - **Download a zip**: the same project as files.
 
+When another project opens under the page (the browser's Back), the page is that project's; at the tour the menu closes.
+
 #### The prompt and the handout
 
 The prompt describes and leaves the way of working to the agent:
@@ -159,13 +161,13 @@ The link works until 3 January 2027.
 ```
 
 The link opens the **handout**: one plain page that a person and an agent can both read. It has the sentence as typed, the size, what is
-the spec and what is not, the rules, the tree of mocks with the controls that lead to each, the mocks not drawn yet, and
+the spec and what is not (the drawing wins over the words beside it, names and numbers are sample data, states not drawn are to be asked about), the order to build in, the rules, the tree of mocks with the controls that lead to each, the mocks not drawn yet, and
 links to each mock's HTML and to the zip. It shows the project as it is when read.
 
 - A mock's page looks and clicks as in the zip, but its HTML is short: the theme and our script are files beside it, so an agent does
   not pay to read them.
 - Whoever has the link can read the project: no sign-in, no cookie. Search engines are told to stay out.
-- **It works for 7 days**, counted from when the page last showed the prompt: opening Export again gives the same link with 7 new days. It goes at once with
+- **It works for 7 days**, counted from when the page last asked for the prompt: opening Export again, or coming back to the tab with it open, gives the same link with 7 new days, or a new link when the old one ended. It goes at once with
   the project (Delete, Start over) or the account. After that the address says only *This handout is gone* and how to get a new link.
 - A mock is written by a model and may hold a script. Here it stands on our own address, so the browser runs it in a sandbox: it reaches
   no cookie, no storage and nothing of the site.
@@ -184,7 +186,7 @@ them first.*). A failure shows in the red pill. It holds the product, not the pr
 older versions.
 
 - `HANDOFF.md`: one page for the agent: what the folder is, that the rules bind, that the mocks'
-  structure and navigation are the spec and the sketch look is not, the build order (the parts
+  structure and navigation are the spec and the sketch look is not, with the handout's other words on that, the build order (the parts
   several mocks share, built once, then mocks from Home outward), and a prompt to paste, with the whole
   sentence in it.
 - `README.md`: the sentence as typed, the size, the model, and the tree: each mock with its one

@@ -3,32 +3,32 @@
 
 import { count } from './analytics.ts'
 import { button, el } from './boxes.ts'
-import { copiedHint, exportHint } from './export-hint.ts'
+import { MAKING, Prompt, copiedHint, exportHint } from './export-hint.ts'
 import { failed, hint, post } from './net.ts'
 import { Said, whyNot } from './plain.ts'
 import { copyPrompt } from './sharing.ts'
-import { state } from './state.ts'
 
-interface Handout { prompt: string; missing: number }
+/** The open page's project, and its prompt asked for again. */
+let open: { app: string; again: () => void } | null = null
 
 /** The page. The prompt is asked for as it opens, so Copy has it at hand: Safari refuses the clipboard to a press that waits first. */
 export function exportPage(app: string): HTMLElement[] {
-  let got: Handout | null = null
-  const words = el('div', 'paste', 'Making the link…')
+  const words = el('div', 'paste', MAKING)
+  const prompt = new Prompt(() => post('/api/handout', { app }), (text, why) => {
+    if (open !== mine) return // the page is another project's by now
+    give.disabled = !prompt.works()
+    if (words.textContent !== text) words.textContent = text
+    if (why) failed('make the prompt', why)
+  })
   const give: HTMLButtonElement = button('Copy prompt', 'Copy the prompt, to paste into your coding agent', async () => {
-    if (got && await copyPrompt(words, give, copiedHint(got.missing))) count('copy-prompt', { 'all drawn': got.missing ? 'no' : 'yes' })
+    // Its 7 days passed while the page stood open: the press brings a new one, and the next copies it.
+    if (!prompt.works()) return void prompt.load()
+    const { missing } = prompt.got!
+    if (await copyPrompt(words, give, copiedHint(missing))) count('copy-prompt', { 'all drawn': missing ? 'no' : 'yes' })
   }, 'primary')
   give.disabled = true
-  post('/api/handout', { app }).then(async (res) => {
-    const body = await res.json().catch(() => null)
-    if (!res.ok || !body?.prompt) throw new Said(whyNot(res, body))
-    got = body
-    words.textContent = body.prompt
-    give.disabled = false
-  }).catch((e) => {
-    words.textContent = 'There is no prompt now. Go back and open this page again.'
-    failed('make the prompt', e)
-  })
+  const mine = open = { app, again: () => void prompt.load() }
+  mine.again()
   return [
     el('h4', '', 'Copy a prompt for your coding agent'),
     el('small', '', 'Paste it into Codex, Claude Code, Antigravity or another agent. It reads your project from a link that works for 7 days. Anyone with the link can read it.'),
@@ -39,9 +39,13 @@ export function exportPage(app: string): HTMLElement[] {
   ]
 }
 
+/** The project the page was made for. */
+export const exportApp = () => open?.app
+/** The tab is back in front: the prompt again, with 7 new days; what shows stays until the answer differs. */
+export const promptAgain = () => open?.again()
+
 /** The whole project as a zip from the server; a hint names the file, what it holds and the mocks it lacks (`exportHint`). */
 function download(app: string) {
-  if (app !== state.app) return
   fetch(`/api/export?app=${encodeURIComponent(app)}`).then(async (res) => {
     if (!res.ok) throw new Said(whyNot(res, await res.json().catch(() => null)))
     const a = el('a')

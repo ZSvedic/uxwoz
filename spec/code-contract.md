@@ -158,7 +158,7 @@ scheme from `X-Forwarded-Proto` (its first value) when present, else the request
   `core/src/zip.ts`), `Content-Disposition: attachment; filename="<slug>.zip"`, the slug being the
   letters, digits and dashes of the project's own name, else of its sentence (40 at most, cut after a whole word when that keeps 20 or more; else cut at 40). It holds one folder, `<slug>/`, with `HANDOFF.md`,
   `README.md`, `rules.md` and `screens/<name>.html` per drawn screen
-  (the showing version as stored, Pico and `mockup.css` inlined, vh as pixels of the device's
+  (the showing version as stored but for its `<title>`, which moves to the page's head, Pico and `mockup.css` inlined, vh as pixels of the device's
   height, centred on a grey page, our link script in place of the frame's); see
   [behavior.md](behavior.md#export). 404 for a mockup with no drawn first screen.
   Two headers count for the page's hint: `X-UXWoz-Drawn`, the screens in the zip, and `X-UXWoz-Missing`, those

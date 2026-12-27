@@ -16,7 +16,7 @@ import { draw, labelOf } from './screens.ts'
 import { closeMenus } from './bar.ts'
 import { locked, mayShareEdit, needsAccount, whoKnown } from './account-ui.ts'
 import { openMenu, renamed } from './menu.ts'
-import { exportPage } from './export-page.ts'
+import { exportApp, exportPage, promptAgain } from './export-page.ts'
 import { ROLES, nameWrong, projectFacts } from './project-info.ts'
 import { keepPlace, put } from './focus.ts'
 import { $, state } from './state.ts'
@@ -101,7 +101,7 @@ export function showPage(p: Page | null) {
   $('menuPageTitle').textContent = TITLES[p]
   typed = null
   infoSaid = ''
-  if (p === 'export') $('menuPageBody').replaceChildren(...exportPage(state.app!))
+  if (p === 'export') renderExport()
   else renderPage()
   if (pageOpen()) loadShared()
   put($('menuPageBack'))
@@ -114,6 +114,8 @@ const pageOpen = () => (page === 'share' || page === 'feedback') && !panel.hidde
 const refresh = whileOpen(pageOpen, () => { loadShared() })
 setInterval(refresh, SHARE_REFRESH_MS)
 addEventListener('focus', refresh)
+// Export's prompt too: its link may have ended while the tab was away.
+addEventListener('focus', whileOpen(() => page === 'export' && !panel.hidden, promptAgain))
 
 /** The role and budget being chosen, kept when the page draws again. */
 const making = { role: 'comment', cap: '20' }
@@ -133,7 +135,10 @@ export function screenFeedback(key: string): [string, string][] {
 /** A trip in one line: "Ana: Home → Nights → Settings, 1 dead click (Export)". */
 export const tripLine = (t: Trip) => `${t.name}: ${t.screens.join(' → ') || 'nothing yet'}${t.dead.length ? `, ${t.dead.length} dead click${t.dead.length === 1 ? '' : 's'} (${t.dead.join(', ')})` : ''}`
 
-/** The open page, drawn from what is known now; Export's stays as it opened. */
+/** Export's page for the open project. */
+const renderExport = () => keepPlace(() => $('menuPageBody'), () => $('menuPageBody').replaceChildren(...exportPage(state.app!)))
+
+/** The open page, drawn from what is known now; Export's stays as it opened, until another project opens (`renderInfo`). */
 export function renderPage() {
   if (!page || page === 'export') return
   if (page === 'info') return renderInfo()
@@ -144,11 +149,13 @@ export function renderPage() {
 let typed: string | null = null, infoSaid = ''
 
 /** Project info: the name in a field, the prompt with Copy, the facts. Called at every draw: it is drawn again only when it
- *  says something new (a mock just drawn), and the field stays as it is, so nobody loses the place while typing. */
+ *  says something new (a mock just drawn), and the field stays as it is, so nobody loses the place while typing.
+ *  Export's page is made again when another project is open. */
 export function renderInfo() {
-  if (page !== 'info' || panel.hidden) return
+  if ((page !== 'info' && page !== 'export') || panel.hidden) return
   const app = state.app, key = screenKey(app ?? '', null), home = state.entries.get(key)
   if (!app || state.tour || !home?.versions.length) return closeMenus()
+  if (page === 'export') { if (exportApp() !== app) renderExport(); return }
   const name = projectName(home, app), facts = projectFacts([...state.entries.values()], key, modelLabel)
   const now = JSON.stringify([app, name, facts])
   if (now === infoSaid) return

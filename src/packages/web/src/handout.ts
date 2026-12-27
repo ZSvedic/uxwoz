@@ -68,6 +68,7 @@ function handoutPage(p: Project, at: string, until: string): Response {
     '<h2>The idea</h2>', '<p>As the user typed it:</p>', `<pre>${esc(sentenceOf(p.app))}</pre>`,
     `<p>Drawn for: ${esc(devices.join(', '))}. Screens: ${screens.length} drawn, ${planned.length} not drawn yet.</p>`,
     '<h2>What is the spec and what is not</h2>', ...list(SPEC.map(esc)),
+    '<p>Build the parts several screens share first (a tab bar, a header), each once, then the screens from Home outward.</p>',
     '<h2>Rules</h2>', ...rules.length ? ['<p>Every screen follows these, and so must the real app.</p>', ...list(rules.map((r) => `${esc(r.id)}: ${esc(r.text)}`))] : ['<p>None written.</p>'],
     '<h2>Screens</h2>',
     `<p>Each screen hangs under the one with the fewest clicks to it. Its link is its HTML: a control with <code>data-action="@name: …"</code> opens the screen @name, and <code>back</code> goes back. Read the HTML as it is (with curl, for example), since a tool that turns pages into text drops these. To keep all of it as files, take <a href="${esc(`${at}/${p.slug}.zip`)}">${esc(p.slug)}.zip</a>; its pages carry their styles inside, so the links here are shorter to read.</p>`,

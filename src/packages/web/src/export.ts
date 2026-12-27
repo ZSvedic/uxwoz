@@ -96,7 +96,8 @@ export function drawnPage(e: CacheEntry, policy: string, styles: string, script:
   const size = `html, body { background: #e4e4e4; } body { margin: 0; padding: 24px 0; }
 body > main { max-width: ${d ? d.width : LEGACY_WIDTH}px; margin: 0 auto; transform: translateZ(0); background: var(--pico-background-color, #fff);
   box-shadow: 0 2px 12px rgba(0, 0, 0, .15); min-height: ${d ? d.height : VIEWPORT_H}px; }`
-  const html = vhToPx(v.html, d ? d.height : VIEWPORT_H)
+  // Its own <title>, which stands first, is the page's already.
+  const html = vhToPx(v.html.replace(/^\s*<title>[^<]*<\/title>\s*/i, ''), d ? d.height : VIEWPORT_H)
   return `<!doctype html><html data-theme="light"><head><meta charset="utf-8">${policy}`
     + `<meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(titleOf(e))}</title>`
     + `${styles}${size}</style>${script}</head><body><main${dirOf(html) && ' dir="rtl"'}>${html}</main></body></html>\n`
@@ -161,8 +162,11 @@ function readme(app: string, name: string, all: CacheEntry[]): string {
 export const SPEC = [
   "The screens' structure is the spec: what each screen shows, in what order, its controls and labels, and where each control leads.",
   "The look is not: the hand-drawn sketch style and the blue of the links only mark a mockup. Replace them with a real theme or the project's design system.",
-  'A rule about the look (a light theme, a bottom navigation bar) still binds; only the sketch style itself does not.',
+  'If a rule asks for a look, follow the rule.',
   'In a list only the item its screen was drawn for is a link: in the real app every item opens its own screen, all in that same design.',
+  'The words after a screen say what was asked for, and may promise more than was drawn: the drawing wins, so ask about the rest.',
+  'Names, numbers and dates in the screens are sample data.',
+  'States that are not drawn (empty, already done, an error) are open: ask about them.',
 ]
 
 /** The sentence whole, on one line, so the block to paste stays one block. */

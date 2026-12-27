@@ -102,7 +102,7 @@ src/packages/web/src/        the page
   new-project.ts New project's rule: what the box holds, which panel opens (`NewProject`); where the list is cut (no
                  DOM, tested)
   export-page.ts the menu's Export project page: the prompt to copy, the zip
-  export-hint.ts what the hint says once the zip is saved or the prompt copied (no DOM, tested)
+  export-hint.ts the page's prompt while it stays open (`Prompt`), what the hint says once it is copied or the zip saved (no DOM, tested)
   cards.ts       the cards a mock or Rules flips to (Edit, History, Info, Describe it differently); `boxOp`; Redraw
                  old mocks (`redrawOld`)
   flip.ts        what the cards say, the old mocks' line and what a Redraw press redraws (no DOM, tested)

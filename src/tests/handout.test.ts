@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { DEFAULT_MODEL, ScreenCache, type Version } from '@uxwoz/core'
 import { createServer } from '@uxwoz/web/src/server.ts'
-import { copiedHint } from '../packages/web/src/export-hint.ts'
+import { MAKING, Prompt, copiedHint } from '../packages/web/src/export-hint.ts'
 import { dayWords, handoutPrompt } from '../packages/web/src/handout.ts'
 import { people } from '../packages/web/src/people.ts'
 
@@ -16,7 +16,7 @@ const ver = (html: string, name?: string): Version => ({
 })
 /** Home, Report under it with a script of the model's, and a planned Alarm; one rule. */
 function project(cache: ScreenCache, app = APP) {
-  const home = cache.addScreen(app, null, ver('<h1>Tonight</h1><button data-action="@report: The sleep report">Report</button><a data-action="@alarm: Set an alarm">Alarm</a>', 'Tonight'), null, 'NiceSnore')!
+  const home = cache.addScreen(app, null, ver('<title>Tonight</title><h1>Tonight</h1><button data-action="@report: The sleep report">Report</button><a data-action="@alarm: Set an alarm">Alarm</a>', 'Tonight'), null, 'NiceSnore')!
   cache.addScreen(app, '@report: The sleep report', ver('<h1>Report</h1><button data-action="back">Back</button><script>document.title = document.cookie</script>', 'Sleep report'), { key: home.key, label: 'Report' })
   cache.setBox(app, 'add', 'rules', { id: 'calm', text: 'Use calm colors.' }, 'user')
   return cache
@@ -62,7 +62,7 @@ The link works until ${dayWords(h.until)}.`)
     for (const [k, v] of [['content-type', 'text/html; charset=utf-8'], ['x-robots-tag', 'noindex, nofollow'], ['referrer-policy', 'no-referrer'], ['cache-control', 'no-store'], ['set-cookie', null]] as const) expect([k, res.headers.get(k)]).toEqual([k, v])
     expect(res.headers.get('content-security-policy')).toStartWith("default-src 'none'; style-src 'unsafe-inline'")
     expect(page).not.toContain('<script')
-    for (const s of ['<h1>NiceSnore</h1>', `<pre>${APP}</pre>`, 'Phone (390 px wide). Screens: 2 drawn, 1 not drawn yet.', '<li>calm: Use calm colors.</li>', 'The look is not: the hand-drawn sketch',
+    for (const s of ['<h1>NiceSnore</h1>', `<pre>${APP}</pre>`, 'Phone (390 px wide). Screens: 2 drawn, 1 not drawn yet.', '<li>calm: Use calm colors.</li>', 'The look is not: the hand-drawn sketch', 'the drawing wins, so ask about the rest', 'are sample data', 'States that are not drawn', 'then the screens from Home outward',
       `<a href="${h.url}/screens/home.html">Tonight</a> (@home): the first screen`, `<a href="${h.url}/screens/report.html">Sleep report</a> (@report): The sleep report. Reached by &quot;Report&quot; on Tonight`,
       '@alarm: Set an alarm. Reached by &quot;Alarm&quot; on Tonight', `${h.url}/nicesnore.zip`, dayWords(h.until)]) expect(page).toContain(s)
     expect(page.match(/<ul>/g)!.length).toBe(page.match(/<\/ul>/g)!.length)
@@ -83,6 +83,7 @@ The link works until ${dayWords(h.until)}.`)
     for (const s of [`script-src 'unsafe-inline' ${h.url}/;`, `style-src 'unsafe-inline' ${h.url}/;`, "form-action 'none'", `font-src ${url('/themes/').href};`]) expect(policy).toContain(s)
     for (const [k, v] of [['x-robots-tag', 'noindex, nofollow'], ['referrer-policy', 'no-referrer'], ['cache-control', 'no-store']]) expect(res.headers.get(k!)).toBe(v!)
     expect(page.length).toBeLessThan(1500)
+    expect((await (await fetch(`${h.url}/screens/home.html`)).text()).match(/<title>/g)).toHaveLength(1)
     expect(page).not.toContain('--pico-font')
     expect(page).toContain('<link rel="stylesheet" href="../sketch.css">')
     expect(page).toContain('<script src="../links.js" data-me="report" data-back="home.html"></script>')
@@ -230,4 +231,46 @@ test('the hint after Copy says where the prompt goes, and what the agent has to 
   expect(copiedHint(0)).toBe('Prompt copied: paste it into your coding agent.')
   expect(copiedHint(1)).toBe('Prompt copied: paste it into your coding agent. 1 mock is linked but not drawn, so your agent has to design it.')
   expect(copiedHint(3)).toBe('Prompt copied: paste it into your coding agent. 3 mocks are linked but not drawn, so your agent has to design them.')
+})
+
+describe('the prompt while its page stays open', () => {
+  const at = Date.parse('2027-01-01T00:00:00Z')
+  const answer = (n: number, days = 7, status = 200) => async () => Response.json(status === 200 ? { prompt: `prompt ${n}`, until: new Date(at + days * DAY).toISOString(), missing: 0 } : { error: 'no such project' }, { status })
+  function page() {
+    const said: [string, string?][] = [], o = { now: at, ask: answer(1) as () => Promise<Response> }
+    const p = new Prompt(() => o.ask(), (text, why) => { said.push(why ? [text, (why as Error).message] : [text]) }, () => o.now)
+    return { p, o, said }
+  }
+
+  test('asked again, what shows stays until the answer is there, and Copy has a prompt all the while', async () => {
+    const { p, o, said } = page()
+    await p.load()
+    let answered = (_: Response) => {}
+    o.ask = () => new Promise((r) => { answered = r })
+    const again = p.load()
+    expect([p.works(), p.got!.prompt, said]).toEqual([true, 'prompt 1', [['prompt 1']]])
+    answered(await answer(2)())
+    await again
+    expect([p.got!.prompt, said.at(-1)]).toEqual(['prompt 2', ['prompt 2']])
+  })
+
+  test('past its 7 days it is not copied: a new one is made first', async () => {
+    const { p, o, said } = page()
+    await p.load()
+    o.now += 8 * DAY
+    expect(p.works()).toBe(false)
+    o.ask = answer(2, 15)
+    await p.load()
+    expect([p.works(), said]).toEqual([true, [['prompt 1'], [MAKING], ['prompt 2']]])
+  })
+
+  test('the server away for a moment changes nothing while the link works; a project that is gone has no prompt', async () => {
+    const { p, o, said } = page()
+    await p.load()
+    for (const ask of [async () => { throw new Error('offline') }, answer(0, 7, 502)]) { o.ask = ask; await p.load() }
+    expect([p.works(), said]).toEqual([true, [['prompt 1']]])
+    o.ask = answer(0, 7, 404)
+    await p.load()
+    expect([p.works(), said.at(-1)]).toEqual([false, ['There is no prompt now. Go back and open this page again.', 'no such project']])
+  })
 })

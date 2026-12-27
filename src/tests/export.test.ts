@@ -7,7 +7,7 @@ import { DEFAULT_MODEL, ScreenCache, crc32, zip, type Version } from '@uxwoz/cor
 import { contentPolicy } from '@uxwoz/core/frame'
 import { createServer } from '@uxwoz/web/src/server.ts'
 import { exportHint } from '../packages/web/src/export-hint.ts'
-import { exportFiles, screenPage, slugOf } from '../packages/web/src/export.ts'
+import { SPEC, exportFiles, screenPage, slugOf } from '../packages/web/src/export.ts'
 
 /** The entries of a zip, read from its central directory: name, size, and the stored bytes as text. */
 function unzip(z: Uint8Array): Record<string, string> {
@@ -83,9 +83,11 @@ describe('export project', () => {
     expect(home).toContain('back = null')
     expect(files['screens/report.html']).toContain('back = "home.html"')
     expect(home).toContain('<nav class="tabs">')
+    expect(home.match(/<title>/g)).toHaveLength(1)
     expect(home).toContain('--pico-') // the theme inlined
     expect(home).toContain('location.href = file')
     expect(files['HANDOFF.md']).toContain('is not drawn yet')
+    for (const s of SPEC) expect(files['HANDOFF.md']).toContain(s)
     expect(files['HANDOFF.md']).toContain('every item opens its own screen')
     expect(home).toContain('"report":"report.html"')
     expect(home).not.toContain('"alarm"')
