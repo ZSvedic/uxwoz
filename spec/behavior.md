@@ -218,7 +218,8 @@ shows what was open before. It is the same for everyone, with projects or withou
 A sentence, or an example, the person already has a project for **at the size in Design for** opens that project, at no
 cost, at the mock it showed last in this browser. At another size it makes a second project beside the first, and nothing of
 the first changes. A project from before sizes opens at any. Recent, an address, a reload and Start over always mean the one
-project they name.
+project they name. Signing in to an account that has the open project's sentence at another size keeps both, and the
+open one stays open at its address; where the account has it at the same size, the account's own opens instead.
 
 ## The tour
 

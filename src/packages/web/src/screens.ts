@@ -20,7 +20,7 @@ import { renderToolbar } from './bar.ts'
 import { toMock } from './focus.ts'
 import { renderInfo } from './sharing.ts'
 import { askAgain, drawn, giveBack, loadRecent, settled } from './menu.ts'
-import { $, deviceSelect, drawing, generate, modelSelect, state, type Making } from './state.ts'
+import { $, deviceSelect, drawing, generate, modelSelect, state, store, type Making } from './state.ts'
 
 // ---- Views
 
@@ -142,7 +142,14 @@ export async function openScreen(action: string | null, from: string | null, lab
   if (state.tour) return
   from = from && nowKey(from)
   // A project keeps the size its Home was drawn at; the size picked (or the one Start over keeps) counts for a first Home only.
-  const app = state.app, home = app ? state.entries.get(screenKey(app, null)) : undefined
+  const sent = state.app, home = sent ? state.entries.get(screenKey(sent, null)) : undefined
+  // The server may store a first Home under another id (its sentence at two sizes, in two tabs at once): the project is that one.
+  let app = sent
+  const follows = (id: string) => {
+    if (action != null || !app || id === app) return
+    if (state.app === app) { state.app = id; store.set('uxwoz:app', id) }
+    app = id
+  }
   const device = home ? home.versions[0]?.device : size ?? deviceSelect.value as Device
   let m: Making | null = null
   const was = { current: state.current, box: state.box }
@@ -153,6 +160,7 @@ export async function openScreen(action: string | null, from: string | null, lab
   note(`Drawing ${name}…`) // at once: a slow answer must not look like a dead link
   await stream('/api/screen', { app: state.app!, action, model: modelSelect.value, ...(!home && { device }), from, label }, 'draw this mock', async (ev, css) => {
     if (ev.type === 'meta' && !ev.cached) {
+      if (app && ev.key !== screenKey(app, null)) follows(ev.key)
       m = { key: ev.key, left: left(), parent: from, label, device, name, version: null, stream: streamInto(ev.key, css) }
       state.making = m
       if (!m.left) { state.box = null; addStep(link) }
@@ -169,11 +177,12 @@ export async function openScreen(action: string | null, from: string | null, lab
       if (ev.version.costUsd !== 0) liveDesign() // a replayed design costs 0
       draw()
     } else if (ev.type === 'done') {
+      follows(ev.entry.app)
       keep(ev.entry)
       const away = left()
       if (m) countDrawn(ev.entry) // not one that was there already
       if (state.making === m) state.making = null
-      if (action == null && app) drawn(app, device)
+      if (action == null && sent) drawn(sent, device)
       loadRecent()
       note(null)
       if (!away) {
@@ -189,6 +198,7 @@ export async function openScreen(action: string | null, from: string | null, lab
     }
   }, (failed, answered, why) => {
     if (!failed) return
+    if (sent) follows(sent) // nothing was stored under the other id
     count('draw-failed', { what: action == null ? 'home' : 'mock', why })
     const away = left()
     stopMaking()
@@ -205,7 +215,7 @@ export async function openScreen(action: string | null, from: string | null, lab
       canvas.reveal(state.box ? side.sections[state.box] : state.current ?? from)
     }
   })
-  if (action == null && app) settled(app, device)
+  if (action == null && sent) settled(sent, device)
 }
 
 /** The project whose first Home was refused for lack of free mocks, until a sign-up or the card is closed. */
