@@ -1,8 +1,9 @@
 ---
 type: decision
-status: needs-human
+status: todo
 priority: low
 created: 2026-12-27
+picked: B
 ---
 # XWZ090 DeepSeek V4.1 Flash does not answer
 
@@ -21,5 +22,6 @@ For example DeepInfra (fp8, $0.14 and $0.42 per million tokens). It needs a timi
 Until then `bun run test:record` fails at this model and writes the 404 into `cassettes/generate-screen.json`; put the old file back after.
 
 ## Thread
+- 2026-12-27 Zeljko: picked B (Another host).
 - 2026-12-27 Claude: looked again: Nebius is gone from the list, so it is your choice, not a one-word fix.
 - 2026-12-27 Claude: filed. Found by a builder while recording the tests for XWZ088.

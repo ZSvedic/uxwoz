@@ -1,8 +1,9 @@
 ---
 type: bug
-status: needs-human
+status: todo
 priority: mid
 created: 2026-12-27
+picked: A
 ---
 # XWZ091 Deeper mocks forget what the person just did
 
@@ -36,5 +37,6 @@ Own projects get better. The samples stay as they are until the next full record
 It is a mock; people forgive it.
 
 ## Thread
+- 2026-12-27 Zeljko: picked A (Tell the model, then redraw only these mocks).
 <!-- Newest first, one line each: - 2026-12-27 Claude: what happened. -->
 - 2026-12-27 Claude: filed from the review of the new recordings. Not fixed now: Zel asked for one recording only.
