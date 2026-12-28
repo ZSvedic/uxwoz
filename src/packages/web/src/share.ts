@@ -4,7 +4,7 @@
 import { CHARS, HOME_NAME, appFits, canonicalAction, normalizePrompt, projectName, screenTree, sentenceOf, type CacheEntry, type Feedback, type ScreenCache, type Share, type Trip } from '@uxwoz/core'
 import { bodyOf } from './body.ts'
 import type { Desks } from './desks.ts'
-import type { Gate } from './public.ts'
+import { testLink, type Gate } from './public.ts'
 import { isTour } from './tour.ts'
 
 /** How many comments and trips a mockup keeps (the oldest go; the thumbs and answers sent before XWZ096 stay), the most screens and dead clicks
@@ -328,6 +328,9 @@ export function sharing(desks: Desks, api: Api, pages: { app: Route; player: Rou
       out[hidden] = out[p]
       out[p] = (req: Request, server: { port?: number }) => isOwner(req) ? page(server, hidden) : closed()
     }
+    // Any page opened with `?test`: that browser is counted no more (public.ts).
+    if (pub) for (const [path, r] of Object.entries(out)) if (!path.startsWith('/api/') && typeof r === 'function')
+      out[path] = (req: Request, server: { port?: number }) => testLink(req) ?? r(req, server)
     return out as Bun.Serve.Routes<unknown, R>
   }
 

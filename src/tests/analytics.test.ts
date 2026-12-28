@@ -17,7 +17,7 @@ const tick = () => new Promise((r) => setTimeout(r, 0))
 
 type Load = 'ok' | 'blocked' | 'never' | 'empty'
 /** A browser's window at `path`; the script tag runs the real script, unless blocked. `sent`: each request it makes. */
-function browser(path: string, o: { host?: string; referrer?: string; load?: Load; role?: string | null; send?: () => Promise<Response> } = {}) {
+function browser(path: string, o: { host?: string; referrer?: string; load?: Load; role?: string | null; cookie?: string; send?: () => Promise<Response> } = {}) {
   const host = o.host ?? HOST
   const sent: { url: string; init: RequestInit; body: any }[] = [], tags: any[] = [], asked: string[] = []
   const w: any = {
@@ -25,7 +25,7 @@ function browser(path: string, o: { host?: string; referrer?: string; load?: Loa
     addEventListener() {}, localStorage: { getItem: () => null },
     location: { hostname: host, origin: `https://${host}`, pathname: '', href: '' },
     document: {
-      title: 'Ana\'s divorce planner · hunter2', referrer: o.referrer ?? '', readyState: 'complete', currentScript: null as any, addEventListener() {},
+      title: 'Ana\'s divorce planner · hunter2', referrer: o.referrer ?? '', cookie: o.cookie, readyState: 'complete', currentScript: null as any, addEventListener() {},
       createElement: () => {
         const attrs: Record<string, string> = {}
         return { src: '', setAttribute: (k: string, v: string) => { attrs[k] = v }, getAttribute: (k: string) => attrs[k] ?? null, attrs }
@@ -152,6 +152,15 @@ describe('who counts', () => {
     b.count.viewed()
     await tick()
     expect([b.tags, b.sent]).toEqual([[], []])
+  })
+
+  test('XWZ104: never a browser that opened ?test, whatever its role; another cookie changes nothing', async () => {
+    for (const [cookie, n] of [['uxwoz_test=1', 0], ['a=b; uxwoz_test=1', 0], ['not_uxwoz_test=1', 1], ['', 1]] as const) {
+      const b = browser('/', { cookie })
+      b.count.viewed(); b.count.isRole('visitor'); b.count.count('tour-end')
+      await tick()
+      expect([cookie, b.tags.length, b.sent.length]).toEqual([cookie, n, 2 * n])
+    }
   })
 
   test('one who turns out to be the owner later is counted no more', async () => {

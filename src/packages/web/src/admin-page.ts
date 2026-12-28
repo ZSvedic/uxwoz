@@ -12,12 +12,12 @@ interface Admin {
 
 const CAP_LABELS: Record<string, string> = {
   visitor: 'A visitor\'s free allowance ($)', topup: 'The top-up at sign-up ($)',
-  addressUsd: 'Visitors\' spend per address a day ($)', addressVisitors: 'New visitors per address a day',
-  addressAccounts: 'New accounts per address a day', dayUsd: 'The public\'s spend a day ($; guests stop at 70%)', monthUsd: 'The public\'s spend a month ($)',
+  addressUsd: 'Visitors\' spend per IP address a day ($)', addressVisitors: 'New visitors per IP address a day',
+  addressAccounts: 'New accounts per IP address a day', dayUsd: 'The public\'s spend a day ($; guests stop at 70%)', monthUsd: 'The public\'s spend a month ($)',
   mailPerDay: 'Emails a day',
 }
-const STEP_LABELS: [string, string][] = [['arrived', 'Arrived'], ['toured', 'Finished the tour'], ['starter', 'Picked a starter'], ['picked', 'Clicked on from a mock'],
-  ['own', 'Own prompt'], ['limit', 'Hit the limit'], ['asked', 'Asked for a code'], ['verified', 'Verified']]
+const STEP_LABELS: [string, string][] = [['arrived', 'Arrived'], ['toured', 'Tour finished'], ['starter', 'Example opened'], ['picked', 'Mock clicked'],
+  ['own', 'Own prompt'], ['limit', 'Hit the limit'], ['verified', 'Registered']]
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
 /** Dollars; an amount under ten cents keeps its tenths of a cent, since a design costs about $0.001. */
@@ -27,11 +27,13 @@ let screenUsd = 0
 const mocks = (n: number) => `${n} mock${n === 1 ? '' : 's'}`
 /** About how many mocks an amount would make; nothing while the price is not known. */
 const screens = (usd: number) => { if (!screenUsd) return ''; const n = Math.floor(Math.round(usd * 1e6) / Math.round(screenUsd * 1e6)); return `about ${mocks(n)}` }
-/** Dollars and the mocks they would make: a cap, an allowance, a gift. */
+/** Dollars and the mocks they would make: a cap, a gift. */
 const worth = (usd: number) => { const n = screens(usd); return n ? `${money(usd)} (${n})` : money(usd) }
 /** Dollars spent and the mocks drawn with them, counted. */
 const paid = (usd: number, drawn: number) => `${money(usd)} (${mocks(drawn)})`
-const when = (ms: number | null) => (ms ? new Date(ms).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : '')
+const spentOf = (p: Person) => `${paid(p.spent, p.drawn)} of ${money(p.allowance)}`
+/** `2026-12-27 17:59` in the browser's time zone, whatever its language: Sweden writes it so. */
+const when = (ms: number) => el('span', { className: 'nowrap' }, new Date(ms).toLocaleString('sv-SE', { dateStyle: 'short', timeStyle: 'short' }))
 
 type Child = Node | string
 function el(tag: string, props: Record<string, any> = {}, ...kids: Child[]) {
@@ -41,6 +43,8 @@ function el(tag: string, props: Record<string, any> = {}, ...kids: Child[]) {
   return e
 }
 const row = (...cells: Child[]) => el('tr', {}, ...cells.map((c) => el('td', {}, c)))
+/** A visitor's name or email, which wraps anywhere: a long one has no spaces. */
+const nameCell = (name: string) => el('div', { className: 'name' }, name)
 const head = (...cells: string[]) => el('tr', {}, ...cells.map((c) => el('th', {}, c)))
 const button = (text: string, onclick: () => void, cls = '') => el('button', { type: 'button', className: cls, onclick }, text)
 
@@ -54,15 +58,30 @@ function numberField(id: string, defaultValue: string, props: Record<string, any
   return input
 }
 
-/** A dollar amount: `$` before it, the mocks it makes after it, kept up as it is typed. */
-function amountField(id: string, defaultValue: string, min = '-100') {
+/** A dollar amount: `$` before it, `after` (a button) beside it, the mocks it makes under it, kept up as it is typed. */
+function amountField(id: string, defaultValue: string, min = '-100', ...after: Child[]) {
   const input = numberField(id, defaultValue, { step: '0.01', min, max: '100', className: 'amount', ariaLabel: 'Amount in dollars' })
-  const hint = el('span', { className: 'muted' })
+  const hint = el('div', { className: 'muted' })
   const show = () => { hint.textContent = input.value !== '' && Number.isFinite(Number(input.value)) ? screens(Math.abs(Number(input.value))) : '' }
   input.oninput = show
   show()
-  return { input, field: el('span', { className: 'row' }, '$', input, hint) }
+  return { input, field: el('div', {}, el('span', { className: 'row nowrap' }, '$', input, ...after), hint) }
 }
+
+/** A row's ⋯ and the buttons behind it, in the browser's top layer: the table's box, which scrolls, cannot cut them off.
+ * A press on one closes it, and so do Escape, a press elsewhere and a scroll. */
+function moreMenu(id: string, name: string, ...buttons: HTMLElement[]) {
+  const menu = el('div', { id: `menu-${id}`, className: 'more', popover: 'auto' }, ...buttons)
+  const dots = el('button', { type: 'button', id: `more-${id}`, ariaLabel: `More for ${name}`, popoverTargetElement: menu }, '⋯')
+  menu.addEventListener('beforetoggle', (e) => {
+    const b = dots.getBoundingClientRect()
+    // Under the button, or over it when the window ends there.
+    if ((e as ToggleEvent).newState === 'open') Object.assign(menu.style, { right: `${document.documentElement.clientWidth - b.right}px`, ...(b.bottom + 90 > innerHeight ? { top: 'auto', bottom: `${innerHeight - b.top + 4}px` } : { top: `${b.bottom + 4}px`, bottom: 'auto' }) })
+  })
+  menu.addEventListener('click', () => menu.hidePopover(), true)
+  return [dots, menu]
+}
+addEventListener('scroll', () => document.querySelector<HTMLElement>('.more:popover-open')?.hidePopover(), true)
 
 /** GET /api/admin, or an op: the page's next state, or why not, in words. */
 async function ask(body?: Record<string, unknown>): Promise<{ state?: Admin; said?: string; error?: string }> {
@@ -101,9 +120,9 @@ async function op(spot: string, body: Record<string, unknown>, ...sent: HTMLInpu
   words.scrollIntoView({ block: 'nearest', inline: 'nearest' })
 }
 
-/** The page for a state. What was typed and not saved stays, and so does the field being typed in. */
+/** The page for a state. What was typed and not saved stays, and so does the field being typed in; from an open ⋯ the focus goes to its button. */
 function draw(a: Admin) {
-  const focus = document.activeElement?.id
+  const focus = document.activeElement?.closest('.more')?.id.replace('menu-', 'more-') ?? document.activeElement?.id
   screenUsd = a.screenUsd || screenUsd
   $('spend').textContent = `Today ${paid(a.spent.today, a.drawn.today)} of ${worth(a.caps.dayUsd!)}; this month ${paid(a.spent.month, a.drawn.month)} of ${worth(a.caps.monthUsd!)}.`
   $('modeOpen').className = a.mode === 'open' ? 'primary' : ''
@@ -117,37 +136,37 @@ function draw(a: Admin) {
       el('td', { className: 'muted' }, label.includes('($') ? screens(a.caps[k] ?? 0) : ''))
   }))
 
-  $('stepHead').replaceChildren(head('Day', ...STEP_LABELS.map(([, l]) => l)))
+  $('stepHead').replaceChildren(head('Date', ...STEP_LABELS.map(([, l]) => l)))
   $('stepRows').replaceChildren(...(a.steps.length ? a.steps.map((d) => row(d.day, ...STEP_LABELS.map(([k]) => String(d[k] ?? 0))))
     : [row('No steps in the last 30 days.')]))
 
   $('requests').replaceChildren(...(a.requests.length
-    ? [head('Who', 'Note', 'Spent', 'Amount', ''), ...a.requests.map((r) => {
+    ? [head('Visitor', 'Note', 'Spent', 'Amount', ''), ...a.requests.map((r) => {
         const p = a.people.find((x) => x.id === r.person)
-        const spent = p ? `${paid(p.spent, p.drawn)} of ${worth(p.allowance)}` : ''
-        if (r.answer) return row(r.email ?? 'gone', r.note, spent, r.usd ? worth(r.usd) : '', r.answer === 'approved' ? 'Approved' : 'Refused')
+        const spent = p ? spentOf(p) : '', who = nameCell(r.email ?? 'gone')
+        if (r.answer) return row(who, r.note, spent, r.usd ? worth(r.usd) : '', r.answer === 'approved' ? 'Approved' : 'Refused')
         const amount = amountField(`answer-usd-${r.id}`, '0.50', '0.01')
-        return row(r.email ?? 'gone', r.note, spent, amount.field, el('span', { id: `answer-${r.id}`, className: 'row' },
+        return row(who, r.note, spent, amount.field, el('span', { id: `answer-${r.id}`, className: 'row' },
           button('Approve', () => op(`answer-${r.id}`, { op: 'answer', request: r.id, approved: true, usd: Number(amount.input.value) }), 'primary'),
           button('Refuse', () => op(`answer-${r.id}`, { op: 'answer', request: r.id, approved: false }))))
       })]
     : [row('No requests.')]))
 
   $('people').replaceChildren(...(a.people.length
-    ? [head('Who', 'Since', 'Last seen', 'Spent', 'Projects', 'Give more', ''), ...a.people.map((p) => {
-        const amount = amountField(`give-usd-${p.id}`, '0.15')
-        const who = p.blocked ? `${p.name} (blocked)` : p.name
-        return row(who, when(p.created), when(p.seen), `${paid(p.spent, p.drawn)} of ${worth(p.allowance)}`, String(p.mockups),
-          el('span', { id: `give-${p.id}`, className: 'row' }, amount.field, button('Give', () => op(`give-${p.id}`, { op: 'give', id: p.id, usd: Number(amount.input.value) }, amount.input))),
-          el('span', { id: `person-${p.id}`, className: 'row' },
+    ? [head('Visitor', 'Since', 'Last seen', 'Spent', 'Projects', 'Give more', ''), ...a.people.map((p) => {
+        const amount = amountField(`give-usd-${p.id}`, '0.15', undefined,
+          button('Give', () => op(`give-${p.id}`, { op: 'give', id: p.id, usd: Number(amount.input.value) }, amount.input)))
+        return row(nameCell(p.blocked ? `${p.name} (blocked)` : p.name), when(p.created), when(p.seen), spentOf(p), String(p.mockups),
+          el('span', { id: `give-${p.id}` }, amount.field),
+          el('span', { id: `person-${p.id}` }, ...moreMenu(p.id, p.name,
             button(p.blocked ? 'Unblock' : 'Block', () => op(`person-${p.id}`, { op: 'block', id: p.id, blocked: !p.blocked })),
-            button('Delete', () => { if (confirm(`Delete ${p.name}, their projects and links? This cannot be undone.`)) op(`person-${p.id}`, { op: 'delete', id: p.id }) }, 'danger')))
+            button('Delete', () => { if (confirm(`Delete ${p.name}, their projects and links? This cannot be undone.`)) op(`person-${p.id}`, { op: 'delete', id: p.id }) }, 'danger'))))
       })]
     : [row('Nobody yet.')]))
 
-  $('address').textContent = `Your address as the server sees it: ${a.address}`
-  $('starters').textContent = a.startersCurrent ? 'The starters were recorded with today\'s prompt.'
-    : 'The starters were recorded with an older prompt: run bun run starters:record.'
+  $('address').textContent = `Your IP address as the server sees it: ${a.address}`
+  $('starters').textContent = a.startersCurrent ? 'The examples were recorded with today\'s prompt.'
+    : 'The examples were recorded with an older prompt: run bun run starters:record.'
   $('mail').textContent = `Emails sent today: ${a.mailToday} of ${a.caps.mailPerDay}.`
 
   if (focus) document.getElementById(focus)?.focus({ preventScroll: true })

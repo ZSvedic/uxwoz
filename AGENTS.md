@@ -75,7 +75,7 @@ src/packages/web/src/        the server
                  replays; a failure in
                  plain words (`plainOf`)
   desks.ts       a desk per person: their cache and drawing, opened on demand, closed when idle
-  public.ts      public mode: who a request is, the gate (roles, the meter, one at a time), /api/me, steps; the
+  public.ts      public mode: who a request is and who is counted (`?test`), the gate (roles, the meter, one at a time), /api/me, steps; the
                  public's three models and what a mock is taken to cost with each
   people.ts      people and money over bun:sqlite: sessions, the meter, codes, caps, steps, share index; no routes
   account.ts     /api/signin, verify, signout, delete-account, ask; the owner's mail of requests
@@ -258,7 +258,9 @@ Facts that cost builders a search:
 - To look at the public app: the launch entry `uxwoz-public` (port 3200, a temporary folder). With no
   `RESEND_API_KEY` the sign-in code is in the server's log. The owner's cookie is per host: be the
   owner on `localhost/?owner=letmein`, visitors on `127.0.0.1` and `<any>.localhost`. All visitors count as one
-  network: for more than 3 sign-ups raise *New accounts per address* on `/admin`.
+  network: for more than 3 sign-ups raise *New accounts per IP address* on `/admin`.
+- **Open the live site as `https://app.uxwoz.com/?test`**, in every new browser or profile, headless too: a visitor like any
+  other, but not counted. The word works on any page (`/tour?test`, `/s/…?test`).
 
 ## How a request is built
 

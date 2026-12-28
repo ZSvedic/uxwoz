@@ -41,6 +41,12 @@ the address, the cookie, and the gate below; `createServer` takes `public`, `own
   refused first) makes a person (a visitor) and sets the cookie, whatever it answers.
 - An edit link (`x-uxwoz-share`) works as before: the owner's mockup, the public's default model, its cap.
 
+**Who is counted.** Everybody but the owner and a test browser, in the steps by day and in Umami. Any page opened with
+`?test` (`https://app.uxwoz.com/?test`) answers 302 to the same address without the word and sets `uxwoz_test=1` for a
+year: from then on that browser is a visitor like any other, credit and caps included, and nothing it does is counted. The
+cookie holds nothing secret, and the page's script reads it (`analytics.ts`). A step done uncounted stays on the person's
+own list, so it does not count later in another browser. A browser that is the owner's too stays the owner.
+
 A person has an id (hex, the name of their cache file, never sent to a browser), an email once
 registered, an allowance and what they spent, both in USD. A visitor is a person with no email.
 
@@ -163,7 +169,7 @@ the index.
 - `POST /api/step {step}` → 204 for `arrived` and `toured` (the tour's last mock came into view); another step
   is 400. The other steps (`starter`, `picked`, `own`, `limit`, `asked`, `verified`) the server counts itself,
   each once per person (`asked` when the code is made, also for somebody who is no person yet: once a day per email then; a visitor whose code registered somebody else's account counts again with their next email): `starter` and `own` at a `POST /api/screen` for a Home not in the person's cache, with
-  a starter's prompt (at any size) or another; `picked` (the admin's page calls it *clicked on from a mock*; the stored name
+  a starter's prompt (at any size) or another; `picked` (the admin's page calls it *Mock clicked*; the stored name
   stays) at the person's first click into a new screen (a `POST /api/screen` with `from`); `limit` at a 402 `allowance`. `arrived` and `toured` together are counted at most 50 times
   a day per address, and an `arrived` before the person exists counts for the day only.
 - `POST /api/signin {email}` → 204, and a code is sent: six digits, good for 15 minutes, dead after 5
@@ -268,8 +274,8 @@ POST https://stats.uxwoz.com/api/send
 - **Events**: `count(name, words)` takes only what the list `EVENTS` holds, so a typo does not compile, and `clean`
   checks it again. An event is sent when the thing worked; names and words stay as they are once live.
 - **Who**: only on the host `app.uxwoz.com`, and only once `/api/me` says `visitor`, `user` or `new`; the script loads
-  after that. The app reads `/api/me` anyway; the player, the privacy page and `/about` ask it for this. An `owner`, or no
-  answer, means nothing is sent. The admin's page and `/design` have no counting code.
+  after that. The app reads `/api/me` anyway; the player, the privacy page and `/about` ask it for this. An `owner`, no
+  answer, or a test browser's cookie (*Who is counted*) means nothing is sent. The admin's page and `/design` have no counting code.
 - **The script** is our copy, `web/umami/script-3.5.1.js`, served at `/umami.js`, so nobody who gets into Umami can
   change what runs on our pages. Each page has the referrer policy `strict-origin-when-cross-origin`, so the
   request's own `Referer` header names the site only.

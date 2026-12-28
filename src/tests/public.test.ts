@@ -41,7 +41,7 @@ const fakeFetch: Fetch = async (url, init) => {
 let server: ReturnType<typeof createServer> | null = null
 let store: People
 afterEach(() => { server?.stop(true); server = null; gate = null; busy = null; garbage = false; priced = true; calls = { draws: 0 }; asked = [] })
-const start = (o: { usersDir?: string; idleMs?: number; public?: boolean } = {}) => {
+const start = (o: { log?: (m: string) => void; usersDir?: string; idleMs?: number; public?: boolean } = {}) => {
   store = people(':memory:')
   server = createServer({ port: 0, cache: new ScreenCache(), fetch: fakeFetch, env, log: () => {}, public: true, owner: 'sesame', people: store, ...o })
   return server
@@ -122,6 +122,61 @@ describe('public mode', () => {
     const evil = browser('10.0.0.9')
     expect((await evil.post('/api/screen', { app: 'x' }, { origin: 'https://evil.example' })).status).toBe(403)
     expect(evil.cookie).toBe('')
+  })
+
+  test('XWZ104: the owner\'s steps are never counted', async () => {
+    start()
+    for (const step of ['arrived', 'toured'])
+      expect((await fetch(url('/api/step'), { method: 'POST', headers: { ...OWNER, 'Content-Type': 'application/json' }, body: JSON.stringify({ step }) })).status).toBe(204)
+    expect(store.steps()).toEqual([])
+    // The same page from anybody else counts.
+    expect((await browser().post('/api/step', { step: 'arrived' })).status).toBe(204)
+    expect(store.steps()[0]).toMatchObject({ arrived: 1 })
+  })
+
+  test('XWZ104: a sign-up is counted, but not in the owner\'s browser nor in a test one', async () => {
+    let log = ''
+    start({ log: (m) => { log += m } })
+    const signUp = async (email: string, cookie: string) => {
+      const send = (p: string, body: object) => fetch(url(p), { method: 'POST', headers: { 'x-real-ip': '10.0.0.1', 'Content-Type': 'application/json', cookie }, body: JSON.stringify(body) })
+      log = ''
+      expect((await send('/api/signin', { email })).status).toBe(204)
+      expect(await (await send('/api/verify', { email, code: log.match(/\b\d{6}\b/)![0] })).json()).toMatchObject({ created: true })
+    }
+    await signUp('one@example.com', 'uxwoz_test=1')
+    await signUp('two@example.com', OWNER.cookie)
+    expect(store.steps()).toEqual([])
+    await signUp('ana@example.com', '')
+    expect(store.steps()).toEqual([{ day: expect.any(String), asked: 1, verified: 1 }] as any)
+  })
+
+  test('XWZ104: ?test marks the browser on every page, drops the word and keeps the rest of the address', async () => {
+    start()
+    for (const [from, to] of [['/?test', '/'], ['/?test=1&a=b', '/?a=b'], ['/tour?test', '/tour'], ['/m/k3v9x2ab?test', '/m/k3v9x2ab'], ['/s/abc?test', '/s/abc'], ['/privacy?test', '/privacy'], ['/about?test', '/about']] as const) {
+      const res = await fetch(url(from), { redirect: 'manual' })
+      expect([from, res.status, res.headers.get('location')]).toEqual([from, 302, to])
+      expect(res.headers.get('set-cookie')).toBe('uxwoz_test=1; Path=/; SameSite=Lax; Max-Age=31536000')
+    }
+    // The owner's link still works with it, and no other page sets the cookie.
+    expect((await fetch(url('/?owner=sesame&test'), { redirect: 'manual' })).headers.get('location')).toBe('/?owner=sesame')
+    expect((await fetch(url('/privacy'))).headers.get('set-cookie')).toBeNull()
+  })
+
+  test('XWZ104: a test browser works as a visitor and pays, and no step of it is counted, now or in another browser later', async () => {
+    start()
+    const TEST = 'uxwoz_test=1'
+    const send = (p: string, body: object, cookie = TEST) => fetch(url(p), { method: 'POST', headers: { 'x-real-ip': '10.0.0.1', 'Content-Type': 'application/json', cookie }, body: JSON.stringify(body) })
+    for (const step of ['arrived', 'toured']) expect((await send('/api/step', { step })).status).toBe(204)
+    const res = await send('/api/screen', { app: 'A dog walking app' })
+    const mine = res.headers.get('set-cookie')!.split(';')[0]!, key = (await lines(res))[0].key
+    await (await send('/api/screen', { app: 'A dog walking app', action: '@walks', from: key, label: 'Walks' }, `${TEST}; ${mine}`)).text()
+    const p = store.byToken(mine.split('=')[1]!)!
+    expect(p.steps).toEqual(['own', 'picked'])
+    expect(p.spent).toBeCloseTo(2 * COST, 6)
+    expect(store.steps()).toEqual([])
+    // The same person without the test cookie: what they did already is not new.
+    await (await send('/api/screen', { app: 'A cat sitting app' }, mine)).text()
+    expect(store.steps()).toEqual([])
   })
 
   test('the page may send arrived and toured only; own and picked are counted once per person', async () => {

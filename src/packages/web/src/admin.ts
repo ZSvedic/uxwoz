@@ -74,7 +74,7 @@ export function adminRoutes(store: People, extras: AdminExtras) {
     mode: (b) => {
       if (b.mode !== 'open' && b.mode !== 'starters') return fail(400, 'mode must be open or starters')
       store.setMode(b.mode)
-      return { said: b.mode === 'open' ? 'Live designs are open.' : 'Only the examples work now.' }
+      return { said: b.mode === 'open' ? 'Everybody can draw now.' : 'Only the examples work now.' }
     },
     caps: (b) => {
       const c = b.caps

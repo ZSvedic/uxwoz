@@ -526,6 +526,23 @@ describe('requests, steps, shares, the admin', () => {
     expect(counts()).toEqual([3, 2])
   })
 
+  test('XWZ104: with counted false, asking, registering and any step leave the day\'s counts and the address\'s alone', () => {
+    const { s, later } = store()
+    const v = visitor(s)
+    for (let i = 0; i < 60; i++) expect(s.step(null, 'arrived', IP, false)).toBe(false)
+    const c = s.makeCode('ana@example.com', v.id, IP, false) as { code: string }
+    const done = s.verify('ana@example.com', c.code, v.id, IP, false) as { person: Person }
+    expect(s.step(done.person.id, 'verified', IP, false)).toBe(false)
+    expect(s.steps()).toEqual([])
+    expect(s.person(v.id)!.steps).toEqual(['asked', 'verified'])
+    // Signing in again in a browser that counts is no new account; somebody else is, and the address has its 50 left.
+    later(CODE_AGAIN_MS)
+    const again = s.verify('ana@example.com', (s.makeCode('ana@example.com', null, IP) as { code: string }).code, null, IP) as { person: Person }
+    expect(s.step(again.person.id, 'verified', IP)).toBe(false)
+    expect(s.steps()).toEqual([])
+    for (let i = 0; i < 50; i++) expect(s.step(null, 'arrived', IP)).toBe(true)
+  })
+
   test('XWZ077: a visitor whose first email is registered in another browser, and then registers a second, is two who asked', () => {
     // The second email asked for after the first one is registered, and before.
     for (const before of [false, true]) {

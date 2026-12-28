@@ -1,8 +1,9 @@
 ---
 type: bug
-status: todo
+status: done
 priority: high
 created: 2026-12-28
+closed: 2026-12-28
 ---
 # XWZ104 Keep our own tests out of the visitor counts
 
@@ -34,13 +35,14 @@ In incognito, open the `?test` link each time. Visits already counted stay in th
 
 ## Done means
 
-- [ ] The owner's `arrived` and `toured` count nothing (a test that fails today)
-- [ ] After `?test`, a visit, the tour, a mock and a sign-up add nothing to *Steps by day*, and nothing is sent to Umami
-- [ ] Without `?test`, visitors count as before
-- [ ] `AGENTS.md` has the rule, and `spec/public.md` says who is counted
-- [ ] The marketing plan's *Zel's own visits are never counted* is true
-- [ ] `ADMIN.local.md` (on Zel's Mac, not in Git) names `?test` in *See the site as a new visitor*
+- [x] The owner's `arrived` and `toured` count nothing (a test that fails today)
+- [x] After `?test`, a visit, the tour, a mock and a sign-up add nothing to *Steps by day*, and nothing is sent to Umami
+- [x] Without `?test`, visitors count as before
+- [x] `AGENTS.md` has the rule, and `spec/public.md` says who is counted
+- [x] The marketing plan's *Zel's own visits are never counted* is true
+- [x] `ADMIN.local.md` (on Zel's Mac, not in Git) names `?test` in *See the site as a new visitor*
 
 ## Thread
+- 2026-12-28 Claude: resolved. The owner is never counted, nor is a browser that opened any page with ?test; AGENTS.md tells Claude to use it.
 - 2026-12-28 Zel: file it, one ticket with all three parts.
 - 2026-12-28 Claude: found the owner bug while answering how to keep our own tests out of the counts.

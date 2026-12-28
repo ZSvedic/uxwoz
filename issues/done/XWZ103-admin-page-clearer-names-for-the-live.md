@@ -1,8 +1,9 @@
 ---
 type: feature
-status: todo
+status: done
 priority: low
 created: 2026-12-28
+closed: 2026-12-28
 ---
 # XWZ103 Admin page: clearer words, a tidier People table
 
@@ -75,6 +76,7 @@ Rename the heading to **Requests for more credit**. *No requests.* stays.
 - Correct the sentences in `spec/behavior.md` and `spec/public.md` that name the switch and the columns.
 
 ## Thread
+- 2026-12-28 Claude: resolved. The admin page has the new words, and a narrower People table with a ⋯ menu for Block and Delete.
 - 2026-12-28 Zel: Requests becomes Requests for more credit, No requests is good. In People: no guess in Spent, Visitor for Who and let it wrap, shorter dates, a narrower Give more with Give beside it, Block and Delete behind three dots.
 - 2026-12-28 Zel: Clicked on from a mock is too long, maybe Mock click. Asked for a code and Verified should be Registered.
 - 2026-12-28 Zel: the top row of Steps by day needs better names. Day is Date; more to come.

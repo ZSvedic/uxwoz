@@ -144,7 +144,7 @@ export function createServer(opts: ServerOptions = {}) {
   const asks = store ? startAsks(store, { io: mailIo, appUrl }) : null
   /** Each POST of the account's routes refuses a foreign request first, as every other POST does. */
   const accounts = store ? Object.fromEntries(Object.entries(accountRoutes(store, {
-    who: personOf, token: tokenOf, address: (req) => pub!.address(req), cookie: withCookie, move, deleteFile, io: mailIo, appUrl,
+    who: personOf, token: tokenOf, address: (req) => pub!.address(req), counts: (req) => pub!.counts(req), cookie: withCookie, move, deleteFile, io: mailIo, appUrl,
     asked: () => asks?.tick(),
   })).map(([path, r]) => [path, { POST: (req: Request) => refuseForeign(req) ?? r.POST(req) }])) : {}
   const admin = store ? adminRoutes(store, {

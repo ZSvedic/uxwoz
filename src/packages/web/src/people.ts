@@ -359,8 +359,9 @@ export function people(file: string, opts: { now?: () => Date } = {}) {
      * the day's mail is counted here, before the send, and never given back. It never depends on the address's
      * accounts or on whether the email has one: the accounts are checked at verify. It counts `asked`: once per person
      * (the email's account, else the asker) and once a day per email, so somebody who is no person yet counts too.
-     * `verify` keeps it from falling below `verified`. */
-    makeCode(email: string, asker: string | null, address: string): { code: string } | 'email' | 'mail' | 'codes' | 'locked' | 'soon' {
+     * `verify` keeps it from falling below `verified`. `counted` false (the owner, a test browser): the steps are the
+     * person's all the same, so they never count later, but not the day's; `verify` and `step` too. */
+    makeCode(email: string, asker: string | null, address: string, counted = true): { code: string } | 'email' | 'mail' | 'codes' | 'locked' | 'soon' {
       if (!validEmail(email)) return 'email'
       const e = normalEmail(email)
       return db.transaction(() => {
@@ -372,7 +373,7 @@ export function people(file: string, opts: { now?: () => Date } = {}) {
         if (m.asked && now() < m.asked + CODE_AGAIN_MS) return 'soon'
         sweepCodes()
         const who = byEmail(e)?.id ?? (asker && row(asker) ? asker : null)
-        if ((!who || mark(who, 'asked')) && !m.codes) tally('asked')
+        if ((!who || mark(who, 'asked')) && !m.codes && counted) tally('asked')
         bump(a.hash, 'codes')
         db.query('UPDATE emails SET codes = codes + 1, asked = ? WHERE day = ? AND hash = ?').run(now(), day(), m.hash)
         put('mail', `${day()}:${mailToday() + 1}`)
@@ -390,7 +391,7 @@ export function people(file: string, opts: { now?: () => Date } = {}) {
      * caller moves that cache file in. `code` for a wrong code, `locked` when the email made its 15 wrong tries today,
      * `blocked` for a blocked email (after the right code, so only its owner learns it), `address` when the address
      * made its accounts (the right code stays good then). */
-    verify(email: string, code: string, visitor: string | null, address: string): Verified | 'code' | 'locked' | 'blocked' | 'address' {
+    verify(email: string, code: string, visitor: string | null, address: string, counted = true): Verified | 'code' | 'locked' | 'blocked' | 'address' {
       const e = normalEmail(email)
       if (!validEmail(e)) return 'code'
       return db.transaction((): Verified | 'code' | 'locked' | 'blocked' | 'address' => {
@@ -413,7 +414,7 @@ export function people(file: string, opts: { now?: () => Date } = {}) {
         if (id) db.query('UPDATE people SET email = ?, allowance = allowance + ? WHERE id = ?').run(e, micros(caps().topup), id)
         else id = insertPerson(e)
         // A visitor's code that made somebody else's account: that ask is theirs now, and the visitor's next one counts.
-        if (asker === id) { if (mark(id, 'asked')) tally('asked') } else if (asker) unmark(asker, 'asked')
+        if (asker === id) { if (mark(id, 'asked') && counted) tally('asked') } else if (asker) unmark(asker, 'asked')
         return { person: byId(id)!, token: session(id), merged: null }
       })()
     },
@@ -462,7 +463,7 @@ export function people(file: string, opts: { now?: () => Date } = {}) {
 
     // ── Steps ──
     /** Counts a step once per person (`person` null for `arrived` or `toured` before there is one); the two the page sends at most 50 a day per address together. True when counted. */
-    step(person: string | null, step: Step, address: string): boolean {
+    step(person: string | null, step: Step, address: string, counted = true): boolean {
       if (!STEPS.includes(step)) return false
       return db.transaction(() => {
         const p = person ? row(person) : null
@@ -470,7 +471,7 @@ export function people(file: string, opts: { now?: () => Date } = {}) {
         const sent = step === 'arrived' || step === 'toured'
         if (!sent && !p) return false
         if (p?.steps.split(',').includes(step)) return false
-        if (sent) {
+        if (sent && counted) {
           const a = addr(address)
           if (a.arrived >= ARRIVED_PER_ADDRESS) return false
           bump(a.hash, 'arrived')
@@ -478,8 +479,8 @@ export function people(file: string, opts: { now?: () => Date } = {}) {
         // Their ask was counted when the code was made (`makeCode`), maybe before there was this person.
         if (p && step === 'verified') mark(p.id, 'asked')
         if (p) mark(p.id, step)
-        tally(step)
-        return true
+        if (counted) tally(step)
+        return counted
       })()
     },
     steps,

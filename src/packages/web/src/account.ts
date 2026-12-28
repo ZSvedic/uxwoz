@@ -18,6 +18,8 @@ export interface AccountExtras {
   address: (req: Request) => string
   /** The response with the session cookie set to `token`, or cleared when `token` is null; `req` says whether it is https. */
   cookie: (res: Response, token: string | null, req: Request) => Response
+  /** Whether the request's steps are counted; all are by default. */
+  counts?: (req: Request) => boolean
   /** Moves a visitor's mockups into an account's cache, skipping the prompts the account has, and deletes the visitor's file. */
   move: (fromId: string, toId: string) => unknown | Promise<unknown>
   /** Deletes a person's cache file; the store's rows go after it. */
@@ -76,6 +78,7 @@ async function mailer(store: People, io: Io, m: Mail) {
 }
 
 export function accountRoutes(store: People, extras: AccountExtras) {
+  const counts = (req: Request) => extras.counts?.(req) ?? true
   const me = (p: Person) => (extras.me ?? ((x: Person) => meOf(store, x)))(p)
 
   return {
@@ -87,7 +90,7 @@ export function accountRoutes(store: People, extras: AccountExtras) {
         if (!mailReady(extras.io)) return fail(503, 'Sign-up is not set up yet.')
         const address = extras.address(req)
         // Never by the address's accounts nor by whether the email has one: a new account is refused at verify.
-        const made = store.makeCode(email, extras.who(req)?.id ?? null, address)
+        const made = store.makeCode(email, extras.who(req)?.id ?? null, address, counts(req))
         if (made === 'email') return fail(400, 'That email does not look right.')
         if (made === 'mail' || made === 'codes') return fail(429, FULL)
         if (made === 'soon') return fail(429, SOON)
@@ -108,13 +111,13 @@ export function accountRoutes(store: People, extras: AccountExtras) {
         const address = extras.address(req)
         // Whether this code makes a new account: the card thanks a new one and closes for one that existed.
         const existed = !!store.byEmail(email)
-        const done = store.verify(email, code.trim(), extras.who(req)?.id ?? null, address)
+        const done = store.verify(email, code.trim(), extras.who(req)?.id ?? null, address, counts(req))
         if (done === 'code') return fail(400, 'That code is not right.')
         if (done === 'address') return fail(429, FULL)
         if (done === 'locked') return fail(429, LOCKED)
         if (done === 'blocked') return fail(403, CLOSED)
         if (done.merged) await extras.move(done.merged, done.person.id)
-        store.step(done.person.id, 'verified', address)
+        store.step(done.person.id, 'verified', address, counts(req))
         return extras.cookie(json({ me: me(store.person(done.person.id) ?? done.person), ...(existed ? {} : { created: true }) }), done.token, req)
       },
     },

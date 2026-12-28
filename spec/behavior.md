@@ -885,13 +885,13 @@ page before it, so the app teaches itself. Shapes and limits: [public.md](public
   presses either (or Feedback) gets the account card with *Register to share a project* or
   *Register to export it*. Edit links are the owner's only: nobody else sees *Edit* in Share. Voice and Rules work for everyone.
 - **The admin's page** (`/admin`, the owner): today's and the month's public spend beside their
-  caps, and the switch **Open / Starters only**; the caps and allowances, each editable; the steps
-  by day for 30 days (arrived, finished the tour, picked an example, clicked on from a mock, typed
-  an own sentence, hit the limit, asked for a code, verified); **Requests** (who, their note, what
+  caps, and the switch *Live designs:* **Everybody / Examples only**; the caps and allowances, each editable; the steps
+  by day for 30 days (arrived, tour finished, example opened, mock clicked, own prompt, hit the
+  limit, registered); **Requests for more credit** (who, their note, what
   they spent, an amount, **Approve** and **Refuse**; the user gets the answer by email);
-  **People** (email, or *visitor 3f9a2c* from the start of their id, since, last seen, spent of allowance, projects; **Give more**,
-  **Block**, **Delete**); money spent also says how many mocks were drawn with it, counted,
-  and a cap, an allowance or a gift about how many it would make; *Your
+  **People** (email, or *visitor 3f9a2c* from the start of their id, since, last seen, spent of allowance, projects; **Give more**, and
+  **Block** and **Delete** behind a ⋯); a long email wraps, and times read *2026-12-27 17:59* in the browser's time zone; money spent also says how many mocks were drawn with it, counted,
+  and a cap or a gift about how many it would make; *Your IP
   address as the server sees it*; and whether the examples were recorded with today's prompt. Each button's answer,
   good or bad, shows beside it (*Saved.*, *Gave $0.50.*), or in the row's place when the row went; what is typed
   and not saved stays.
@@ -920,7 +920,7 @@ The public site, app.uxwoz.com, counts its visits in our own Umami at stats.uxwo
 on the page. A visit says which kind of page was open (the tour's mock, a project, Rules, a share link,
 Privacy, About), the kind of device and browser, the country and city, and the site the person came from. It never
 says which project, mock or link it was, nor anything a person typed or made. Walking from mock to mock in a
-project is one view. The owner is never counted, nor is a local copy or anybody else's copy. When the
+project is one view. The owner is never counted, nor is a browser that once opened app.uxwoz.com/?test (for our own tests), a local copy or anybody else's copy. When the
 counting is blocked, slow or down, the person notices nothing.
 
 It also counts what people do, once it worked: the tour finished, New project opened, a Home or a mock drawn or

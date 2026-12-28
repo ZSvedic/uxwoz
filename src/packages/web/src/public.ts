@@ -27,6 +27,8 @@ export const PUBLIC_MODELS: { id: ModelId; mockUsd: number; note?: string }[] = 
 export const publicModelOf = (asked: unknown): ModelId => PUBLIC_MODELS.find((m) => m.id === asked)?.id ?? PUBLIC_MODEL
 /** The person's cookie; its value is the session token (32 hex). */
 export const COOKIE = 'uxwoz_who'
+/** The cookie of a browser that opened a page with `?test`: nothing it does is counted. The page's script reads it too (analytics.ts). */
+const TEST_COOKIE = 'uxwoz_test'
 /** A person's cache file stops taking new screens past this. */
 export const FILE_CAP = 5 * 1024 * 1024
 
@@ -60,6 +62,14 @@ export const setCookie = (token: string, req: Request) => `${COOKIE}=${token}; P
 export const clearCookie = (req: Request) => `${COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0${https(req) ? '; Secure' : ''}`
 /** The session token a request carries, or null. */
 export const tokenOf = (req: Request) => cookies(req).get(COOKIE) || null
+
+/** A page opened with `?test`: the cookie for a year, and the same address without the word. Null for any other request. */
+export function testLink(req: Request): Response | null {
+  const u = new URL(req.url)
+  if (!u.searchParams.has('test')) return null
+  u.searchParams.delete('test')
+  return new Response(null, { status: 302, headers: { Location: u.pathname + u.search, 'Cache-Control': 'no-store', 'Set-Cookie': `${TEST_COOKIE}=1; Path=/; SameSite=Lax; Max-Age=31536000${https(req) ? '; Secure' : ''}` } })
+}
 
 /** A response with a Set-Cookie added, and `after` called once its body has been read or dropped. */
 function finish(res: Response, cookie: string | null, after: (() => void) | null): Response {
@@ -154,7 +164,9 @@ export function gate(o: GateOptions) {
       },
     }
   }
-  const step = (id: string | null, s: Step, req: Request) => store.step(id, s, address(req))
+  /** Whether what this request does is counted: never the owner's, nor a test browser's (`?test`). */
+  const counts = (req: Request) => !isOwner(req) && !cookies(req).has(TEST_COOKIE)
+  const step = (id: string | null, s: Step, req: Request) => store.step(id, s, address(req), counts(req))
 
   /** What /api/me answers. */
   function me(req: Request) {
@@ -232,7 +244,7 @@ export function gate(o: GateOptions) {
       step(id, starterOf(b.app) ? 'starter' : 'own', req)
     let res: Response
     try { res = await run(req) } catch (err) { release?.(); throw err }
-    // `picked` (the admin's *clicked on from a mock*) at the person's first click into a new screen.
+    // `picked` (the admin's *Mock clicked*) at the person's first click into a new screen.
     if (res.ok && path === '/api/screen' && typeof b?.from === 'string' && b.from) step(id, 'picked', req)
     return answer(res, release)
   }
@@ -249,5 +261,5 @@ export function gate(o: GateOptions) {
   const shared = (token: string, desk: string) => { if (desk !== 'owner') store.addShare(token, desk) }
   const unshared = (tokens: string[]) => { for (const t of tokens) store.removeShare(t) }
 
-  return { who, deskOf, isPublic, isOwner, address, io, me, arrived, route, shared, unshared }
+  return { who, deskOf, isPublic, isOwner, counts, address, io, me, arrived, route, shared, unshared }
 }

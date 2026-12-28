@@ -131,7 +131,7 @@ export function clean(raw: unknown): Sent | null {
 /** The parts of a window this uses; tests pass their own. */
 export interface Page {
   location: { hostname: string; pathname: string }
-  document: Pick<Document, 'createElement' | 'referrer'> & { head: { append(e: Node): void } }
+  document: Pick<Document, 'createElement' | 'referrer'> & { cookie?: string } & { head: { append(e: Node): void } }
   screen?: { width: number; height: number }
   fetch(url: string): Promise<Response>
   umami?: { track?: (p: Sent) => unknown }
@@ -142,12 +142,14 @@ export interface Page {
 const WAITING_MAX = 50
 
 export function counting(w: Page) {
-  /** Whether this person counts: known only from /api/me, and never for the owner. */
+  /** Whether this person counts: known only from /api/me, and never for the owner or a test browser. */
   let who: 'unknown' | 'counts' | 'never' = 'unknown'
   let ready = false, shown: string | null = null
   let waiting: Sent[] = []
   const quietly = (run: () => void) => { try { if (w.location?.hostname === HOST && who !== 'never') run() } catch { /* the page matters, the count does not */ } }
   const stop = () => { who = 'never'; waiting = [] }
+  // A browser that opened `?test` (public.ts sets the cookie) is ours: never counted.
+  quietly(() => { if (/(^|;\s*)uxwoz_test=/.test(w.document.cookie ?? '')) stop() })
 
   /** Cleaned before it waits, so nothing private is even kept. */
   function send(more: Record<string, unknown> = {}) {
