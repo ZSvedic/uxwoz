@@ -6,7 +6,7 @@ created: 2026-12-28
 ---
 # XWZ103 Admin page: clearer words
 
-Two places on `/admin` are hard to understand.
+Three places on `/admin` are hard to understand.
 
 ## 1. The Live designs switch
 
@@ -31,6 +31,14 @@ Three rows in *Caps and allowances* say *address*, which could be an email or a 
 
 The line at the bottom too: *Your **IP address** as the server sees it*.
 
+## 3. Column names in *Steps by day*
+
+Zel goes through them one by one; only the names below are agreed.
+
+| Now | New |
+|---|---|
+| Day | **Date** |
+
 ## For the builder
 
 - Only the words change. The stored values stay `open` and `starters`.
@@ -40,6 +48,7 @@ The line at the bottom too: *Your **IP address** as the server sees it*.
 - Correct the sentence in `spec/behavior.md` that names the switch.
 
 ## Thread
+- 2026-12-28 Zel: the top row of Steps by day needs better names. Day is Date; more to come.
 - 2026-12-28 Zel: the three rows that say address should say IP address.
 - 2026-12-28 Claude: filed. Zel said both names on a voice call, going through the admin page.
 - 2026-12-28 Zel: the names are not clear. Everybody, or Examples only.
