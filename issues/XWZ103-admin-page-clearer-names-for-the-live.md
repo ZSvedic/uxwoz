@@ -40,6 +40,10 @@ Zel goes through them one by one; only the names below are agreed.
 | Day | **Date** |
 | Finished the tour | **Tour finished** |
 | Picked a starter | **Example opened** |
+| Clicked on from a mock | **Mock clicked** |
+| Asked for a code, Verified | One column: **Registered** |
+
+*Registered* shows what *Verified* counts: the right code was entered for a new account. Asking for a code leaves the table only; it is still counted, and Umami has it as `ask-code`.
 
 ## For the builder
 
@@ -47,9 +51,11 @@ Zel goes through them one by one; only the names below are agreed.
 - The buttons are in `admin.html`; what the page says after a press is in `admin.ts` (*Live designs are open.* could be *Everybody can draw now.*).
 - The same page also says *The starters were recorded with today's prompt.* (`admin-page.ts`): *examples* there too.
 - The address rows are in `admin-page.ts`. `AGENTS.md` names one of them (*New accounts per address*): correct it there too.
-- Correct the sentence in `spec/behavior.md` that names the switch.
+- The stored steps keep their names (`picked`, `asked`, `verified`).
+- Correct the sentences in `spec/behavior.md` and `spec/public.md` that name the switch and the columns.
 
 ## Thread
+- 2026-12-28 Zel: Clicked on from a mock is too long, maybe Mock click. Asked for a code and Verified should be Registered.
 - 2026-12-28 Zel: the top row of Steps by day needs better names. Day is Date; more to come.
 - 2026-12-28 Zel: the three rows that say address should say IP address.
 - 2026-12-28 Claude: filed. Zel said both names on a voice call, going through the admin page.
