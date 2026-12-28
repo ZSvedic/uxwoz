@@ -10,7 +10,7 @@ Write `process/marketing-plan.md`: where to post UXWoz, in what order, with the 
 
 **This repo is public, so the plan is too.** Links to company chats and admin pages stay in the Google Doc. The plan names those places without a link.
 
-**The plan is written: [process/marketing-plan.md](process/marketing-plan.md). Yours before the first posts:**
+**The plan is written: [process/marketing-plan.md](../process/marketing-plan.md). Yours before the first posts:**
 
 1. Read the copy. *I spent 40 hours* is Bill's story from the tour, told as yours, so change it if it is not true. So are *two more months* and *Claude wrote the code*.
 2. Read the Reddit rules: Claude cannot open Reddit.
