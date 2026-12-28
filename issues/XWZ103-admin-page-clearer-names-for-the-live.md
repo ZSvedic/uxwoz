@@ -39,6 +39,7 @@ Zel goes through them one by one; only the names below are agreed.
 |---|---|
 | Day | **Date** |
 | Finished the tour | **Tour finished** |
+| Picked a starter | **Example opened** |
 
 ## For the builder
 
