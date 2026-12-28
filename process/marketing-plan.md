@@ -16,12 +16,12 @@ its showcase thread on Thursdays.
 
 | Day | Do | Text | Status, link |
 |---|---|---|---|
-| Mon 28 Dec | Look at the [pictures](#pictures) once. Add UXWoz to [svedic.org/projects](https://svedic.org/projects) | [Listing](#listings), [canvas.png](../marketing/canvas.png), [logo.png](../marketing/logo.png) | |
-| Tue 29 Dec | GemBox chat, TestDome chat | [Chats](#company-chats), [demo.gif](../marketing/demo.gif) | |
+| Mon 28 Dec | Look at the [pictures](#pictures) once. Add UXWoz to [svedic.org/projects](https://svedic.org/projects) | [Listing](#listings), [canvas.png](../marketing/canvas.png), [logo.png](../marketing/logo.png) | [Done](https://svedic.org/projects) |
+| Tue 29 Dec | GemBox chat, TestDome chat | [Chats](#company-chats), [demo.gif](../marketing/demo.gif) | Skip for now |
 | Wed 30 Dec | Facebook, LinkedIn | [Facebook](#facebook-and-linkedin), [demo.gif](../marketing/demo.gif) | |
-| Sat 2 Jan | [SaaSHub](https://www.saashub.com/services/submit), [AlternativeTo](https://alternativeto.net/). Early, because both have a queue | [Listing](#listings), [canvas.png](../marketing/canvas.png), [logo.png](../marketing/logo.png) | |
-| Mon 4 Jan | [r/SideProject](https://www.reddit.com/r/SideProject/). Ask r/vibecoding's moderators if Thursday is fine | [Text](#rsideproject), [demo.gif](../marketing/demo.gif) | |
-| Thu 7 Jan | [r/vibecoding](https://www.reddit.com/r/vibecoding/), the best fit | [Text](#rvibecoding), [demo.gif](../marketing/demo.gif), [agent.png](../marketing/agent.png) | |
+| Sat 2 Jan | [SaaSHub](https://www.saashub.com/services/submit), [AlternativeTo](https://alternativeto.net/). Early, because both have a queue | [Listing](#listings), [canvas.png](../marketing/canvas.png), [logo.png](../marketing/logo.png) | [Done on SaaSHub](https://www.saashub.com/uxwoz-alternatives), [Done on AlternativeTo](https://alternativeto.net/software/uxwoz/about/) |
+| Mon 4 Jan | [r/SideProject](https://www.reddit.com/r/SideProject/). Ask r/vibecoding's moderators if Thursday is fine | [Text](#rsideproject), [demo.gif](../marketing/demo.gif) | [Done](https://www.reddit.com/r/SideProject/comments/1yvn3cr/uxwoz_turn_one_sentence_into_a_clickable_mock_up/) |
+| Thu 7 Jan | [r/vibecoding](https://www.reddit.com/r/vibecoding/), the best fit | [Text](#rvibecoding), [demo.gif](../marketing/demo.gif), [agent.png](../marketing/agent.png) | [Zel posted, but it was immediately removed](https://www.reddit.com/r/vibecoding/comments/1yvo08l/uxwoz_turn_one_sentence_into_a_clickable_mock_up/) |
 | Mon 11 Jan | [Peerlist Launchpad](https://peerlist.io/launchpad) | [Listing](#listings), [canvas.png](../marketing/canvas.png), [logo.png](../marketing/logo.png) | |
 | **Tue 12 Jan** | **[Show HN](https://news.ycombinator.com/submit).** First [raise the cap](#the-budget-for-a-launch-day) | [Points](#show-hn) | |
 | Fri 15 Jan | [r/ClaudeAI](https://www.reddit.com/r/ClaudeAI/) | [Text](#rclaudeai), [demo.gif](../marketing/demo.gif), [agent.png](../marketing/agent.png) | |
