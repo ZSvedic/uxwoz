@@ -38,6 +38,7 @@ Zel goes through them one by one; only the names below are agreed.
 | Now | New |
 |---|---|
 | Day | **Date** |
+| Finished the tour | **Tour finished** |
 
 ## For the builder
 
