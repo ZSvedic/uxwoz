@@ -1,8 +1,9 @@
 ---
 type: feature
-status: todo
+status: done
 priority: high
 created: 2026-12-28
+closed: 2026-12-28
 ---
 # XWZ102 Marketing pictures: a faster demo GIF, two pictures out
 
@@ -43,12 +44,15 @@ Claude's estimate: about 15 seconds of film plus a longer ending.
 
 ## Done means
 
-- [ ] The four files are deleted, and nothing links to them
-- [ ] Each wait in `demo.gif` is at least 2 times shorter
-- [ ] The ending holds on the edited mock and draws the eye to what changed
-- [ ] The GIF is under 5 MB and was looked at in full size and at phone width
-- [ ] The marketing plan and the README are true again
+- [x] The four files are deleted, and nothing links to them
+- [x] Each wait in `demo.gif` is at least 2 times shorter
+- [x] The ending holds on the edited mock and draws the eye to what changed
+- [x] The GIF is under 5 MB and was looked at in full size and at phone width
+- [x] The marketing plan and the README are true again
 
 ## Thread
+- 2026-12-28 Claude: resolved. The demo GIF is faster and ends on the circled Borrow button; bill and comments are deleted, the plan and README corrected.
+- 2026-12-28 Claude: new cut, 20.5 seconds, 2.4 MB. The three waits are 3 times shorter (2.0, 1.6 and 1.2 s). It zooms in while the change is typed; the ending stays 5.5 seconds, zooms in, and a red pen circles *Borrow*. Sharp shots came from the saved project, so no model calls. To cut again: `cut.py` in `temp/demo-gif/`.
+- 2026-12-28 Zel: if zooming is a problem, a red pen circle or a highlight is fine too.
 - 2026-12-28 Claude: filed, with the film kept for a new cut.
 - 2026-12-28 Zel: agent and canvas are good. Bill and comments miss the value proposition, delete all 4. The demo should be faster, the waits 2 or 3 times shorter, and show more strongly that any mock can be edited with text: stay longer on the last screen, maybe zoom into the button.
