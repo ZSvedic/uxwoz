@@ -196,7 +196,8 @@ test('after the puzzle its result and the friends\' list say how you did; opened
   for (const r of words) {
     for (const name of ['result', 'today-ranking']) for (const html of htmls(r, name)) {
       expect(saysUnknown(html), `${r.device} ${name}`).toBeNull()
-      expect(html, `${r.device} ${name}`).toMatch(/[★⭐]/)
+      // The result shows your stars; the list your stars or your points, in your own row.
+      expect(html, `${r.device} ${name}`).toMatch(name === 'result' ? /[★⭐]/ : /[★⭐]|\bYou\b(?:<[^>]*>|\s)*\d+/)
       expect(html, `${r.device} ${name}`).not.toMatch(/not played|☆ ☆ ☆/i)
     }
     for (const html of htmls(r, 'result')) expect(linkedNames(html)).not.toContain('leaderboard')

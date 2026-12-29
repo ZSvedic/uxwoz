@@ -13,7 +13,7 @@ A friend said UXWoz draws almost the same layout whatever you ask, and the recor
 
 ## Round 5: the new samples
 
-**[Every new screen](https://claude.ai/artifact/4p8WCujM3xJMQeAF9kRmCQ)** (a private page). 14 of the 28 sample files are recorded again: all seven samples on large phone and laptop. Small phone and monitor keep the old ones. Live since 2026-12-29, 16:05.
+**[Every new screen](https://claude.ai/artifact/4p8WCujM3xJMQeAF9kRmCQ)** (a private page). 14 of the 28 sample files are recorded again: all seven samples on large phone and laptop. Live since 2026-12-29, 16:05. Small phone and monitor followed the same evening, so all 28 files are new.
 
 - **One sentence of the approved prompt changed** (Zel agreed). On a home with two lists, two items opened the same page: 8 of 20 homes were right, 20 of 20 with the old prompt. With the new sentence it is 39 of 40.
   - Before: *So only the first item has a data-action, on its name or row. The others look the same but have none.*
@@ -125,6 +125,8 @@ So 4 uses the November words: the December ones add no AI unless the person asks
 **A prompt wins** if the screens clearly differ, still look simple, and are no slower than 8 s in the middle. Then the spec, the code's copy and the tests' recordings change. The examples are not recorded again without Zel's word, so they stay without AI until then.
 
 ## Thread
+- 2026-12-29 Claude: small phone and monitor recorded too, all seven examples, $1.78. The fault found on the way is [XWZ109](../XWZ109-a-first-screen-s-layout-rule-is.md).
+- 2026-12-29 Zel: on a wide window the examples are still the old ones. Record the other two sizes too, no approval needed.
 - 2026-12-29 Claude: resolved. live: the new prompt, 14 of 28 example files drawn with it, the sketch look's own colours. Small phone and monitor keep the old examples.
 - 2026-12-29 Claude: the last two recorded, $0.15. All 28 files pass the check for broken screens. A critic reads the change.
 - 2026-12-29 Zel: picked C for Recipe box and B for Clinic front desk; agreed to the changed sentence.
