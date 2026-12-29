@@ -2,8 +2,8 @@
 
 This is the system prompt of every model call and the user messages that follow it. It owns what
 the models are told; it does not own how a reply is rendered (see [ui-generation.md](ui-generation.md))
-or what the user sees (see [behavior.md](behavior.md)). The texts are the "final" variant of the
-XWZ036 trial ([the issue](../issues/done/XWZ036-one-box-mocks-share-rules-and-two.md), 2026-12-21): on a few live calls (6 projects, 3
+or what the user sees (see [behavior.md](behavior.md)). The texts are those of XWZ108
+(2026-12-29); how a request is put together is the "final" variant of the XWZ036 trial ([the issue](../issues/done/XWZ036-one-box-mocks-share-rules-and-two.md), 2026-12-21): on a few live calls (6 projects, 3
 models) later mocks kept Home's row of links 22 of 23 times and linked to new screens 8 times in 23,
 against 3 in 17 before.
 
@@ -136,7 +136,7 @@ characters so that Terra's Home is no slower than before: a median of 6.9 s agai
 two seed lines: a way back near the top, and parts side by side on a laptop.
 
 **Layout** (XWZ108, 2026-12-29). Most first screens were a title, a button and a list, whatever the app. The seed's
-own lines did it: 25 of 28 examples had picked *Each screen starts with its title*. Those two lines went, and the words
+own lines did it: 25 of 28 examples had picked *Each screen starts with its title*. That line went, with *one main button* and *a way back near its top*, and the words
 now say that a first screen shows what people came for, on at least half of the screen, with the layout as
 its first rule. The owner liked the new first screen better in 26 of 28 pairs. The price is time: a median of 10.6 s against
 6.2 s, and 0.6¢ a Home against 0.4¢. The bar at the bottom names its own style, or it scrolls out of sight; a row of signs in an SVG

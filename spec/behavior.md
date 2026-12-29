@@ -260,9 +260,9 @@ shows what was open before; with nothing open before, what `/` opens. It is the 
 - **Model** picks the model that draws (see Choices). Everyone sees it, in *Describe your own* only.
 - **Draw it** makes the project and draws Home. With the box empty it draws nothing and a hint
   says *Type what your product does first, or pick an example.*
-- **The project's rules come first.** Home's call, and no other, carries a seed list of common
-  choices (how a person moves around, a screen, lists, forms, words). The model writes four, picked from
-  the list or its own, before it draws Home, and Home follows them. They land in Rules (marked new;
+- **The project's rules come first.** Home's call, and no other, carries a short list of common
+  choices. The model writes four before it draws Home, and Home follows them: the first is the layout, one says what
+  AI does and on which screen, the others are picked from the list or its own (XWZ108). They land in Rules (marked new;
   History says *Home picked the rules*; one Undo takes them all back), and every later mock reads
   them. Later mocks, Another and Edits add no rules. A rule Rules refuses (a bad ID, over 120 characters, a full box)
   is left out; Home is drawn all the same. Projects made before have no picked rules.

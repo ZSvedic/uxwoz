@@ -328,7 +328,7 @@ Recorded = {events: [ms, text][], final: FinalEvent}   // ms since the call bega
 - This holds for everyone, the owner too. A replayed design costs 0, and Home's replayed rules go to
   Rules as a live Home's do. `replayed(path, body)` says whether a request to `/api/screen` or
   `/api/revise` would be answered by a recording, with no model call.
-- `bun run starters:record [id…] [--device <id>] [--out <folder>] [--only <mock,mock:from…>]` (live calls, about $0.0035 a design)
+- `bun run starters:record [id…] [--device <id>] [--out <folder>] [--homes <folder>] [--only <mock,mock:from…>]` (live calls, about $0.006 a design)
   drives the real server on a temporary cache, once per size: Home, Another on it, then each linked
   name. A mock is clicked from a design that links to it, while that design shows: a mock's first
   design, the mocks it links to, Another on it, the mocks that one links to. A name is recorded once;

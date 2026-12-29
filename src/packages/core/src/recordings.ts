@@ -8,7 +8,7 @@ import { join, resolve } from 'node:path'
 import { extractFragment, isDevice, type Device } from './frame.ts'
 import { withoutRules } from './reader.ts'
 import { normalizePrompt, screenRef } from './keys.ts'
-import { SEED_RULES, SYSTEM_PROMPT } from './prompt.ts'
+import { AI_LINE, SEED_RULES, SYSTEM_PROMPT } from './prompt.ts'
 import type { Recorded } from './providers.ts'
 import { STARTERS, type Starter } from './starters.ts'
 import { HOME_NAME, linksIn } from './tree.ts'
@@ -34,8 +34,8 @@ export const recordingFile = (starter: string, device: Device) => `${starter}.${
 /** A recording's place in the map: its normalized prompt and its device. */
 const slot = (prompt: string, device: Device) => `${normalizePrompt(prompt)}\n${device}`
 
-/** A short hash of the system prompt and Home's seed of rules: a recording made with another prompt is out of date. */
-export const promptHash = (system = SYSTEM_PROMPT, seed = SEED_RULES) => createHash('sha256').update(system).update('\n').update(seed).digest('hex').slice(0, 16)
+/** A short hash of the system prompt, Home's seed of rules and the AI lines: a recording made with another prompt is out of date. */
+export const promptHash = (system = SYSTEM_PROMPT, seed = SEED_RULES, ai = AI_LINE) => createHash('sha256').update([system, seed, ai].join('\n')).digest('hex').slice(0, 16)
 
 /** The reply a recorded design streamed, as the model wrote it (Home's rule tags in it). */
 export const recordedReply = (r: Recorded) => extractFragment(r.events.map(([, text]) => text).join(''))

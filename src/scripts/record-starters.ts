@@ -13,7 +13,7 @@
 // with the mock's name, nothing is written, and the exit code is 1. Each file's last line says what it cost.
 //
 // `--homes <folder>`: Home's first design is not drawn but taken from <folder>/<id>.<device>.json, one recorded call (a
-// `Recorded`), as a person approved it; everything else is drawn from it.
+// `Recorded`), as a person approved it; everything else is drawn from it. It is not checked here: `starters:check` does.
 //
 // `--only <name[:from],…>`, with one id and one --device: draws only these mocks of a file that is there and keeps every
 // other mock as it is. The kept ones are replayed into the server's cache, then each name is clicked in turn from `from`
@@ -48,6 +48,7 @@ const flag = (name: string) => {
 const device = flag('--device'), out = resolve(flag('--out') ?? RECORDINGS_DIR)
 const homes = flag('--homes')
 const only = flag('--only')?.split(',').map((x) => { const [name, from] = x.split(':'); return { name: name!, from } })
+if (only && homes) throw new Error('--homes is for a whole file, --only for some mocks of one')
 if (only?.some((o) => o.name === 'home')) throw new Error('--only cannot draw Home: every mock of the file is drawn from it')
 if (device && !isDevice(device)) throw new Error(`no device ${device}; the sizes are ${OFFERED_DEVICES.join(', ')}`)
 const devices: Device[] = device ? [device as Device] : OFFERED_DEVICES

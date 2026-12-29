@@ -39,6 +39,7 @@
   --pico-secondary-background: var(--sk-paper);
   --pico-secondary-border: var(--sk-ink);
   --pico-secondary-inverse: var(--sk-ink);
+  --pico-secondary-hover-background: #eee;
   --pico-contrast-background: var(--sk-paper);
   --pico-contrast-inverse: var(--sk-ink);
   --pico-progress-color: #5e5e5e;

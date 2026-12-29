@@ -5,7 +5,7 @@ import { expect, test } from 'bun:test'
 import { mkdtempSync, readdirSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { DEFAULT_MODEL, MODELS, SEED_RULES, SYSTEM_PROMPT, promptHash,
+import { AI_LINE, DEFAULT_MODEL, MODELS, SEED_RULES, SYSTEM_PROMPT, promptHash,
   OFFERED_DEVICES, RECORDINGS_DIR, STARTERS, generateScreen, loadRecordings, normalizePrompt, recordedDesign, recordedHtml, recordingFile, recordingFor, recordingProblems,
   linkedNames, redrawProblem, redrawnProblems, streamModel, type Fetch, type FinalEvent, type Recorded, type Recording,
 } from '@uxwoz/core'
@@ -225,8 +225,9 @@ test('a file named for another size, or with no size, is left out', () => {
   expect(said).toHaveLength(2)
 })
 
-test('the prompt hash covers Home\'s seed of rules too, so examples recorded before it are stale (XWZ031)', () => {
+test('the prompt hash covers Home\'s seed of rules and the AI lines too, so examples recorded before it are stale (XWZ031)', () => {
   expect(promptHash()).toMatch(/^[0-9a-f]{16}$/)
   expect(promptHash(SYSTEM_PROMPT, `${SEED_RULES} `)).not.toBe(promptHash())
   expect(promptHash(`${SYSTEM_PROMPT} `)).not.toBe(promptHash())
+  expect(promptHash(SYSTEM_PROMPT, SEED_RULES, `${AI_LINE} `)).not.toBe(promptHash())
 })

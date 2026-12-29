@@ -2,7 +2,7 @@ import { describe, expect, test, spyOn } from 'bun:test'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { fromClick } from '../packages/web/src/canvas.ts'
-import { FRAME_SANDBOX, NAV_CSS, SCREEN_CSS, SEED_RULES, SYSTEM_PROMPT, dirOf, extractFragment, finishedParts, framePage, growInto, hasVisibleText, inert, scrollsFirst, swipeStep, type Swipe } from '@uxwoz/core'
+import { AI_LINE, FRAME_SANDBOX, NAV_CSS, SCREEN_CSS, SEED_RULES, SYSTEM_PROMPT, dirOf, extractFragment, finishedParts, framePage, growInto, hasVisibleText, inert, scrollsFirst, swipeStep, type Swipe } from '@uxwoz/core'
 
 describe('the wheel over a screen', () => {
   const rail = { overflowX: 'auto', overflowY: 'hidden', scrollLeft: 0, scrollTop: 0, scrollWidth: 900, scrollHeight: 200, clientWidth: 340, clientHeight: 200 }
@@ -164,6 +164,8 @@ test('spec/prompt-screen.md holds the exact system prompt the app sends', () => 
   expect(block).toBe(SYSTEM_PROMPT)
   // The first screen's seed of rules (XWZ031) is copied there too.
   expect(spec).toContain(`\`\`\`text\n${SEED_RULES}\n\`\`\``)
+  // So are the AI lines, in the example request (XWZ108).
+  expect(spec).toContain(`\n\n${AI_LINE}\n\nDraw this screen: `)
 })
 
 test('the frame script parses, and finds a part again by its words, its tag and its place among equals', () => {
