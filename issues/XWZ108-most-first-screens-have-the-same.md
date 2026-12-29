@@ -10,13 +10,34 @@ A friend said UXWoz draws almost the same layout whatever you ask, and the recor
 
 ![First screens of the seven examples on a small phone, two designs each, in the plain look](pics/XWZ108-a.png)
 
-## Result: give points
+## Round 2: is the joined prompt better?
 
-**[Look at the pictures](https://claude.ai/artifact/A6oph14yq2k36arZoZD1mF)** (a private page). Ten ideas, six prompts under letters. In each row pick a 1st and a 2nd, for Phone, Laptop and One click deeper. The page saves the picks and counts the points: 2 for a first place, 1 for a second, an average for each picture shown, since not every letter has a picture in every row.
+**[Pick a 1st and a 2nd in each row](https://claude.ai/artifact/GJGteWjJZnCLHLLLfGWcLZ)** (a private page). A won round 1. G and H are the joined prompt, on Terra and on Sol.
 
-The sameness was the prompt: some letters now draw a map, a week, a chess board or a chart where today draws a title, a button and a list. The price is time: every letter that does it takes 8 to 13 s in the middle, where today takes 6 s, so none is inside the limit of 8 s set below.
+| | Typical | Slowest | A first screen | Have a menu |
+|---|---|---|---|---|
+| A: round 1's winner, Terra | 9.1 s | 15.4 s | 0.60¢ | 14 of 15 |
+| G: joined, Terra | 10.2 s | 12.9 s | 0.64¢ | 15 of 15 |
+| H: joined, Sol | 7.2 s | 9.0 s | 1.05¢ | 15 of 15 |
 
-**After the picks:** Claude sees which parts of the prompts won (layout first, the AI line, shorter, the bar, the model), joins them in one prompt and tries it, since parts that work alone may not work together. Zel decides on that one. Then the spec, the code and the tests' recordings change, and the examples are recorded again.
+The joined prompt is A with three changes: 2,000 characters on a laptop or a monitor, one x for each sign in a drawing (A's chess board had broken), and a bar with the main screens that is always in sight.
+
+**After the pick:** the spec, the code and the tests' recordings change, and the examples are recorded again.
+
+## Round 1: Zel's points
+
+[The pictures](https://claude.ai/artifact/A6oph14yq2k36arZoZD1mF) (a private page), 18 rows. A first place is 2 points, a second is 1; the average for each picture shown.
+
+| | Prompt | Average |
+|---|---|---|
+| A | Layout first and AI, shorter | 1.06 |
+| C | E and a small bar, on Sol (7 pictures only) | 0.86 |
+| E | Layout first and AI | 0.78 |
+| F | Layout first | 0.39 |
+| D | Today's and one sentence on the layout | 0.38 |
+| B | Today's | 0.22 |
+
+The sameness was the prompt. AI helps: E is F with AI. A was best on the phone, E on the laptop. Many menus were below the screen's lower edge, and Zel took them for missing.
 
 ## Why it may be the prompt
 
@@ -65,6 +86,8 @@ So 4 uses the November words: the December ones add no AI unless the person asks
 **A prompt wins** if the screens clearly differ, still look simple, and are no slower than 8 s in the middle. Then the spec, the code's copy and the tests' recordings change. The examples are not recorded again without Zel's word, so they stay without AI until then.
 
 ## Thread
+- 2026-12-29 Claude: round 1 counted, the joined prompt drawn on both models, 36 mocks, $0.30, no failure.
+- 2026-12-29 Zel: voted; test the joined prompt on Terra and Sol.
 - 2026-12-29 Zel: one letter is too few, sometimes A is better and sometimes F. A first and a second choice in each row, then points, then join the parts that win.
 - 2026-12-29 Claude: tried. About 130 calls, $0.79, nothing failed and nothing passed 20 s. The AI is there on about half of the screens where a prompt asks for it, never two on one.
 - 2026-12-29 Claude: added 3 (changed), 4 and 5; found the old AI line in Git (f86fba7, 62ae87e, 94f77e1).
