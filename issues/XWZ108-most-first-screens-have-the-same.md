@@ -10,6 +10,12 @@ A friend said UXWoz draws almost the same layout whatever you ask, and the recor
 
 ![First screens of the seven examples on a small phone, two designs each, in the plain look](pics/XWZ108-a.png)
 
+## Round 4: home screens to approve
+
+**[Approve or draw again](https://claude.ai/artifact/MDUJ3NH3Cr97pJ5JNqThft)** (a private page): the 7 samples' home screens on large phone and laptop, with the final prompt. None is broken; typical 10.6 s, slowest 13.3 s. Every app has one AI rule that saves work, on a screen behind Home. The other screens are recorded only for the homes Zel approves, from the approved home as it is.
+
+**The white strip** (tab *Sketch look*): the theme's list of colours was weaker than Pico's, so most of it never applied. The list now has a selector as strong as Pico's (Zel's choice, no patch). Seen in every project in the sketch look: darker text and headings, cards and tables a touch off white, darker thin lines in cards and beside quotes. Progress bars and slider knobs would have vanished, and small headings looked faded: six colours added to the same list.
+
 ## Round 3: the samples, old and new
 
 **[Mark which is better in each pair](https://claude.ai/artifact/UUbTj85ZXDsdxgHy52sU5r)** (a private page): the 28 first screens, today's recording beside the prompt Zel approved. It is G rewritten: 29% shorter, short sentences, strict only where the app needs it.
@@ -29,7 +35,7 @@ A friend said UXWoz draws almost the same layout whatever you ask, and the recor
 
 Tried on three samples, 9 screens: each has one AI rule that saves work (care details from a plant's name; ingredients and steps from pasted text; a patient's past visits summed up). In two the screen it names was drawn, and shows it; no other screen has AI. The clinic's patient record was not drawn.
 
-**After Zel's yes:** the spec, the code and the tests' recordings change, the white strip behind the menu goes, and the samples are recorded again on large phone and laptop only (Zel: faster and cheaper); small phone and monitor keep their old recordings.
+**Then:** the spec, the code and the tests' recordings change, the white strip behind the menu goes, and the samples are recorded again on large phone and laptop only (Zel: faster and cheaper); small phone and monitor keep their old recordings.
 
 ## Round 2: is the joined prompt better?
 
@@ -107,6 +113,8 @@ So 4 uses the November words: the December ones add no AI unless the person asks
 **A prompt wins** if the screens clearly differ, still look simple, and are no slower than 8 s in the middle. Then the spec, the code's copy and the tests' recordings change. The examples are not recorded again without Zel's word, so they stay without AI until then.
 
 ## Thread
+- 2026-12-29 Claude: 14 home screens recorded, $0.08; the general fix for the strip tried on 52 mocks. Nothing is live.
+- 2026-12-29 Zel: record only the home screens first, the rest of a sample after its home is approved; fix the strip in the theme itself.
 - 2026-12-29 Claude: the new AI words tried, 9 mocks, $0.04. Waits for the go to build, put live and record.
 - 2026-12-29 Zel: marked the 28 pairs, new wins 26; approved the new AI words; from now on only large phone and laptop.
 - 2026-12-29 Claude: the 28 first screens drawn, and 23 small tries for the AI words, $0.28 in all.
