@@ -1,7 +1,7 @@
 ---
-type: feature
-status: doing
-priority: mid
+type: decision
+status: needs-human
+priority: high
 created: 2026-12-29
 ---
 # XWZ108 Most first screens have the same layout: try other prompts on Terra
@@ -9,6 +9,23 @@ created: 2026-12-29
 A friend said UXWoz draws almost the same layout whatever you ask, and the recorded examples agree. They also have no AI in them. Before paying for a stronger model, try a few prompts on the one we have, GPT-6.1 Terra.
 
 ![First screens of the seven examples on a small phone, two designs each, in the plain look](pics/XWZ108-a.png)
+
+## Result: pick a letter
+
+**[Look at the pictures](https://claude.ai/artifact/A6oph14yq2k36arZoZD1mF)** (a private page). Ten ideas, six prompts under letters. Pick by eye, then press *Show the prompts* there for the names, the times, the prices and my advice.
+
+The sameness was the prompt: some letters now draw a map, a week, a chess board or a chart where today draws a title, a button and a list. The price is time: every letter that does it takes 8 to 13 s in the middle, where today takes 6 s, so none is inside the limit of 8 s set below.
+
+## Options
+
+### A: letter A
+### B: letter B
+### C: letter C
+### D: letter D
+### E: letter E
+### F: letter F
+
+After the pick: the spec, the code and the tests' recordings change, a few more ideas are tried with it, and then the examples are recorded again.
 
 ## Why it may be the prompt
 
@@ -47,16 +64,17 @@ So 4 uses the November words: the December ones add no AI unless the person asks
 
 ## How
 
-- [ ] Eight new ideas that should look different: bike stands on a map, a band's rehearsal calendar, a chat with a vet, a drawing pad, a kitchen timer, a photo feed, a chess game, a shop's sales numbers. Small phone and laptop.
-- [ ] For 0, 4, 5 and 6 also the tester's two: an uptime monitor and a todo app. Is the AI there useful, or in the way?
-- [ ] First two ideas a prompt, to drop what plainly fails. Then the rest: at most 100 first screens and one click deeper on a few, about $0.50. Stop at $1.
-- [ ] All pictures on one page, a row an idea, a column a prompt, with the prompts' names hidden. Zel picks by eye.
-- [ ] Also counted: how many are a title, one button and a list; how many show AI, and any with two; the median time (today about 6 s) and any past 20 s; whether the next mock keeps Home's navigation and layout.
-- [ ] Only for comparison, two ideas with GPT-6.2 Sol and today's words: does a stronger model fix it alone?
+- [x] Eight new ideas that should look different: bike stands on a map, a band's rehearsal calendar, a chat with a vet, a drawing pad, a kitchen timer, a photo feed, a chess game, a shop's sales numbers. Small phone and laptop.
+- [x] For 0, 4, 5 and 6 also the tester's two: an uptime monitor and a todo app. Is the AI there useful, or in the way?
+- [x] First two ideas a prompt, to drop what plainly fails. Then the rest: at most 100 first screens and one click deeper on a few, about $0.50. Stop at $1.
+- [x] All pictures on one page, a row an idea, a column a prompt, with the prompts' names hidden. Zel picks by eye.
+- [x] Also counted: how many are a title, one button and a list; how many show AI, and any with two; the median time (today about 6 s) and any past 20 s; whether the next mock keeps Home's navigation and layout.
+- [x] Only for comparison, two ideas with GPT-6.2 Sol and today's words: does a stronger model fix it alone?
 
 **A prompt wins** if the screens clearly differ, still look simple, and are no slower than 8 s in the middle. Then the spec, the code's copy and the tests' recordings change. The examples are not recorded again without Zel's word, so they stay without AI until then.
 
 ## Thread
+- 2026-12-29 Claude: tried. About 130 calls, $0.79, nothing failed and nothing passed 20 s. The AI is there on about half of the screens where a prompt asks for it, never two on one.
 - 2026-12-29 Claude: added 3 (changed), 4 and 5; found the old AI line in Git (f86fba7, 62ae87e, 94f77e1).
 - 2026-12-29 Zel: also try a sentence on the app's layout that goes into Rules, and the old AI line: it is almost 2027 and apps use AI.
 - 2026-12-29 Claude: filed. Nothing tried yet, no money spent.
