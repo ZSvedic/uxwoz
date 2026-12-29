@@ -39,14 +39,22 @@ describe('the tour', () => {
     expect(screens[0]!.versions.at(-1)!.html).toContain('A plant care app with a watering schedule.')
   })
 
-  test('every button leads to a mock that exists (the last opens New project)', () => {
+  // Its link is a real one, for the keyboard; the little mock is a plain part, so it is no second control there.
+  test('the first mock has a link to New project, a press on its little mock opens it too, and its button goes on', () => {
+    const html = screens[0]!.versions.at(-1)!.html
+    expect(html).toMatch(/<a [^>]*data-action="new"/)
+    expect(html).toMatch(/<div (?![^>]*(tabindex|role=))[^>]*data-action="new"/)
+    expect(html).toMatch(/<button data-action="@this-is-bill"/)
+  })
+
+  test('every button leads to a mock that exists (the first mock\'s link and the last button open New project)', () => {
     const names = new Set(readdirSync(TOUR_DIR).filter((f) => f.endsWith('.html')).map((f) => f.slice(0, -5)))
     for (const e of screens) {
       const html = e.versions.at(-1)!.html
       const links = linksIn(html)
       expect(links.length, `${e.name} has its button`).toBeGreaterThan(0)
       for (const l of links) {
-        if (l.action === 'new') { expect(e.name).toBe('be-like-bill'); continue }
+        if (l.action === 'new') { expect(e.name === 'home' || e.name === 'be-like-bill', e.name).toBe(true); continue }
         const ref = screenRef(l.action)
         expect(ref && (ref.name === HOME_NAME || names.has(ref.name)), `${e.name}: ${l.action}`).toBe(true)
       }

@@ -290,7 +290,10 @@ the last project, and the tour is in the menu.
 - **The first mock shows what UXWoz does.** Under the heading *You say it. We mock it.* a typed
   sentence (*"A plant care app with a watering schedule."*), an arrow with *5 sec*, and the little
   mock it became, sketched in the mock's own lines. Three lines below say a click draws the next
-  screen, a change takes about 5 sec, and the mocks then go to your coding agent. Its button, *Why build this way?*, opens *This is
+  screen, a change takes about 5 sec, and the mocks then go to your coding agent. Then a sentence, a little larger, for a person who
+  wants to start at once: *Have an idea for an app? **Try it now**.* Its link opens New project. So does a press on the
+  little mock, since people press it; it stays in ink, not blue, and the keyboard and a screen reader meet only the
+  link. New project closed again shows the tour at this mock. The button, *Why build this way?*, opens *This is
   Bill.*, whose story then answers why. Neither names tools or services (no token counts, test
   counts or hosts), so a person who has never coded follows them.
 - **Bill**, a stick figure, stands at the right of *This is Bill.* and the last mock, a quarter of the
