@@ -9,7 +9,7 @@ Or tell Claude the link.
 
 - [ ] **Hacker News**, Tue 29 Dec: [how](#hacker-news). https://news.ycombinator.com/submit
 - [ ] **Facebook, LinkedIn**
-- [ ] **r/vibecoding** again: ask the moderators why the post was removed. https://www.reddit.com/r/vibecoding/
+- [ ] **r/vibecoding**: ask the moderators to approve the post. Reddit's own filter removed it, so do not post it again. https://www.reddit.com/r/vibecoding/
 - [ ] **Peerlist**, on a Monday. https://peerlist.io/launchpad
 - [ ] **r/ClaudeAI**. https://www.reddit.com/r/ClaudeAI/
 - [ ] **Product Hunt**, about three weeks after Hacker News: [how](#product-hunt). https://www.producthunt.com/
@@ -33,7 +33,7 @@ Or tell Claude the link.
    or Indie Hackers: there, Zel pastes the sidebar and two or three good posts.
 2. The text starts from Zel's words. **Hacker News, Product Hunt's comments, the OpenAI forum and DEV do not want text
    written by an AI**, so there Zel writes it all and Claude only checks the facts.
-3. Never ask anyone for upvotes. Stay a few hours and answer everyone.
+3. On Reddit, one subreddit a day at most, each with its own title and text. Never ask anyone for upvotes. Stay a few hours and answer everyone.
 4. The next morning, look at the visitor numbers (*See the numbers* on https://app.uxwoz.com/privacy). The number that
    matters is people who drew their own idea: `draw-home` with `kind` *own*.
 
