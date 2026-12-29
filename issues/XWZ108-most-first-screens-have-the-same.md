@@ -10,6 +10,17 @@ A friend said UXWoz draws almost the same layout whatever you ask, and the recor
 
 ![First screens of the seven examples on a small phone, two designs each, in the plain look](pics/XWZ108-a.png)
 
+## Round 5: the new samples
+
+**[Every new screen](https://claude.ai/artifact/4p8WCujM3xJMQeAF9kRmCQ)** (a private page). 14 of the 28 sample files are recorded again: all seven samples on large phone and laptop. Small phone and monitor keep the old ones. All of it waits on the branch `xwz108`; nothing is live.
+
+- **One sentence of the approved prompt changed** (Zel agreed). On a home with two lists, two items opened the same page: 8 of 20 homes were right, 20 of 20 with the old prompt. With the new sentence it is 39 of 40.
+  - Before: *So only the first item has a data-action, on its name or row. The others look the same but have none.*
+  - After: *So only that item has a data-action, on its name or row, in every list that shows it. All others look the same but have none: a link there would open the wrong item.*
+- A screen takes 7.9 s and 0.62¢ in the new samples, 5.3 s and 0.48¢ in the old ones. One of about 160 ran past 20 seconds and was drawn again.
+- The word puzzle's result leads to a ranking with your result in it, as in XWZ091: the link was changed by hand, the ranking recorded.
+- Small flaw left: Podcast editor on a phone, *Review silence*: the play buttons sit a little low.
+
 ## Round 4: home screens to approve
 
 **[Approve or draw again](https://claude.ai/artifact/MDUJ3NH3Cr97pJ5JNqThft)** (a private page): the 7 samples' home screens on large phone and laptop, with the final prompt. None is broken; typical 10.6 s, slowest 13.3 s. Every app has one AI rule that saves work, on a screen behind Home. The other screens are recorded only for the homes Zel approves, from the approved home as it is.
@@ -113,6 +124,10 @@ So 4 uses the November words: the December ones add no AI unless the person asks
 **A prompt wins** if the screens clearly differ, still look simple, and are no slower than 8 s in the middle. Then the spec, the code's copy and the tests' recordings change. The examples are not recorded again without Zel's word, so they stay without AI until then.
 
 ## Thread
+- 2026-12-29 Claude: the last two recorded, $0.15. All 28 files pass the check for broken screens. A critic reads the change.
+- 2026-12-29 Zel: picked C for Recipe box and B for Clinic front desk; agreed to the changed sentence.
+- 2026-12-29 Claude: 12 samples recorded from the approved homes, three new homes for each of the two sent back, about $2 with the tests and tries. Waits for two picks and the changed sentence.
+- 2026-12-29 Zel: approved 12 of the 14 homes; Recipe box and Clinic front desk on a phone again.
 - 2026-12-29 Claude: 14 home screens recorded, $0.08; the general fix for the strip tried on 52 mocks. Nothing is live.
 - 2026-12-29 Zel: record only the home screens first, the rest of a sample after its home is approved; fix the strip in the theme itself.
 - 2026-12-29 Claude: the new AI words tried, 9 mocks, $0.04. Waits for the go to build, put live and record.
