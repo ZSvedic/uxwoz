@@ -197,7 +197,7 @@ Rules to pick from:
 The code copy lives in `src/packages/core/src/prompt.ts`; `src/tests/frame.test.ts` fails when the
 two differ. `src/tests/one-screen.test.ts` checks *One purpose, one screen* on
 recorded replies. Before a rewrite, try the words live on 3 new projects, some with two lists on Home, and 3 models: draw Home, open an item, and look at
-which rows link and what the new screens are called. The prompt bytes are part of every cassette key: after a change run
+which rows link and what the new screens are called. Then draw a Home with two lists 20 times, the app of `one-screen.test.ts`: 8 tries once hid a fault that 20 showed (XWZ108). The prompt bytes are part of every cassette key: after a change run
 `bun run test:record` (live API calls, a few cents) and re-check a few screens by hand. The
 examples' recordings carry a hash of both texts, and `bun run starters:record` makes them again; that is not done after
 each change, and old recordings keep playing.
