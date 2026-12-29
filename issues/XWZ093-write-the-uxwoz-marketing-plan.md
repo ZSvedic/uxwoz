@@ -86,6 +86,8 @@ Checked on 2026-12-27, except where it says so.
 - [ ] Zel has read the copy. Zel posts; Claude posts nothing
 
 ## Thread
+- 2026-12-29 Claude: the plan is now a checklist with bare links, a fifth of its old length. Claude's drafts are out (Zel did not like them); each text now starts from Zel's words and a look at what did well there. Show HN researched: link and text, in Zel's own words.
+- 2026-12-29 Zel: the table is hard to edit, the file is too long, r/vibecoding removed the post, the drafts are not good. Hacker News goes first, today.
 - 2026-12-27 Claude: the plan is written and online. Figma Forum is left out: its rules do not fit. Waits for Zel.
 - 2026-12-27 Claude: wrong-topic places and ads removed; subreddits and forums that fit added.
 - 2026-12-27 Zel: remove the wrong-topic groups and the ads row, find subreddits and forums that make sense for this project.
