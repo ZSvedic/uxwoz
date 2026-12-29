@@ -10,6 +10,22 @@ A friend said UXWoz draws almost the same layout whatever you ask, and the recor
 
 ![First screens of the seven examples on a small phone, two designs each, in the plain look](pics/XWZ108-a.png)
 
+## Round 3: the samples, old and new
+
+**[Mark which is better in each pair](https://claude.ai/artifact/UUbTj85ZXDsdxgHy52sU5r)** (a private page): the 28 first screens, today's recording beside the prompt Zel approved. It is G rewritten: 29% shorter, short sentences, strict only where the app needs it.
+
+| | Typical | Slowest | A first screen | Broken | Show AI |
+|---|---|---|---|---|---|
+| Old | 6.2 s | 8.6 s | 0.38¢ | 0 | 0 of 28 |
+| New | 10.2 s | 12.0 s | 0.60¢ | 0 | 0 of 28 |
+
+**The approved words bring no AI**, on the 28 first screens or on 8 behind them. Where a rule may say no, the model writes "The app needs no AI". Two sentences changed bring it to one screen of the app, in both samples tried (Plant care, Recipe box):
+
+- "AI is part of one or two of its screens, where it makes sense and provides value to the user."
+- "One has the id ai. It names the work AI saves and the screen it is on."
+
+**After Zel's yes:** the spec, the code and the tests' recordings change, the white strip behind the menu goes, and all samples are recorded again.
+
 ## Round 2: is the joined prompt better?
 
 **[Pick a 1st and a 2nd in each row](https://claude.ai/artifact/GJGteWjJZnCLHLLLfGWcLZ)** (a private page). A won round 1. G and H are the joined prompt, on Terra and on Sol.
@@ -22,7 +38,7 @@ A friend said UXWoz draws almost the same layout whatever you ask, and the recor
 
 The joined prompt is A with three changes: 2,000 characters on a laptop or a monitor, one x for each sign in a drawing (A's chess board had broken), and a bar with the main screens that is always in sight.
 
-**After the pick:** the spec, the code and the tests' recordings change, and the examples are recorded again.
+**Zel's points:** G 1.11, A 1.00, H 0.83. G it is, on Terra.
 
 ## Round 1: Zel's points
 
@@ -86,6 +102,9 @@ So 4 uses the November words: the December ones add no AI unless the person asks
 **A prompt wins** if the screens clearly differ, still look simple, and are no slower than 8 s in the middle. Then the spec, the code's copy and the tests' recordings change. The examples are not recorded again without Zel's word, so they stay without AI until then.
 
 ## Thread
+- 2026-12-29 Claude: the 28 first screens drawn, and 17 small tries for the AI words, $0.28 in all.
+- 2026-12-29 Zel: approved the shorter prompt; draw only the first screens, compare, then record everything.
+- 2026-12-29 Zel: voted, G wins.
 - 2026-12-29 Claude: round 1 counted, the joined prompt drawn on both models, 36 mocks, $0.30, no failure.
 - 2026-12-29 Zel: voted; test the joined prompt on Terra and Sol.
 - 2026-12-29 Zel: one letter is too few, sometimes A is better and sometimes F. A first and a second choice in each row, then points, then join the parts that win.
