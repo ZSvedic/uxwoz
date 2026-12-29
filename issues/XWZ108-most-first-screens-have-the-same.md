@@ -19,12 +19,17 @@ A friend said UXWoz draws almost the same layout whatever you ask, and the recor
 | Old | 6.2 s | 8.6 s | 0.38¢ | 0 | 0 of 28 |
 | New | 10.2 s | 12.0 s | 0.60¢ | 0 | 0 of 28 |
 
-**The approved words bring no AI**, on the 28 first screens or on 8 behind them. Where a rule may say no, the model writes "The app needs no AI". Two sentences changed bring it to one screen of the app, in both samples tried (Plant care, Recipe box):
+**Zel's marks:** new is better in 26 of 28. Old won in Clinic on the laptop and Freelancer invoices on the small phone.
 
-- "AI is part of one or two of its screens, where it makes sense and provides value to the user."
-- "One has the id ai. It names the work AI saves and the screen it is on."
+**The first approved words brought no AI**, on the 28 first screens or on 8 behind them: where a rule may say no, the model writes "The app needs no AI". Zel changed the AI part, and approved it:
 
-**After Zel's yes:** the spec, the code and the tests' recordings change, the white strip behind the menu goes, and all samples are recorded again.
+> This is a 2027 product, so put AI where it makes sense and provides value to the user. Good AI saves the user work: voice input, a form filled in from a photo, or a long page cut to its key points. No AI gimmicks, a general tip is rarely worth the space. Unless the app is built around AI, fewer than half of its screens have it. It is labelled AI and never shown loading.
+
+> One of the four rules is about AI: `<meta name="rule" content="ai: ...">`. It says what work AI saves the user, and on which screen.
+
+Tried on three samples, 9 screens: each has one AI rule that saves work (care details from a plant's name; ingredients and steps from pasted text; a patient's past visits summed up). In two the screen it names was drawn, and shows it; no other screen has AI. The clinic's patient record was not drawn.
+
+**After Zel's yes:** the spec, the code and the tests' recordings change, the white strip behind the menu goes, and the samples are recorded again on large phone and laptop only (Zel: faster and cheaper); small phone and monitor keep their old recordings.
 
 ## Round 2: is the joined prompt better?
 
@@ -102,6 +107,8 @@ So 4 uses the November words: the December ones add no AI unless the person asks
 **A prompt wins** if the screens clearly differ, still look simple, and are no slower than 8 s in the middle. Then the spec, the code's copy and the tests' recordings change. The examples are not recorded again without Zel's word, so they stay without AI until then.
 
 ## Thread
+- 2026-12-29 Claude: the new AI words tried, 9 mocks, $0.04. Waits for the go to build, put live and record.
+- 2026-12-29 Zel: marked the 28 pairs, new wins 26; approved the new AI words; from now on only large phone and laptop.
 - 2026-12-29 Claude: the 28 first screens drawn, and 23 small tries for the AI words, $0.28 in all.
 - 2026-12-29 Zel: approved the shorter prompt; draw only the first screens, compare, then record everything.
 - 2026-12-29 Zel: voted, G wins.
