@@ -6,24 +6,36 @@ created: 2026-12-29
 ---
 # XWZ105 On a phone the menu is hard to close
 
-A friend on an Android phone could not close the menu: ✕ scrolls out of view, and the phone's Back does not close it.
+On an Android phone all three ways to close the menu can fail. With no steps yet, Back even leaves UXWoz.
 
-![The menu scrolled down on a small phone: ✕ is almost gone](pics/XWZ105-a.png)
+![Android: the menu scrolled down. ✕ is gone, and a tap on the mock at the right does nothing](pics/XWZ105-a.png)
 
-| Way to close | What happens (small phone, 360 × 640, headless Chrome with touch) |
+Tried on an emulator: Android 16, Chrome 133, a small phone (360 × 640; the browser's bars leave 536).
+
+| Way to close | What happens |
 |---|---|
-| ✕ | Scrolls away with the menu. One project in Recent is enough; ten make it worse |
-| Back | The mock behind changes, and the menu stays open. Checked with the page's own history, not with Android's button |
-| A tap beside the menu | Closes it, at five heights tried. The friend said it did not |
+| ✕ | Scrolls away. In a project the menu is taller than the window even with one project in Recent |
+| Back, after some steps | The mock behind goes back one step, the menu stays open |
+| Back, with no steps yet | UXWoz closes and the phone's home screen shows |
+| A swipe back from the right edge | The menu closes, and the mock behind goes back a step too |
+| A tap beside the menu, on the sky or the bar | Closes it |
+| **A tap beside the menu, on a mock** | **Nothing: 8 of 8 taps, scrolled or not.** On a phone the mock fills most of that strip |
+| A tap beside it, on a button under a mock | Closes the menu, and presses the button too (Info opened) |
+| Back in New project | The mock behind goes back, New project stays open |
+
+**Why the tap fails.** The dim beside the menu is only a shadow, not a layer. A tap there lands on whatever is under it, and a mock is a page of its own that does not tell the menu.
 
 ## Done means
 
 - [ ] ✕ stays in view while the menu scrolls, on its pages too (Share, Feedback, Export).
-- [ ] Back closes the menu and changes nothing behind it. The next Back works as before. Look first at `CloseWatcher`, which Chrome on Android ties to Back, before adding steps to the history: [XWZ064](done/XWZ064-back-does-nothing-the-first-time-after-a.md) and XWZ083 were bugs there.
-- [ ] Look at the other things that open over the canvas (New project, the account card, the name's dropdown): Back should close those too.
-- [ ] Tried on an Android emulator, before and after the fix: ✕, Back by button and by swipe, and a tap beside the menu.
+- [ ] The dim is a real layer: a tap anywhere on it closes the menu and presses nothing under it.
+- [ ] Back closes what is open (the menu, New project, the account card, the name's dropdown) and changes nothing behind it. The next Back works as before. Look first at `CloseWatcher`, which Chrome on Android ties to Back and this Chrome has, before adding steps to the history: [XWZ064](done/XWZ064-back-does-nothing-the-first-time-after-a.md) and XWZ083 were bugs there.
+- [ ] The table above again on the emulator after the fix, and `bun run touch:check`.
 
-The code: `menu.ts`, `nav.ts` (`popstate`), `.side-head` in `design/bar.css`.
+The code: `menu.ts`, `bar.ts` (`hideMenus`), `nav.ts` (`popstate`), `.side-menu` and `.side-head` in `design/bar.css`.
+
+The emulator: `/opt/homebrew/share/android-commandlinetools/emulator/emulator -avd uxwoz`, then `adb reverse tcp:3131 tcp:3131` (in `platform-tools` there) and the demo at `127.0.0.1:3131`.
 
 ## Thread
-- 2026-12-29 Claude: filed. This Mac has no Android emulator, so Android itself is not tested yet.
+- 2026-12-29 Claude: tried on Android. The friend was right about the tap; my first test missed it because it tapped where no mock was. The account card and the dropdown were not tried.
+- 2026-12-29 Claude: filed.

@@ -6,7 +6,7 @@ created: 2026-12-29
 ---
 # XWZ108 Most first screens have the same layout: try other prompts on Terra
 
-A friend said UXWoz draws almost the same layout whatever you ask. The recorded examples agree. Before paying for a stronger model, try a few prompts on the one we have, GPT-6.1 Terra.
+A friend said UXWoz draws almost the same layout whatever you ask, and the recorded examples agree. They also have no AI in them. Before paying for a stronger model, try a few prompts on the one we have, GPT-6.1 Terra.
 
 ![First screens of the seven examples on a small phone, two designs each, in the plain look](pics/XWZ108-a.png)
 
@@ -15,6 +15,7 @@ A friend said UXWoz draws almost the same layout whatever you ask. The recorded 
 - **The list of rules Home picks from.** In 25 of our 28 recorded first screens it picked *Each screen starts with its title*, and in 23 a bar with the main screens. The list has nothing on how a screen is arranged, apart from lists.
 - **Very short.** *Keep this screen short: at most about 1,200 characters.*
 - **Told to be plain.** *When unsure draw the simple thing.*
+- **Nothing about AI.** A search for *AI*, *assistant* and *suggest* finds none in the 98 small-phone designs of the examples.
 
 This is a guess until it is tried.
 
@@ -25,21 +26,38 @@ This is a guess until it is tried.
 | 0 | None: today's words, drawn again the same day |
 | 1 | The rules list without *starts with its title* and *one main button* |
 | 2 | 1, and a new group *Arrangement*: a map or a picture fills the screen; a calendar or a board; a conversation; one big thing with its controls; a list beside its detail; tiles of numbers |
-| 3 | Before drawing, Home says in its `idea` line which arrangement fits this product best and why, then draws that. No list |
-| 4 | The best of 1 to 3, with 2,000 characters and without *when unsure draw the simple thing* |
+| 3 | **The layout in a sentence (Zel).** The first of the four rules says how this app is laid out and why, in one sentence, and Home is drawn from it. No list to pick from |
+| 4 | **The old AI line (Zel)**, word for word |
+| 5 | The old AI line, and what the AI does is written as a rule too |
+| 6 | The best of these together, with 2,000 characters and without *when unsure draw the simple thing* |
 
 No words for one app: the list may name kinds of screen, as the brief allows.
+
+**About 3.** For bike stands: *layout: The map fills the screen; a stand's details slide up over it.* It lands in Rules, so a wrong guess is seen and changed before more is drawn. That answers part of another friend's wish, that the AI should ask before it guesses: it still does not ask. A rule holds 120 characters.
+
+**About 4 and 5.** The old line, from 12 November:
+
+> This is a 2026 product: where it helps the user, show AI as part of the screen (a draft, a summary, a suggestion, a question box), not a chatbot on every screen. At most one AI thing on a screen, its finished result written out, never a loading state.
+
+- 12 November: added, because every design was a classical app. 10 of 16 designs then showed AI.
+- 11 December: a tester saw AI in an uptime monitor and a todo app and could not tell what the model had added ([XWZ016](done/XWZ016-mocks-get-ai-features-nobody-asked-for.md)). *Where it helps the user* became *where the idea asks for AI*.
+- 21 December: the whole line went when the prompt was rewritten for one box (XWZ036), not because of the tester.
+
+So 4 uses the November words: the December ones add no AI unless the person asks for it. 5 is for the tester's complaint: the rule says what was added, and deleting it is one press. The year becomes 2027. The line stands in the request, just before *Draw this screen*: in the system prompt Haiku ignored it.
 
 ## How
 
 - [ ] Eight new ideas that should look different: bike stands on a map, a band's rehearsal calendar, a chat with a vet, a drawing pad, a kitchen timer, a photo feed, a chess game, a shop's sales numbers. Small phone and laptop.
-- [ ] First two ideas a prompt, to drop what plainly fails. Then the rest: at most 80 first screens and one click deeper on a few, about $0.50. Stop at $1.
+- [ ] For 0, 4, 5 and 6 also the tester's two: an uptime monitor and a todo app. Is the AI there useful, or in the way?
+- [ ] First two ideas a prompt, to drop what plainly fails. Then the rest: at most 100 first screens and one click deeper on a few, about $0.50. Stop at $1.
 - [ ] All pictures on one page, a row an idea, a column a prompt, with the prompts' names hidden. Zel picks by eye.
-- [ ] Also counted: how many are a title, one button and a list; the median time (today about 6 s) and any past 20 s; whether the next mock keeps Home's navigation.
+- [ ] Also counted: how many are a title, one button and a list; how many show AI, and any with two; the median time (today about 6 s) and any past 20 s; whether the next mock keeps Home's navigation and layout.
 - [ ] Only for comparison, two ideas with GPT-6.2 Sol and today's words: does a stronger model fix it alone?
 
-**A prompt wins** if the screens clearly differ, still look simple, and are no slower than 8 s in the middle. Then the spec, the code's copy and the tests' recordings change. The examples are not recorded again without Zel's word.
+**A prompt wins** if the screens clearly differ, still look simple, and are no slower than 8 s in the middle. Then the spec, the code's copy and the tests' recordings change. The examples are not recorded again without Zel's word, so they stay without AI until then.
 
 ## Thread
+- 2026-12-29 Claude: added 3 (changed), 4 and 5; found the old AI line in Git (f86fba7, 62ae87e, 94f77e1).
+- 2026-12-29 Zel: also try a sentence on the app's layout that goes into Rules, and the old AI line: it is almost 2027 and apps use AI.
 - 2026-12-29 Claude: filed. Nothing tried yet, no money spent.
 - 2026-12-29 Zel: try a few different prompts on the current Terra model.
