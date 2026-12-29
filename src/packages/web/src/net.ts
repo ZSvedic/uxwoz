@@ -7,8 +7,8 @@ import { canvas } from './app.ts'
 import { el } from './boxes.ts'
 import { draw } from './screens.ts'
 import { STARTERS } from '../../core/src/starters.ts'
-import { hintWords, liveHint, liveWords, loadMe, movesOnly, openCard, ownBefore, paysHere, refused, sideAct, type HintView } from './account-ui.ts'
-import { putBack } from './focus.ts'
+import { hintWords, liveHint, liveWords, loadMe, movesOnly, openCard, ownBefore, paysHere, refused, sideAct } from './account-ui.ts'
+import { keepPlace, putBack } from './focus.ts'
 import { PILL_BOTTOM, Said, couldNot, pillBottom, whyNot } from './plain.ts'
 import { $, generate, state, store } from './state.ts'
 
@@ -158,14 +158,16 @@ visualViewport?.addEventListener('resize', settle)
  * A visitor's has **Register**: a press on it opens the account card, and the keys that lead to it leave the hint.
  */
 let liveOn = false
-let live: HintView = { text: '' }
+/** The live design was in a project of the person's own, not an example. */
+let liveOwn = false
+{ const left = liveHint(store.get('uxwoz:hint'), 'start'); if (left) store.set('uxwoz:hint', left) }
 function liveEvent(event: 'live' | 'act' | 'veteran') {
   const now = liveHint(store.get('uxwoz:hint'), event)
   if (now) store.set('uxwoz:hint', now)
   liveOn = now === 'due' && (event === 'live' || liveOn)
   if (liveOn && event === 'live') {
-    live = liveWords(ownBefore([state.app ?? ''], STARTERS.map((s) => s.prompt)))
-    say(hintWords(live))
+    liveOwn = ownBefore([state.app ?? ''], STARTERS.map((s) => s.prompt))
+    say(hintWords(liveWords(liveOwn)))
   }
   showLasting()
 }
@@ -187,9 +189,10 @@ export function showLasting() {
 }
 function lasting() {
   const h = $('hint'), mine = !noteText && liveOn && !!state.app, on = (!!noteText || mine) && !!$('error').hidden
+  const live = liveWords(liveOwn) // as the person is now: signed in from another tab, there is no Register
   const text = !on ? '' : mine ? hintWords(live) : noteText
   // Only when it changed: Register keeps the keyboard's place while the canvas settles.
-  if (h.textContent !== text) h.replaceChildren(...on && mine && live.register ? [`${live.text} `, registerButton(live.register.button), ` ${live.register.rest}`] : [text])
+  if (h.textContent !== text) keepPlace(() => h, () => h.replaceChildren(...on && mine && live.register ? [`${live.text} `, registerButton(live.register.button), ` ${live.register.rest}`] : [text]))
   h.hidden = !on
   h.classList.toggle('press', on && mine)
 }

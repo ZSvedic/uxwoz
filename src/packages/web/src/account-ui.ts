@@ -35,7 +35,7 @@ export const MORE = 0.5
 export const usd = (n: number) => `$${(Math.floor(Math.round(Math.max(0, n) * 1e6) / 1e4) / 100).toFixed(2)}`
 const FREE = 'Register, it is free'
 const LEADS: Record<Why, (more: number) => string> = {
-  allowance: (n) => `You have used your free credit. Register for ${usd(n)} more.`,
+  allowance: (n) => `You have used your free credit. Register ${usd(n) === usd(0) ? 'to share or export' : `for ${usd(n)} more`}.`,
   address: () => 'This network has used today\'s free credit. Register to carry on.',
   guests: () => 'Today\'s free credit for guests is used up. Register to carry on.',
   register: () => FREE,
@@ -45,6 +45,7 @@ const LEADS: Record<Why, (more: number) => string> = {
 }
 /** What an account gives, but what the first line for `why` has said already. */
 function getsOf(why: Why, more: number): Get[] {
+  if (why === 'allowance' && usd(more) === usd(0)) return []
   const share: Get = { icon: '🔗', text: 'Share your mocks with a link and get comments' }
   const zip: Get = { icon: '⇩', text: `Export ${why === 'share' ? 'your mocks' : 'them'} for your coding agent` }
   const credit: Get = { icon: '👤', text: `${usd(more)} more free credit` }
@@ -56,7 +57,7 @@ export interface Get { icon: string; text: string }
 
 export interface CardView {
   lead: string
-  /** What an account gives, a line each, under the lead (which is then bold). */
+  /** What an account gives, a line each, under the lead. */
   gets: Get[]
   /** The one field, if any, with its label (shown above it) and what it holds. */
   field: { kind: 'email' | 'code' | 'note' | 'confirm'; label?: string; placeholder: string } | null
@@ -87,6 +88,8 @@ export function cardOf(me: Me, why: Why, step: CardStep, email: string): CardVie
   if (step === 'delete') return view('Delete your account? Its projects and its links go at once, for good. Type your email once more.', { field: { kind: 'confirm', placeholder: 'Your email' }, send: 'Delete', cancel: true })
   if (step === 'thanks') return view(thanksOf(me.left ?? 0))
   if (me.role === 'user') {
+    // Opened for a visitor (or by the hint's old Register), who signed in meanwhile in another tab: no credit was refused.
+    if (why !== 'allowance' && why !== 'ask') return view('You are signed in.')
     if (waits(me)) return view('Asked. The answer comes by email.')
     // The answer came while the card was open: the credit there is now, or the form again.
     if (step === 'asked' && me.request?.answer === 'approved') return view(`You now have ${usd(me.left ?? 0)}.`)
@@ -208,10 +211,11 @@ export function codeOf(typed: string, caret = typed.length): { code: string; car
 /**
  * The hint's record in this browser (`uxwoz:hint`) after `event`: a live design brings it ('due', on show) until the
  * visitor's next click or key (`act`) ends it for good ('done'); a browser first seen with a project of the person's
- * own in Recent (`veteran`, see `ownBefore`) never shows it.
+ * own in Recent (`veteran`, see `ownBefore`) never shows it. A page that starts (`start`) ends one left on show: the next
+ * live design is no longer the first.
  */
-export function liveHint(was: string | null, event: 'live' | 'act' | 'veteran'): string | null {
-  if (event === 'act') return was === 'due' ? 'done' : was
+export function liveHint(was: string | null, event: 'start' | 'live' | 'act' | 'veteran'): string | null {
+  if (event === 'act' || event === 'start') return was === 'due' ? 'done' : was
   return was ?? (event === 'live' ? 'due' : 'done')
 }
 
@@ -346,6 +350,8 @@ function setMe(m: Me) {
   const before = me?.role
   me = m
   isRole(m.role)
+  // The card said a visitor's credit was used up; the account signed in to in another tab has its own.
+  if (before && before !== 'user' && m.role === 'user' && card.why === 'allowance' && mocksOf(m.left ?? 0, chosen()?.mockUsd ?? 0.008)) card.why = 'register'
   renderModels()
   renderAccountLine()
   renderLocks()
@@ -479,7 +485,7 @@ function wrong(send: Send): boolean {
 function renderCard() {
   if (!me) return
   const v = cardOf(me, card.why, card.step, card.email)
-  $('accountLead').replaceChildren(v.gets.length ? Object.assign(document.createElement('b'), { textContent: v.lead }) : v.lead)
+  $('accountLead').replaceChildren(v.field?.kind === 'email' ? Object.assign(document.createElement('b'), { textContent: v.lead }) : v.lead)
   $('accountGets').hidden = !v.gets.length
   $('accountGets').replaceChildren(...v.gets.map((g) => {
     const li = document.createElement('li'), icon = Object.assign(document.createElement('span'), { textContent: g.icon, ariaHidden: 'true' })

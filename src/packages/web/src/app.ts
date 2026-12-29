@@ -227,7 +227,7 @@ async function init() {
     closeMenu,
   })
   initMenu(cfg)
-  initAccount({ post, showError, closeMenus, signedUp: signedIn, dismissed: () => { cardClosed(); accountClosed(); showLasting() }, roleChanged: () => { renderPage(); loadShared() }, say: (t) => hint(t) }, { ...cfg, editLink: !!shareToken })
+  initAccount({ post, showError, closeMenus, signedUp: signedIn, dismissed: () => { cardClosed(); accountClosed(); showLasting() }, roleChanged: () => { renderPage(); loadShared(); showLasting() }, say: (t) => hint(t) }, { ...cfg, editLink: !!shareToken })
   state.themes = cfg.themes
   const theme = store.get('uxwoz:theme')
   state.theme = state.themes.some((t) => t.id === theme) ? theme! : cfg.defaultTheme

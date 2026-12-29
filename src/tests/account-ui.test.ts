@@ -88,6 +88,18 @@ describe('the account card', () => {
     expect(cardOf(user, 'ask', 'delete', '').gets).toEqual([])
   })
 
+  test('signed in meanwhile in another tab: says so, with no form that asks for credit (XWZ107)', () => {
+    for (const why of ['register', 'share', 'export', 'address', 'guests'] as const) for (const step of ['email', 'code'] as const) {
+      const c = cardOf({ ...user, left: 0.99 }, why, step, 'ana@example.com')
+      expect([why, c.lead, c.field, c.send, c.gets]).toEqual([why, 'You are signed in.', null, null, []])
+    }
+  })
+
+  test('a new account that adds no credit: no amount is offered (XWZ107)', () => {
+    const c = cardOf({ ...visitor, more: 0 }, 'allowance', 'email', '')
+    expect([c.lead, c.gets]).toEqual(['You have used your free credit. Register to share or export.', []])
+  })
+
   test('then the code, Verify and Send a new one', () => {
     const c = cardOf(visitor, 'allowance', 'code', 'ana@example.com')
     expect(c.lead).toBe('We sent a code to ana@example.com.')
@@ -216,7 +228,11 @@ describe('the live hint', () => {
   test('the live hint comes with the first live design, ends for good at the next act, never for a browser that came with mockups', () => {
     expect(LIVE_HINT).toBe('This design was drawn fresh for you, so it used some of your free credit.')
     expect(liveHint(null, 'live')).toBe('due')
-    expect(liveHint('due', 'live')).toBe('due') // still due after a reload: the next live design shows it
+    expect(liveHint('due', 'live')).toBe('due')
+    // A reload ends one left on show: the next live design is not the first.
+    expect(liveHint('due', 'start')).toBe('done')
+    expect(liveHint(null, 'start')).toBeNull()
+    expect(liveHint('done', 'start')).toBe('done')
     expect(liveHint('due', 'act')).toBe('done')
     expect(liveHint('done', 'live')).toBe('done') // only the first time
     expect(liveHint(null, 'act')).toBeNull()
