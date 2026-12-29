@@ -284,7 +284,7 @@ POST https://stats.uxwoz.com/api/send
 | Event | When | Words |
 |---|---|---|
 | `tour-end` | the tour's last mock came into view, once in a browser | |
-| `new-project` | New project opens because a person asked, not after a failure | `from`: tour (its last mock's button), menu |
+| `new-project` | New project opens because a person asked, not after a failure | `from`: tour (its first mock's link or sketch, or its last mock's button), menu |
 | `draw-home` | a Home is finished | `kind`: example, own · `example`: its ID, none for an own sentence · `size` · `model` |
 | `draw-mock` | a new mock is finished, from a click or the name's dropdown | `kind`: example, own (the project's) |
 | `draw-failed` | a design failed | `what`: home, mock (also Another and Draw again), change (an Edit, a Redraw) · `why`: too slow, cut off, refused (by our server: credit, budget, one at a time), other |
