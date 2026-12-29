@@ -1,4 +1,4 @@
-// `bun run starters:record [id…] [--device <id>] [--out <folder>] [--only <names>]` (live calls): drives the real server on temporary
+// `bun run starters:record [id…] [--device <id>] [--out <folder>] [--homes <folder>] [--only <names>]` (live calls): drives the real server on temporary
 // caches and writes <id>.<device>.json into recordings/, or into the folder named (spec/public.md, Recordings). No ids:
 // every starter; no --device: every size offered. One file is drawn one design after another, a few minutes; to make
 // many, run one process a file (`plants --device laptop`), all at once: each has its own server, caches and Chrome.
@@ -12,6 +12,9 @@
 // of the server's cache and drawn again, three tries; a call that fails is made again, three tries. Then the file fails
 // with the mock's name, nothing is written, and the exit code is 1. Each file's last line says what it cost.
 //
+// `--homes <folder>`: Home's first design is not drawn but taken from <folder>/<id>.<device>.json, one recorded call (a
+// `Recorded`), as a person approved it; everything else is drawn from it.
+//
 // `--only <name[:from],…>`, with one id and one --device: draws only these mocks of a file that is there and keeps every
 // other mock as it is. The kept ones are replayed into the server's cache, then each name is clicked in turn from `from`
 // (else from the first mock that links to it) and drawn twice. A name may be new to the file: `cancel,cancelled:cancel`
@@ -19,11 +22,11 @@
 // person's result is not known (`saysUnknown`) or its links do not fit the file (`redrawProblem`); nothing is written when
 // a new link leads to no recording or a mock can no longer be reached (`redrawnProblems`).
 
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import {
-  DEFAULT_MODEL, OFFERED_DEVICES, RECORDINGS_DIR, STARTERS, ScreenCache, isDevice, linkedNames, linksIn, promptHash, recordedHtml,
+  DEFAULT_MODEL, OFFERED_DEVICES, RECORDINGS_DIR, STARTERS, ScreenCache, isDevice, linkedNames, linksIn, normalizePrompt, promptHash, recordedHtml,
   loadRecordings, recordingFile, recordingFor, recordingProblems, redrawProblem, redrawnProblems, screenKey, setRecordings, screenRef, type Device, type Recorded, type Recording, type Starter, type Version,
 } from '@uxwoz/core'
 import { createServer, type DrawEvent as ScreenEvent } from '@uxwoz/web/src/server.ts'
@@ -43,6 +46,7 @@ const flag = (name: string) => {
   return value
 }
 const device = flag('--device'), out = resolve(flag('--out') ?? RECORDINGS_DIR)
+const homes = flag('--homes')
 const only = flag('--only')?.split(',').map((x) => { const [name, from] = x.split(':'); return { name: name!, from } })
 if (only?.some((o) => o.name === 'home')) throw new Error('--only cannot draw Home: every mock of the file is drawn from it')
 if (device && !isDevice(device)) throw new Error(`no device ${device}; the sizes are ${OFFERED_DEVICES.join(', ')}`)
@@ -106,8 +110,18 @@ async function recordStarter(s: Starter, size: Device, dir: string): Promise<Rec
   const a = serve(join(dir, 'a.json'), size)
   let b: ReturnType<typeof serve> | null = null
   try {
-    console.log(`${s.id} (${size}): Home`)
-    const first = await a.design(`${s.id} (${size}) Home`, home, '/api/screen', body)
+    let first: Recorded
+    if (homes) {
+      first = JSON.parse(readFileSync(join(homes, recordingFile(s.id, size)), 'utf8'))
+      console.log(`${s.id} (${size}): Home as approved`)
+      const approved: Recording = { starter: s.id, device: size, prompt: s.prompt, promptHash: promptHash(), recordedAt: new Date().toISOString(), screens: { home: { action: null, designs: [first] } } }
+      setRecordings(new Map([[`${normalizePrompt(s.prompt)}\n${size}`, approved]]))
+      await a.replay('/api/screen', body)
+      if (a.cache.get(home)?.versions.at(-1)?.html !== recordedHtml(first)) throw new Error('the approved Home was not replayed')
+    } else {
+      console.log(`${s.id} (${size}): Home`)
+      first = await a.design(`${s.id} (${size}) Home`, home, '/api/screen', body)
+    }
     // Another, on a copy of the cache as it is after Home's first design.
     const bFile = join(dir, 'b.json')
     writeFileSync(bFile, a.cache.serialize())

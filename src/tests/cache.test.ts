@@ -3,7 +3,7 @@ import { DEFAULT_MODEL, MODELS, RETIRED_LABELS, VERSIONS, isModelId, modelLabel 
 import { mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
-import { ALTERNATIVE_REQUEST, REDRAW, SEED_RULES, ScreenCache, drawRequest, editRequest, isBack, nameFrom, normalizePrompt, paperText, screenKey, screenTree, type Paper, type Version } from '@uxwoz/core'
+import { AI_LINE, ALTERNATIVE_REQUEST, REDRAW, SEED_RULES, ScreenCache, drawRequest, editRequest, isBack, nameFrom, normalizePrompt, paperText, screenKey, screenTree, type Paper, type Version } from '@uxwoz/core'
 
 const ver = (html: string, createdAt = '2026-10-23T00:00:00Z'): Version => ({
   html, model: DEFAULT_MODEL, servedModel: null, createdAt,
@@ -51,19 +51,19 @@ describe('screen cache', () => {
 
     test('a click from Home sends the paper, Home in full once, and the screen to draw; Another also sends the design showing and asks for a different one', () => {
       const msg = drawRequest(p, { id: 'cart', line: 'the cart' }, { id: 'home', line: 'the first screen', html: '<h1>Menu</h1>', label: 'Cart' }, '<h1>My cart</h1>')
-      expect(msg).toEndWith(`${rules}\n\nThe first screen, home, in full:\n<h1>Menu</h1>\n\nThe screen as it is now, cart:\n<h1>My cart</h1>\n\nDraw this screen: cart: the cart\nThe click came from "Cart" on home.\n\n${ALTERNATIVE_REQUEST}`)
+      expect(msg).toEndWith(`${rules}\n\nThe first screen, home, in full:\n<h1>Menu</h1>\n\nThe screen as it is now, cart:\n<h1>My cart</h1>\n\n${AI_LINE}\n\nDraw this screen: cart: the cart\nThe click came from "Cart" on home.\n\n${ALTERNATIVE_REQUEST}`)
       expect(msg.split('<h1>Menu</h1>')).toHaveLength(2)
     })
 
     test('a click from a later mock sends Home and the mock clicked from, both in full', () => {
       const msg = drawRequest(p, { id: 'pay', line: 'pay' }, { id: 'cart', line: 'the cart', html: '<h1>Cart</h1>', label: 'Pay' })
-      expect(msg).toEndWith(`${rules}\n\nThe first screen, home, in full:\n<h1>Menu</h1>\n\nThe screen the click came from, cart:\n<h1>Cart</h1>\n\nDraw this screen: pay: pay\nThe click came from "Pay" on cart.`)
+      expect(msg).toEndWith(`${rules}\n\nThe first screen, home, in full:\n<h1>Menu</h1>\n\nThe screen the click came from, cart:\n<h1>Cart</h1>\n\n${AI_LINE}\n\nDraw this screen: pay: pay\nThe click came from "Pay" on cart.`)
     })
 
     test('Home drawn again gets no copy of itself; the first Home is the app, the device and the seed only', () => {
-      expect(drawRequest(p, { id: 'home', line: 'the first screen' }, null)).toBe(`${paperText(p)}\n\nDraw this screen: home: the first screen`)
+      expect(drawRequest(p, { id: 'home', line: 'the first screen' }, null)).toBe(`${paperText(p)}\n\n${AI_LINE}\n\nDraw this screen: home: the first screen`)
       expect(drawRequest({ app: 'Coffee app', device: 'phone', titles: [], lines: [], rules: [] }, { id: 'home', line: 'the first screen' }, null, null, true))
-        .toBe(`App: Coffee app\nDevice: a phone screen, 390 px wide.\n\nScreens: (none yet)\n\nDraw this screen: home: the first screen\n\n${SEED_RULES}`)
+        .toBe(`App: Coffee app\nDevice: a phone screen, 390 px wide.\n\nScreens: (none yet)\n\n${AI_LINE}\n\nDraw this screen: home: the first screen\n\n${SEED_RULES}`)
     })
 
     test('an Edit sends Home in full (unless it is Home), the screen as it is now and the change, last; a Redraw is an Edit', () => {

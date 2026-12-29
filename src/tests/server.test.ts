@@ -1,7 +1,7 @@
 // Feature: the web server streams one design a mock, takes Home's picked rules into Rules, and makes new versions:
 // Edit, Another, Draw again, Undo and Redo (cassette: server).
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
-import { ALTERNATIVE_REQUEST, ScreenCache, linksIn, plannedScreens, screenRef, type CacheEntry } from '@uxwoz/core'
+import { AI_LINE, ALTERNATIVE_REQUEST, ScreenCache, linksIn, plannedScreens, screenRef, type CacheEntry } from '@uxwoz/core'
 import { createServer, type DrawEvent } from '@uxwoz/web/src/server.ts'
 import { cassette } from './cassette.ts'
 
@@ -99,7 +99,7 @@ describe('web server', () => {
     expect(asked).toHaveLength(1)
     expect(asked[0]).toStartWith(`App: ${APP}\nDevice: a phone screen, 360 × 500 px; the screen scrolls inside it.\n\nScreens, the first screen first (id: what it is for):\nhome: the first screen\n`)
     // Rules as a list of their own, then Home in full, once: the click came from it (XWZ036).
-    expect(asked[0]).toContain(`\n\nRules (every screen keeps to them):\n${m.boxes.rules.map((r: { id: string; text: string }) => `${r.id}: ${r.text}`).join('\n')}\n\nThe first screen, home, in full:\n${shown(first)}\n\nDraw this screen:`)
+    expect(asked[0]).toContain(`\n\nRules (every screen keeps to them):\n${m.boxes.rules.map((r: { id: string; text: string }) => `${r.id}: ${r.text}`).join('\n')}\n\nThe first screen, home, in full:\n${shown(first)}\n\n${AI_LINE}\n\nDraw this screen:`)
     expect(asked[0]).not.toContain('name="rule"')
     expect(asked[0]).not.toContain(ALTERNATIVE_REQUEST)
     // A link by ID alone names a screen on the paper (made or planned); a new name never comes with two prompts.
@@ -132,7 +132,7 @@ describe('web server', () => {
     expect(shown(e1)).toContain('Fresh bread daily')
     const e2 = done(await stream('/api/revise', { key: first.key })).entry
     // Another on Home gets the design it replaces, so its facts stay (XWZ058).
-    expect(sent.at(-1)).toContain(`\n\nThe screen as it is now, home:\n${shown(e1)}\n\nDraw this screen: home: `)
+    expect(sent.at(-1)).toContain(`\n\nThe screen as it is now, home:\n${shown(e1)}\n\n${AI_LINE}\n\nDraw this screen: home: `)
     expect(sent.at(-1)).toEndWith(ALTERNATIVE_REQUEST)
     expect(e2.versions).toHaveLength(3)
     expect(e2.versions[2]!.feedback).toBeUndefined()

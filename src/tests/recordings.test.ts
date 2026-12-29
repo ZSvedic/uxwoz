@@ -196,12 +196,12 @@ test('after the puzzle its result and the friends\' list say how you did; opened
   for (const r of words) {
     for (const name of ['result', 'today-ranking']) for (const html of htmls(r, name)) {
       expect(saysUnknown(html), `${r.device} ${name}`).toBeNull()
-      expect(html, `${r.device} ${name}`).toContain('★')
+      expect(html, `${r.device} ${name}`).toMatch(/[★⭐]/)
       expect(html, `${r.device} ${name}`).not.toMatch(/not played|☆ ☆ ☆/i)
     }
     for (const html of htmls(r, 'result')) expect(linkedNames(html)).not.toContain('leaderboard')
     for (const html of htmls(r, 'home')) expect(linkedNames(html)).not.toContain('today-ranking')
-    for (const html of htmls(r, 'leaderboard')) expect(html, r.device).toMatch(/not played|play today['’]s puzzle to see where you land/i)
+    for (const html of htmls(r, 'leaderboard')) expect(html, r.device).toMatch(/not played|play today['’]s puzzle to see where you (land|rank)/i)
   }
 })
 

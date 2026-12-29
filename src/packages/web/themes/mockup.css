@@ -9,7 +9,8 @@
 @font-face { font-family: "Playpen Sans"; font-weight: 700; font-display: swap; src: url(/themes/playpen-sans-700.woff2) format("woff2"); unicode-range: U+0-FF, U+131, U+152-153, U+2BB-2BC, U+2C6, U+2DA, U+2DC, U+2000-206F, U+20AC, U+2122, U+2190-2193, U+2212, U+2215; }
 @font-face { font-family: "Playpen Sans"; font-weight: 400; font-display: swap; src: url(/themes/playpen-sans-400-ext.woff2) format("woff2"); unicode-range: U+100-130, U+132-151, U+154-17F, U+218-21B, U+300-30C, U+326-328, U+1E9E; }
 @font-face { font-family: "Playpen Sans"; font-weight: 700; font-display: swap; src: url(/themes/playpen-sans-700-ext.woff2) format("woff2"); unicode-range: U+100-130, U+132-151, U+154-17F, U+218-21B, U+300-30C, U+326-328, U+1E9E; }
-:root {
+/* As strong as Pico's own list, or Pico's colours win; this file comes after Pico's. */
+:root:not([data-theme=dark]) {
   --sk-ink: #222;
   --sk-paper: #fdfcf7;
   --sk-wobble: 255px 15px 225px 15px / 15px 225px 15px 255px;
@@ -20,6 +21,9 @@
   --pico-h1-color: var(--sk-ink);
   --pico-h2-color: var(--sk-ink);
   --pico-h3-color: var(--sk-ink);
+  --pico-h4-color: var(--sk-ink);
+  --pico-h5-color: var(--sk-ink);
+  --pico-h6-color: var(--sk-ink);
   --pico-muted-color: #555;
   --pico-muted-border-color: #999;
   --pico-primary: var(--sk-ink);
@@ -37,6 +41,9 @@
   --pico-secondary-inverse: var(--sk-ink);
   --pico-contrast-background: var(--sk-paper);
   --pico-contrast-inverse: var(--sk-ink);
+  --pico-progress-color: #5e5e5e;
+  --pico-range-thumb-color: #5e5e5e;
+  --pico-range-thumb-active-color: var(--sk-ink);
   --pico-form-element-background-color: #fff;
   --pico-form-element-border-color: var(--sk-ink);
   --pico-form-element-focus-color: var(--sk-ink);
