@@ -103,10 +103,16 @@ function open(app: string) {
   start(app, false).then(() => { if (!state.app) return openLast(true) }).catch((err) => failed('open the project', err))
 }
 
-// A press outside the panel closes it; Esc closes it, the New project panel and a flipped card.
+// The dim beside the panel is a layer of its own: a tap on it closes the menu once the finger or the button is up. Closed
+// at the press, what is under the dim would get the rest of the tap. `touchend` is stopped, so no click follows it there.
+const dim = $('menuDim')
+for (const ev of ['click', 'touchend']) dim.addEventListener(ev, (e) => { e.preventDefault(); closeMenu() })
+dim.addEventListener('wheel', (e) => e.preventDefault(), { passive: false }) // a pinch on a touchpad would zoom the page
+
+// A press outside the panel (on a hint over the dim) closes it; Esc closes it, the New project panel and a flipped card.
 document.addEventListener('pointerdown', (e) => {
   const t = e.target as Node
-  if (!panel.hidden && !panel.contains(t) && !$('logo').contains(t)) closeMenu()
+  if (!panel.hidden && !panel.contains(t) && !$('logo').contains(t) && t !== dim) closeMenu()
   if (generate.classList.contains('open') && state.app && !generate.contains(t) && !panel.contains(t) && !$('account').contains(t)) closeGenerate()
 })
 addEventListener('keydown', (e: KeyboardEvent) => {
