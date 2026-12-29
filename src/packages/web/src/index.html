@@ -82,6 +82,7 @@
 </header>
 <aside id="menuPanel" class="side-menu" aria-label="Menu" hidden>
   <div class="side-head"><svg class="brand wm side-wm" viewBox="0 -2 123 46" width="75" height="28"><text x="0" y="40">UX</text><polyline stroke-width="6.42" points="56.55,16.61 61.14,36.79 68.02,23.03 74.9,36.79 77.83,23.95"/><path transform="translate(80.49 12.21) scale(7.89)" d="M0-1C.1-.32.32-.1 1 0 .32.1.1.32 0 1-.1.32-.32.1-1 0-.32-.1-.1-.32 0-1z"/><text x="81.54" y="40">oz</text></svg><button id="menuClose" class="close" title="Close (Esc)" aria-label="Close">✕</button></div>
+  <div id="accountLine" class="account-line" hidden></div>
   <button id="menuNew" aria-label="New project" class="item"><i>➕</i> New project</button>
   <h3 id="menuRecentHead"><i>🕘</i> Recent</h3>
   <div id="menuRecent" class="menu-recent"></div>
@@ -98,7 +99,7 @@
   <h3>UXWoz</h3>
   <label class="item"><i>🎨</i> Theme <select id="themeSelect" class="pick"></select></label>
   <button id="sound" class="item sound off" aria-pressed="false"><i>🔈</i> Sound: <span id="soundState">off</span></button>
-  <div id="accountLine" class="account-line" hidden></div>
+  <div id="accountEnd" class="account-line" hidden></div>
   <a class="item" href="/about" target="_blank">About</a>
   <a class="item" href="/privacy" target="_blank">Privacy</a>
   <a class="item" href="https://github.com/ZSvedic/uxwoz" target="_blank" rel="noopener">GitHub</a>
@@ -139,6 +140,7 @@
   </form>
   <form id="account" class="generate account-card" aria-labelledby="accountLead" hidden>
     <div class="gen-head"><p id="accountLead" class="lead"></p><button type="button" id="accountClose" class="close" title="Close (Esc)" aria-label="Close">✕</button></div>
+    <ul id="accountGets" hidden></ul>
     <label for="accountField" id="accountLabel" hidden></label>
     <input id="accountField" required>
     <button id="accountSend" type="submit" class="primary go"></button>

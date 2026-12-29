@@ -114,7 +114,7 @@ src/packages/web/src/        the page
   voice.ts       hold to talk: `Talk` (no DOM, tested), the speech recognition, the 🎙️ button
   net.ts         fetches and NDJSON streams, theme CSS, the red pill, hints, the note while drawing, where they stand
   plain.ts       a failure in plain words (`Said`, `couldNot`); how high a pill stands (no DOM, tested)
-  account-ui.ts  the public's account line and card in dollars, the Model select's mocks per $1, a field's words
+  account-ui.ts  the public's account line and card in dollars, the live hint's words, the Model select's mocks per $1, a field's words
                  when empty or wrong; what each shows as functions (no DOM, tested)
   project-info.ts what Project info says: the name's check, the size, models, cost, date; Share's words for each role (no DOM, tested)
   sharing.ts     the menu's Project info, Share and Feedback pages, which page it shows, an edit link's token on every call, the theme the links show

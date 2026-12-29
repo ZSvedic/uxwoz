@@ -3,12 +3,12 @@
 .generate { position: absolute; z-index: 15; left: 50%; top: 6vh; transform: translateX(-50%); width: min(640px, calc(100% - 24px));
   display: flex; flex-direction: column; gap: 12px; padding: 18px; background: var(--surface); border: 2px solid var(--current);
   border-radius: 20px; box-shadow: var(--panel-glow); max-height: calc(100% - 6vh - 12px); overflow: auto; }
-.generate h2 { margin: 0; font-size: 21px; font-weight: 600; }
-.generate h3 { margin: 0; }
+.generate :is(h2, h3, p, ul) { margin: 0; }
+.generate h2 { font-size: 21px; font-weight: 600; }
 .gen-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
 :is(.generate, .side-menu) .close { flex: none; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; background: var(--close); color: var(--text); font-size: 16px; }
-#prompt { width: 100%; resize: none; padding: 10px 12px; border: 2px solid var(--border); border-radius: 10px; background: var(--field);
-  font-size: 15px; field-sizing: content; min-height: 3.2em; max-height: 14em; }
+#prompt, .account-card input { width: 100%; padding: 10px 12px; border: 2px solid var(--border); border-radius: 10px; background: var(--field); font-size: 15px; }
+#prompt { resize: none; field-sizing: content; min-height: 3.2em; max-height: 14em; }
 /* Under the prompt box, one row: Hold to talk at the left, Design for and Model pushed to the right; where the two
    choosers do not fit whole, they go to a second row rather than be cut. */
 .gen-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px 16px; }
@@ -54,18 +54,19 @@ select.pick.long { max-width: 100%; }
 .starter::after { width: 9px; height: 9px; color: var(--muted); transform: rotate(-45deg); }
 @media (hover: hover) { .starter:hover { background: var(--surface); } }
 .starter:focus-visible { outline-offset: -4px; box-shadow: inset 0 0 0 2px var(--focus-in); }
-/* The account card (account-ui.ts): New project's card, narrower, over the dim and over the panel itself. */
+/* The account card: New project's, narrower, over the panel. */
 .workspace:has(> .generate.account-card:not([hidden]))::after { z-index: 16; }
 .generate.account-card { z-index: 17; top: 16vh; max-height: calc(100% - 16vh - 12px); width: min(460px, calc(100% - 32px)); gap: 10px; }
-.generate p { margin: 0; }
 .account-card .lead { font-size: 16px; overflow-wrap: anywhere; }
-.account-card input { width: 100%; padding: 10px 12px; border: 2px solid var(--border); border-radius: 10px; background: var(--field); font-size: 15px; }
+#accountGets { padding: 0; list-style: none; display: grid; gap: 6px; }
 .account-card label, .account-card small, .account-card .again { color: var(--muted); }
-.account-card .again { align-self: flex-start; padding: 0; border: 0; background: none; text-decoration: underline; }
+.again { align-self: flex-start; padding: 0; border: 0; background: none; text-decoration: underline; }
 .account-card .err { color: var(--err); }
 .account-card a { color: inherit; }
+.again b { padding: 12px 6px; margin: -6px; color: var(--text); }
+#accountLine::after { content: ''; display: block; margin: 8px 6px; border-top: 1px solid var(--border); }
 @media (max-width: 719px) { .generate.generate { top: 8px; max-height: calc(100% - 16px); } }
-/* The menu panel's pages (Share, Feedback, sharing.ts): the menu's rows give way to the page, with ← back to them. */
+/* The menu panel's pages (Share, Feedback, sharing.ts): the menu's rows give way to them. */
 .side-menu.paged > :not(.side-head, .menu-page) { display: none; }
 .menu-page, .page-body { display: flex; flex-direction: column; gap: 8px; }
 .menu-page { padding: 0 6px; }
@@ -79,7 +80,7 @@ select.pick.long { max-width: 100%; }
 .info-name label { flex: 1; min-width: 0; color: var(--label); font-size: 12px; font-weight: 600; }
 .info-name input { display: block; width: 100%; min-height: 36px; font: 14px/1.4 system-ui, -apple-system, sans-serif; }
 .info .words { white-space: pre-wrap; } .menu-page .info button { min-height: 36px; margin-top: 4px; }
-/* The Share and Feedback pages: links per role, then the feedback by mock and the trips. */
+/* Share and Feedback: links per role, the feedback by mock, the trips. */
 .share-pane select { width: 100%; background-color: var(--field); }
 .share-pane input { font: inherit; padding: 4px 6px; border: 1px solid var(--border); border-radius: 6px; background: var(--field); color: var(--text); }
 .share-cap input { width: 5em; }

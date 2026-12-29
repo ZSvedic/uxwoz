@@ -1,7 +1,7 @@
 // The public's account button, menu and card (spec/behavior.md, The public): what each shows, given `me` and why
 // the card opened, and what a refused request leads to. No DOM.
 import { describe, expect, test } from 'bun:test'
-import { LIVE_HINT, MODELS_HEAD, cardOf, codeOf, fieldWords, sendWords, forget, liveHint, lineOf, modelLineOf, mocksOf, offersEdit, refusalOf, shows, sideOf, ownBefore, thanksOf, usd, type Me } from '../packages/web/src/account-ui.ts'
+import { LIVE_HINT, MODELS_HEAD, atEnd, cardOf, codeOf, fieldWords, sendWords, forget, hintOf, hintWords, liveHint, movesOnly, lineOf, modelLineOf, mocksOf, offersEdit, refusalOf, shows, sideOf, ownBefore, thanksOf, usd, type Me } from '../packages/web/src/account-ui.ts'
 
 const fresh: Me = { role: 'new', left: 0.5, allowance: 0.5, more: 0.5 }
 const visitor: Me = { role: 'visitor', left: 0.4984, allowance: 0.5, more: 0.5, may: { share: false, exportZip: false } }
@@ -31,6 +31,12 @@ describe('the account\'s line in the menu', () => {
     expect(lineOf({ ...user, left: 0.01 }, 0.008).some((r) => r.kind === 'ask')).toBe(false)
   })
 
+  test('first in the menu: who and how much, and Ask for more; Sign out and Delete my account… are at its end (XWZ107)', () => {
+    expect(lineOf(user).filter((r) => !atEnd(r)).map((r) => r.kind)).toEqual(['email', 'text', 'ask'])
+    expect(lineOf(user).filter(atEnd).map((r) => r.kind)).toEqual(['signout', 'delete'])
+    expect(lineOf(visitor).some(atEnd)).toBe(false)
+  })
+
   test('dollars show two decimals, rounded down to the cent, never below $0.00', () => {
     expect([usd(0.5), usd(1), usd(0.4999), usd(0.0049), usd(0), usd(-1), usd(0.32)]).toEqual(['$0.50', '$1.00', '$0.49', '$0.00', '$0.00', '$0.00', '$0.32'])
   })
@@ -56,14 +62,42 @@ describe('the account card', () => {
   test('a visitor: why it opened in dollars, the email, Send the code, the line on the code with Privacy', () => {
     const c = cardOf(visitor, 'allowance', 'email', '')
     expect(c.lead).toBe('You have used your free credit. Register for $0.50 more.')
-    expect(cardOf(visitor, 'register', 'email', '').lead).toBe('Register for $0.50 more free credit. Have an account? The same email signs you in.')
+    expect(cardOf(visitor, 'register', 'email', '').lead).toBe('Register, it is free')
     expect(cardOf({ ...fresh, more: undefined }, 'allowance', 'email', '').lead).toBe('You have used your free credit. Register for $0.50 more.')
     expect(cardOf(visitor, 'guests', 'email', '').lead).toBe('Today\'s free credit for guests is used up. Register to carry on.')
-    expect([c.field?.kind, c.send, c.note, c.privacy, c.again]).toEqual(['email', 'Send the code', 'No password: we email you a six-digit code.', true, false])
+    expect([c.field?.kind, c.send, c.note, c.privacy, c.again]).toEqual(['email', 'Send the code', 'No password: we email you a six-digit code. Have an account? The same email signs you in.', true, false])
     expect(cardOf(visitor, 'share', 'email', '').lead).toBe('Register to share a project.')
     expect(cardOf(visitor, 'export', 'email', '').lead).toBe('Register to export it.')
     expect(cardOf(visitor, 'address', 'email', '').lead).toBe('This network has used today\'s free credit. Register to carry on.')
     expect(cardOf(fresh, 'register', 'email', '').field?.kind).toBe('email')
+  })
+
+  test('what an account gives, under the first line, but what that line has said already (XWZ107)', () => {
+    const gets = (why: Parameters<typeof cardOf>[1], me = visitor) => cardOf(me, why, 'email', '').gets.map((g) => `${g.icon} ${g.text}`)
+    const share = '🔗 Share your mocks with a link and get comments', zip = '⇩ Export them for your coding agent', credit = '👤 $0.50 more free credit'
+    for (const why of ['register', 'ask', 'address', 'guests'] as const) expect([why, gets(why)]).toEqual([why, [share, zip, credit]])
+    expect(gets('allowance')).toEqual([share, zip]) // its first line has the amount
+    expect(gets('share')).toEqual(['⇩ Export your mocks for your coding agent', credit])
+    expect(gets('export')).toEqual([share, credit])
+    // The amount is the server's; none when a new account adds nothing.
+    expect(gets('register', { ...visitor, more: 1.5 })[2]).toBe('👤 $1.50 more free credit')
+    expect(gets('register', { ...visitor, more: 0 })).toEqual([share, zip])
+    // Only a visitor's, at the email.
+    expect(cardOf(visitor, 'register', 'code', 'ana@example.com').gets).toEqual([])
+    expect(cardOf(user, 'ask', 'email', '').gets).toEqual([])
+    expect(cardOf(user, 'ask', 'delete', '').gets).toEqual([])
+  })
+
+  test('signed in meanwhile in another tab: says so, with no form that asks for credit (XWZ107)', () => {
+    for (const why of ['register', 'share', 'export', 'address', 'guests'] as const) for (const step of ['email', 'code'] as const) {
+      const c = cardOf({ ...user, left: 0.99 }, why, step, 'ana@example.com')
+      expect([why, c.lead, c.field, c.send, c.gets]).toEqual([why, 'You are signed in.', null, null, []])
+    }
+  })
+
+  test('a new account that adds no credit: no amount is offered (XWZ107)', () => {
+    const c = cardOf({ ...visitor, more: 0 }, 'allowance', 'email', '')
+    expect([c.lead, c.gets]).toEqual(['You have used your free credit. Register to share or export.', []])
   })
 
   test('then the code, Verify and Send a new one', () => {
@@ -177,10 +211,28 @@ describe('after Delete my account', () => {
 })
 
 describe('the live hint', () => {
+  test('a visitor\'s offers Register, in a project of their own and deep in an example; a registered user\'s does not (XWZ107)', () => {
+    for (const me of [visitor, fresh]) {
+      expect(hintWords(hintOf(me, true))).toBe('Your first own mock used some of your free credit. Register to share or export it.')
+      expect(hintWords(hintOf(me, false))).toBe(`${LIVE_HINT} Register to share or export it.`)
+      expect(hintOf(me, true).register?.button).toBe('Register')
+    }
+    for (const own of [true, false]) expect(hintOf(user, own)).toEqual({ text: LIVE_HINT })
+  })
+
+  test('the keys that lead to its Register leave it, any other ends it', () => {
+    expect(['Tab', 'Shift', 'Control', 'Alt', 'Meta'].every(movesOnly)).toBe(true)
+    expect(['a', 'Enter', ' ', 'Escape', 'ArrowRight'].some(movesOnly)).toBe(false)
+  })
+
   test('the live hint comes with the first live design, ends for good at the next act, never for a browser that came with mockups', () => {
     expect(LIVE_HINT).toBe('This design was drawn fresh for you, so it used some of your free credit.')
     expect(liveHint(null, 'live')).toBe('due')
-    expect(liveHint('due', 'live')).toBe('due') // still due after a reload: the next live design shows it
+    expect(liveHint('due', 'live')).toBe('due')
+    // A reload ends one left on show: the next live design is not the first.
+    expect(liveHint('due', 'start')).toBe('done')
+    expect(liveHint(null, 'start')).toBeNull()
+    expect(liveHint('done', 'start')).toBe('done')
     expect(liveHint('due', 'act')).toBe('done')
     expect(liveHint('done', 'live')).toBe('done') // only the first time
     expect(liveHint(null, 'act')).toBeNull()

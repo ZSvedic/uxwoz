@@ -6,7 +6,9 @@ import type { DrawEvent as ScreenEvent } from './server.ts'
 import { canvas } from './app.ts'
 import { el } from './boxes.ts'
 import { draw } from './screens.ts'
-import { LIVE_HINT, isPublicMe, liveHint, loadMe, refused, sideAct } from './account-ui.ts'
+import { STARTERS } from '../../core/src/starters.ts'
+import { hintWords, liveHint, liveWords, loadMe, movesOnly, openCard, ownBefore, paysHere, refused, sideAct } from './account-ui.ts'
+import { keepPlace, putBack } from './focus.ts'
 import { PILL_BOTTOM, Said, couldNot, pillBottom, whyNot } from './plain.ts'
 import { $, generate, state, store } from './state.ts'
 
@@ -153,31 +155,52 @@ visualViewport?.addEventListener('resize', settle)
 /**
  * The one hint that stays (account-ui.ts, `liveHint`): after a live design, until the visitor's next click or key,
  * or a press on it. A brief hint shows over it, then gives it back. None with no mockup open, nor under the red pill.
+ * A visitor's has **Register**: a press on it opens the account card, and the keys that lead to it leave the hint.
  */
 let liveOn = false
+/** The live design was in a project of the person's own, not an example. */
+let liveOwn = false
+{ const left = liveHint(store.get('uxwoz:hint'), 'start'); if (left) store.set('uxwoz:hint', left) }
 function liveEvent(event: 'live' | 'act' | 'veteran') {
   const now = liveHint(store.get('uxwoz:hint'), event)
   if (now) store.set('uxwoz:hint', now)
   liveOn = now === 'due' && (event === 'live' || liveOn)
-  if (liveOn && event === 'live') say(LIVE_HINT)
+  if (liveOn && event === 'live') {
+    liveOwn = ownBefore([state.app ?? ''], STARTERS.map((s) => s.prompt))
+    say(hintWords(liveWords(liveOwn)))
+  }
   showLasting()
 }
-/** A model drew a mock's design (it cost more than 0): the hint is the public's only (a visitor or a user). */
-export const liveDesign = () => { if (isPublicMe()) liveEvent('live') }
+/** A model drew a mock's design (it cost more than 0): the hint is only for who paid it (a visitor or a user). */
+export const liveDesign = () => { if (paysHere()) liveEvent('live') }
 /** Recent is known: a browser first seen with a project of the person's own never shows the hint. */
 export const beginHint = (veteran: boolean) => { if (veteran) liveEvent('veteran') }
 /** The visitor did something (a click in a screen too): the hint goes. */
-export const endHint = () => { if (liveOn) liveEvent('act') }
+export function endHint() {
+  if (!liveOn) return
+  const had = $('hint').contains(document.activeElement)
+  liveEvent('act')
+  if (had) putBack()
+}
 export function showLasting() {
   if (!hintTimer) lasting()
   place()
   settle()
 }
 function lasting() {
-  const h = $('hint'), live = !noteText && liveOn && !!state.app, on = (!!noteText || live) && !!$('error').hidden
-  h.textContent = on ? noteText || LIVE_HINT : ''
+  const h = $('hint'), mine = !noteText && liveOn && !!state.app, on = (!!noteText || mine) && !!$('error').hidden
+  const live = liveWords(liveOwn) // as the person is now: signed in from another tab, there is no Register
+  const text = !on ? '' : mine ? hintWords(live) : noteText
+  // Only when it changed: Register keeps the keyboard's place while the canvas settles.
+  if (h.textContent !== text) keepPlace(() => h, () => h.replaceChildren(...on && mine && live.register ? [`${live.text} `, registerButton(live.register.button), ` ${live.register.rest}`] : [text]))
   h.hidden = !on
-  h.classList.toggle('press', on && live)
+  h.classList.toggle('press', on && mine)
+}
+function registerButton(word: string) {
+  const b = el('button', 'again', el('b', '', word))
+  b.type = 'button'
+  b.addEventListener('click', () => { openCard('register'); endHint() }) // the card takes the focus first
+  return b
 }
 
 /** The note at the bottom of the canvas while a design is drawn (*Drawing Care log…*, *Making the change…*), until it
@@ -188,8 +211,10 @@ export function note(text: string | null) {
   if (text) say(text)
   showLasting()
 }
-addEventListener('pointerdown', endHint, true)
-addEventListener('keydown', endHint, true)
+/** On the hint's Register: its own click ends the hint. */
+const onRegister = (e: Event) => !!(e.target as Element).closest?.('.hint-pill button')
+addEventListener('pointerdown', (e) => { if (!onRegister(e)) endHint() }, true)
+addEventListener('keydown', (e: KeyboardEvent) => { if (!movesOnly(e.key) && !(onRegister(e) && (e.key === 'Enter' || e.key === ' '))) endHint() }, true)
 
 /** A refusal the account card or the red pill already answered (account-ui.ts): no "Could not" pill on top. */
 class Answered extends Error {}

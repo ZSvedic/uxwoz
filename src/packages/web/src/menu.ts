@@ -61,7 +61,7 @@ export async function loadRecent() {
   const res = await fetch('/api/apps').catch(() => null)
   if (!res?.ok) return false
   recentApps = (await res.json() as { apps: typeof recentApps }).apps
-  beginHint(ownBefore(recentApps.map((a) => a.app), STARTERS.map((s) => s.prompt)))
+  if (!shareToken) beginHint(ownBefore(recentApps.map((a) => a.app), STARTERS.map((s) => s.prompt)))
   renderRecent()
   return true
 }
