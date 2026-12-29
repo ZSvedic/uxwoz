@@ -305,7 +305,7 @@ export function initAccount(d: AccountDeps, cfg: { public?: boolean; models: Mod
   addEventListener('keydown', (e: KeyboardEvent) => { if (e.key === 'Escape' && !form.hidden) dismiss() })
   document.addEventListener('pointerdown', (e) => {
     const t = e.target as Element
-    if (!form.hidden && !form.contains(t) && !t.closest?.('.account-line')) dismiss()
+    if (!form.hidden && !form.contains(t) && !t.closest?.('.account-line, .dim')) dismiss()
   })
   first = loadMe()
 }

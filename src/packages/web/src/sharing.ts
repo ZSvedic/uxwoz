@@ -98,6 +98,7 @@ export function showPage(p: Page | null) {
   panel.classList.toggle('paged', !!p)
   $('menuPage').hidden = !p
   if (!p) return put(was ? $(was === 'export' ? 'exportProject' : `${was}Menu`) : panel.querySelector('.item'))
+  panel.scrollTop = 0 // the menu may be scrolled: a page starts at its heading
   $('menuPageTitle').textContent = TITLES[p]
   typed = null
   infoSaid = ''

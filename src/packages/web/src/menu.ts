@@ -32,6 +32,7 @@ export function openMenu() {
   if (shareToken) for (const id of EDIT_HIDES) $(id).hidden = true
   showPage(null)
   panel.hidden = false
+  panel.scrollTop = 0 // it opens at its top, wherever it was left
   put(firstIn(panel))
 }
 export const closeMenu = () => { panel.hidden = true; showLasting() }
@@ -106,7 +107,7 @@ function open(app: string) {
 // The dim beside the panel is a layer of its own: a tap on it closes the menu once the finger or the button is up. Closed
 // at the press, what is under the dim would get the rest of the tap. `touchend` is stopped, so no click follows it there.
 const dim = $('menuDim')
-for (const ev of ['click', 'touchend']) dim.addEventListener(ev, (e) => { e.preventDefault(); closeMenu() })
+for (const ev of ['click', 'contextmenu', 'touchend']) dim.addEventListener(ev, (e) => { e.preventDefault(); closeMenu() })
 dim.addEventListener('wheel', (e) => e.preventDefault(), { passive: false }) // a pinch on a touchpad would zoom the page
 
 // A press outside the panel (on a hint over the dim) closes it; Esc closes it, the New project panel and a flipped card.

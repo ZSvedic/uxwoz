@@ -210,7 +210,7 @@ older versions.
 
 ## New project
 
-A panel over the canvas, from the menu and from the tour's last button. Esc, ✕ or Android's Back closes it and
+A panel over the canvas, from the menu, from the tour's first mock and from its last button. Esc, ✕ or Android's Back closes it and
 shows what was open before; with nothing open before, what `/` opens. It is the same for everyone, with projects or without: the heading
 *What should we mock up?* and two panels, **Try an example** first, **Describe your own** second.
 
