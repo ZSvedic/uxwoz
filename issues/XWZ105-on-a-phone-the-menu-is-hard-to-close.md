@@ -19,7 +19,7 @@ Tried on an emulator: Android 16, Chrome 133, a small phone (360 × 640; the bro
 | Back, with no steps yet | UXWoz closes and the phone's home screen shows |
 | A swipe back from the right edge | The menu closes, and the mock behind goes back a step too |
 | A tap beside the menu, on the sky or the bar | Closes it |
-| **A tap beside the menu, on a mock** | **Nothing: 8 of 8 taps, scrolled or not.** On a phone the mock fills most of that strip |
+| **A tap beside the menu, on a mock** | **Nothing: 13 of 13 taps, scrolled or not.** On a phone the mock fills most of that strip |
 | A tap beside it, on a button under a mock | Closes the menu, and presses the button too (Info opened) |
 | Back in New project | The mock behind goes back, New project stays open |
 

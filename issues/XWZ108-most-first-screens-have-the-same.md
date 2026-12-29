@@ -27,7 +27,7 @@ This is a guess until it is tried.
 | 1 | The rules list without *starts with its title* and *one main button* |
 | 2 | 1, and a new group *Arrangement*: a map or a picture fills the screen; a calendar or a board; a conversation; one big thing with its controls; a list beside its detail; tiles of numbers |
 | 3 | **The layout in a sentence (Zel).** The first of the four rules says how this app is laid out and why, in one sentence, and Home is drawn from it. No list to pick from |
-| 4 | **The old AI line (Zel)**, word for word |
+| 4 | **The old AI line (Zel)**, word for word but for the year, now 2027 |
 | 5 | The old AI line, and what the AI does is written as a rule too |
 | 6 | The best of these together, with 2,000 characters and without *when unsure draw the simple thing* |
 
@@ -43,7 +43,7 @@ No words for one app: the list may name kinds of screen, as the brief allows.
 - 11 December: a tester saw AI in an uptime monitor and a todo app and could not tell what the model had added ([XWZ016](done/XWZ016-mocks-get-ai-features-nobody-asked-for.md)). *Where it helps the user* became *where the idea asks for AI*.
 - 21 December: the whole line went when the prompt was rewritten for one box (XWZ036), not because of the tester.
 
-So 4 uses the November words: the December ones add no AI unless the person asks for it. 5 is for the tester's complaint: the rule says what was added, and deleting it is one press. The year becomes 2027. The line stands in the request, just before *Draw this screen*: in the system prompt Haiku ignored it.
+So 4 uses the November words: the December ones add no AI unless the person asks for it. 5 is for the tester's complaint: the rule says what was added, and deleting it is one press. The line stands in the request, just before *Draw this screen*: in the system prompt Haiku ignored it.
 
 ## How
 
