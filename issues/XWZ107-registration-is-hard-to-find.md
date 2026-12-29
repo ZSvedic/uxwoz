@@ -1,8 +1,9 @@
 ---
 type: decision
-status: needs-human
+status: doing
 priority: high
 created: 2026-12-29
+picked: A
 ---
 # XWZ107 Registration is hard to find
 
@@ -29,4 +30,5 @@ What the friend asked for. On a laptop it fits. On a small phone the mock's name
 ![An account button in the bar](pics/XWZ107-b.png)
 
 ## Thread
+- 2026-12-29 Zeljko: picked A (The three changes above).
 - 2026-12-29 Claude: filed for approval. The pictures are the real app with the words changed for the picture only; the hint is shown on an example.

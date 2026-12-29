@@ -1,6 +1,6 @@
 ---
 type: feature
-status: todo
+status: doing
 priority: mid
 created: 2026-12-29
 ---
