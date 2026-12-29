@@ -102,7 +102,7 @@ So 4 uses the November words: the December ones add no AI unless the person asks
 **A prompt wins** if the screens clearly differ, still look simple, and are no slower than 8 s in the middle. Then the spec, the code's copy and the tests' recordings change. The examples are not recorded again without Zel's word, so they stay without AI until then.
 
 ## Thread
-- 2026-12-29 Claude: the 28 first screens drawn, and 17 small tries for the AI words, $0.28 in all.
+- 2026-12-29 Claude: the 28 first screens drawn, and 23 small tries for the AI words, $0.28 in all.
 - 2026-12-29 Zel: approved the shorter prompt; draw only the first screens, compare, then record everything.
 - 2026-12-29 Zel: voted, G wins.
 - 2026-12-29 Claude: round 1 counted, the joined prompt drawn on both models, 36 mocks, $0.30, no failure.
