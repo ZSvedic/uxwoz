@@ -1,4 +1,4 @@
-// The public's account (spec/behavior.md, The public): a line in the menu, and the account card over the dimmed
+// The public's account (spec/behavior.md, The public): first in the menu, the live hint's words, and the account card over the dimmed
 // canvas. What the line and the card show follows from `me` (GET /api/me)
 // and why the card opened, in functions with no DOM (bun test runs them). The page hands in what it needs from the
 // other modules at `initAccount`, so nothing here imports them (only analytics.ts, focus.ts and plain.ts, which import nothing); the DOM is touched only inside functions.
@@ -33,20 +33,31 @@ export type CardStep = 'email' | 'code' | 'thanks' | 'asked' | 'delete'
 export const MORE = 0.5
 /** Dollars as the page shows them: two decimals, rounded down to the cent, so it never shows more than there is. */
 export const usd = (n: number) => `$${(Math.floor(Math.round(Math.max(0, n) * 1e6) / 1e4) / 100).toFixed(2)}`
-/** Registering and signing in are one thing: a friend on a second device looks for the other word. */
-const SAME = 'Have an account? The same email signs you in.'
+const FREE = 'Register, it is free'
 const LEADS: Record<Why, (more: number) => string> = {
   allowance: (n) => `You have used your free credit. Register for ${usd(n)} more.`,
   address: () => 'This network has used today\'s free credit. Register to carry on.',
   guests: () => 'Today\'s free credit for guests is used up. Register to carry on.',
-  register: (n) => `Register for ${usd(n)} more free credit. ${SAME}`,
+  register: () => FREE,
   share: () => 'Register to share a project.',
   export: () => 'Register to export it.',
-  ask: (n) => `Register for ${usd(n)} more free credit. ${SAME}`,
+  ask: () => FREE,
 }
+/** What an account gives, but what the first line for `why` has said already. */
+function getsOf(why: Why, more: number): Get[] {
+  const share: Get = { icon: '🔗', text: 'Share your mocks with a link and get comments' }
+  const zip: Get = { icon: '⇩', text: `Export ${why === 'share' ? 'your mocks' : 'them'} for your coding agent` }
+  const credit: Get = { icon: '👤', text: `${usd(more)} more free credit` }
+  return [...why === 'share' ? [] : [share], ...why === 'export' ? [] : [zip], ...why === 'allowance' || usd(more) === usd(0) ? [] : [credit]]
+}
+
+/** A line of what an account gives. */
+export interface Get { icon: string; text: string }
 
 export interface CardView {
   lead: string
+  /** What an account gives, a line each, under the lead (which is then bold). */
+  gets: Get[]
   /** The one field, if any, with its label (shown above it) and what it holds. */
   field: { kind: 'email' | 'code' | 'note' | 'confirm'; label?: string; placeholder: string } | null
   /** The primary button. */
@@ -60,7 +71,7 @@ export interface CardView {
   cancel: boolean
 }
 
-const view = (lead: string, rest: Partial<CardView> = {}): CardView => ({ lead, field: null, send: null, note: null, privacy: false, again: false, cancel: false, ...rest })
+const view = (lead: string, rest: Partial<CardView> = {}): CardView => ({ lead, gets: [], field: null, send: null, note: null, privacy: false, again: false, cancel: false, ...rest })
 
 /** The thanks after a sign-up: the balance the new account has. */
 export const thanksOf = (left: number) => `Thanks. You now have ${usd(left)}.`
@@ -83,7 +94,10 @@ export function cardOf(me: Me, why: Why, step: CardStep, email: string): CardVie
   }
   // The email's hyphens are shown as non-breaking ones, so the line never breaks inside the address.
   if (step === 'code') return view(`We sent a code to ${email.replaceAll('-', '\u2011')}.`, { field: { kind: 'code', placeholder: 'Six digits' }, send: 'Verify', again: true })
-  return view(LEADS[why](me.more ?? MORE), { field: { kind: 'email', placeholder: 'you@example.com' }, send: 'Send the code', note: 'No password: we email you a six-digit code.', privacy: true })
+  const more = me.more ?? MORE
+  // Registering and signing in are one thing: a friend on a second device looks for the other word.
+  return view(LEADS[why](more), { gets: getsOf(why, more), field: { kind: 'email', placeholder: 'you@example.com' }, send: 'Send the code',
+    note: 'No password: we email you a six-digit code. Have an account? The same email signs you in.', privacy: true })
 }
 
 /** A model as /api/config lists it; the public's carry `mockUsd` (what one mock is taken to cost) and maybe a note. */
@@ -108,7 +122,7 @@ export type Row = { kind: 'text' | 'email' | 'register' | 'ask' | 'signout' | 'd
 /**
  * The account in the menu, top to bottom: a visitor's one line (the free credit, and Register or sign in, short enough for one line); a registered user's
  * email, the free credit, Ask for more (when it no longer pays for a mock with the chosen model's `mockUsd`, while no
- * request waits for its answer), Sign out and Delete.
+ * request waits for its answer), Sign out and Delete. Those last two are for the menu's end (`atEnd`), the rest is first in it.
  */
 export function lineOf(me: Me, mockUsd = 0.008): Row[] {
   const left = me.left ?? 0, credit = `${usd(left)} free credit`
@@ -121,6 +135,8 @@ export function lineOf(me: Me, mockUsd = 0.008): Row[] {
     { kind: 'delete', text: 'Delete my account…' },
   ]
 }
+
+export const atEnd = (r: Row) => r.kind === 'signout' || r.kind === 'delete'
 
 /** What a refused request leads to: the card (and why), the red pill with the server's words, or nothing of ours. */
 export function refusalOf(status: number, body: { error?: string; reason?: string } | null): { card: Why } | { pill: string } | null {
@@ -149,6 +165,20 @@ export function forget(s: Pick<Storage, 'length' | 'key' | 'removeItem'>) {
 
 /** The one hint (spec/behavior.md, The public): a model drew this design, so it cost some free credit. */
 export const LIVE_HINT = 'This design was drawn fresh for you, so it used some of your free credit.'
+export interface HintView {
+  text: string
+  /** A visitor's: **Register**, a button that opens the account card, and the words after it. */
+  register?: { button: string; rest: string }
+}
+/** The hint for `me`; `own`: in a project of the person's own, not deep in an example. */
+export function hintOf(me: Me | null, own: boolean): HintView {
+  if (me?.role === 'user') return { text: LIVE_HINT }
+  return { text: own ? 'Your first own mock used some of your free credit.' : LIVE_HINT, register: { button: 'Register', rest: 'to share or export it.' } }
+}
+/** The hint in one piece, for a screen reader. */
+export const hintWords = (h: HintView) => (h.register ? `${h.text} ${h.register.button} ${h.register.rest}` : h.text)
+/** A key that only moves the keyboard's place, or waits for another key: the hint stays, so Tab reaches its Register. */
+export const movesOnly = (key: string) => ['Tab', 'Shift', 'Control', 'Alt', 'Meta'].includes(key)
 
 /** What each of the card's sends checks, whatever field shows: Send the code and *Send a new one* (on the code step)
  *  the email typed before, Verify the code, Ask for more the note, Delete the email typed again. */
@@ -210,6 +240,8 @@ let after: ((thanks: string) => void) | null = null
 
 let deps: AccountDeps | null = null
 let isPublic = false
+/** The page was opened by an edit link: the owner pays, so nothing here is about this person's credit. */
+let editLink = false
 let me: Me | null = null
 /** The models /api/config listed, for the Model select's words. */
 let models: ModelOption[] = []
@@ -227,8 +259,9 @@ function keep() {
 }
 
 /** Start once the config is known: `me` loads; private mode shows none of it. */
-export function initAccount(d: AccountDeps, cfg: { public?: boolean; models: ModelOption[] }) {
+export function initAccount(d: AccountDeps, cfg: { public?: boolean; models: ModelOption[]; editLink?: boolean }) {
   deps = d
+  editLink = !!cfg.editLink
   isPublic = !!cfg.public
   models = cfg.models
   if (!isPublic) return
@@ -267,8 +300,8 @@ export function initAccount(d: AccountDeps, cfg: { public?: boolean; models: Mod
   addEventListener('focus', () => loadMe())
   addEventListener('keydown', (e: KeyboardEvent) => { if (e.key === 'Escape' && !form.hidden) dismiss() })
   document.addEventListener('pointerdown', (e) => {
-    const t = e.target as Node
-    if (!form.hidden && !form.contains(t) && !$('accountLine').contains(t)) dismiss()
+    const t = e.target as Element
+    if (!form.hidden && !form.contains(t) && !t.closest?.('.account-line')) dismiss()
   })
   first = loadMe()
 }
@@ -283,8 +316,10 @@ export async function loadMe() {
   if (res?.ok) setMe(await res.json())
 }
 
-/** The person on this page is the public's (a visitor or a user), as /api/me last said. */
-export const isPublicMe = () => shows(me, isPublic)
+/** A live design here is paid from this person's free credit: the public's (a visitor or a user), not by an edit link. */
+export const paysHere = () => shows(me, isPublic) && !editLink
+/** The hint after a live design, for the person /api/me last said. */
+export const liveWords = (own: boolean) => hintOf(me, own)
 
 /** Whether Share offers an Edit link: on the public app the server makes one for the site's owner only. */
 export const offersEdit = (who: Me | null, publicApp: boolean) => !publicApp || who?.role === 'owner'
@@ -329,23 +364,26 @@ function renderModels() {
   }
 }
 
-/** The account's line in the menu (menu.ts), built again whenever `me` changes. */
+/** The account in the menu (menu.ts), first in it and at its end (`atEnd`), built again whenever `me` changes. */
 export function renderAccountLine() {
-  const box = $('accountLine')
-  box.hidden = !shows(me, isPublic)
-  if (box.hidden) return box.replaceChildren()
+  const rows = paysHere() ? lineOf(me!, chosen()?.mockUsd) : []
   const run: Partial<Record<Row['kind'], () => void>> = {
     register: () => openCard('register'),
     ask: () => openCard('ask'),
     signout: () => leave('/api/signout', {}),
     delete: () => { card.confirm = ''; openCard('ask', 'delete') },
   }
-  keepPlace(() => box, () => box.replaceChildren(...lineOf(me!, chosen()?.mockUsd).map((r) => {
+  const row = (r: Row) => {
     if (!run[r.kind]) return Object.assign(document.createElement('p'), { textContent: r.text, title: r.text, className: `line ${r.kind}` })
     const b = Object.assign(document.createElement('button'), { className: 'item', type: 'button', textContent: r.text })
     b.addEventListener('click', () => { deps!.closeMenus(); run[r.kind]!() })
     return b
-  })))
+  }
+  for (const [id, end] of [['accountLine', false], ['accountEnd', true]] as const) {
+    const box = $(id), mine = rows.filter((r) => atEnd(r) === end)
+    box.hidden = !mine.length
+    keepPlace(() => box, () => box.replaceChildren(...mine.map(row)))
+  }
 }
 
 /** Sign out: then the page starts again with no mockup open. */
@@ -441,7 +479,13 @@ function wrong(send: Send): boolean {
 function renderCard() {
   if (!me) return
   const v = cardOf(me, card.why, card.step, card.email)
-  $('accountLead').textContent = v.lead
+  $('accountLead').replaceChildren(v.gets.length ? Object.assign(document.createElement('b'), { textContent: v.lead }) : v.lead)
+  $('accountGets').hidden = !v.gets.length
+  $('accountGets').replaceChildren(...v.gets.map((g) => {
+    const li = document.createElement('li'), icon = Object.assign(document.createElement('span'), { textContent: g.icon, ariaHidden: 'true' })
+    li.append(icon, ` ${g.text}`)
+    return li
+  }))
   const f = $<HTMLInputElement>('accountField'), label = $('accountLabel')
   f.hidden = !v.field
   label.hidden = !v.field?.label

@@ -93,6 +93,8 @@ Menus close on Esc, on a press outside them, on Tab out of them, or on a click i
 A tap on the logo opens a panel at the window's left edge, over the dimmed canvas. It holds what
 the bar has no room for. Esc, ✕ (on the same disc as a card's) or a press outside closes it.
 
+- **The account** comes first, over a line, for the public only: a visitor's *👤 $0.50 free · Register or sign in*, a
+  registered user's email and credit (see The public).
 - **➕ New project** opens the New project panel (below).
 - **🕘 Recent**: the last ten projects, each by its name (see Project info), the open one ticked; choosing one opens it.
   When another of the ten has the same name, the size stands after it where that tells them apart (*Podcast editor ·
@@ -110,8 +112,8 @@ the bar has no room for. Esc, ✕ (on the same disc as a card's) or a press outs
     the name it had. **✕ Delete** deletes
     the project, then opens the newest other project, or the tour when there is none. Both ask
     first, but not while the first Home is drawn: there is nothing to delete yet.
-- **UXWoz**: **🎨 Theme** (see Choices), **🔈 Sound** (on or off), the account (the public's, see
-  The public), **About**, **Privacy**, **GitHub** (the code, in a new tab). Model is in New project, not here.
+- **UXWoz**: **🎨 Theme** (see Choices), **🔈 Sound** (on or off), a registered user's **Sign out** and
+  **Delete my account…**, **About**, **Privacy**, **GitHub** (the code, in a new tab). Model is in New project, not here.
 
 ### Project info
 
@@ -833,16 +835,19 @@ page before it, so the app teaches itself. Shapes and limits: [public.md](public
   click or 🎲 with no recording behind it call the models, and are paid from the visitor's free
   credit. A design that fails costs nothing when the provider refused it (see the red pill, A mock).
   The first time a mock's design is made by a model (it cost more than 0), a hint at the
-  bottom of the canvas says *This design was drawn fresh for you, so it used some of your free
-  credit.*, until the visitor's next click, Edit, Undo or a press on it. Examples opened before do
-  not matter; a browser first seen with a project of the person's own never shows it. It is the only
-  hint: the tour teaches the rest.
-- **The account** is a line in the menu, for the public only (not the owner). A visitor's reads
+  bottom of the canvas says *Your first own mock used some of your free credit. **Register** to share
+  or export it.* Deep in an example, where the mock is not the visitor's own, it begins *This design was drawn fresh for you, so it
+  used some of your free credit.* **Register** opens the account card. A registered user reads that sentence alone,
+  with no Register. It stays until the next click, key, Edit, Undo or a press on it; Tab leaves it, so the
+  keyboard reaches Register, and a screen reader hears the whole of it once. Examples opened before do
+  not matter; a browser first seen with a project of the person's own never shows it, nor does an
+  edit link, where the owner pays. It is the only hint: the tour teaches the rest.
+- **The account** is the first line in the menu, for the public only (not the owner, nor by an edit link). A visitor's reads
   *👤 $0.50 free · Register or sign in*: the balance in dollars, two decimals, rounded down to the cent
   (*$0.00 free* at none). No count of mocks left anywhere; Info on a mock keeps its exact cost.
   A registered user's shows the email, cut short at the panel's edge, *$1.00 free credit*, **Ask for
-  more** (when the credit no longer pays for a mock with the model chosen), **Sign out**
-  and **Delete my account…**. The count is read again after every live call ends, after a refusal, and when the tab gets focus, so a gift from the owner
+  more** (when the credit no longer pays for a mock with the model chosen). **Sign out**
+  and **Delete my account…** are at the menu's end, after Sound: seldom needed, so not in the way. The count is read again after every live call ends, after a refusal, and when the tab gets focus, so a gift from the owner
   shows without a reload. **Delete my account…** opens the account card: *Delete your account? Its
   projects and its links go at once, for good. Type your email once more.*, the email field,
   **Delete** and **Cancel**; Delete removes the projects, the links and the account at once, and
@@ -856,12 +861,14 @@ page before it, so the app teaches itself. Shapes and limits: [public.md](public
   press outside closes it, for good: what was typed stays, but a card closed while it waits for a
   code opens at the email next time (still filled in), not at the code. Enter sends; a
   refusal (*Sign-ups are full for today.*) shows in the card in the server's words.
-  - A visitor: *You have used your free credit. Register for $0.50 more.* (from
-    **Register**: *Register for $0.50 more free credit. Have an account? The same email signs you in.*; for the network's day: *This
+  - A visitor, from **Register**: *Register, it is free* in bold, then what an account gives, a line each: *🔗 Share your mocks
+    with a link and get comments*, *⇩ Export them for your coding agent*, *👤 $0.50 more free credit*. The amount is what a
+    new account adds, as `/api/me` says (`more`); no such line when that is nothing. Opened for another reason, the card
+    has that first: *You have used your free credit. Register for $0.50 more.*; for the network's day: *This
     network has used today's free credit. Register to carry on.*; for the guests' day: *Today's
-    free credit for guests is used up. Register to carry on.*) The amount is what a new account
-    adds, as `/api/me` says (`more`). An email field, **Send the code**, and *No password: we
-    email you a six-digit code.* with a link to Privacy. Send the code with the field empty says
+    free credit for guests is used up. Register to carry on.*; from Share or Export, see *What needs an account*. The lines
+    leave out what the first one said: the credit, sharing or exporting. Then an email field, **Send the code**, and *No password: we
+    email you a six-digit code. Have an account? The same email signs you in.* with a link to Privacy. Send the code with the field empty says
     *Type your email first.*, with an email that does not look right *That email does not look
     right.*, in the card, before anything is sent; an empty or short code says what a code is.
   - Then *We sent a code to ana@example.com.*, a field for it (spaces and dashes in it are
