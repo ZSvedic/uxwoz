@@ -111,6 +111,7 @@ src/packages/web/src/        the page
   focus.ts       the keyboard's place: back when what had it closes, kept in a list drawn again, into the current mock,
                  inside an open panel; whether the person goes by keys, the
                  focus ring's one switch (imports nothing, tested)
+  back.ts        Android's Back closes what is open, the top one first (`CloseWatcher`; imports nothing, tested)
   voice.ts       hold to talk: `Talk` (no DOM, tested), the speech recognition, the 🎙️ button
   net.ts         fetches and NDJSON streams, theme CSS, the red pill, hints, the note while drawing, where they stand
   plain.ts       a failure in plain words (`Said`, `couldNot`); how high a pill stands (no DOM, tested)
@@ -237,7 +238,7 @@ same time only in different parts.
 | Engine | core: `models`, `prompt`, `providers`, `generate`, `reader`, `starters`, `recordings`; scripts: `mock-check` | `generate-screen`, `one-screen`, `cut-off`, `reader`, `recordings`, `mock-check` | `prompt-screen.md`, `ui-generation.md` |
 | Cache | core: `cache`, `cache-boxes`, `keys`, `tree` | `cache`, `keys`, `sizes`, `boxes`, `tree`, `demo-cache` | contract: Types |
 | Server | web: `server`, `body`, `drawing`, `desks`, `public`, `export`, `handout`, `export-page`, `export-hint`, `people`, `mail`, `admin`, `admin-page`, `account`, `tour`; core: `zip` | `server`, `body`, `races`, `export`, `handout`, `desks`, `public`, `people`, `mail`, `admin`, `account`, `signin`, `privacy`, `search`, `backup`, `replay`, `journey`, `bursts`, `tour` | contract: HTTP API, `public.md` |
-| Canvas | web: `app`, `state`, `screens`, `nav`, `address`, `canvas`, `bar`, `menu`, `new-project`, `net`, `plain`, `mock-frame`, `account-ui`, `analytics`, `privacy-page`; core: `frame` | `ropes`, `frame`, `bar`, `address`, `account-ui`, `new-project`, `plain`, `mock-frame`, `analytics`, `old-browser` | behavior: Top bar to A mock, Navigation |
+| Canvas | web: `app`, `state`, `screens`, `nav`, `address`, `canvas`, `bar`, `menu`, `new-project`, `net`, `plain`, `mock-frame`, `back`, `account-ui`, `analytics`, `privacy-page`; core: `frame` | `ropes`, `frame`, `bar`, `address`, `account-ui`, `new-project`, `plain`, `mock-frame`, `back`, `analytics`, `old-browser` | behavior: Top bar to A mock, Navigation |
 | Boxes and cards | web: `boxes`, `cards`, `flip`, `voice` | `boxes`, `cards`, `voice` | behavior: The buttons under a mock, Voice, Boxes |
 | Sharing | web: `share`, `sharing`, `project-info`, `comments`, `pins`, `player.*` | `share`, `project-info`, `comments`, `pins` | behavior: Sharing |
 | Design | web: `design/` | `design`, `fx` | **Design** above |

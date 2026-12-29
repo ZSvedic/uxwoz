@@ -9,7 +9,7 @@ import type { CacheEntry } from '@uxwoz/core'
 import type { Device } from '@uxwoz/core/frame'
 import { createSide, openField, type Box } from './boxes.ts'
 import { Canvas } from './canvas.ts'
-import { accountClosed, focusBox, onTool, unseen } from './cards.ts'
+import { accountClosed, closeCard, focusBox, onTool, unseen } from './cards.ts'
 import { endExampleHint, failed, hint, mapOf, post, settle, showError, showLasting, themeCss } from './net.ts'
 import { Said, whyNot } from './plain.ts'
 import { landing, readAddress } from './address.ts'
@@ -20,6 +20,7 @@ import { bringBack, closeMenu, drawAgain, initMenu, loadRecent, openMenu, recent
 import { isThere } from './new-project.ts'
 import { editLinkApp, loadShared, renderPage, shareToken } from './sharing.ts'
 import { initAccount } from './account-ui.ts'
+import { initBack } from './back.ts'
 import { initFocus, toMock } from './focus.ts'
 import { $, drawing, generate, state, store } from './state.ts'
 import './design/fx.ts' // the speaker and the whoosh
@@ -207,6 +208,7 @@ async function deleteApp(again: boolean) {
 async function init() {
   bringBack()
   initFocus()
+  initBack({ open: () => !!state.flip, close: closeCard })
   const cfg = await (await fetch('/api/config')).json()
   if (cfg.warning) showError(cfg.warning)
   initBar({

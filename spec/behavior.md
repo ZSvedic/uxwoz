@@ -70,7 +70,7 @@ least 36 px high. A thin groove parts the menu, the steps (← the name →), Ru
   the zoom's menu and on ⇧1. When its word does not fit, the button shows its icon and count alone;
   when that does not fit either, Rules stays in the dropdown only. The bar never scrolls sideways. Hovering the zoom says what 100% is.
 
-Menus close on Esc, on a press outside them, on Tab out of them, or on a click into a mock.
+Menus close on Esc, on Android's Back (see From the keyboard), on a press outside them, on Tab out of them, or on a click into a mock.
 
 ### From the keyboard
 
@@ -85,13 +85,19 @@ Menus close on Esc, on a press outside them, on Tab out of them, or on a click i
 - **The ring** shows for the keyboard only: gold and dark in the app, dark and white in a mock. In the app a press of a mouse
   or a finger takes it away and the next Tab brings it back, whatever the browser would do (an iPhone rings a dropdown when its list
   closes). A device with no mouse starts without it. A text field shows it for everyone.
+- **Android's Back** (the button, or a swipe from the edge) closes what is open, the top one first: the menu or a page of
+  it, the name's or the zoom's menu, the account card, New project, a card a mock or Rules is flipped to. It closes it as its ✕ does,
+  so words typed stay, and nothing behind it moves. A phone's keyboard goes first. With nothing open Back is a step back, as ever. This needs the browser's
+  `CloseWatcher` (Chrome on Android has it); without it Back is always a step back. Esc closes what it always did.
 - **A screen reader** hears each mock by its name (*Weekly Schedule, mock*), and once each: what is being
   drawn, *Weekly Schedule is ready*, a hint, a failure.
 
 ## The menu
 
 A tap on the logo opens a panel at the window's left edge, over the dimmed canvas. It holds what
-the bar has no room for. Esc, ✕ (on the same disc as a card's) or a press outside closes it.
+the bar has no room for. Esc, Android's Back, ✕ (on the same disc as a card's) or a press outside closes it. ✕ and the logo
+stay at the top while the rest scrolls, on the menu's pages too. The dim is a layer over the canvas and the bar: a tap anywhere on it closes the
+menu and presses nothing under it.
 
 - **The account** comes first, over a line, for the public only: a visitor's *👤 $0.50 free · Register or sign in*, a
   registered user's email and credit (see The public).
@@ -204,8 +210,8 @@ older versions.
 
 ## New project
 
-A panel over the canvas, from the menu and from the tour's last button. Esc or ✕ closes it and
-shows what was open before. It is the same for everyone, with projects or without: the heading
+A panel over the canvas, from the menu and from the tour's last button. Esc, ✕ or Android's Back closes it and
+shows what was open before; with nothing open before, what `/` opens. It is the same for everyone, with projects or without: the heading
 *What should we mock up?* and two panels, **Try an example** first, **Describe your own** second.
 
 - **One panel is always open.** Opening one closes the other; pressing the open one does nothing.

@@ -18,6 +18,7 @@ import { all, another, deleteQuestion, draw, hooks, labelOf, removeScreen, revis
 import { isShared, loadShared, screenFeedback, shareToken } from './sharing.ts'
 import { commentsList, commentsSig, showRing } from './comments.ts'
 import { talkButton } from './voice.ts'
+import { checkBack } from './back.ts'
 import { closedSoon, keepPlace, put } from './focus.ts'
 import { drawing, enterSubmits, state } from './state.ts'
 import {
@@ -220,6 +221,7 @@ export function renderCards() {
   }
   renderBoxButtons()
   canvas.cardLaid(layCard(t))
+  checkBack()
 }
 
 /** Lay the card, or take it away; true when it is one just opened. */
