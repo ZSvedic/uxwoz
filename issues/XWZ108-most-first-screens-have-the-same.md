@@ -1,5 +1,5 @@
 ---
-type: decision
+type: feature
 status: needs-human
 priority: high
 created: 2026-12-29
@@ -10,22 +10,13 @@ A friend said UXWoz draws almost the same layout whatever you ask, and the recor
 
 ![First screens of the seven examples on a small phone, two designs each, in the plain look](pics/XWZ108-a.png)
 
-## Result: pick a letter
+## Result: give points
 
-**[Look at the pictures](https://claude.ai/artifact/A6oph14yq2k36arZoZD1mF)** (a private page). Ten ideas, six prompts under letters. Pick by eye, then press *Show the prompts* there for the names, the times, the prices and my advice.
+**[Look at the pictures](https://claude.ai/artifact/A6oph14yq2k36arZoZD1mF)** (a private page). Ten ideas, six prompts under letters. In each row pick a 1st and a 2nd, for Phone, Laptop and One click deeper. The page saves the picks and counts the points: 2 for a first place, 1 for a second, an average for each picture shown, since not every letter has a picture in every row.
 
 The sameness was the prompt: some letters now draw a map, a week, a chess board or a chart where today draws a title, a button and a list. The price is time: every letter that does it takes 8 to 13 s in the middle, where today takes 6 s, so none is inside the limit of 8 s set below.
 
-## Options
-
-### A: letter A
-### B: letter B
-### C: letter C
-### D: letter D
-### E: letter E
-### F: letter F
-
-After the pick: the spec, the code and the tests' recordings change, a few more ideas are tried with it, and then the examples are recorded again.
+**After the picks:** Claude sees which parts of the prompts won (layout first, the AI line, shorter, the bar, the model), joins them in one prompt and tries it, since parts that work alone may not work together. Zel decides on that one. Then the spec, the code and the tests' recordings change, and the examples are recorded again.
 
 ## Why it may be the prompt
 
@@ -74,6 +65,7 @@ So 4 uses the November words: the December ones add no AI unless the person asks
 **A prompt wins** if the screens clearly differ, still look simple, and are no slower than 8 s in the middle. Then the spec, the code's copy and the tests' recordings change. The examples are not recorded again without Zel's word, so they stay without AI until then.
 
 ## Thread
+- 2026-12-29 Zel: one letter is too few, sometimes A is better and sometimes F. A first and a second choice in each row, then points, then join the parts that win.
 - 2026-12-29 Claude: tried. About 130 calls, $0.79, nothing failed and nothing passed 20 s. The AI is there on about half of the screens where a prompt asks for it, never two on one.
 - 2026-12-29 Claude: added 3 (changed), 4 and 5; found the old AI line in Git (f86fba7, 62ae87e, 94f77e1).
 - 2026-12-29 Zel: also try a sentence on the app's layout that goes into Rules, and the old AI line: it is almost 2027 and apps use AI.

@@ -1,9 +1,10 @@
 ---
 type: decision
-status: doing
+status: done
 priority: high
 created: 2026-12-29
 picked: A
+closed: 2026-12-29
 ---
 # XWZ107 Registration is hard to find
 
@@ -30,5 +31,6 @@ What the friend asked for. On a laptop it fits. On a small phone the mock's name
 ![An account button in the bar](pics/XWZ107-b.png)
 
 ## Thread
+- 2026-12-29 Claude: resolved. Live since 12:42. A one-time hint after the first own mock, the account first in the menu, and a card that says what an account gives.
 - 2026-12-29 Zeljko: picked A (The three changes above).
 - 2026-12-29 Claude: filed for approval. The pictures are the real app with the words changed for the picture only; the hint is shown on an example.

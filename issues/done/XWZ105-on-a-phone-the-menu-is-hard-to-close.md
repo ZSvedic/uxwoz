@@ -1,8 +1,9 @@
 ---
 type: bug
-status: doing
+status: done
 priority: high
 created: 2026-12-29
+closed: 2026-12-29
 ---
 # XWZ105 On a phone the menu is hard to close
 
@@ -37,5 +38,6 @@ The code: `menu.ts`, `bar.ts` (`hideMenus`), `nav.ts` (`popstate`), `.side-menu`
 The emulator: `/opt/homebrew/share/android-commandlinetools/emulator/emulator -avd uxwoz`, then `adb reverse tcp:3131 tcp:3131` (in `platform-tools` there) and the demo at `127.0.0.1:3131`.
 
 ## Thread
+- 2026-12-29 Claude: resolved. Live since 12:42. ✕ stays in view, a tap anywhere beside the menu closes it, and Android's Back closes what is open and nothing else. Tried on the Android emulator, before and after the release.
 - 2026-12-29 Claude: tried on Android. The friend was right about the tap; my first test missed it because it tapped where no mock was. The account card and the dropdown were not tried.
 - 2026-12-29 Claude: filed.

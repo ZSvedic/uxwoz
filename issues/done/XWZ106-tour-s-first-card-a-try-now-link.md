@@ -1,9 +1,10 @@
 ---
 type: decision
-status: doing
+status: done
 priority: high
 created: 2026-12-29
 picked: A
+closed: 2026-12-29
 ---
 # XWZ106 Tour's first card: a try now link
 
@@ -25,6 +26,7 @@ In A and B the link opens New project; I clicked both. In all three, a press on 
 *Try it now: **open this plant app** or **describe your own**.* The little app turns out to be real, and it is recorded, so it costs nothing. It needs a new kind of link in the tour, so it is the most work.
 
 ## Thread
+- 2026-12-29 Claude: resolved. Live since 12:42. The tour's first mock ends with *Have an idea for an app? Try it now.*, and its little mock opens New project too.
 - 2026-12-29 Zeljko: picked A (A sentence, then the button).
 - 2026-12-29 Claude: filed with three mocks, made from the real tour card.
 - 2026-12-29 Zel: no button; end the card with a sentence that has a try now link.
