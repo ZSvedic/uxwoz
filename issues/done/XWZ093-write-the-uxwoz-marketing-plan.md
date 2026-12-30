@@ -1,8 +1,9 @@
 ---
 type: feature
-status: needs-human
+status: done
 priority: high
 created: 2026-12-27
+closed: 2026-12-30
 ---
 # XWZ093 Write the UXWoz marketing plan
 
@@ -20,6 +21,7 @@ The first plan, for developers and the general public, with its research, is in 
 - [ ] On 31 January, the people who drew their own idea are counted, and we decide whether to go on
 
 ## Thread
+- 2026-12-30 Claude: resolved. Closed on Zel's word. What is left to post, and the check on 31 January, are in process/marketing-plan.md.
 - 2026-12-30 Zel: the new plan is approved, no changes.
 - 2026-12-30 Claude: the plan is rewritten for places where people make mock-ups only (Axure, Pencil's Discord, Penpot, two UX subreddits, people leaving Balsamiq), with three short texts cut from Zel's Show HN.
 - 2026-12-30 Zel: Hacker News got no upvotes, the repo has no stars. Drop the general public and developers; go only where people make mock-ups, with my own copy.
