@@ -46,7 +46,7 @@ recordings/  the starters' recorded designs, replayed in place of the model
 tour/        the tour's five mocks and its rules, read by the server
 issues/      bugs, features and decisions, one file each; finished ones in issues/done/
 process/     product brief, autonomous sessions, writing style, journal
-marketing/   pictures for the posts in process/marketing-plan.md
+marketing/   pictures of the app: the demo above, and more for posts
 temp/        local scratch, ignored by git
 ```
 
